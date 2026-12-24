@@ -1,0 +1,142 @@
+name: iran-strategic-development-production
+
+x-service-defaults: &service-defaults
+    restart: unless-stopped
+    cpu_shares: 512
+    security_opt:
+        - no-new-privileges:true
+    logging:
+        driver: json-file
+        options:
+            max-size: '10m'
+            max-file: '3'
+
+x-app: &app
+    <<: *service-defaults
+    build:
+        context: .
+    image: localhost/iran-strategic-development/web:current
+    init: true
+    read_only: true
+    cap_drop:
+        - ALL
+    environment: &app-environment
+        BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set a random secret of at least 32 characters}
+        BETTER_AUTH_URL: https://${BOOK_HOST:?set the public host name, such as book.example.org}
+        DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?set a password of letters, digits, - and _ only}@iran-strategic-development-database:5432/iran_strategic_development
+
+services:
+    migrate:
+        <<: *app
+        command: ['node', 'server/migrate.js']
+        restart: 'no'
+        tmpfs:
+            - /tmp
+        depends_on:
+            database:
+                condition: service_healthy
+        networks:
+            - backend
+        healthcheck:
+            disable: true
+        deploy:
+            resources:
+                limits:
+                    cpus: '0.5'
+                    memory: 256M
+
+    web:
+        <<: *app
+        environment:
+            <<: *app-environment
+            CONTACT_FROM: ${CONTACT_FROM:-}
+            RESEND_API_KEY: ${RESEND_API_KEY:-}
+        tmpfs:
+            - /tmp:size=160m
+            - /app/.next/cache:size=32m
+        volumes:
+            - book_output:/data
+        expose:
+            - '3000'
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+        networks:
+            - backend
+            - dokploy-network
+        stop_grace_period: 30s
+        labels:
+            - traefik.enable=true
+            - traefik.docker.network=dokploy-network
+            - traefik.http.services.iran-strategic-development.loadbalancer.server.port=3000
+            - traefik.http.routers.iran-strategic-development.rule=Host(`${BOOK_HOST:?set the public host name, such as book.example.org}`)
+            - traefik.http.routers.iran-strategic-development.entrypoints=websecure
+            - traefik.http.routers.iran-strategic-development.tls.certresolver=letsencrypt
+            - traefik.http.routers.iran-strategic-development.middlewares=iran-strategic-development-headers
+            - traefik.http.routers.iran-strategic-development.service=iran-strategic-development
+            - traefik.http.routers.iran-strategic-development-http.rule=Host(`${BOOK_HOST:?set the public host name, such as book.example.org}`)
+            - traefik.http.routers.iran-strategic-development-http.entrypoints=web
+            - traefik.http.routers.iran-strategic-development-http.middlewares=iran-strategic-development-redirect
+            - traefik.http.routers.iran-strategic-development-http.service=noop@internal
+            - traefik.http.middlewares.iran-strategic-development-redirect.redirectscheme.scheme=https
+            - traefik.http.middlewares.iran-strategic-development-redirect.redirectscheme.permanent=true
+            - traefik.http.middlewares.iran-strategic-development-headers.headers.contentSecurityPolicy=frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
+            - traefik.http.middlewares.iran-strategic-development-headers.headers.stsSeconds=86400
+            - traefik.http.middlewares.iran-strategic-development-headers.headers.contentTypeNosniff=true
+            - traefik.http.middlewares.iran-strategic-development-headers.headers.customFrameOptionsValue=SAMEORIGIN
+            - traefik.http.middlewares.iran-strategic-development-headers.headers.referrerPolicy=strict-origin-when-cross-origin
+        deploy:
+            resources:
+                limits:
+                    cpus: '2.0'
+                    memory: 3584M
+
+    database:
+        <<: *service-defaults
+        image: postgres:19.0-alpine
+        environment:
+            POSTGRES_DB: iran_strategic_development
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set a password of letters, digits, - and _ only}
+        volumes:
+            - postgres19_data:/var/lib/postgresql
+        cap_drop:
+            - ALL
+        cap_add:
+            - CHOWN
+            - DAC_OVERRIDE
+            - FOWNER
+            - SETGID
+            - SETUID
+        networks:
+            backend:
+                aliases:
+                    - iran-strategic-development-database
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'pg_isready',
+                    '--host=127.0.0.1',
+                    '--username=postgres',
+                    '--dbname=iran_strategic_development',
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 12
+            start_period: 30s
+        stop_grace_period: 60s
+        deploy:
+            resources:
+                limits:
+                    cpus: '0.5'
+                    memory: 256M
+
+networks:
+    backend:
+        internal: true
+    dokploy-network:
+        external: true
+
+volumes:
+    book_output:
+    postgres19_data:

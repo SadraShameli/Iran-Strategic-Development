@@ -1,0 +1,134 @@
+import Link from 'next/link';
+import { act } from 'react';
+import { toast } from 'sonner';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { AccountMenu } from '~/components/access/AccountMenu';
+import { type LeaveGuard, useLeaveGuard } from '~/hooks/useLeaveGuard';
+
+import { click, mount, type Mounted, press, roleNamed, settle } from '../dom';
+
+const auth = vi.hoisted(() => ({ signOut: vi.fn() }));
+
+vi.mock('~/lib/access/authClient', () => ({ authClient: auth }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next-themes', () => ({
+    useTheme: () => ({ setTheme: vi.fn(), theme: 'system' }),
+}));
+
+const HERE = '/edit?file=content%2Fbook%2Fherbs.md';
+const latest: { guard?: LeaveGuard } = {};
+const assign = vi.fn();
+
+async function confirm(): Promise<void> {
+    act(() => {
+        latest.guard?.confirm();
+    });
+    await settle();
+}
+
+function Editor({ isDirty }: Readonly<{ isDirty: boolean }>) {
+    latest.guard = useLeaveGuard(isDirty);
+    return (
+        <>
+            <Link href={`${HERE}&line=9`}>line 9</Link>
+            <AccountMenu
+                account={{
+                    member: { email: 'mina@example.org', name: 'Mina' },
+                }}
+            >
+                <button type="button">menu</button>
+            </AccountMenu>
+        </>
+    );
+}
+
+function isHeldBackByBrowser(): boolean {
+    const event = new Event('beforeunload', { cancelable: true });
+    globalThis.dispatchEvent(event);
+    return event.defaultPrevented;
+}
+
+describe('leaving the editor', () => {
+    let view: Mounted | undefined;
+
+    beforeEach(() => {
+        globalThis.history.replaceState(null, '', HERE);
+        auth.signOut.mockResolvedValue({ data: { success: true } });
+        vi.spyOn(globalThis.location, 'assign').mockImplementation(assign);
+        vi.spyOn(toast, 'error');
+    });
+
+    afterEach(() => {
+        view?.unmount();
+        view = undefined;
+        document.body.replaceChildren();
+        latest.guard = undefined;
+        vi.resetAllMocks();
+        vi.restoreAllMocks();
+    });
+
+    async function logOut(isDirty: boolean): Promise<void> {
+        view = mount(<Editor isDirty={isDirty} />);
+        press(view.container.querySelector('button'), 'Enter');
+        await settle();
+        click(roleNamed('menuitem', 'Log out'));
+        await settle();
+    }
+
+    it('lets a link to another line of the same file through', () => {
+        view = mount(<Editor isDirty />);
+
+        click(view.container.querySelector('a'));
+
+        expect(latest.guard?.isAsking).toBe(false);
+    });
+
+    it('logs out at once when everything is saved', async () => {
+        await logOut(false);
+
+        expect(auth.signOut).toHaveBeenCalledTimes(1);
+        expect(assign).toHaveBeenCalledWith('/');
+    });
+
+    it('stays logged in while the question is open and after staying', async () => {
+        await logOut(true);
+        expect(latest.guard?.isAsking).toBe(true);
+
+        act(() => {
+            latest.guard?.cancel();
+        });
+
+        expect(latest.guard?.isAsking).toBe(false);
+        expect(auth.signOut).not.toHaveBeenCalled();
+        expect(isHeldBackByBrowser()).toBe(true);
+    });
+
+    it('asks once, not again in the browser, when the author leaves', async () => {
+        await logOut(true);
+
+        await confirm();
+
+        expect(assign).toHaveBeenCalledWith('/');
+        expect(isHeldBackByBrowser()).toBe(false);
+    });
+
+    it.each([
+        [
+            'answers with an error',
+            () => Promise.resolve({ error: { status: 500 } }),
+        ],
+        ['cannot be reached', () => Promise.reject(new TypeError('offline'))],
+    ])('stays and says so when the server %s', async (_, answer) => {
+        auth.signOut.mockImplementation(answer);
+        await logOut(true);
+
+        await confirm();
+
+        expect(assign).not.toHaveBeenCalled();
+        expect(toast.error).toHaveBeenCalledWith(
+            expect.stringContaining('still logged in'),
+        );
+        expect(isHeldBackByBrowser()).toBe(true);
+    });
+});

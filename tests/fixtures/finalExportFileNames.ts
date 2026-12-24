@@ -1,0 +1,18 @@
+export const FINAL_EXPORT_FILE_NAMES: readonly string[] = [
+    ' بخش دوم          کاشت در بالکن؛ خاک، آب و آفتاب.docx',
+    ' خوشه ۱.docx',
+    'GLOBAL AUDIT.docx',
+    'P01 نسخه تطبیقی .docx',
+    'P01 ممیزی گلدان‌ها .docx',
+    'P01-RC01.docx',
+    'P01-RC02.docx',
+    'خوشه ۲.docx',
+    'سواد مالی باغچه.docx',
+    'فصل ۱ — سیمای باغ شهری.docx',
+    'پیش‌نویس کهنه باغ قسمت ۱.docx',
+    'پیش‌نویس کهنه باغ قسمت ۲.docx',
+    'نقشه پایانی باغ بام.docx',
+    'هلند.docx',
+    'یادداشت‌های پراکنده بام.docx',
+    'ژاپن.docx',
+];

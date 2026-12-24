@@ -1,0 +1,217 @@
+import { act } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { SearchHit } from '~/lib/book/search/BookSearch';
+
+import { SearchPaletteDialog } from '~/components/search/SearchPalette';
+import {
+    SearchResults,
+    type SearchResultsProps,
+} from '~/components/search/SearchResults';
+import { SearchView } from '~/components/search/SearchView';
+import { bookStructure } from '~/lib/book/editing/bookStructure';
+import { MatchMode } from '~/lib/book/search/PersianPattern';
+import { BlockKind, EntryKind } from '~/lib/book/snapshot';
+import { Locale } from '~/lib/i18n/Locale';
+
+import { mount, type Mounted, press, textOf, type } from '../dom';
+import { sampleSnapshot } from '../fixtures';
+import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
+
+const navigation = vi.hoisted(() => ({
+    params: new URLSearchParams(),
+    router: { push: vi.fn(), replace: vi.fn() },
+}));
+
+vi.mock('next/navigation', () => ({
+    useRouter: () => navigation.router,
+    useSearchParams: () => navigation.params,
+}));
+
+const HIT: SearchHit = {
+    blockId: 'c6-b2',
+    chapter: 6,
+    kind: BlockKind.Quote,
+    matchCount: 1,
+    note: null,
+    pages: { end: 13, start: 12 },
+    score: 0.5,
+    snippet: [{ match: true, text: 'آینده' }],
+};
+
+const structure = bookStructure(sampleSnapshot());
+
+function box(): HTMLInputElement | null {
+    return document.body.querySelector('input[role="combobox"]');
+}
+
+function items(): string[] {
+    return [...document.body.querySelectorAll('[cmdk-item]')].map((item) =>
+        textOf(item),
+    );
+}
+
+function paletteInput(): HTMLInputElement | null {
+    return document.body.querySelector('[cmdk-input]');
+}
+
+async function settle(): Promise<void> {
+    await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+    });
+}
+
+describe('the book search in Persian', () => {
+    let view: Mounted | undefined;
+
+    afterEach(() => {
+        view?.unmount();
+        view = undefined;
+        document.body.replaceChildren();
+        vi.restoreAllMocks();
+    });
+
+    function palette(total = 0) {
+        const onNavigate = vi.fn();
+        const hits = total > 0 ? [HIT] : [];
+        view = mount(
+            <SearchPaletteDialog
+                isOpen
+                onNavigate={onNavigate}
+                onOpenChange={vi.fn()}
+                pageCount={60}
+                searcher={{ search: () => ({ hits, total }) }}
+                structure={structure}
+            />,
+            Locale.Persian,
+        );
+        return onNavigate;
+    }
+
+    function results(overrides: Partial<SearchResultsProps> = {}): void {
+        view = mount(
+            <SearchResults
+                filters={{
+                    kind: null,
+                    mode: MatchMode.Substring,
+                    query: 'آینده',
+                    scope: null,
+                }}
+                isPending={false}
+                isReady
+                onFiltersChange={vi.fn()}
+                onOpen={vi.fn()}
+                onShowMore={vi.fn()}
+                outcome={{ hits: [HIT], total: 1 }}
+                structure={structure}
+                {...overrides}
+            />,
+            Locale.Persian,
+        );
+    }
+
+    it.each(['37', '۳۷'])('goes to page %s', async (typed) => {
+        const onNavigate = palette();
+
+        type(paletteInput(), typed);
+        await settle();
+
+        expect(items()).toEqual(['رفتن به صفحه ۳۷']);
+        press(paletteInput(), 'Enter');
+        expect(onNavigate).toHaveBeenCalledWith('/book?page=37');
+    });
+
+    it('finds a chapter by its Persian label and counts the results', async () => {
+        const onNavigate = palette(1234);
+
+        type(paletteInput(), 'فصل ششم');
+        await settle();
+
+        expect(items()[0]).toContain('پشت‌بام سبز شهر');
+        expect(items()[0]).toContain('۶');
+        expect(items().at(-1)).toBe('دیدن همه ۱۲۳۴ نتیجه');
+        press(paletteInput(), 'Enter');
+        expect(onNavigate).toHaveBeenCalledWith('/book?chapter=6');
+    });
+
+    it('keeps an unmatched query in its own direction', async () => {
+        palette();
+
+        type(paletteInput(), 'zzz');
+        await settle();
+
+        expect(textOf(document.body)).toContain('برای «zzz» چیزی پیدا نشد.');
+        expect(document.body.querySelector('bdi')?.textContent).toBe('zzz');
+    });
+
+    it('labels the match modes, the kind of text and the count', () => {
+        results();
+
+        expect(
+            document.body.querySelector('button[aria-label="واژه کامل"]'),
+        ).not.toBeNull();
+        expect(textOf(document.body)).toContain('۱ نتیجه');
+        expect(
+            textOf(document.body.querySelector('[role="option"]')),
+        ).toContain('نقل‌قول');
+    });
+
+    it('formats a partial count and an unknown scope', () => {
+        results({
+            filters: {
+                kind: null,
+                mode: MatchMode.Substring,
+                query: 'آینده',
+                scope: { kind: EntryKind.Chapter, number: 42 },
+            },
+            outcome: { hits: [HIT], total: 1234 },
+        });
+
+        expect(textOf(document.body)).toContain('نمایش ۱ نتیجه از ۱٬۲۳۴ نتیجه');
+        expect(
+            textOf(document.body.querySelector('button[aria-label="محدوده"]')),
+        ).toBe('فصل ۴۲');
+    });
+
+    it('lets an empty box follow the page and a typed query follow itself', () => {
+        results();
+        expect(box()?.getAttribute('dir')).toBe('auto');
+        view?.unmount();
+
+        results({
+            filters: {
+                kind: null,
+                mode: MatchMode.Substring,
+                query: '',
+                scope: null,
+            },
+            outcome: null,
+        });
+        expect(box()?.hasAttribute('dir')).toBe(false);
+    });
+
+    it.each([
+        [Locale.English, '/en/search'],
+        [Locale.Persian, '/search'],
+    ])('keeps the language of the address (%s)', async (locale, path) => {
+        const replaceState = vi
+            .spyOn(globalThis.history, 'replaceState')
+            .mockReturnValue();
+        const client = await seededSnapshotClient(sampleSnapshot());
+        view = mount(
+            <WithSnapshot client={client}>
+                <SearchView />
+            </WithSnapshot>,
+            locale,
+        );
+
+        type(box(), 'abc');
+        await settle();
+
+        expect(replaceState).toHaveBeenLastCalledWith(
+            null,
+            '',
+            `${path}?q=abc`,
+        );
+    });
+});

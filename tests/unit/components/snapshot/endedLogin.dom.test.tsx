@@ -1,0 +1,81 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+    SnapshotClient,
+    SnapshotStatus,
+} from '~/components/snapshot/SnapshotClient';
+import { SnapshotEmptyState } from '~/components/snapshot/SnapshotEmptyState';
+import { LoadStatus, useResearchJson } from '~/hooks/useResearchJson';
+
+import { mount, type Mounted, settle, textOf } from '../dom';
+import { sampleSnapshot } from '../fixtures';
+
+const latest: { loaded?: ReturnType<typeof useResearchJson> } = {};
+const asIs = (body: unknown): unknown => body;
+
+function Research() {
+    latest.loaded = useResearchJson('/api/research/index', asIs);
+    return null;
+}
+
+describe('when the login has ended', () => {
+    let view: Mounted | undefined;
+
+    afterEach(() => {
+        view?.unmount();
+        view = undefined;
+        vi.unstubAllGlobals();
+    });
+
+    it('keeps the book on the page and goes on after a new login', async () => {
+        const answers = [
+            Response.json(sampleSnapshot()),
+            new Response(null, { status: 401 }),
+            Response.json(sampleSnapshot()),
+        ];
+        const client = new SnapshotClient({
+            fetch: () => Promise.resolve(answers.shift() ?? Response.error()),
+            intervalMs: 3_600_000,
+            url: '/api/book/snapshot',
+            visibility: { isHidden: () => true, onChange: () => vi.fn() },
+        });
+        client.start();
+        await client.refresh();
+
+        await client.refresh();
+        expect(client.getState().status).toBe(SnapshotStatus.SignedOut);
+        expect(client.getState().snapshot).not.toBeNull();
+        await client.refresh();
+
+        expect(client.getState().status).toBe(SnapshotStatus.Ready);
+        client.stop();
+    });
+
+    it('leads to the login in a new tab', () => {
+        view = mount(<SnapshotEmptyState status={SnapshotStatus.SignedOut} />);
+
+        expect(textOf(view.container)).toContain('Your login has ended');
+        const link = view.container.querySelector('a');
+        expect(link?.getAttribute('href')).toBe('/login');
+        expect(link?.getAttribute('target')).toBe('_blank');
+    });
+
+    it.each([
+        [401, true],
+        [500, false],
+    ])(
+        'tells the research with status %i apart: %s',
+        async (status, isEnded) => {
+            vi.stubGlobal('fetch', () =>
+                Promise.resolve(new Response(null, { status })),
+            );
+            view = mount(<Research />);
+            await settle();
+
+            expect(latest.loaded).toMatchObject({
+                isSignedOut: isEnded,
+                status: LoadStatus.Failed,
+            });
+        },
+    );
+});

@@ -1,0 +1,27 @@
+export const accessMessages = {
+    again: 'Log in again in a new tab',
+    back: 'Back to the front page',
+    email: 'Email',
+    failed: 'The login did not work. Try again in a moment.',
+    intro: 'The book, the research and the workspace are open to project members only.',
+    menu: {
+        contact: 'Contact',
+        email: 'Send an email',
+        instagram: 'Instagram page, opens in a new tab',
+        label: 'Account and settings',
+        site: 'Public website',
+        socials: 'Socials',
+        theme: 'Theme',
+        workspace: 'Workspace',
+    },
+    missing: 'Enter your email and password.',
+    password: 'Password',
+    signOut: 'Log out',
+    signOutFailed:
+        'Logging out did not work, so you are still logged in. Try again in a moment.',
+    submit: 'Open the workspace',
+    submitting: 'Logging in…',
+    title: 'Log in',
+    tooMany: 'Too many attempts. Wait 15 minutes and try again.',
+    wrong: 'The email or password is not correct.',
+};

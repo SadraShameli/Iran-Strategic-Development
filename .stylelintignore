@@ -1,0 +1,11 @@
+.next/
+.next-e2e/
+out/
+build/
+dist/
+coverage/
+.cache/
+node_modules/
+content/
+fonts/
+public/

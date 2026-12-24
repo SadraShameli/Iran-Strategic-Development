@@ -1,0 +1,290 @@
+import { act } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { FrontFooter } from '~/components/front/FrontFooter';
+import { FrontHeader } from '~/components/front/FrontHeader';
+import { LightTrail } from '~/components/front/LightTrail';
+import { FrontSection } from '~/components/front/sections';
+import { StoryProvider, useStory } from '~/components/front/StoryProvider';
+import { type StoryState } from '~/components/front/StoryState';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
+import { CONTACT_EMAIL, CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
+
+import { mount, type Mounted, press, roleNamed, settle, textOf } from '../dom';
+
+vi.mock('~/lib/access/authClient', () => ({
+    authClient: { getSession: () => Promise.resolve({ data: null }) },
+}));
+
+const SECTIONS = new Set<string | undefined>(Object.values(FrontSection));
+
+function links(page: HTMLElement): HTMLAnchorElement[] {
+    return [...page.querySelectorAll<HTMLAnchorElement>(':scope nav a')];
+}
+
+function milestones(page: HTMLElement): HTMLElement[] {
+    return [...page.querySelectorAll<HTMLElement>('[data-story="milestone"]')];
+}
+
+describe('the frame of the public pages', () => {
+    let view: Mounted | undefined;
+    const story: { current: null | StoryState } = { current: null };
+
+    afterEach(() => {
+        view?.unmount();
+        view = undefined;
+        story.current = null;
+        document.body.replaceChildren();
+    });
+
+    function HoldStory() {
+        const held = useStory();
+        return (
+            <span
+                ref={() => {
+                    story.current = held;
+                }}
+            />
+        );
+    }
+
+    function header(locale: Locale, isContactPage = false): HTMLElement {
+        view = mount(
+            <StoryProvider>
+                <FrontHeader
+                    contentId={isContactPage ? 'write' : 'problem'}
+                    isContactPage={isContactPage}
+                />
+                <HoldStory />
+            </StoryProvider>,
+            locale,
+        );
+        return view.container;
+    }
+
+    describe('the header', () => {
+        it.each([
+            [
+                Locale.English,
+                'Site sections',
+                [
+                    'The problem',
+                    'The future school',
+                    'Lessons from abroad',
+                    'The plan',
+                    'Horizon 2071',
+                ],
+            ],
+            [
+                Locale.Persian,
+                'بخش‌های سایت',
+                [
+                    'مسئله',
+                    'مدرسه آینده',
+                    'تجربه‌های جهانی',
+                    'ساختار طرح',
+                    'افق ۱۴۵۰',
+                ],
+            ],
+        ])('links the sections of the story in %s', (locale, label, names) => {
+            const page = header(locale);
+
+            expect(page.querySelector('nav')?.getAttribute('aria-label')).toBe(
+                label,
+            );
+            expect(links(page).map((link) => textOf(link))).toEqual(names);
+            expect(
+                links(page).map((link) => link.getAttribute('href')),
+            ).toEqual(['#problem', '#school', '#lands', '#plan', '#horizons']);
+        });
+
+        it.each([
+            [Locale.English, 'Contact', 'Account and settings'],
+            [Locale.Persian, 'تماس', 'حساب و تنظیمات'],
+        ])(
+            'keeps contact and the account one step away in %s',
+            async (locale, contact, account) => {
+                const page = header(locale);
+                const link = page.querySelector(
+                    `a[aria-label="${CSS.escape(contact)}"]`,
+                );
+                expect(link?.getAttribute('href')).toBe(CONTACT_PATH);
+                expect(link?.getAttribute('aria-current')).toBeNull();
+
+                press(
+                    page.querySelector(
+                        `button[aria-label="${CSS.escape(account)}"]`,
+                    ),
+                    'Enter',
+                );
+                await settle();
+
+                expect(
+                    roleNamed(
+                        'menuitem',
+                        textIn(locale, 'access')('title'),
+                    )?.getAttribute('href'),
+                ).toBe('/login');
+            },
+        );
+
+        it('offers the same sections in a menu where the bar is narrow', async () => {
+            const page = header(Locale.Persian);
+
+            press(
+                page.querySelector('button[aria-label="باز کردن فهرست"]'),
+                'Enter',
+            );
+            await settle();
+
+            expect(
+                [...document.body.querySelectorAll('[role="menuitem"]')].map(
+                    (item) => [textOf(item), item.getAttribute('href')],
+                ),
+            ).toEqual(
+                links(page).map((link) => [
+                    textOf(link),
+                    link.getAttribute('href'),
+                ]),
+            );
+        });
+
+        it('goes home from the name and skips to the text', () => {
+            const page = header(Locale.English);
+            const home = page.querySelector('a[href="/"]');
+
+            expect(textOf(home)).toContain(
+                textIn(Locale.English, 'common.site')('nameLead'),
+            );
+            expect(textOf(page.querySelector('a'))).toBe('Skip to content');
+            expect(page.querySelector('a')?.getAttribute('href')).toBe(
+                '#problem',
+            );
+        });
+
+        it('marks the section being read', () => {
+            const page = header(Locale.English);
+            const current = () =>
+                links(page)
+                    .filter(
+                        (link) => link.getAttribute('aria-current') === 'true',
+                    )
+                    .map((link) => textOf(link));
+            expect(current()).toEqual([]);
+
+            act(() => {
+                story.current?.update({ section: FrontSection.Plan });
+            });
+
+            expect(current()).toEqual(['The plan']);
+        });
+
+        it('lights the way with one silent milestone under each section', () => {
+            const page = header(Locale.English);
+
+            const marked = milestones(page).map((mark) => mark.dataset.for);
+            expect(marked).toHaveLength(SECTIONS.size);
+            expect(new Set(marked)).toEqual(SECTIONS);
+            expect(
+                milestones(page).every(
+                    (mark) => mark.getAttribute('aria-hidden') === 'true',
+                ),
+            ).toBe(true);
+            expect(page.querySelectorAll('[data-story="read"]')).toHaveLength(
+                1,
+            );
+        });
+
+        it('leads back into the story from the contact page', () => {
+            const page = header(Locale.Persian, true);
+
+            expect(
+                links(page).map((link) => link.getAttribute('href')),
+            ).toEqual([
+                '/#problem',
+                '/#school',
+                '/#lands',
+                '/#plan',
+                '/#horizons',
+            ]);
+            expect(
+                page
+                    .querySelector('a[aria-label="تماس"]')
+                    ?.getAttribute('aria-current'),
+            ).toBe('page');
+            expect(page.querySelector('a')?.getAttribute('href')).toBe(
+                '#write',
+            );
+            expect(milestones(page)).toHaveLength(0);
+            expect(page.querySelector('[data-story="read"]')).toBeNull();
+        });
+    });
+
+    it('draws a trail that only eyes notice, under the name of its story', () => {
+        view = mount(<LightTrail className="top-0" story="lands-trail" />);
+        const trail = view.container.querySelector<HTMLElement>(
+            '[data-story="lands-trail"]',
+        );
+
+        expect(trail?.getAttribute('aria-hidden')).toBe('true');
+        expect(textOf(trail)).toBe('');
+        expect(trail?.querySelector('.front-trail-dot')).not.toBeNull();
+    });
+
+    describe('the footer', () => {
+        it.each([
+            [
+                Locale.English,
+                'Contact',
+                'Member login',
+                'Send an email',
+                'Instagram page, opens in a new tab',
+            ],
+            [
+                Locale.Persian,
+                'تماس',
+                'ورود اعضا',
+                'ارسال ایمیل',
+                'صفحه اینستاگرام، در زبانه تازه باز می‌شود',
+            ],
+        ])(
+            'leads home, to contact and to the login in %s',
+            (locale, contact, members, email, instagram) => {
+                view = mount(<FrontFooter />, locale);
+                const targets = [
+                    ...view.container.querySelectorAll(':scope footer a'),
+                ].map((link) => [
+                    link.getAttribute('aria-label') ?? textOf(link),
+                    link.getAttribute('href'),
+                ]);
+
+                expect(targets).toEqual([
+                    [textIn(locale, 'common.site')('name'), '/'],
+                    [contact, CONTACT_PATH],
+                    [email, `mailto:${CONTACT_EMAIL}`],
+                    [instagram, INSTAGRAM_URL],
+                    [members, '/login'],
+                ]);
+            },
+        );
+
+        it.each([Locale.English, Locale.Persian])(
+            'says in %s who is behind the book and who owns it',
+            (locale) => {
+                const closing = textIn(locale, 'front.closing');
+                view = mount(<FrontFooter />, locale);
+                const text = textOf(view.container);
+
+                for (const line of [
+                    closing('tagline'),
+                    closing('founder'),
+                    closing('volume'),
+                    closing('rights'),
+                ]) {
+                    expect(text).toContain(line);
+                }
+            },
+        );
+    });
+});

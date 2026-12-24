@@ -1,0 +1,20 @@
+title: دفترچه باغ شهری
+volume: دفتر نخست
+subtitle: راهنمای سبز کردن بام و بالکن
+firstChapter: 0
+contents:
+    - starting-out.md
+    - part: خاک و آب
+      chapters:
+          - part-1/living-soil.md
+          - part-1/saving-water.md
+          - planned: نور و سایه در حیاط کوچک
+    - note: یادداشت اندازه‌گیری
+      file: measuring-note.md
+    - part: کاشت در شهر
+      chapters:
+          - part-2/balcony-beds.md
+          - part-2/companion-plants.md
+          - planned: برداشت و نگه‌داری سبزی
+          - planned: همسایه‌ها و باغ مشترک
+    - planned: تقویم سالانه باغبان

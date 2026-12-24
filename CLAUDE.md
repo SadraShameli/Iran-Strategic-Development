@@ -1,0 +1,53 @@
+# CLAUDE.md
+
+This repository holds the website of a Persian book on reforming Iran's education system. The book, its history and the research live in Postgres, and all writing happens on the site. A `content/` folder, if there is one, only served to fill the database: it is never edited and never committed.
+
+## Who is who
+
+- **The author** writes the book on the site, in Persian, without any technical knowledge. Texts in the interface are written for this reader.
+- **The maintainer** looks after the code, the database and the hosting.
+
+## How the book works
+
+- `book_file` holds the current texts, `book_revision` every version, `research_document` the archive. The paths keep the form `content/book/...`.
+- Every write goes through `ContentStore` in a transaction, with the sha256 of the text it replaces, and adds a revision. `BookEditor` changes a chapter and `book.yml` in one transaction.
+- A save requests a build. `BuildQueue` runs one at a time and never more than one waits. A build reads the whole book once, writes it with `typst/` into the output directory and typesets it there. PDFs and the snapshot are files that can always be rebuilt.
+- Every Typst run takes a turn through `TypstTurns`: one at a time, builds first. A second run at once would exceed the memory limit of the container.
+
+## Book conventions
+
+The checks in `src/lib/book/checks` enforce these, and the editor shows their findings.
+
+- `book.yml` lists the whole book in order under `contents:`; each entry is one of:
+    - a chapter file, such as `foundations.md`;
+    - a part: `part: <title>` with a `chapters:` list of files;
+    - a note: `note: <label>` with `file: <path>`;
+    - `planned: <title>` for a chapter that is not written yet (an unwritten note has `planned:` instead of `file:`).
+- Chapter and part numbers come from the position in `contents:`. Chapters count from `firstChapter`, which is 0, so the first chapter is «فصل صفر».
+- Files have a short English slug of the title (`part-1/portrait.md`), never a number, so inserting or moving a chapter renames nothing.
+- Text that names another chapter or part by number goes stale when entries move; a check warns about each one and says what it points to now.
+- Exactly one `#` heading per chapter: the title alone, without «فصل N:».
+- `##` for sections and `###` for subsections, numbered by hand: «۱.», «۲.», and «۳ـ۱.», «۳ـ۲.» inside section ۳.
+- Persian ی and ک (never ي or ك), a half-space in words such as «می‌شود», Persian digits in prose.
+- `>` for key statements, GFM tables for tables. No HTML, no emoji.
+- Never invent facts, figures, quotations or sources, and keep the author's voice.
+
+## Commands
+
+- `bun run db:up`, `bun run db:migrate`, `bun run dev`: the local database and the site.
+- `bun run db:generate`: a migration after a change in `src/server/db/schema.ts`.
+- `bun run cli accounts list | add | password | remove`: who can log in. A password is asked for; never pass one as an argument.
+- `bun run cli content import <folder> [--dry-run] [--yes]`: load a folder with `book/`, `research/` or both.
+- `bun run cli corpus import <folder or .zip> [--titles <file>] [--dry-run] [--yes]`: import a Google Drive export into the research archive.
+- `bun run cli tools doctor`: check the programs the research import needs.
+
+## Code
+
+- Functional core, imperative shell: pure logic in `src/lib/book` (no I/O, React or Next.js), the database and Typst in `src/server`, thin commands in `src/cli`, the website in `src/app`.
+- No comments in code, ever. Only type helpers and lint or format directives are allowed.
+- Core rule: every word a person reads in the browser is translated, in Persian and in English. Texts live in `src/lib/i18n/messages/{en,fa}/<namespace>.ts` with the same keys in both; English is the typed source and Persian must match it. Read them with `useTranslations` or `getTranslations`, format numbers, dates and durations with `useFormat`, and link with `~/lib/i18n/navigation`. The CLI and the API stay English.
+- Persian is the default at `/` and reads right to left; English is under `/en` and reads left to right. Use logical classes (`ms-`, `pe-`, `start-`, `text-start`), never `left` or `right`, except for the PDF, code, file paths and maps, which keep their own direction.
+- Everything except the front page, the contact page with its form and the login needs a signed-in member on the hosted site. Wrap every API route in `memberOnly`, or in `memberOnlyAs` when it records who saved, except the login and the contact form. `bun run dev` needs the database but no login.
+- UI: shadcn/ui components everywhere (`src/components/ui`, add missing ones with `shadcn add`); no native controls or ad-hoc styled elements.
+- Async, parallel I/O (`node:fs/promises`, `Promise.all`); no `*Sync` calls outside tests.
+- Write the test first, and run `bun run verify` before committing.

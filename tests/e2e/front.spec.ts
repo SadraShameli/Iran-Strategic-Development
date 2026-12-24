@@ -1,0 +1,336 @@
+import type { Locator, Page } from '@playwright/test';
+
+import { MEMBER } from './sampleSite';
+import { expect, readSnapshot, test } from './support';
+
+const LIGHT = 230;
+const DARK = 40;
+const CONTACT_API = '**/api/contact';
+
+test.use({ viewport: { height: 900, width: 1440 } });
+
+async function backdropBrightness(page: Page): Promise<null | number> {
+    return page.locator('canvas.front-canvas').evaluate(
+        (canvas: HTMLCanvasElement) =>
+            new Promise<null | number>((resolve) => {
+                requestAnimationFrame(() => {
+                    const copy = document.createElement('canvas');
+                    copy.width = 1;
+                    copy.height = 1;
+                    const context = copy.getContext('2d');
+                    context?.drawImage(canvas, 0, 0, 24, 24, 0, 0, 1, 1);
+                    const pixel = context?.getImageData(0, 0, 1, 1).data;
+                    const [red = 0, green = 0, blue = 0, alpha = 0] =
+                        pixel ?? [];
+                    resolve(alpha === 255 ? (red + green + blue) / 3 : null);
+                });
+            }),
+    );
+}
+
+async function chooseTheme(page: Page, name: string): Promise<void> {
+    await page.getByRole('menuitemradio', { name }).click();
+}
+
+function contactField(page: Page, name: string): Locator {
+    return page.getByRole('main').getByRole('textbox', { exact: true, name });
+}
+
+async function writeMessage(page: Page): Promise<void> {
+    await contactField(page, 'Name').fill('Reader');
+    await contactField(page, 'Email').fill('reader@example.org');
+    await contactField(page, 'Message').fill('A question about the garden.');
+    await page.getByRole('button', { name: 'Send message' }).click();
+}
+
+test('one account menu in the header holds the login, language, theme and contact', async ({
+    page,
+    problems,
+}) => {
+    await page.goto('/en');
+    const header = page.getByRole('banner');
+    await expect(header.getByRole('button')).toHaveCount(1);
+    await header.getByRole('button', { name: 'Account and settings' }).click();
+
+    const menu = page.getByRole('menu', { name: 'Account and settings' });
+    await expect(
+        menu.getByRole('menuitem', { name: 'Log in' }),
+    ).toHaveAttribute('href', '/en/login');
+    await expect(menu.getByRole('menuitem', { name: 'Language' })).toHaveText(
+        /English/u,
+    );
+    await expect(menu.getByRole('menuitem', { name: 'Theme' })).toBeVisible();
+    await expect(
+        menu.getByRole('menuitem', { name: 'Contact' }),
+    ).toHaveAttribute('href', '/en/contact');
+    await expect(
+        menu.getByRole('menuitem', { name: /^Instagram/u }),
+    ).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(problems).toEqual([]);
+});
+
+test('the navigation follows the reading and marks a milestone per section', async ({
+    page,
+}) => {
+    await page.goto('/en');
+    const sections = page.getByRole('navigation', { name: 'Site sections' });
+    const links = sections.getByRole('link');
+    await expect(links).toHaveCount(5);
+    await expect(sections.locator('[data-story="milestone"]')).toHaveCount(5);
+    await expect(sections.locator('[aria-current="true"]')).toHaveCount(0);
+
+    await sections.getByRole('link', { name: 'The plan' }).click();
+
+    await expect(page).toHaveURL(/#plan$/u);
+    await expect(
+        sections.getByRole('link', { name: 'The plan' }),
+    ).toHaveAttribute('aria-current', 'true');
+    await expect(sections.locator('[aria-current="true"]')).toHaveCount(1);
+});
+
+for (const path of ['/en', '/en/login']) {
+    test(`switching light and dark on ${path} repaints the canvas without a reload`, async ({
+        page,
+    }) => {
+        await page.emulateMedia({ colorScheme: 'light' });
+        await page.goto(path);
+        await expect(page.locator('canvas[data-ready]')).toBeAttached({
+            timeout: 30_000,
+        });
+        await page.evaluate(() => {
+            Reflect.set(globalThis, '__sameDocument', true);
+        });
+        await expect
+            .poll(() => backdropBrightness(page))
+            .toBeGreaterThan(LIGHT);
+
+        if (path.endsWith('login')) {
+            await page.getByRole('button', { name: 'Change theme' }).click();
+            await chooseTheme(page, 'Dark');
+            await expect(page.locator('html')).toHaveClass(/dark/u);
+            await expect
+                .poll(() => backdropBrightness(page))
+                .toBeLessThan(DARK);
+            await page.getByRole('button', { name: 'Change theme' }).click();
+        } else {
+            await page
+                .getByRole('button', { name: 'Account and settings' })
+                .click();
+            await page.getByRole('menuitem', { name: 'Theme' }).click();
+            await chooseTheme(page, 'Dark');
+            await expect(page.locator('html')).toHaveClass(/dark/u);
+            await expect
+                .poll(() => backdropBrightness(page))
+                .toBeLessThan(DARK);
+        }
+        await chooseTheme(page, 'Light');
+
+        await expect(page.locator('html')).not.toHaveClass(/dark/u);
+        await expect
+            .poll(() => backdropBrightness(page))
+            .toBeGreaterThan(LIGHT);
+        expect(
+            await page.evaluate(
+                () => Reflect.get(globalThis, '__sameDocument') === true,
+            ),
+        ).toBe(true);
+    });
+}
+
+test('the canvas follows the system when it changes under the system theme', async ({
+    page,
+}) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/en');
+    await expect(page.locator('canvas[data-ready]')).toBeAttached({
+        timeout: 30_000,
+    });
+    await expect.poll(() => backdropBrightness(page)).toBeLessThan(DARK);
+
+    await page.emulateMedia({ colorScheme: 'light' });
+
+    await expect.poll(() => backdropBrightness(page)).toBeGreaterThan(LIGHT);
+});
+
+test('the front page counts the plan of the book in the database', async ({
+    page,
+    request,
+}) => {
+    const book = await readSnapshot(request);
+    await page.goto('/en');
+    const written = book.chapters.filter(({ planned }) => !planned);
+    const numbers = page.locator('[data-slot="card"]');
+
+    await expect(numbers.filter({ hasText: 'Chapters written' })).toContainText(
+        String(written.length),
+    );
+    await expect(
+        numbers.filter({ hasText: 'Chapters in the whole book' }),
+    ).toContainText(String(book.chapters.length));
+    await expect(numbers.filter({ hasText: 'Country studies' })).toContainText(
+        '2',
+    );
+    await expect(page.locator('[data-slot="accordion-item"]')).toHaveCount(
+        book.parts.length,
+    );
+});
+
+test.describe('the contact page', () => {
+    test('is one click from the header, which marks it as the current page', async ({
+        page,
+        problems,
+    }) => {
+        await page.goto('/en');
+        const icon = page
+            .getByRole('banner')
+            .getByRole('link', { name: 'Contact' });
+        await icon.click();
+
+        await expect(page).toHaveURL(/\/en\/contact$/u);
+        await expect(icon).toHaveAttribute('aria-current', 'page');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+            'Get in touch',
+        );
+        expect(problems).toEqual([]);
+    });
+
+    test('names every wrong field and clears each one as it is corrected', async ({
+        page,
+    }) => {
+        await page.goto('/en/contact');
+        await contactField(page, 'Email').fill('reader');
+        await page.getByRole('button', { name: 'Send message' }).click();
+
+        await expect(contactField(page, 'Name')).toBeFocused();
+        for (const name of ['Name', 'Email', 'Message']) {
+            await expect(contactField(page, name)).toHaveAttribute(
+                'aria-invalid',
+                'true',
+            );
+        }
+        await expect(
+            page.getByText('Enter a valid email address'),
+        ).toBeVisible();
+
+        await contactField(page, 'Name').fill('Reader');
+        await expect(contactField(page, 'Name')).not.toHaveAttribute(
+            'aria-invalid',
+            'true',
+        );
+        await expect(contactField(page, 'Email')).toHaveAttribute(
+            'aria-invalid',
+            'true',
+        );
+    });
+
+    test('says that sending is not set up and keeps the text', async ({
+        page,
+    }) => {
+        await page.goto('/en/contact');
+        const answer = page.waitForResponse(CONTACT_API);
+        await writeMessage(page);
+        const response = await answer;
+
+        expect(response.status()).toBe(503);
+        await expect(
+            page.getByText('The form cannot send messages right now.'),
+        ).toBeVisible();
+        await expect(contactField(page, 'Message')).toHaveValue(
+            'A question about the garden.',
+        );
+    });
+
+    for (const { status, text } of [
+        { status: 429, text: 'Too many messages have been sent.' },
+        { status: 502, text: 'Your message was not sent.' },
+    ]) {
+        test(`explains an answer with status ${String(status)}`, async ({
+            page,
+        }) => {
+            await page.route(CONTACT_API, (route) =>
+                route.fulfill({ json: { error: 'refused' }, status }),
+            );
+            await page.goto('/en/contact');
+            await writeMessage(page);
+
+            await expect(page.getByText(text)).toBeVisible();
+        });
+    }
+
+    test('thanks the sender and offers another message', async ({ page }) => {
+        const sent: unknown[] = [];
+        await page.route(CONTACT_API, async (route) => {
+            sent.push(route.request().postDataJSON());
+            await route.fulfill({ json: { sent: true } });
+        });
+        await page.goto('/en/contact');
+        await writeMessage(page);
+
+        const heading = page.getByRole('heading', {
+            name: 'Your message was sent',
+        });
+        await expect(heading).toBeFocused();
+        await expect(page.getByText(/reader@example\.org/u)).toBeVisible();
+        expect(sent).toEqual([
+            {
+                email: 'reader@example.org',
+                message: 'A question about the garden.',
+                name: 'Reader',
+                website: '',
+            },
+        ]);
+        await page
+            .getByRole('button', { name: 'Write another message' })
+            .click();
+        await expect(contactField(page, 'Message')).toHaveValue('');
+    });
+});
+
+test.describe('the login', () => {
+    test('asks for both fields and refuses a wrong password', async ({
+        page,
+    }) => {
+        await page.goto('/en/login');
+        const submit = page.getByRole('button', { name: 'Open the workspace' });
+        await submit.click();
+        await expect(
+            page.getByText('Enter your email and password.'),
+        ).toBeVisible();
+
+        await page.getByLabel('Email').fill(MEMBER.email);
+        await page.getByLabel('Password').fill('not the password');
+        await submit.click();
+        await expect(
+            page.getByText('The email or password is not correct.'),
+        ).toBeVisible();
+        await expect(page).toHaveURL(/\/en\/login$/u);
+    });
+
+    test('opens the workspace, and the account menu then offers the way out', async ({
+        page,
+    }) => {
+        await page.goto('/en/login');
+        await page.getByLabel('Email').fill(MEMBER.email);
+        await page.getByLabel('Password').fill(MEMBER.password);
+        await page.getByRole('button', { name: 'Open the workspace' }).click();
+        await expect(page).toHaveURL(/\/en\/dashboard$/u);
+
+        await page.goto('/en');
+        await page
+            .getByRole('button', { name: 'Account and settings' })
+            .click();
+        await expect(
+            page.getByRole('menuitem', { name: 'Workspace' }),
+        ).toHaveAttribute('href', '/en/dashboard');
+        await page.getByRole('menuitem', { name: 'Log out' }).click();
+
+        await expect
+            .poll(async () => {
+                const cookies = await page.context().cookies();
+                return cookies.filter(({ name }) =>
+                    name.endsWith('session_token'),
+                );
+            })
+            .toEqual([]);
+    });
+});

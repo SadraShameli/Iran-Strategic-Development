@@ -1,0 +1,355 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+    BookApi,
+    SaveOutcomeKind,
+    StructureOutcomeKind,
+    VersionKind,
+} from '~/components/editor/BookApi';
+import { BookApiError, FailureKind } from '~/components/editor/requestFailure';
+import { Severity } from '~/lib/book/checks/Check';
+import {
+    PlacementPosition,
+    StructureOp,
+} from '~/lib/book/editing/structureEdits';
+import { BuildState, EntryKind } from '~/lib/book/snapshot';
+
+interface Sent {
+    readonly body: unknown;
+    readonly method: string;
+    readonly url: string;
+}
+
+const SHA = 'a'.repeat(64);
+const NEXT_SHA = 'b'.repeat(64);
+const MANIFEST = 'content/book/book.yml';
+const REMOVED = 'content/book/greenhouse.md';
+const FILE = 'content/book/part-2/vision.md';
+
+function fakeServer(respond: (request: Sent) => Response): {
+    readonly api: BookApi;
+    readonly sent: Sent[];
+} {
+    const sent: Sent[] = [];
+    const api = new BookApi(async (input, init) => {
+        const body: unknown =
+            typeof init?.body === 'string' ? JSON.parse(init.body) : null;
+        const request = {
+            body,
+            method: init?.method ?? 'GET',
+            url: input,
+        };
+        sent.push(request);
+        return respond(request);
+    });
+    return { api, sent };
+}
+
+function json(body: unknown, status = 200): Response {
+    return Response.json(body, { status });
+}
+
+describe('BookApi', () => {
+    it('lists and reads files', async () => {
+        const { api, sent } = fakeServer((request) =>
+            json(
+                request.url.includes('file=')
+                    ? { file: FILE, sha256: SHA, text: '# پشت‌بام\n' }
+                    : { files: [MANIFEST, FILE], removed: [REMOVED] },
+            ),
+        );
+
+        expect(await api.files()).toEqual({
+            files: [MANIFEST, FILE],
+            removed: [REMOVED],
+        });
+        expect(await api.read(FILE)).toEqual({
+            sha256: SHA,
+            text: '# پشت‌بام\n',
+        });
+        expect(sent[1]?.url).toBe(
+            `/api/book/content?file=${encodeURIComponent(FILE)}`,
+        );
+    });
+
+    it('reads a missing file as nothing', async () => {
+        const { api } = fakeServer(() =>
+            json({ error: 'does not exist yet.' }, 404),
+        );
+
+        expect(await api.read(FILE)).toBeNull();
+    });
+
+    it('saves against the sha it read and reports a conflict', async () => {
+        const { api, sent } = fakeServer((request) =>
+            (request.body as { sha256: string }).sha256 === SHA
+                ? json({ file: FILE, sha256: NEXT_SHA })
+                : json(
+                      {
+                          current: { sha256: NEXT_SHA, text: 'تازه' },
+                          error: 'changed',
+                          file: FILE,
+                      },
+                      409,
+                  ),
+        );
+
+        expect(await api.save(FILE, 'متن', SHA)).toEqual({
+            kind: SaveOutcomeKind.Saved,
+            sha256: NEXT_SHA,
+        });
+        expect(await api.save(FILE, 'متن', 'c'.repeat(64))).toEqual({
+            current: { sha256: NEXT_SHA, text: 'تازه' },
+            kind: SaveOutcomeKind.Conflict,
+        });
+        expect(sent[0]).toEqual({
+            body: { file: FILE, sha256: SHA, text: 'متن' },
+            method: 'PUT',
+            url: '/api/book/content',
+        });
+    });
+
+    it('checks a draft', async () => {
+        const problem = {
+            code: 'arabic-letters',
+            file: FILE,
+            line: 3,
+            message: 'uses Arabic ي or ك',
+            severity: Severity.Warning,
+        };
+        const { api, sent } = fakeServer(() => json({ problems: [problem] }));
+
+        expect(await api.check(FILE, 'متن')).toEqual([problem]);
+        expect(sent[0]).toMatchObject({
+            body: { file: FILE, text: 'متن' },
+            method: 'POST',
+            url: '/api/book/check',
+        });
+    });
+
+    it('reads the history and a diff, and restores a version', async () => {
+        const version = {
+            author: 'Reader',
+            date: '2026-10-09T10:00:00+03:30',
+            kind: VersionKind.Saved,
+            revision: 'abc1234',
+        };
+        const { api, sent } = fakeServer((request) => {
+            if (request.url.startsWith('/api/book/history')) {
+                return json({ file: FILE, versions: [version] });
+            }
+            if (request.url.startsWith('/api/book/diff')) {
+                return json({
+                    after: 'تازه',
+                    before: 'کهنه',
+                    file: FILE,
+                    from: 'abc1234',
+                    to: null,
+                });
+            }
+            return json({ file: FILE, sha256: NEXT_SHA });
+        });
+
+        expect(await api.history(FILE)).toEqual([version]);
+        expect(await api.diff(FILE, 'abc1234')).toEqual({
+            after: 'تازه',
+            before: 'کهنه',
+        });
+        expect(await api.restore(FILE, 'abc1234', SHA)).toEqual({
+            kind: SaveOutcomeKind.Saved,
+            sha256: NEXT_SHA,
+        });
+        expect(sent[1]?.url).toBe(
+            `/api/book/diff?file=${encodeURIComponent(FILE)}&from=abc1234`,
+        );
+        expect(sent[2]?.body).toEqual({
+            file: FILE,
+            revision: 'abc1234',
+            sha256: SHA,
+        });
+    });
+
+    it('asks for a build and reads how it went', async () => {
+        const build = {
+            diagnostics: [],
+            durationMs: 900,
+            finishedAt: '2026-10-10T08:00:00.000Z',
+            state: BuildState.Succeeded,
+        };
+        const { api, sent } = fakeServer(() => json({ build }));
+
+        expect(await api.build()).toEqual(build);
+        expect(sent).toEqual([
+            { body: {}, method: 'POST', url: '/api/book/build' },
+        ]);
+    });
+
+    it('sends every change as JSON, the only kind the server accepts', async () => {
+        const types: (null | string)[] = [];
+        const api = new BookApi(async (_input, init) => {
+            types.push(new Headers(init?.headers).get('content-type'));
+            return json({ manifestSha: NEXT_SHA });
+        });
+
+        await api.structure(
+            {
+                entry: { kind: EntryKind.Chapter, number: 7 },
+                op: StructureOp.Remove,
+            },
+            { manifestSha: SHA },
+        );
+
+        expect(types).toEqual(['application/json']);
+    });
+
+    it('changes the structure against the book.yml the page showed, with what it expects there', async () => {
+        const { api, sent } = fakeServer(() => json({ manifestSha: NEXT_SHA }));
+
+        expect(
+            await api.structure(
+                {
+                    entry: { kind: EntryKind.Chapter, number: 7 },
+                    op: StructureOp.Move,
+                    placement: {
+                        position: PlacementPosition.Before,
+                        target: { kind: EntryKind.Chapter, number: 6 },
+                    },
+                },
+                { expect: { title: 'برداشت محصول' }, manifestSha: SHA },
+            ),
+        ).toEqual({
+            file: null,
+            kind: StructureOutcomeKind.Saved,
+            manifestSha: NEXT_SHA,
+        });
+        expect(sent).toEqual([
+            {
+                body: {
+                    entry: { kind: EntryKind.Chapter, number: 7 },
+                    expect: { title: 'برداشت محصول' },
+                    manifestSha: SHA,
+                    op: StructureOp.Move,
+                    placement: {
+                        position: PlacementPosition.Before,
+                        target: { kind: EntryKind.Chapter, number: 6 },
+                    },
+                },
+                method: 'POST',
+                url: '/api/book/structure',
+            },
+        ]);
+    });
+
+    it('adds at the end of the book with an empty expectation', async () => {
+        const { api, sent } = fakeServer(() => json({ manifestSha: NEXT_SHA }));
+
+        await api.structure(
+            {
+                entry: { kind: EntryKind.Part, title: 'بخش تازه' },
+                op: StructureOp.Insert,
+                placement: { position: PlacementPosition.End },
+            },
+            { manifestSha: SHA },
+        );
+
+        expect(sent[0]?.body).toMatchObject({ expect: {}, manifestSha: SHA });
+    });
+
+    it('starts writing a planned chapter and returns its new file', async () => {
+        const { api, sent } = fakeServer(() =>
+            json({ file: 'content/book/harvest.md', manifestSha: NEXT_SHA }),
+        );
+
+        expect(
+            await api.startWriting(
+                { kind: EntryKind.Chapter, number: 7 },
+                { expect: { title: 'برداشت محصول' }, manifestSha: SHA },
+            ),
+        ).toEqual({
+            file: 'content/book/harvest.md',
+            kind: StructureOutcomeKind.Saved,
+            manifestSha: NEXT_SHA,
+        });
+        expect(sent).toEqual([
+            {
+                body: {
+                    entry: { kind: EntryKind.Chapter, number: 7 },
+                    expect: { title: 'برداشت محصول' },
+                    manifestSha: SHA,
+                },
+                method: 'POST',
+                url: '/api/book/chapters/start',
+            },
+        ]);
+    });
+
+    it('explains refused and conflicting structure changes in the server words', async () => {
+        const responses = [
+            json({ error: 'There is no chapter 99.' }, 400),
+            json(
+                {
+                    current: { manifestSha: NEXT_SHA },
+                    error: 'Chapter 99 is no longer what the page showed.',
+                },
+                409,
+            ),
+        ];
+        const { api } = fakeServer(() => responses.shift() ?? json({}, 500));
+        const remove = {
+            entry: { kind: EntryKind.Chapter, number: 99 },
+            op: StructureOp.Remove,
+        } as const;
+        const guard = { expect: { title: 'گمشده' }, manifestSha: SHA };
+
+        expect(await api.structure(remove, guard)).toEqual({
+            error: 'There is no chapter 99.',
+            kind: StructureOutcomeKind.Refused,
+        });
+        expect(await api.structure(remove, guard)).toEqual({
+            error: 'Chapter 99 is no longer what the page showed.',
+            kind: StructureOutcomeKind.Conflict,
+        });
+    });
+
+    it('turns other failures into errors with the server message', async () => {
+        const { api } = fakeServer(() =>
+            json({ error: 'The book is locked.' }, 404),
+        );
+
+        await expect(api.files()).rejects.toThrow(
+            new BookApiError('The book is locked.', 404),
+        );
+    });
+
+    it.each([
+        [
+            json({ error: 'Sign in to read the book.' }, 401),
+            FailureKind.SignedOut,
+        ],
+        [json({ error: 'Not from here.' }, 403), FailureKind.Forbidden],
+        [json({ error: 'locked' }, 404), FailureKind.Reported],
+        [json({ error: 'disk full' }, 500), FailureKind.NoDetail],
+        [new Response('oops', { status: 502 }), FailureKind.NoDetail],
+    ])('says what kind of failure a %o is', async (response, kind) => {
+        const { api } = fakeServer(() => response);
+
+        await expect(api.files()).rejects.toMatchObject({ kind });
+    });
+
+    it('tells an unreachable server from a cancelled request', async () => {
+        const unreachable = new BookApi(() =>
+            Promise.reject(new TypeError('Failed to fetch')),
+        );
+        const cancelled = new BookApi(() =>
+            Promise.reject(new DOMException('cancelled', 'AbortError')),
+        );
+
+        await expect(unreachable.files()).rejects.toMatchObject({
+            kind: FailureKind.Unreachable,
+            message: 'Failed to fetch',
+        });
+        await expect(cancelled.files()).rejects.toMatchObject({
+            name: 'AbortError',
+        });
+    });
+});

@@ -1,0 +1,57 @@
+import 'server-only';
+
+import { describeError } from '~/server/describeError';
+
+export enum Access {
+    Local = 'local',
+    Member = 'member',
+    Refused = 'refused',
+}
+
+export type AdmittedEntry =
+    | { readonly access: Access.Local }
+    | { readonly access: Access.Member; readonly member: Member };
+
+export type Entry = AdmittedEntry | { readonly access: Access.Refused };
+
+interface Member {
+    readonly email: string;
+    readonly name: string;
+}
+
+const LOCAL_AUTHOR = 'local';
+
+export function authorOf(entry: AdmittedEntry): string {
+    if (entry.access === Access.Local) return LOCAL_AUTHOR;
+    const { email, name } = entry.member;
+    return name.trim() || email;
+}
+
+export async function entryFor(headers: Headers): Promise<Entry> {
+    if (isDevelopment()) return { access: Access.Local };
+    const { failure, member } = await memberOf(headers);
+    if (failure !== undefined) {
+        throw new Error(`The login could not be checked: ${failure}`);
+    }
+    return member === null
+        ? { access: Access.Refused }
+        : { access: Access.Member, member };
+}
+
+function isDevelopment(): boolean {
+    return process.env.NODE_ENV === 'development';
+}
+
+async function memberOf(
+    headers: Headers,
+): Promise<{ readonly failure?: string; readonly member: Member | null }> {
+    const { auth } = await import('~/server/better-auth');
+    try {
+        const session = await auth.api.getSession({ headers });
+        if (session === null) return { member: null };
+        const { email, name } = session.user;
+        return { member: { email, name } };
+    } catch (error) {
+        return { failure: describeError(error), member: null };
+    }
+}

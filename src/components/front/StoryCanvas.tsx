@@ -1,0 +1,57 @@
+'use client';
+
+import { useLocale } from 'next-intl';
+import { useEffect, useRef } from 'react';
+
+import { COUNTRY_PLACES } from '~/components/front/countries';
+import { StoryLoop } from '~/components/front/StoryLoop';
+import { useStory } from '~/components/front/StoryProvider';
+import { firstYearIn } from '~/components/front/years';
+import { TextDirection } from '~/lib/i18n/Locale';
+import { useDirection } from '~/lib/i18n/useDirection';
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+export function StoryCanvas({
+    isLoginOnly = false,
+    layers,
+}: Readonly<{ isLoginOnly?: boolean; layers?: number }>) {
+    const canvas = useRef<HTMLCanvasElement>(null);
+    const story = useStory();
+    const direction = useDirection();
+    const locale = useLocale();
+
+    useEffect(() => {
+        const element = canvas.current;
+        const root = element?.parentElement;
+        if (!element || !root) return;
+        const isReduced = matchMedia(REDUCED_MOTION).matches;
+        if (isReduced) story.update({ isHeld: true });
+        const running = new StoryLoop(root, story, {
+            firstYear: firstYearIn(locale),
+            isLoginOnly,
+            isReduced,
+            isRightToLeft: direction === TextDirection.RightToLeft,
+        });
+        running.start();
+        let isStopped = false;
+        const draw = async () => {
+            try {
+                const { PointField } =
+                    await import('~/components/front/scene/PointField');
+                if (isStopped) return;
+                running.use(new PointField(element, COUNTRY_PLACES, layers));
+                element.dataset.ready = '';
+            } catch {
+                element.hidden = true;
+            }
+        };
+        void draw();
+        return () => {
+            isStopped = true;
+            running.stop();
+        };
+    }, [direction, isLoginOnly, layers, locale, story]);
+
+    return <canvas aria-hidden className="front-canvas" ref={canvas} />;
+}

@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+
+import { matchLeaves } from '~/components/search/matchLeaves';
+import {
+    bookLeaves,
+    bookStructure,
+    leafKey,
+} from '~/lib/book/editing/bookStructure';
+
+import { sampleSnapshot } from '../fixtures';
+
+const leaves = bookLeaves(bookStructure(sampleSnapshot()));
+
+function keys(query: string): string[] {
+    return matchLeaves(leaves, query).map(leafKey);
+}
+
+describe('matchLeaves', () => {
+    it('finds chapters and notes by title or label in any spelling', () => {
+        expect(keys('باغچه‌هاي')).toEqual(['chapter-1']);
+        expect(keys('شهر')).toEqual(['chapter-1', 'note-1', 'chapter-6']);
+        expect(keys('گیاه‌شناختی')).toEqual(['note-1']);
+        expect(keys('فصل ششم')).toEqual(['chapter-6']);
+    });
+
+    it('finds a chapter by its number, including chapter zero', () => {
+        expect(keys('۶')).toEqual(['chapter-6']);
+        expect(keys('0')).toEqual(['chapter-0']);
+    });
+
+    it('finds nothing for a blank query or an unknown title', () => {
+        expect(keys('  ')).toEqual([]);
+        expect(keys('zzz')).toEqual([]);
+    });
+
+    it('stops at the limit, keeping the book order', () => {
+        expect(matchLeaves(leaves, 'شهر', 2).map(leafKey)).toEqual([
+            'chapter-1',
+            'note-1',
+        ]);
+    });
+});

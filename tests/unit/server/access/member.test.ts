@@ -1,0 +1,65 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { Access, authorOf, entryFor } from '~/server/access/member';
+
+import { getSession, SIGNED_IN } from '../../../stubs/betterAuth';
+
+const HEADERS = new Headers({ cookie: 'session=1' });
+
+beforeEach(() => {
+    getSession.mockClear();
+});
+
+afterEach(() => {
+    getSession.mockResolvedValue(SIGNED_IN);
+    vi.unstubAllEnvs();
+});
+
+describe('entryFor', () => {
+    it('never asks for a session on this computer in development', async () => {
+        vi.stubEnv('NODE_ENV', 'development');
+
+        await expect(entryFor(HEADERS)).resolves.toEqual({
+            access: Access.Local,
+        });
+        expect(getSession).not.toHaveBeenCalled();
+    });
+
+    it.each(['production', 'test', ''])(
+        'asks for a session when NODE_ENV is %j',
+        async (mode) => {
+            vi.stubEnv('NODE_ENV', mode);
+            getSession.mockResolvedValue(null);
+
+            await expect(entryFor(HEADERS)).resolves.toEqual({
+                access: Access.Refused,
+            });
+            expect(getSession).toHaveBeenCalledWith({ headers: HEADERS });
+        },
+    );
+
+    it('knows the member by the session, and passes on nothing else', async () => {
+        vi.stubEnv('NODE_ENV', 'production');
+
+        await expect(entryFor(HEADERS)).resolves.toEqual({
+            access: Access.Member,
+            member: SIGNED_IN.user,
+        });
+    });
+});
+
+describe('authorOf', () => {
+    it('is the name of the member, the address without one, or the local computer', () => {
+        const memberNamed = (name: string) =>
+            authorOf({
+                access: Access.Member,
+                member: { email: 'reader@example.org', name },
+            });
+
+        expect([
+            memberNamed(' باغبان '),
+            memberNamed('  '),
+            authorOf({ access: Access.Local }),
+        ]).toEqual(['باغبان', 'reader@example.org', 'local']);
+    });
+});
