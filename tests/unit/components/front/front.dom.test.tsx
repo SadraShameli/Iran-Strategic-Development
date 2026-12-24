@@ -101,6 +101,16 @@ describe('the plan', () => {
         expect(untranslated?.getAttribute('dir')).toBe('rtl');
     });
 
+    it('is told in Dutch', () => {
+        const page = show(
+            <PlanParts parts={shownParts(PLAN.parts, Locale.Dutch)} />,
+            Locale.Dutch,
+        );
+        expect(page.textContent).toContain('Eén stelsel in 2 delen');
+        expect(page.textContent).toContain('2 hoofdstukken');
+        expect(page.querySelector(':scope ol [lang="fa"]')).not.toBeNull();
+    });
+
     it('counts in Persian digits', () => {
         const page = show(
             <PlanParts parts={shownParts(PLAN.parts, Locale.Persian)} />,
@@ -115,6 +125,7 @@ describe('the horizons', () => {
     it.each([
         [Locale.Persian, 'از ۱۴۰۵ تا ۱۴۵۰', '۱۴۱۵'],
         [Locale.English, 'From 2026 to 2071', '2036'],
+        [Locale.Dutch, 'Van 2026 tot 2071', '2036'],
     ])('count in the calendar of %s', (locale, span, first) => {
         const page = show(<Horizons />, locale);
         expect(

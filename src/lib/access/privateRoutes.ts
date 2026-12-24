@@ -1,3 +1,5 @@
+import type { Locale } from '~/lib/i18n/Locale';
+
 import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
 
 export const LOGIN_PATH = '/login';
@@ -21,12 +23,13 @@ export function loginRedirect(pathname: string, search: string): string {
     return `${localizedPath(LOGIN_PATH, locale)}?${params.toString()}`;
 }
 
-export function safeNextPath(next: null | string, fallback: string): string {
+export function safeNextPath(next: null | string, locale: Locale): string {
+    const fallback = localizedPath(HOME_PATH, locale);
     if (!next?.startsWith('/') || !URL.canParse(next, PLACEHOLDER_ORIGIN))
         return fallback;
     const url = new URL(next, PLACEHOLDER_ORIGIN);
-    return url.origin === PLACEHOLDER_ORIGIN &&
-        isPrivatePath(splitLocale(url.pathname).pathname)
-        ? `${url.pathname}${url.search}${url.hash}`
+    const { pathname } = splitLocale(url.pathname);
+    return url.origin === PLACEHOLDER_ORIGIN && isPrivatePath(pathname)
+        ? `${localizedPath(pathname, locale)}${url.search}${url.hash}`
         : fallback;
 }

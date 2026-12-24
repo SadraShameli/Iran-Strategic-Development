@@ -6,7 +6,7 @@ const PERSIAN_PAGES = [
     { destination: '/fa', source: '/' },
     {
         destination: '/fa/:path',
-        source: String.raw`/:path((?!(?:en|fa)(?:/|$)|api/|_next/|.*\..*).+)`,
+        source: String.raw`/:path((?!(?:en|fa|nl)(?:/|$)|api/|_next/|.*\..*).+)`,
     },
 ];
 

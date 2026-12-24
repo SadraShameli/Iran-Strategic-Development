@@ -10,6 +10,7 @@ describe('pageAddresses', () => {
         const languages = {
             en: `${SITE}/en/contact`,
             fa: `${SITE}/contact`,
+            nl: `${SITE}/nl/contact`,
             'x-default': `${SITE}/contact`,
         };
 

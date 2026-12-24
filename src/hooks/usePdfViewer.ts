@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import {
     type RefCallback,
     useCallback,
@@ -20,6 +21,7 @@ import {
     PdfViewerController,
 } from '~/components/book/viewer/PdfViewerController';
 import { subscribeNever } from '~/hooks/subscribeNever';
+import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface PdfViewerHandle {
     readonly controller: null | PdfViewerController;
@@ -32,14 +34,15 @@ export interface PdfViewerOptions {
     readonly initialSettings?: () => ViewSettings;
 }
 
-const createPdfJsEngine = (): PdfEngine => new PdfJsEngine();
 const initialState = (): ViewerState => INITIAL_VIEWER_STATE;
 const defaultSettings = (): ViewSettings => DEFAULT_VIEW_SETTINGS;
 
 export function usePdfViewer({
-    createEngine = createPdfJsEngine,
+    createEngine,
     initialSettings = defaultSettings,
 }: PdfViewerOptions = {}): PdfViewerHandle {
+    const t = useTranslations('book.thumbnails');
+    const format = useFormat();
     const [controller, setController] = useState<null | PdfViewerController>(
         null,
     );
@@ -49,7 +52,10 @@ export function usePdfViewer({
             if (!host) return;
             const created = new PdfViewerController(
                 host,
-                createEngine(),
+                createEngine?.() ??
+                    new PdfJsEngine((page) =>
+                        t('page', { page: format.number(page) }),
+                    ),
                 initialSettings(),
             );
             setController(created);
@@ -58,7 +64,7 @@ export function usePdfViewer({
                 setController(null);
             };
         },
-        [createEngine, initialSettings],
+        [createEngine, format, initialSettings, t],
     );
 
     const state = useSyncExternalStore(

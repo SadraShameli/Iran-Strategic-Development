@@ -8,6 +8,7 @@ import {
 } from '~/lib/front/frontPlan';
 import { Locale } from '~/lib/i18n/Locale';
 import { ENGLISH_BOOK_TITLES } from '~/lib/i18n/messages/en/bookTitles';
+import { DUTCH_BOOK_TITLES } from '~/lib/i18n/messages/nl/bookTitles';
 
 const PLAN: FrontPlan = {
     countries: 2,
@@ -37,10 +38,15 @@ describe('planTotals', () => {
 });
 
 describe('localizedTitle', () => {
-    it('translates a known title in English only', () => {
+    it('translates a known title in every language but Persian', () => {
         const [title = '', english] =
             Object.entries(ENGLISH_BOOK_TITLES)[0] ?? [];
+        const [, dutch] = Object.entries(DUTCH_BOOK_TITLES)[0] ?? [];
 
+        expect(localizedTitle(title, Locale.Dutch)).toEqual({
+            locale: Locale.Dutch,
+            text: dutch,
+        });
         expect(localizedTitle(title, Locale.English)).toEqual({
             locale: Locale.English,
             text: english,
@@ -51,13 +57,23 @@ describe('localizedTitle', () => {
         });
     });
 
-    it('keeps the Persian title when a chapter has no translation yet', () => {
-        expect(localizedTitle('فصلی تازه', Locale.English)).toEqual({
-            locale: Locale.Persian,
-            text: 'فصلی تازه',
-        });
-    });
+    it.each([Locale.Dutch, Locale.English])(
+        'keeps the Persian title when a chapter has no translation in %s yet',
+        (locale) => {
+            expect(localizedTitle('فصلی تازه', locale)).toEqual({
+                locale: Locale.Persian,
+                text: 'فصلی تازه',
+            });
+        },
+    );
 });
+
+it.each(['constructor', '__proto__'])(
+    'shows a chapter called %s by its own title',
+    (title) => {
+        expect(localizedTitle(title, Locale.Dutch).text).toBe(title);
+    },
+);
 
 describe('shownParts', () => {
     it('gives the title of every part and chapter in the language of the page', () => {

@@ -4,7 +4,7 @@ A Persian-language book in progress about reforming Iran's education system, and
 
 The author writes on the website. The book, its history and the research archive live in a Postgres database. Every save is kept as a version, and the site typesets the PDF with Typst by itself after a save.
 
-A public front page presents the project. Everything in the browser is available in Persian, the default, and in English under `/en`.
+A public front page presents the project. Everything in the browser is available in Persian, the default, in English under `/en` and in Dutch under `/nl`.
 
 ## Requirements
 

@@ -26,7 +26,7 @@ The book treats education as one connected system whose parts cause each other's
 
 - The front page is public. The book, the research archive and the dashboard are private and sit behind a login built with Better Auth.
 - The app must be hostable on Dokploy and must keep working locally through `bun run dev`. The book and the research live in its Postgres database, and all writing happens on the site.
-- Everything in the browser is available in Persian and in English, right to left and left to right. Persian is the default. This is a core rule for every new screen.
+- Everything in the browser is available in Persian, English and Dutch, right to left and left to right. Persian is the default. This is a core rule for every new screen.
 
 ## Capabilities and Constraints
 

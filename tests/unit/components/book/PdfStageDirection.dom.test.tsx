@@ -7,7 +7,7 @@ describe('PdfJsEngine', () => {
         const host = document.createElement('div');
         host.dir = 'rtl';
 
-        const stage = new PdfJsEngine().createStage(host);
+        const stage = new PdfJsEngine(String).createStage(host);
 
         expect(
             host.querySelector('[data-slot="pdf-stage"]')?.getAttribute('dir'),

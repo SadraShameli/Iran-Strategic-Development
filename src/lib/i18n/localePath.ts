@@ -11,7 +11,7 @@ export function localizedPath(pathname: string, locale: Locale): string {
 }
 
 export function splitLocale(pathname: string): LocalizedPath {
-    const segment = pathname.split('/', 2)[1];
+    const segment = pathname.split('/', 2)[1]?.toLowerCase();
     const locale = LOCALES.find((candidate) => candidate === segment);
     if (locale === undefined) return { locale: DEFAULT_LOCALE, pathname };
     const rest = pathname.slice(locale.length + 1);

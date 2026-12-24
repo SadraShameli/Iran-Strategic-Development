@@ -7,7 +7,6 @@ import { messagesIn } from '~/lib/i18n/messages';
 const BRACE = /[{}]/gu;
 const PLACEHOLDER = /\{\s*(\w+)\s*(?:,\s*(\w+))?/uy;
 const TAG = /<\/?(\w+)\s*\/?>/gu;
-const PERSIAN = /\p{Script=Arabic}/u;
 const ARABIC_LETTERS = /[يكةى]/u;
 const DASHES = /—|\s--\s/u;
 
@@ -56,18 +55,23 @@ function tags(message: string): string[] {
 
 const english = flatMessages(Locale.English);
 const persian = flatMessages(Locale.Persian);
+const TRANSLATIONS = LOCALES.filter((locale) => locale !== Locale.English);
 
 const REASON_ONLY = '{reason}';
+const BRAND_NAMES = new Set(['common.site.name', 'common.site.nameLead']);
 
 describe('the message catalogs', () => {
-    it('hold the same keys in every language', () => {
-        expect(sorted(persian.keys())).toEqual(sorted(english.keys()));
+    it.each(TRANSLATIONS)('hold the same keys in %s', (locale) => {
+        expect(sorted(flatMessages(locale).keys())).toEqual(
+            sorted(english.keys()),
+        );
     });
 
-    it('take the same values and tags in every language', () => {
+    it.each(TRANSLATIONS)('take the same values and tags in %s', (locale) => {
+        const translation = flatMessages(locale);
         const mismatched = [...english]
             .filter(([key, message]) => {
-                const translated = persian.get(key) ?? '';
+                const translated = translation.get(key) ?? '';
                 const isSame =
                     placeholders(message).join(',') ===
                         placeholders(translated).join(',') &&
@@ -78,34 +82,35 @@ describe('the message catalogs', () => {
         expect(mismatched).toEqual([]);
     });
 
-    it('leave no empty text', () => {
-        const empty = [...english, ...persian]
+    it.each(LOCALES)('leave no empty text in %s', (locale) => {
+        const empty = [...flatMessages(locale)]
             .filter(([, message]) => message.trim() === '')
             .map(([key]) => key);
         expect(empty).toEqual([]);
     });
 
-    it('write Persian with Persian letters and no long dashes', () => {
+    it('write Persian with Persian letters', () => {
         const wrong = [...persian]
-            .filter(
-                ([, message]) =>
-                    ARABIC_LETTERS.test(message) || DASHES.test(message),
-            )
+            .filter(([, message]) => ARABIC_LETTERS.test(message))
             .map(([key]) => key);
         expect(wrong).toEqual([]);
-        expect(
-            [...english].filter(([, message]) => DASHES.test(message)),
-        ).toEqual([]);
     });
 
-    it('translate instead of copying the English text', () => {
+    it.each(LOCALES)('use no long dashes in %s', (locale) => {
+        const wrong = [...flatMessages(locale)]
+            .filter(([, message]) => DASHES.test(message))
+            .map(([key]) => key);
+        expect(wrong).toEqual([]);
+    });
+
+    it.each(TRANSLATIONS)('translate instead of copying in %s', (locale) => {
         const words = /\p{Script=Latin}{3,}\s+\p{Script=Latin}{3,}/u;
-        const copied = [...persian]
+        const copied = [...flatMessages(locale)]
             .filter(
                 ([key, message]) =>
+                    !(locale === Locale.Dutch && BRAND_NAMES.has(key)) &&
                     message === english.get(key) &&
-                    words.test(message) &&
-                    !PERSIAN.test(message),
+                    words.test(message),
             )
             .map(([key]) => key);
         expect(copied).toEqual([]);

@@ -46,6 +46,7 @@ describe('proxy matcher', () => {
         '/en',
         '/book',
         '/en/book?page=3',
+        '/nl/book?page=3',
         '/login',
     ])('runs for %s', (url) => {
         expect(testing.unstable_doesMiddlewareMatch({ config, url })).toBe(
@@ -120,7 +121,7 @@ describe('proxy in development', () => {
 });
 
 describe('proxy languages', () => {
-    it.each(['/', '/login', '/en', '/en/login'])(
+    it.each(['/', '/login', '/en', '/en/login', '/nl', '/nl/login'])(
         'leaves %s alone whatever the browser asks for',
         (path) => {
             vi.stubEnv('NODE_ENV', 'development');
@@ -135,7 +136,10 @@ describe('proxy languages', () => {
     it.each([
         ['/fa', '/'],
         ['/fa/book?page=3', '/book?page=3'],
-    ])('keeps one address for each Persian page: %s', (path, target) => {
+        ['/FA', '/'],
+        ['/EN/contact', '/en/contact'],
+        ['/NL', '/nl'],
+    ])('keeps one address for each page: %s', (path, target) => {
         vi.stubEnv('NODE_ENV', 'development');
         const response = call(path, { host: 'localhost:3000' });
         expect(response.headers.get('location')).toBe(
@@ -150,12 +154,12 @@ describe('proxy languages', () => {
         const pages = Array.isArray(rewrites) ? [] : rewrites?.beforeFiles;
         const patterns = (pages ?? []).map(
             ({ source }) =>
-                new RegExp(`^${source.replace(/:path/u, '')}$`, 'u'),
+                new RegExp(`^${source.replace(/:path/u, '')}$`, 'iu'),
         );
         const isRewritten = (path: string) =>
             patterns.some((pattern) => pattern.test(path));
         expect(
-            ['/', '/book', '/login', '/entries', '/family'].filter(
+            ['/', '/book', '/login', '/entries', '/family', '/nlx'].filter(
                 (path) => !isRewritten(path),
             ),
         ).toEqual([]);
@@ -165,6 +169,8 @@ describe('proxy languages', () => {
                 '/en/book',
                 '/fa',
                 '/fa/book',
+                '/nl',
+                '/nl/book',
                 '/api/book/snapshot',
                 '/_next/static/chunk.js',
                 '/favicon.ico',
@@ -178,6 +184,7 @@ describe('proxy in production', () => {
         ['/book?page=3', '/login?next=%2Fbook%3Fpage%3D3'],
         ['/dashboard', '/login?next=%2Fdashboard'],
         ['/en/research', '/en/login?next=%2Fen%2Fresearch'],
+        ['/nl/research', '/nl/login?next=%2Fnl%2Fresearch'],
         ['/fa/book', '/login?next=%2Fbook'],
     ])('sends a visitor from %s to the login', (path, target) => {
         vi.stubEnv('NODE_ENV', 'production');
@@ -189,7 +196,14 @@ describe('proxy in production', () => {
 
     it('opens the front page, the contact page and the login to everyone', () => {
         vi.stubEnv('NODE_ENV', 'production');
-        for (const path of ['/', '/en', '/login', '/contact', '/en/contact']) {
+        for (const path of [
+            '/',
+            '/en',
+            '/login',
+            '/contact',
+            '/en/contact',
+            '/nl/contact',
+        ]) {
             expect(
                 call(path, { host: 'book.example' }).headers.get('location'),
             ).toBeNull();

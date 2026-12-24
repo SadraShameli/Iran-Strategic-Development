@@ -1,6 +1,6 @@
 ---
 name: "منشور اندیشه توسعه ایرانی"
-description: "A quiet black and white system, in Persian and English, for a public front page and a private book dashboard."
+description: "A quiet black and white system, in Persian, English and Dutch, for a public front page and a private book dashboard."
 colors:
   signal: "#5965f2"
   front-dark-ground: "#000000"
@@ -145,7 +145,7 @@ All colours live in `src/styles/globals.css`. In dark mode there is one surface 
 **Key Characteristics:**
 
 - Neutral ground, hairline structure, one blue.
-- Persian first and right to left, English equal.
+- Persian first and right to left, English and Dutch equal.
 - Light and dark designed as equals.
 - One continuous point field in place of illustrations.
 - Serious in tone, never playful or childish.
@@ -183,14 +183,14 @@ Black, white and zinc carry everything; blue marks one thing at a time.
 
 ## Typography
 
-**Display Font:** Vazirmatn in Persian; Geist, then Vazirmatn, in English
+**Display Font:** Vazirmatn in Persian; Geist, then Vazirmatn, in English and Dutch
 **Body Font:** the same pair
 
 `:lang(fa)` points the sans stack at Vazirmatn. One family per language carries every role, with weights 400, 500, 600 and 700. Hierarchy comes from size and ink strength, not from heavy weights.
 
 ### Hierarchy
 
-- **Display** (500, fluid, 1.32): the hero headline. English starts at 1.8rem because its words run longer.
+- **Display** (500, fluid, 1.32): the hero headline. English and Dutch start at 1.8rem because their words run longer.
 - **Statement** (500, fluid, 1.75): one long claim, centred, at most 21em wide.
 - **Headline** (500, 1.875rem rising to 3rem at 1024px, 1.375): section headings, balanced.
 - **Title** (600, 1.125rem, 1.625): list and step titles.
@@ -199,9 +199,9 @@ Black, white and zinc carry everything; blue marks one thing at a time.
 
 ### Named Rules
 
-**The Two Languages Rule.** Every text exists in Persian and English message files. Persian is the default; no visible string is written in a component.
+**The Every Language Rule.** Every text exists in the Persian, English and Dutch message files. Persian is the default; no visible string is written in a component.
 
-**The Local Digits Rule.** Numbers pass through the locale formatter: Persian digits in Persian, Latin digits in English. Front page type sets no letter spacing, so Persian letters stay joined.
+**The Local Digits Rule.** Numbers pass through the locale formatter: Persian digits in Persian, Latin digits in English and Dutch. Front page type sets no letter spacing, so Persian letters stay joined.
 
 ## Layout
 
@@ -276,7 +276,7 @@ With reduced motion, time, pointer response, easing and automatic steps stop. Th
 
 ### Do:
 
-- **Do** write every text in Persian and English, and check both directions.
+- **Do** write every text in Persian, English and Dutch, and check both directions.
 - **Do** use logical classes everywhere except maps, the PDF, code and paths.
 - **Do** design and check light and dark with equal care.
 - **Do** keep the point field as one object that changes shape with the scroll.

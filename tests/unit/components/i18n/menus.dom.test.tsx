@@ -39,9 +39,10 @@ describe('menus with one choice', () => {
         expect(document.querySelector('.lucide-circle')).toBeNull();
     });
 
-    it('keep the checks of both languages on one side', () => {
+    it('keep the checks of all languages on one side', () => {
         const items = openMenu(<LanguageMenu />);
         expect(items.map((item) => item.getAttribute('dir'))).toEqual([
+            null,
             null,
             null,
         ]);
@@ -49,6 +50,6 @@ describe('menus with one choice', () => {
             items.map((item) =>
                 item.querySelector('[lang]')?.getAttribute('dir'),
             ),
-        ).toEqual(['rtl', 'ltr']);
+        ).toEqual(['rtl', 'ltr', 'ltr']);
     });
 });

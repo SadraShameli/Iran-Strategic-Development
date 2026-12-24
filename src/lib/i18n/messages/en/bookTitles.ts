@@ -1,4 +1,4 @@
-export const ENGLISH_BOOK_TITLES: Readonly<Record<string, string>> = {
+export const ENGLISH_BOOK_TITLES = {
     'آزمایش، ظرفیت‌سازی و گسترش اصلاح':
         'Piloting, building capacity and scaling reform',
     'آزمون انسجام انتخاب‌های معماری':
@@ -83,3 +83,7 @@ export const ENGLISH_BOOK_TITLES: Readonly<Record<string, string>> = {
     'هسته آموزشی و تجربه واقعی دانش‌آموز':
         'The educational core and the student’s real experience',
 };
+
+export type BookTitles = Readonly<
+    Record<keyof typeof ENGLISH_BOOK_TITLES, string>
+>;
