@@ -22,13 +22,13 @@ export const commonMessages = {
         retry: 'Try again',
     },
     sidebar: {
-        description: 'Pages of the dashboard and the outline of the book.',
+        description: 'Pages of the workspace and the outline of the book.',
         title: 'Sidebar',
         toggle: 'Show or hide the sidebar',
     },
     site: {
         description:
-            'A national plan for reforming Iran’s education system, written as one book.',
+            'A national plan for reforming Iran’s education system, being written as one book.',
         name: 'Iran Strategic Development',
         nameLead: 'Iran Strategic Development',
         nameRest: 'Education Reform',

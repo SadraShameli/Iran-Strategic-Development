@@ -88,7 +88,7 @@ test('a column sorts up, down and back to the order of the book', async ({
     page,
 }) => {
     const { rows, table } = await openChapters(page);
-    const length = columnHead(table, 'Length');
+    const length = columnHead(table, 'Page count');
     const button = length.getByRole('button');
     await expect(rows).toHaveCount(10);
 

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Claim } from '~/components/front/Claim';
 import { Cycles } from '~/components/front/Cycles';
 import { Horizons } from '~/components/front/Horizons';
+import { Numbers } from '~/components/front/Numbers';
 import { PlanParts } from '~/components/front/PlanParts';
 import { StoryProvider } from '~/components/front/StoryProvider';
 import { type FrontPlan, shownParts } from '~/lib/front/frontPlan';
@@ -118,6 +119,45 @@ describe('the plan', () => {
         );
         expect(page.textContent).toContain('یک نظام در ۲ بخش');
         expect(page.querySelector(':scope ol [lang]')).toBeNull();
+    });
+});
+
+describe('the numbers', () => {
+    it.each([
+        [Locale.English, 0, 1, 'In 1 part.'],
+        [Locale.English, 1, 2, 'In 2 parts, plus 1 chapter outside the parts.'],
+        [
+            Locale.English,
+            3,
+            2,
+            'In 2 parts, plus 3 chapters outside the parts.',
+        ],
+        [Locale.Dutch, 0, 1, 'In 1 deel.'],
+        [Locale.Dutch, 1, 2, 'In 2 delen, plus 1 hoofdstuk buiten de delen.'],
+        [
+            Locale.Dutch,
+            3,
+            2,
+            'In 2 delen, plus 3 hoofdstukken buiten de delen.',
+        ],
+        [Locale.Persian, 0, 2, 'در ۲ بخش.'],
+        [Locale.Persian, 1, 2, 'در ۲ بخش، همراه با ۱ فصل بیرون از بخش‌ها.'],
+    ])('count in %s with %i loose chapters', (locale, loose, parts, text) => {
+        const plan = {
+            countries: 0,
+            documents: 0,
+            looseChapters: Array.from({ length: loose }, () => ({
+                isWritten: false,
+                title: 'باغ',
+            })),
+            parts: Array.from({ length: parts }, () => ({
+                chapters: [],
+                title: 'خاک',
+            })),
+        };
+        expect(show(<Numbers plan={plan} />, locale).textContent).toContain(
+            text,
+        );
     });
 });
 

@@ -164,7 +164,7 @@ describe('HistorySheet', () => {
         );
         expect(textOf(document.body)).toContain('متن کهنه');
         expect(textOf(document.body)).toContain('متن تازه');
-        expect(textOf(document.body)).toContain('Saved now');
+        expect(textOf(document.body)).toContain('Current saved text');
         click(button('All versions'));
         expect(rows()).toHaveLength(5);
     });
@@ -225,7 +225,7 @@ describe('HistorySheet', () => {
         await settle();
 
         expect(toasts.error).toHaveBeenCalledWith(
-            'It was changed in the meantime. Reload it, then restore again.',
+            'Nothing was restored, because the text was changed in the meantime. Reload the page and try again.',
         );
         expect(onRestored).not.toHaveBeenCalled();
     });

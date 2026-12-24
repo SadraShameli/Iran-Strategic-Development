@@ -38,6 +38,8 @@ export function Numbers({ plan }: Readonly<{ plan: FrontPlan }>) {
             id: 'chapters',
             text: t('chapters.text', {
                 loose: format.number(totals.loose),
+                looseCount: totals.loose,
+                partCount: totals.parts,
                 parts: format.number(totals.parts),
             }),
             title: t('chapters.title'),

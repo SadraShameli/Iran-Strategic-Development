@@ -32,15 +32,15 @@ export const editorMessages = {
                 'The saved text changed while you were writing: someone else saved it, or you did in another tab. Your changes are not saved yet. If you keep your version, it replaces the saved one. If you use the saved version, your unsaved changes are lost. You can compare the two first.',
             keepMine: 'Keep my version',
             takeTheirs: 'Use the saved version',
-            title: 'This chapter was changed',
+            title: 'This text was changed',
         },
         compare: 'Compare',
         deleted: {
             description:
-                'Someone removed it while you were editing. Save your text to create it again, or leave it deleted.',
+                'This text was deleted while you were editing. If you save your text, it is created again. If you close it, it stays deleted and your text is not saved.',
             keepMine: 'Save my text again',
-            takeTheirs: 'Close it',
-            title: 'This chapter was deleted',
+            takeTheirs: 'Close the file',
+            title: 'This text was deleted',
         },
         hideDifferences: 'Hide differences',
         mine: 'Your version',
@@ -64,7 +64,7 @@ export const editorMessages = {
             'From {when}. Restore them to go on writing: when you save, the file is created again. If you discard them, they are gone for good.',
         others: '{count, plural, one {One older draft of this file is kept as well.} other {{drafts} older drafts of this file are kept as well.}} You see the next one when you discard this one, or when you open the file again.',
         restore: 'Restore',
-        stale: 'The chapter was saved again after these changes were kept. If you restore them, saving will ask you to compare the two versions first.',
+        stale: 'The text was saved again after these changes were kept. If you restore them, saving will ask you to compare the two versions first.',
         title: 'Unsaved changes were kept in this browser',
     },
     edits: {
@@ -102,7 +102,7 @@ export const editorMessages = {
             submit: 'Rename',
             title: 'Rename',
             writesHeading:
-                'The new title also replaces the # heading in its file.',
+                'The new title also replaces the heading at the top of its text. The rest of the text does not change.',
             writesManifest: 'The new name appears in the contents of the book.',
         },
         title: 'Title',
@@ -119,7 +119,7 @@ export const editorMessages = {
         chooseAnother: 'Choose another file',
         failed: 'The file could not be opened',
         hasDraft:
-            'Your unsaved changes of this file are kept in this browser. You can restore them once the file opens.',
+            'Your unsaved changes to this file are kept in this browser. You can restore them once the file opens.',
         missing: 'This file does not exist',
         notKept:
             'This browser cannot keep a draft of your changes, because its storage is full or blocked. Save before you close this page.',
@@ -138,7 +138,7 @@ export const editorMessages = {
         byline: '{date} · {author}',
         cancel: 'Cancel',
         changed:
-            'It was changed in the meantime. Reload it, then restore again.',
+            'Nothing was restored, because the text was changed in the meantime. Reload the page and try again.',
         confirm: {
             description:
                 'The text goes back to how it was on {date}. The current text stays in the history, so you can come back to it.',
@@ -159,14 +159,14 @@ export const editorMessages = {
         list: 'Versions',
         restore: 'Restore this version',
         restored: 'Restored the version of {date}.',
-        savedNow: 'Saved now',
+        savedNow: 'Current saved text',
         saveFirst:
             'Save or discard your changes before restoring an older version.',
         title: 'History',
     },
     leave: {
         description:
-            'Your changes stay as a draft in this browser and come back the next time you open this file.',
+            'Your changes stay as a draft in this browser and you can restore them the next time you open this file.',
         notKept:
             'This browser could not keep your changes as a draft. If you leave now, they are lost. Stay here and save them first.',
         stay: 'Keep editing',

@@ -1,6 +1,6 @@
 export const contactMessages = {
     description:
-        'Send a question, a criticism or a suggestion about the plan to reform Iran’s education system.',
+        'Contact Iran Strategic Development with a question, a criticism or a suggestion about the plan to reform Iran’s education system.',
     direct: {
         copied: 'Email address copied',
         copy: 'Copy the email address',

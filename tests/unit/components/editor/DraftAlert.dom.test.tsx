@@ -61,7 +61,7 @@ describe('DraftAlert', () => {
         );
 
         expect(textOf(view.container)).toContain(
-            'The chapter was saved again after these changes were kept',
+            'The text was saved again after these changes were kept',
         );
         expect(textOf(view.container)).toContain('compare');
     });

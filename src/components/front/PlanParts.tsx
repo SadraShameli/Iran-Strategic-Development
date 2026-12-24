@@ -37,6 +37,7 @@ export function PlanParts({
                 <SectionHeading>
                     {t.rich('heading', {
                         ...MARKS,
+                        partCount: parts.length,
                         parts: format.number(parts.length),
                     })}
                 </SectionHeading>

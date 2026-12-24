@@ -49,7 +49,7 @@ export const overviewMessages = {
         empty: 'No chapters yet',
         emptyHint: 'Add the first chapter with the button above.',
         lastEdited: 'Last edited',
-        length: 'Length',
+        length: 'Page count',
         moreActions: 'More actions for {title}',
         note: 'Note',
         number: '#',
