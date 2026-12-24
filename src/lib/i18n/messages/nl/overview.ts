@@ -52,7 +52,7 @@ export const dutchOverviewMessages: Translated<typeof overviewMessages> = {
         empty: 'Nog geen hoofdstukken',
         emptyHint: 'Voeg het eerste hoofdstuk toe met de knop hierboven.',
         lastEdited: 'Laatst bewerkt',
-        length: 'Lengte',
+        length: 'Aantal pagina’s',
         moreActions: 'Meer acties voor {title}',
         note: 'Notitie',
         number: 'Nr.',

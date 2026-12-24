@@ -253,7 +253,7 @@ describe('ChapterEditor', () => {
                     : null,
             );
             expect(textOf(document.body)).toContain(
-                'Your unsaved changes of this file are kept',
+                'Your unsaved changes to this file are kept',
             );
             server.isDown = false;
 

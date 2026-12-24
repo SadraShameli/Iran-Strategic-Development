@@ -35,15 +35,15 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
                 'De opgeslagen tekst is gewijzigd terwijl u schreef: iemand anders heeft hem opgeslagen, of u deed dat zelf in een ander tabblad. Uw wijzigingen zijn nog niet opgeslagen. Als u uw versie behoudt, vervangt die de opgeslagen versie. Als u de opgeslagen versie gebruikt, gaan uw niet-opgeslagen wijzigingen verloren. U kunt de twee eerst vergelijken.',
             keepMine: 'Mijn versie behouden',
             takeTheirs: 'De opgeslagen versie gebruiken',
-            title: 'Dit hoofdstuk is gewijzigd',
+            title: 'Deze tekst is gewijzigd',
         },
         compare: 'Vergelijken',
         deleted: {
             description:
-                'Iemand heeft het verwijderd terwijl u aan het bewerken was. Sla uw tekst op om het opnieuw aan te maken, of sluit het bestand als het verwijderd mag blijven.',
+                'Deze tekst is verwijderd terwijl u aan het bewerken was. Als u uw tekst opslaat, wordt het bestand opnieuw aangemaakt. Als u het sluit, blijft het verwijderd en wordt uw tekst niet opgeslagen.',
             keepMine: 'Mijn tekst opnieuw opslaan',
             takeTheirs: 'Bestand sluiten',
-            title: 'Dit hoofdstuk is verwijderd',
+            title: 'Deze tekst is verwijderd',
         },
         hideDifferences: 'Verschillen verbergen',
         mine: 'Uw versie',
@@ -67,7 +67,7 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
             'Bewaard: {when}. Zet ze terug om verder te schrijven: als u opslaat, wordt het bestand opnieuw aangemaakt. Als u ze weggooit, zijn ze definitief weg.',
         others: '{count, plural, one {Er is ook nog één ouder concept van dit bestand bewaard.} other {Er zijn ook nog {drafts} oudere concepten van dit bestand bewaard.}} U ziet het volgende concept als u dit concept weggooit of het bestand opnieuw opent.',
         restore: 'Terugzetten',
-        stale: 'Het hoofdstuk is opnieuw opgeslagen nadat deze wijzigingen zijn bewaard. Als u ze terugzet, wordt u bij het opslaan eerst gevraagd de twee versies te vergelijken.',
+        stale: 'De tekst is opnieuw opgeslagen nadat deze wijzigingen zijn bewaard. Als u ze terugzet, wordt u bij het opslaan eerst gevraagd de twee versies te vergelijken.',
         title: 'Niet-opgeslagen wijzigingen zijn in deze browser bewaard',
     },
     edits: {
@@ -105,7 +105,7 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
             submit: 'Naam wijzigen',
             title: 'Naam wijzigen',
             writesHeading:
-                'De nieuwe titel vervangt ook de kop met # in het bestand.',
+                'De nieuwe titel vervangt ook de kop boven de tekst. De rest van de tekst verandert niet.',
             writesManifest:
                 'De nieuwe naam verschijnt in de inhoudsopgave van het boek.',
         },
@@ -143,7 +143,7 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
         byline: '{date} · {author}',
         cancel: 'Annuleren',
         changed:
-            'De tekst is intussen gewijzigd. Laad de pagina opnieuw en zet daarna de versie terug.',
+            'Er is niets teruggezet, want de tekst is intussen gewijzigd. Laad de pagina opnieuw en probeer het nog eens.',
         confirm: {
             description:
                 'De tekst wordt weer zoals op {date}. De huidige tekst blijft in de geschiedenis staan, zodat u ernaar terug kunt.',
@@ -171,7 +171,7 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
     },
     leave: {
         description:
-            'Uw wijzigingen blijven als concept in deze browser staan en komen terug als u dit bestand weer opent.',
+            'Uw wijzigingen blijven als concept in deze browser staan en u kunt ze terugzetten als u dit bestand weer opent.',
         notKept:
             'Deze browser kon uw wijzigingen niet als concept bewaren. Als u nu weggaat, zijn ze verloren. Blijf hier en sla ze eerst op.',
         stay: 'Verder bewerken',

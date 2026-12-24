@@ -17,7 +17,7 @@ export const ENGLISH_BOOK_TITLES = {
     'برنامه ملی اصلاح نظام آموزشی ایران':
         'The national programme for reforming Iran’s education system',
     'بسته‌های ملی اصلاح': 'National reform packages',
-    'پیامدهای ادامه وضع موجود': 'The consequences of inaction',
+    'پیامدهای ادامه وضع موجود': 'The consequences of continuing as things are',
     'پیوستگی مسیر یادگیرنده و پوشش سطوح آموزشی':
         'Continuity of the learner’s path and coverage of every level',
     'تاب‌آوری، تداوم و بازیابی نظام آموزشی':
@@ -54,7 +54,7 @@ export const ENGLISH_BOOK_TITLES = {
     'فراگیری، حمایت، استعداد و زبان': 'Inclusion, support, talent and language',
     'گذار از نظام موجود به نظام جدید': 'From the present system to the new one',
     'مالیه، شبکه، زیرساخت و دسترسی مکانی':
-        'Finance, network, infrastructure and local access',
+        'Finance, network, infrastructure and geographic access',
     'مراحل تحصیل، دسترسی و پیوستگی آموزشی':
         'Stages of schooling, access and continuity',
     'مسئله‌شناسی نظام آموزشی ایران':
@@ -62,9 +62,9 @@ export const ENGLISH_BOOK_TITLES = {
     'مسائل بنیادین نظام آموزشی ایران':
         'The fundamental problems of Iran’s education system',
     'معلم، رهبری و ظرفیت نیروی انسانی آموزشی':
-        'Teachers, leadership and the capacity of the workforce',
+        'Teachers, leadership and the capacity of the education workforce',
     'معماری آموزش فنی‌وحرفه‌ای، صلاحیت حرفه‌ای و یادگیری مبتنی بر کار':
-        'The architecture of vocational education, qualifications and work-based learning',
+        'The architecture of technical and vocational education, qualifications and work-based learning',
     'معماری گذار از نظم موروثی به نظام هدف':
         'The architecture of the transition from the inherited order to the target system',
     'معماری نظام آموزش عالی، حکمرانی، کیفیت و زندگی دانشجویی':

@@ -63,7 +63,7 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
             'Aan het einde van de dag vragen leerlingen niet alleen welk cijfer ze hebben gehaald. <mark>Ze weten:</mark>',
         learned: 'Wat ze hebben geleerd',
         mistake: 'Waar het misging',
-        next: 'Wat hun volgende stap is',
+        next: 'Wat de volgende stap in hun ontwikkeling is',
     },
     hero: {
         lead: 'Een boek in wording dat het Iraanse onderwijs als één samenhangend stelsel ziet en alle onderdelen ervan samen opnieuw ontwerpt.',
@@ -159,7 +159,7 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
     },
     numbers: {
         chapters: {
-            text: 'In {parts} delen, plus {loose} hoofdstukken buiten de delen.',
+            text: 'In {partCount, plural, one {{parts} deel} other {{parts} delen}}{looseCount, plural, =0 {} one {, plus {loose} hoofdstuk buiten de delen} other {, plus {loose} hoofdstukken buiten de delen}}.',
             title: 'Hoofdstukken in het hele boek',
         },
         countries: {
@@ -179,7 +179,8 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
     plan: {
         chapters:
             '{count, plural, one {{shown} hoofdstuk} other {{shown} hoofdstukken}}',
-        heading: 'Eén stelsel in <mark>{parts} delen</mark>',
+        heading:
+            'Eén stelsel in <mark>{partCount, plural, one {{parts} deel} other {{parts} delen}}</mark>',
         lead: 'De delen in de volgorde van het boek.',
         planned: 'gepland',
         written: 'geschreven',

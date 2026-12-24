@@ -3,7 +3,7 @@ import type { Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchContactMessages: Translated<typeof contactMessages> = {
     description:
-        'Stuur een vraag, kritiek of een voorstel over het plan om het Iraanse onderwijsstelsel te hervormen.',
+        'Neem contact op met Iran Strategic Development voor een vraag, kritiek of een voorstel over het plan om het Iraanse onderwijsstelsel te hervormen.',
     direct: {
         copied: 'E-mailadres gekopieerd',
         copy: 'E-mailadres kopiëren',

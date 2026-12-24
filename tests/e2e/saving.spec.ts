@@ -102,7 +102,7 @@ test('two writers never overwrite each other', async ({
     await page.keyboard.press('ControlOrMeta+s');
 
     const dialog = page.getByRole('dialog', {
-        name: 'This chapter was changed',
+        name: 'This text was changed',
     });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Use the saved version' }).click();

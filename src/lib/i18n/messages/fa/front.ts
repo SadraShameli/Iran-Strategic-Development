@@ -159,7 +159,7 @@ export const persianFrontMessages: Translated<typeof frontMessages> = {
     },
     numbers: {
         chapters: {
-            text: 'در {parts} بخش، همراه با {loose} فصل بیرون از بخش‌ها.',
+            text: 'در {partCount, plural, other {{parts} بخش}}{looseCount, plural, =0 {} other {، همراه با {loose} فصل بیرون از بخش‌ها}}.',
             title: 'فصل در کل کتاب',
         },
         countries: {
@@ -178,7 +178,8 @@ export const persianFrontMessages: Translated<typeof frontMessages> = {
     },
     plan: {
         chapters: '{count, plural, other {{shown} فصل}}',
-        heading: 'یک نظام در <mark>{parts} بخش</mark>',
+        heading:
+            'یک نظام در <mark>{partCount, plural, other {{parts} بخش}}</mark>',
         lead: 'بخش‌ها به ترتیب کتاب.',
         planned: 'در برنامه',
         written: 'نوشته شده',

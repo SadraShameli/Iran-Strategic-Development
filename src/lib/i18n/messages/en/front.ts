@@ -1,13 +1,13 @@
 export const frontMessages = {
-    claim: 'The crisis of Iran’s education system is not a crisis of <no>one book,</no> <no>one exam,</no> <no>one administrator</no> or <no>one budget gap</no>. <yes>It is a crisis in the architecture of a system</yes> that has built no coherent link between purpose, administration, teachers, curriculum, assessment, society, the economy and the future.',
+    claim: 'The crisis of Iran’s education system is not a crisis of <no>one book,</no> <no>one exam,</no> <no>one administrator</no> or <no>one funding gap</no>. <yes>It is a crisis in the architecture of a system</yes> that has built no coherent link between purpose, administration, teachers, curriculum, assessment, society, the economy and the future.',
     closing: {
         contact: 'Contact',
-        founder: 'Founded by Aliakbar Shameli',
+        founder: 'Founder and director: Aliakbar Shameli',
         members: 'Member login',
         quote: '<mark>Iran’s future</mark> takes shape in the quality of the people <mark>today’s education system</mark> raises.',
         rights: 'All rights reserved.',
-        tagline: 'Development starts with education',
-        volume: 'Charter of Iranian Development, Vol. 1',
+        tagline: 'Iran’s development starts with education',
+        volume: 'Charter of Iranian Development Thought, Vol. 1',
     },
     cycles: {
         heading: 'Failure <mark>reproduces itself</mark>',
@@ -46,8 +46,8 @@ export const frontMessages = {
             trust: {
                 five: 'Inequality grows',
                 four: 'Success depends on money',
-                one: 'Weak quality in public education',
-                six: 'Even less trust in public schools',
+                one: 'Poor quality of formal education',
+                six: 'Even less trust in state schools',
                 three: 'More demand for private classes',
                 two: 'Families lose trust',
             },
@@ -60,7 +60,7 @@ export const frontMessages = {
             'At the end of the day, the student does not only ask what grade they got. <mark>They know:</mark>',
         learned: 'What they have learned',
         mistake: 'Where they went wrong',
-        next: 'What their next step is',
+        next: 'What the next step in their growth is',
     },
     hero: {
         lead: 'A book in progress that sees Iran’s education as one connected system and redesigns all of its parts together.',
@@ -156,7 +156,7 @@ export const frontMessages = {
     },
     numbers: {
         chapters: {
-            text: 'In {parts} parts, plus {loose} chapters outside the parts.',
+            text: 'In {partCount, plural, one {{parts} part} other {{parts} parts}}{looseCount, plural, =0 {} one {, plus {loose} chapter outside the parts} other {, plus {loose} chapters outside the parts}}.',
             title: 'Chapters in the whole book',
         },
         countries: {
@@ -176,7 +176,8 @@ export const frontMessages = {
     plan: {
         chapters:
             '{count, plural, one {{shown} chapter} other {{shown} chapters}}',
-        heading: 'One system in <mark>{parts} parts</mark>',
+        heading:
+            'One system in <mark>{partCount, plural, one {{parts} part} other {{parts} parts}}</mark>',
         lead: 'The parts in the order of the book.',
         planned: 'planned',
         written: 'written',
@@ -190,7 +191,7 @@ export const frontMessages = {
             compares: 'compares sources',
             discusses: 'discusses',
             experiments: 'runs experiments',
-            explains: 'explains the conclusion',
+            explains: 'explains their own conclusion',
             reads: 'reads',
         },
     },

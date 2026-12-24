@@ -154,7 +154,7 @@ test('a conflict offers to compare and to keep my version', async ({
     await page.keyboard.press('ControlOrMeta+s');
 
     const dialog = page.getByRole('dialog', {
-        name: 'This chapter was changed',
+        name: 'This text was changed',
     });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Compare' }).click();
