@@ -145,17 +145,29 @@ test('every country fits between the header and the buttons', async ({
                     const [heading] = edge('h2');
                     const [button] = edge('button');
                     const [list] = edge('ul');
+                    const items = edge('.front-country');
+                    const cards = edge('.front-country > div');
                     const tallest = Math.max(
-                        ...edge('.front-country').map(({ height }) => height),
+                        ...cards.map(
+                            ({ bottom }, index) =>
+                                bottom - (items[index]?.top ?? 0),
+                        ),
                     );
+                    const cutWords = [
+                        ...stage.querySelectorAll(':scope .front-country p'),
+                    ]
+                        .filter((text) => text.scrollWidth > text.clientWidth)
+                        .map((text) => text.textContent);
                     return {
                         aboveButtons:
                             (button?.top ?? 0) - (list?.top ?? 0) - tallest,
                         belowButtons: screen.bottom - (button?.bottom ?? 0),
                         belowHeader: (heading?.top ?? 0) - screen.top - 64,
+                        cutWords,
                     };
                 });
             const where = `${path} at ${String(viewport.width)} px`;
+            expect(room.cutWords, where).toEqual([]);
             expect(room.aboveButtons, where).toBeGreaterThanOrEqual(0);
             expect(room.belowButtons, where).toBeGreaterThanOrEqual(0);
             expect(room.belowHeader, where).toBeGreaterThanOrEqual(0);
