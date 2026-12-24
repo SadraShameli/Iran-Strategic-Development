@@ -40,9 +40,9 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
         compare: 'Vergelijken',
         deleted: {
             description:
-                'Iemand heeft het verwijderd terwijl u aan het bewerken was. Sla uw tekst op om het opnieuw aan te maken, of laat het verwijderd.',
+                'Iemand heeft het verwijderd terwijl u aan het bewerken was. Sla uw tekst op om het opnieuw aan te maken, of sluit het bestand als het verwijderd mag blijven.',
             keepMine: 'Mijn tekst opnieuw opslaan',
-            takeTheirs: 'Sluiten',
+            takeTheirs: 'Bestand sluiten',
             title: 'Dit hoofdstuk is verwijderd',
         },
         hideDifferences: 'Verschillen verbergen',
@@ -61,11 +61,11 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
         chooseFirst:
             'Kies eerst Terugzetten of Weggooien voor de bewaarde wijzigingen voordat u opslaat.',
         description:
-            'Van {when}. U kunt de tekst pas bewerken als u kiest: zet de wijzigingen terug om verder te schrijven, of gooi ze definitief weg en gebruik de opgeslagen tekst.',
+            'Bewaard: {when}. U kunt de tekst pas bewerken als u kiest: zet de wijzigingen terug om verder te schrijven, of gooi ze definitief weg en gebruik de opgeslagen tekst.',
         discard: 'Weggooien',
         missing:
-            'Van {when}. Zet ze terug om verder te schrijven: als u opslaat, wordt het bestand opnieuw aangemaakt. Als u ze weggooit, zijn ze definitief weg.',
-        others: '{count, plural, one {Er is ook nog één ouder concept van dit bestand bewaard.} other {Er zijn ook nog {drafts} oudere concepten van dit bestand bewaard.}} U ziet het volgende als u dit concept weggooit of als u het bestand opnieuw opent.',
+            'Bewaard: {when}. Zet ze terug om verder te schrijven: als u opslaat, wordt het bestand opnieuw aangemaakt. Als u ze weggooit, zijn ze definitief weg.',
+        others: '{count, plural, one {Er is ook nog één ouder concept van dit bestand bewaard.} other {Er zijn ook nog {drafts} oudere concepten van dit bestand bewaard.}} U ziet het volgende concept als u dit concept weggooit of het bestand opnieuw opent.',
         restore: 'Terugzetten',
         stale: 'Het hoofdstuk is opnieuw opgeslagen nadat deze wijzigingen zijn bewaard. Als u ze terugzet, wordt u bij het opslaan eerst gevraagd de twee versies te vergelijken.',
         title: 'Niet-opgeslagen wijzigingen zijn in deze browser bewaard',
@@ -82,7 +82,7 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
     },
     entry: {
         cancel: 'Annuleren',
-        gone: 'Dit onderdeel staat niet meer in het boek: het is verwijderd of heeft een andere naam gekregen terwijl dit openstond. Sluit dit en probeer het opnieuw.',
+        gone: 'Dit onderdeel staat niet meer in het boek: het is verwijderd of heeft een andere naam gekregen terwijl dit venster openstond. Sluit het venster en probeer het opnieuw.',
         insert: {
             createFile: 'Het bestand nu aanmaken',
             createFileHint: 'Anders komt het als gepland in de lijst.',
@@ -143,7 +143,7 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
         byline: '{date} · {author}',
         cancel: 'Annuleren',
         changed:
-            'Het is intussen gewijzigd. Laad het opnieuw en zet daarna de versie terug.',
+            'De tekst is intussen gewijzigd. Laad de pagina opnieuw en zet daarna de versie terug.',
         confirm: {
             description:
                 'De tekst wordt weer zoals op {date}. De huidige tekst blijft in de geschiedenis staan, zodat u ernaar terug kunt.',
@@ -164,7 +164,7 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
         list: 'Versies',
         restore: 'Deze versie terugzetten',
         restored: 'De versie van {date} is teruggezet.',
-        savedNow: 'Nu opgeslagen',
+        savedNow: 'Huidige opgeslagen tekst',
         saveFirst:
             'Sla uw wijzigingen op of gooi ze weg voordat u een oudere versie terugzet.',
         title: 'Geschiedenis',
@@ -203,7 +203,8 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
     },
     pdf: {
         empty: {
-            description: 'De PDF verschijnt hier na de eerste bijwerking.',
+            description:
+                'De PDF verschijnt hier zodra het boek voor het eerst is bijgewerkt.',
             title: 'Nog geen PDF',
         },
         failed: 'De PDF kon niet worden getoond',

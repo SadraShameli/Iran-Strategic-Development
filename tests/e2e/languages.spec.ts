@@ -90,7 +90,10 @@ test('no page scrolls sideways on a phone', async ({ page }) => {
         '/nl/contact',
         '/nl/login',
         '/nl/dashboard',
+        '/nl/book',
         '/nl/edit',
+        '/nl/research',
+        '/nl/search',
     ]) {
         await page.goto(path);
         const overflow = await page.evaluate(
@@ -120,6 +123,60 @@ test('the steps of every cycle fit on a narrow phone', async ({ page }) => {
     }
 });
 
+test('every country fits between the header and the buttons', async ({
+    page,
+}) => {
+    for (const viewport of [
+        { height: 640, width: 320 },
+        { height: 768, width: 1024 },
+        { height: 768, width: 1366 },
+    ]) {
+        await page.setViewportSize(viewport);
+        for (const path of ['/', '/en', '/nl']) {
+            await page.goto(path);
+            const room = await page
+                .locator('[data-story="lands"] > div')
+                .evaluate((stage) => {
+                    const edge = (selector: string) =>
+                        [...stage.querySelectorAll(selector)].map((element) =>
+                            element.getBoundingClientRect(),
+                        );
+                    const screen = stage.getBoundingClientRect();
+                    const [heading] = edge('h2');
+                    const [button] = edge('button');
+                    const [list] = edge('ul');
+                    const tallest = Math.max(
+                        ...edge('.front-country').map(({ height }) => height),
+                    );
+                    return {
+                        aboveButtons:
+                            (button?.top ?? 0) - (list?.top ?? 0) - tallest,
+                        belowButtons: screen.bottom - (button?.bottom ?? 0),
+                        belowHeader: (heading?.top ?? 0) - screen.top - 64,
+                    };
+                });
+            const where = `${path} at ${String(viewport.width)} px`;
+            expect(room.aboveButtons, where).toBeGreaterThanOrEqual(0);
+            expect(room.belowButtons, where).toBeGreaterThanOrEqual(0);
+            expect(room.belowHeader, where).toBeGreaterThanOrEqual(0);
+        }
+    }
+});
+
+test('the pages of the PDF are named in the language of the page', async ({
+    page,
+}) => {
+    for (const [path, name] of [
+        ['/book?page=3', 'صفحه ۳'],
+        ['/nl/book?page=3', 'Pagina 3'],
+    ] as const) {
+        await page.goto(path);
+        await expect(
+            page.getByRole('region', { exact: true, name }),
+        ).toBeVisible();
+    }
+});
+
 test('the story stands still for readers who ask for less motion', async ({
     page,
 }) => {
@@ -141,6 +198,10 @@ test('an unknown address answers in the language of the page', async ({
     await page.goto('/en/nothing-here');
     await expect(
         page.getByRole('heading', { name: 'This page does not exist' }),
+    ).toBeVisible();
+    await page.goto('/nl/nothing-here');
+    await expect(
+        page.getByRole('heading', { name: 'Deze pagina bestaat niet' }),
     ).toBeVisible();
 });
 

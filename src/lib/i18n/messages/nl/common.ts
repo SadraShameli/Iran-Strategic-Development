@@ -32,7 +32,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
     },
     site: {
         description:
-            'Een nationaal plan voor de hervorming van het Iraanse onderwijsstelsel, geschreven als één boek.',
+            'Een nationaal plan voor de hervorming van het Iraanse onderwijsstelsel, dat als één boek wordt geschreven.',
         name: 'Iran Strategic Development',
         nameLead: 'Iran Strategic Development',
         nameRest: 'Onderwijshervorming',

@@ -15,6 +15,7 @@ import { findingText, refusalText } from '~/lib/i18n/findingText';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 
+const dutch = textIn(Locale.Dutch, 'checks');
 const english = textIn(Locale.English, 'checks');
 const persian = textIn(Locale.Persian, 'checks');
 const FILE = 'content/book/book.yml';
@@ -69,7 +70,7 @@ describe('mistakes in book.yml', () => {
         expect(issue.message).toContain('expected array');
     });
 
-    it('has a text for every code in both languages', () => {
+    it('has a text for every code in every language', () => {
         const values = { field: 'title', file: 'a.md', message: 'm' };
         for (const variant of Object.values(ManifestIssueCode)) {
             const finding = {
@@ -77,6 +78,7 @@ describe('mistakes in book.yml', () => {
                 detail: { values, variant },
                 message: 'raw',
             };
+            expect(findingText(finding, dutch)).not.toContain('raw');
             expect(findingText(finding, english)).not.toContain('raw');
             expect(shown(findingText(finding, persian))).toMatch(
                 /\p{Script=Arabic}/u,
@@ -115,7 +117,7 @@ describe('refusalText', () => {
         );
     });
 
-    it('has a text for every code in both languages, and shows an unknown one as it came', () => {
+    it('has a text for every code in every language, and shows an unknown one as it came', () => {
         const values = {
             file: 'a.md',
             kind: 'note',
@@ -125,6 +127,7 @@ describe('refusalText', () => {
         };
         for (const variant of Object.values(EditRefusalCode)) {
             const refusal = { detail: { values, variant }, error: 'raw' };
+            expect(refusalText(refusal, dutch)).not.toContain('raw');
             expect(refusalText(refusal, english)).not.toContain('raw');
             expect(shown(refusalText(refusal, persian))).toMatch(
                 /\p{Script=Arabic}/u,

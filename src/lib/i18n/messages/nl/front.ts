@@ -2,15 +2,15 @@ import type { frontMessages } from '~/lib/i18n/messages/en/front';
 import type { Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchFrontMessages: Translated<typeof frontMessages> = {
-    claim: 'De crisis van het Iraanse onderwijsstelsel is geen crisis van <no>één boek,</no> <no>één examen,</no> <no>één bestuurder</no> of <no>één begrotingstekort</no>. <yes>Het is een crisis in de architectuur van een stelsel</yes> dat geen samenhang heeft gebracht tussen doel, bestuur, leraren, leerplan, toetsing, samenleving, economie en toekomst.',
+    claim: 'De crisis van het Iraanse onderwijsstelsel is geen crisis van <no>één boek,</no> <no>één examen,</no> <no>één bestuurder</no> of <no>één financieel tekort</no>. <yes>Het is een crisis in de architectuur van een stelsel</yes> dat geen samenhang tot stand heeft gebracht tussen doel, bestuur, leraren, leerplan, toetsing, samenleving, economie en toekomst.',
     closing: {
         contact: 'Contact',
-        founder: 'Opgericht door Aliakbar Shameli',
+        founder: 'Oprichter en directeur: Aliakbar Shameli',
         members: 'Inloggen voor leden',
         quote: '<mark>De toekomst van Iran</mark> krijgt vorm in de kwaliteit van de mensen die <mark>het onderwijs van vandaag</mark> voortbrengt.',
         rights: 'Alle rechten voorbehouden.',
-        tagline: 'Ontwikkeling begint bij onderwijs',
-        volume: 'Handvest van de Iraanse ontwikkeling, deel 1',
+        tagline: 'De ontwikkeling van Iran begint bij onderwijs',
+        volume: 'Handvest van het Iraanse ontwikkelingsdenken, deel 1',
     },
     cycles: {
         heading: 'Falen <mark>houdt zichzelf in stand</mark>',
@@ -34,22 +34,22 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
                 five: 'Meer afhankelijk van privélessen',
                 four: 'Minder diepgaand leren',
                 one: 'Examens waar alles van afhangt',
-                six: 'Examens en rangen wegen nog zwaarder',
+                six: 'Examens en ranglijsten wegen nog zwaarder',
                 three: 'De stof uit het hoofd leren',
                 two: 'Lesgeven voor het examen',
             },
             inequality: {
-                five: 'Ongelijk inkomen en sociale positie',
+                five: 'Ongelijke inkomens en sociale posities',
                 four: 'Ongelijke toegang tot universiteit en werk',
                 one: 'Ongelijke middelen van gezinnen',
                 six: 'Nog ongelijkere middelen voor de volgende generatie',
-                three: 'Verschillende resultaten op school',
+                three: 'Verschillen in schoolresultaten',
                 two: 'Ongelijke toegang tot bijles',
             },
             trust: {
                 five: 'De ongelijkheid groeit',
                 four: 'Succes hangt af van geld',
-                one: 'Zwakke kwaliteit van het openbaar onderwijs',
+                one: 'Lage kwaliteit van het reguliere onderwijs',
                 six: 'Nog minder vertrouwen in openbare scholen',
                 three: 'Meer vraag naar privélessen',
                 two: 'Gezinnen verliezen hun vertrouwen',
@@ -66,7 +66,7 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
         next: 'Wat hun volgende stap is',
     },
     hero: {
-        lead: 'Een boek in wording dat het Iraanse onderwijs als één samenhangend stelsel ziet en alle onderdelen in samenhang opnieuw ontwerpt.',
+        lead: 'Een boek in wording dat het Iraanse onderwijs als één samenhangend stelsel ziet en alle onderdelen ervan samen opnieuw ontwerpt.',
         lineOne: 'Een nationaal plan om',
         lineTwo: '<mark>Irans onderwijs</mark> te hervormen',
         plan: 'Het plan',
@@ -75,12 +75,12 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
     horizons: {
         first: {
             text: 'Een volledige terugkeer naar de logica van het oude stelsel is moeilijk geworden.',
-            title: 'De rechten en basisvoorzieningen van het nieuwe stelsel krijgen vaste voet',
+            title: 'De rechten en fundamentele capaciteiten van het nieuwe stelsel raken verankerd',
         },
         note: 'Deze drie horizonnen zijn geen vast tijdschema. Ze beschrijven drie stadia van volwassenheid die van het onderwijsstelsel worden verwacht.',
         second: {
             text: 'Deze generatie betreedt het hoger onderwijs, de arbeidsmarkt, het maatschappelijk middenveld en het openbare leven.',
-            title: 'De eerste generatie uit een vrij stelsel dat op rechten berust, treedt aan',
+            title: 'De eerste generatie die in een vrij, op rechten gebaseerd stelsel is gevormd, dient zich aan',
         },
         span: 'Van {from} tot {to}',
         third: {
@@ -150,7 +150,7 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
         contact: 'Contact',
         horizons: 'Horizon 2071',
         label: 'Onderdelen van de site',
-        lands: 'Lessen uit het buitenland',
+        lands: 'Lessen wereldwijd',
         menu: 'Menu openen',
         plan: 'Het plan',
         problem: 'Het probleem',
@@ -194,7 +194,7 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
             compares: 'vergelijkt bronnen',
             discusses: 'voert gesprekken',
             experiments: 'doet proeven',
-            explains: 'legt de conclusie uit',
+            explains: 'legt de eigen conclusie uit',
             reads: 'leest',
         },
     },

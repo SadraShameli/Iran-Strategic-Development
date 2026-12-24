@@ -68,6 +68,13 @@ describe('localizedTitle', () => {
     );
 });
 
+it.each(['constructor', '__proto__'])(
+    'shows a chapter called %s by its own title',
+    (title) => {
+        expect(localizedTitle(title, Locale.Dutch).text).toBe(title);
+    },
+);
+
 describe('shownParts', () => {
     it('gives the title of every part and chapter in the language of the page', () => {
         const [title = '', english = ''] =

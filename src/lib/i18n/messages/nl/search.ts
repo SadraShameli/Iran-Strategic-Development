@@ -42,12 +42,12 @@ export const dutchSearchMessages: Translated<typeof searchMessages> = {
         label: 'Zoekresultaten',
         noMatchesHint: 'Probeer minder woorden of een andere spelling.',
         noMatchesNarrowed: 'Zoek in het hele boek met Bevat om meer te vinden.',
-        reset: 'Filters herstellen',
+        reset: 'Filters wissen',
         showing: '{shown} van {total} resultaten',
         showMore: 'Meer tonen',
         start: 'Zoek op elk woord in het boek',
         startHint:
-            'Perzische schrijfwijzen tellen als gelijk: ی en ي, ک en ك, met of zonder halve spatie, en Perzische, Arabische of Latijnse cijfers.',
+            'Perzische schrijfwijzen tellen als gelijk: ی en ي, ک en ك, met of zonder halve spatie, en Perzische (۱۲۳), Arabische (١٢٣) of westerse (123) cijfers.',
         total: '{count, plural, one {{total} resultaat} other {{total} resultaten}}',
         unavailable: 'Zoeken is nog niet mogelijk',
     },
@@ -58,5 +58,5 @@ export const dutchSearchMessages: Translated<typeof searchMessages> = {
         note: 'Notitie {number}',
     },
     title: 'Zoeken',
-    unavailableHint: 'Na de volgende bijwerking kunt u zoeken.',
+    unavailableHint: 'Na de volgende update kunt u zoeken.',
 };

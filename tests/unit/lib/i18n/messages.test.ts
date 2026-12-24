@@ -108,7 +108,7 @@ describe('the message catalogs', () => {
         const copied = [...flatMessages(locale)]
             .filter(
                 ([key, message]) =>
-                    !BRAND_NAMES.has(key) &&
+                    !(locale === Locale.Dutch && BRAND_NAMES.has(key)) &&
                     message === english.get(key) &&
                     words.test(message),
             )

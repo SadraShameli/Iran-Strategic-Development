@@ -27,7 +27,7 @@ export const dutchResearchMessages: Translated<typeof researchMessages> = {
     kinds: {
         audit: 'Audits',
         cluster: 'Clusters',
-        clusterAggregate: 'Samengevoegde clusters',
+        clusterAggregate: 'Clusteroverzichten',
         comparative: 'Vergelijkende dossiers',
         country: 'Landenstudies',
         manuscript: 'Manuscripten',

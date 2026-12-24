@@ -5,6 +5,7 @@ import {
     loginRedirect,
     safeNextPath,
 } from '~/lib/access/privateRoutes';
+import { Locale } from '~/lib/i18n/Locale';
 
 describe('private paths', () => {
     it.each(['/book', '/dashboard', '/edit', '/research', '/search'])(
@@ -34,23 +35,31 @@ describe('the login redirect', () => {
 
 describe('the page to open after the login', () => {
     it.each([
-        ['/book?page=3', '/book?page=3'],
-        ['/en/research', '/en/research'],
-    ])('accepts %s', (next, expected) => {
-        expect(safeNextPath(next, '/dashboard')).toBe(expected);
-    });
+        ['/book?page=3', Locale.Persian, '/book?page=3'],
+        ['/en/research', Locale.English, '/en/research'],
+        ['/nl/edit#x', Locale.Dutch, '/nl/edit#x'],
+        ['/book?page=3', Locale.Dutch, '/nl/book?page=3'],
+        ['/en/book?page=3', Locale.Persian, '/book?page=3'],
+    ])(
+        'opens %s in %s, the language of the login page',
+        (next, locale, expected) => {
+            expect(safeNextPath(next, locale)).toBe(expected);
+        },
+    );
 
     it.each([
         null,
         '',
         'https://evil.example/book',
         '//evil.example/book',
+        '/nl//evil.example/book',
         String.raw`/\evil.example/book`,
         '/\t/evil.example/book',
         'javascript:alert(1)',
         '/login',
         '/',
     ])('falls back from %j', (next) => {
-        expect(safeNextPath(next, '/dashboard')).toBe('/dashboard');
+        expect(safeNextPath(next, Locale.Persian)).toBe('/dashboard');
+        expect(safeNextPath(next, Locale.Dutch)).toBe('/nl/dashboard');
     });
 });

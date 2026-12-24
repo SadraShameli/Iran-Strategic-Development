@@ -2,11 +2,11 @@ import { Locale } from '~/lib/i18n/Locale';
 import { ENGLISH_BOOK_TITLES } from '~/lib/i18n/messages/en/bookTitles';
 import { DUTCH_BOOK_TITLES } from '~/lib/i18n/messages/nl/bookTitles';
 
-type TitleTranslations = Readonly<Partial<Record<string, string>>>;
+type TitleTranslations = ReadonlyMap<string, string>;
 
 const BOOK_TITLES: Readonly<Partial<Record<Locale, TitleTranslations>>> = {
-    [Locale.Dutch]: DUTCH_BOOK_TITLES,
-    [Locale.English]: ENGLISH_BOOK_TITLES,
+    [Locale.Dutch]: new Map(Object.entries(DUTCH_BOOK_TITLES)),
+    [Locale.English]: new Map(Object.entries(ENGLISH_BOOK_TITLES)),
 };
 
 export interface FrontPlan {
@@ -47,7 +47,7 @@ interface PlanPart {
 }
 
 export function localizedTitle(title: string, locale: Locale): LocalizedTitle {
-    const translated = BOOK_TITLES[locale]?.[title];
+    const translated = BOOK_TITLES[locale]?.get(title);
     return translated === undefined
         ? { locale: Locale.Persian, text: title }
         : { locale, text: translated };

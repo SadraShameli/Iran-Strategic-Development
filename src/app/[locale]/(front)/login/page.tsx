@@ -10,12 +10,7 @@ import { ThemeToggle } from '~/components/dashboard/ThemeToggle';
 import { MARKS } from '~/components/front/marks';
 import { StoryCanvas } from '~/components/front/StoryCanvas';
 import { LanguageMenu } from '~/components/i18n/LanguageMenu';
-import {
-    HOME_PATH,
-    NEXT_PARAM,
-    safeNextPath,
-} from '~/lib/access/privateRoutes';
-import { localizedPath } from '~/lib/i18n/localePath';
+import { NEXT_PARAM, safeNextPath } from '~/lib/access/privateRoutes';
 import { Access, entryFor } from '~/server/access/member';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,7 +30,7 @@ export default async function LoginPage({
     const next = query[NEXT_PARAM];
     const nextPath = safeNextPath(
         typeof next === 'string' ? next : null,
-        localizedPath(HOME_PATH, locale),
+        locale,
     );
     const entry = await entryFor(requestHeaders);
     if (entry.access === Access.Member) redirect(nextPath);

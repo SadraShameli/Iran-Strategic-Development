@@ -12,7 +12,7 @@ export const dutchOverviewMessages: Translated<typeof overviewMessages> = {
         pagesDetail: 'Doorlopend genummerd',
         updated: 'Laatst bijgewerkt',
         updatedDetail: 'Na elke keer opslaan',
-        updateFailed: 'De laatste bijwerking is mislukt',
+        updateFailed: 'De laatste update is mislukt',
         words: 'Woorden',
     },
     chapters: {
@@ -46,7 +46,7 @@ export const dutchOverviewMessages: Translated<typeof overviewMessages> = {
     table: {
         actions: 'Acties',
         allParts: 'Alle delen',
-        allStates: 'Elke status',
+        allStates: 'Alle statussen',
         chapter: 'Hoofdstuk',
         edit: 'Bewerken',
         empty: 'Nog geen hoofdstukken',

@@ -45,7 +45,7 @@ export const DUTCH_BOOK_TITLES: BookTitles = {
     'زیرساخت دیجیتال، داده و هوش مصنوعی':
         'Digitale infrastructuur, data en kunstmatige intelligentie',
     'سبد اصلاحات، توالی و بار تغییر':
-        'Het hervormingspakket, de volgorde en de last van verandering',
+        'De hervormingsportefeuille, de volgorde en de last van verandering',
     'ستون فقرات نظام آموزشی آینده ایران':
         'De ruggengraat van het toekomstige onderwijsstelsel van Iran',
     'سیمای نظام آموزشی ایران': 'Een portret van het Iraanse onderwijsstelsel',
@@ -57,7 +57,7 @@ export const DUTCH_BOOK_TITLES: BookTitles = {
     'گذار از نظام موجود به نظام جدید':
         'Van het huidige stelsel naar het nieuwe',
     'مالیه، شبکه، زیرساخت و دسترسی مکانی':
-        'Financiering, netwerk, infrastructuur en nabijheid',
+        'Financiering, netwerk, infrastructuur en bereikbaarheid',
     'مراحل تحصیل، دسترسی و پیوستگی آموزشی':
         'Onderwijsfasen, toegang en continuïteit',
     'مسئله‌شناسی نظام آموزشی ایران':
@@ -79,7 +79,7 @@ export const DUTCH_BOOK_TITLES: BookTitles = {
     'مهارت، بازار کار و گذار از آموزش به اشتغال':
         'Vaardigheden, de arbeidsmarkt en de overgang van onderwijs naar werk',
     'نظام یادگیری و آموزش بزرگسالان':
-        'Het stelsel voor leren en onderwijs aan volwassenen',
+        'Het leer- en onderwijsstelsel voor volwassenen',
     'نقشه زمانی، وابستگی‌ها و نقاط تصمیم اصلاح':
         'De planning, afhankelijkheden en beslismomenten van de hervorming',
     'نقشه نهایی مسئولیت، اختیار، منابع، ظرفیت و پاسخ‌گویی':

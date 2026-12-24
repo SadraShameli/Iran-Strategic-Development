@@ -35,7 +35,7 @@ export const dutchContactMessages: Translated<typeof contactMessages> = {
     sent: {
         again: 'Nog een bericht schrijven',
         heading: 'Uw bericht is verzonden',
-        text: 'Dank voor uw bericht. We antwoorden naar {email}.',
+        text: 'Dank voor uw bericht. We sturen ons antwoord naar {email}.',
     },
     title: 'Contact',
 };

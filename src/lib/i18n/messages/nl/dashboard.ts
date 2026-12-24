@@ -47,15 +47,16 @@ export const dutchDashboardMessages: Translated<typeof dashboardMessages> = {
         description:
             'Kies links een hoofdstuk en rechts een paragraaf, of doorzoek alle koppen, en open uw keuze.',
         headingsFound: 'Gevonden koppen',
-        move: 'Verplaatsen',
+        move: 'Navigeren',
         noMatch: 'Geen kop gevonden',
         noMatchHint:
             'Probeer minder letters, een andere spelling of een hoofdstuknummer.',
         noSections: 'Geen paragrafen',
-        noSectionsHint: 'Open het om vanaf de eerste pagina te lezen.',
+        noSectionsHint:
+            'Open dit onderdeel om vanaf de eerste pagina te lezen.',
         notWritten: 'Nog niet geschreven',
         notWrittenHint:
-            'Dit hoofdstuk is gepland; de pagina’s zijn nog tijdelijk.',
+            'Dit hoofdstuk is gepland; de pagina’s houden alleen de plaats vrij.',
         open: 'Openen',
         openChapter: 'Hoofdstuk openen',
         openNote: 'Notitie openen',

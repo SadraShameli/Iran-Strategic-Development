@@ -5,7 +5,7 @@ export const dutchChecksMessages: Translated<typeof checksMessages> = {
     book: {
         clean: 'Geen bevindingen.',
         description:
-            'Aandachtspunten in de hoofdstukken, volgens de laatste bijwerking.',
+            'Aandachtspunten in de hoofdstukken, volgens de laatste update.',
         title: 'Controle van het manuscript',
     },
     draft: {
@@ -64,8 +64,7 @@ export const dutchChecksMessages: Translated<typeof checksMessages> = {
         noteFile:
             'het bestand van een notitie moet een .md-bestand van het boek zijn',
         other: 'de inhoudsopgave bevat hier een fout ({message})',
-        plannedTitle:
-            'na planned: moet de titel van het geplande hoofdstuk of true staan',
+        plannedTitle: 'na planned: moet de geplande titel of true staan',
         syntax: 'de inhoudsopgave is vanaf hier niet leesbaar; controleer de spaties, streepjes, dubbele punten en aanhalingstekens ({message})',
         withoutFields:
             'de inhoudsopgave is leeg of heeft geen title: en contents:',
@@ -123,7 +122,7 @@ export const dutchChecksMessages: Translated<typeof checksMessages> = {
     table: {
         allFiles: 'Alle bestanden',
         allNames: 'Alle controles',
-        allSeverities: 'Elke ernst',
+        allSeverities: 'Alle niveaus',
         file: 'Plaats',
         finding: 'Bevinding',
         name: 'Controle',

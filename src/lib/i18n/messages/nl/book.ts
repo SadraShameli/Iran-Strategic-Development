@@ -58,14 +58,15 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
     shortcuts: {
         automaticZoom: 'Automatisch zoomen',
         description:
-            'Het boek leest van rechts naar links, dus ← gaat naar de volgende pagina.',
+            'Het boek wordt van rechts naar links gelezen, dus ← gaat naar de volgende pagina.',
         firstPage: 'Eerste pagina',
         fullscreen: 'Lezen op volledig scherm',
         general: 'Algemeen',
         lastPage: 'Laatste pagina',
         leaveFullscreen: 'Volledig scherm verlaten',
         nextChapter: 'Volgend hoofdstuk',
-        nextPage: 'Volgende pagina (het boek leest van rechts naar links)',
+        nextPage:
+            'Volgende pagina (het boek wordt van rechts naar links gelezen)',
         pages: 'Pagina’s',
         pinch: 'Knijpen',
         pinchZoom: 'Zoomen rond de aanwijzer op een trackpad',
@@ -87,7 +88,7 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
     title: 'Boek',
     toolbar: {
         editPage: 'Deze pagina bewerken',
-        exitFullscreen: 'Volledig scherm sluiten',
+        exitFullscreen: 'Volledig scherm verlaten',
         fullscreen: 'Volledig scherm',
         label: 'Weergave van het boek',
         more: 'Meer hulpmiddelen',
@@ -100,7 +101,7 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
         httpError: 'De PDF kon niet worden geladen (HTTP {status}).',
         notCompiled: 'Er is nog geen PDF',
         notCompiledHint:
-            'Herstel de fouten op de overzichtspagina. Daarna verschijnt de eerste PDF hier.',
+            'Herstel de fouten die op de overzichtspagina staan. Daarna verschijnt de eerste PDF hier.',
         notUpdated:
             'De PDF kon niet worden bijgewerkt. U ziet nog de eerdere pagina’s.',
         retry: 'Opnieuw proberen',

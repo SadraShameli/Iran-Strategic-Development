@@ -136,7 +136,10 @@ describe('proxy languages', () => {
     it.each([
         ['/fa', '/'],
         ['/fa/book?page=3', '/book?page=3'],
-    ])('keeps one address for each Persian page: %s', (path, target) => {
+        ['/FA', '/'],
+        ['/EN/contact', '/en/contact'],
+        ['/NL', '/nl'],
+    ])('keeps one address for each page: %s', (path, target) => {
         vi.stubEnv('NODE_ENV', 'development');
         const response = call(path, { host: 'localhost:3000' });
         expect(response.headers.get('location')).toBe(
@@ -151,7 +154,7 @@ describe('proxy languages', () => {
         const pages = Array.isArray(rewrites) ? [] : rewrites?.beforeFiles;
         const patterns = (pages ?? []).map(
             ({ source }) =>
-                new RegExp(`^${source.replace(/:path/u, '')}$`, 'u'),
+                new RegExp(`^${source.replace(/:path/u, '')}$`, 'iu'),
         );
         const isRewritten = (path: string) =>
             patterns.some((pattern) => pattern.test(path));

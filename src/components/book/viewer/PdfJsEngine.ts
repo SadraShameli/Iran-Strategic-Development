@@ -18,7 +18,10 @@ import {
     type Zoom,
 } from '~/components/book/viewer/types';
 
+type PageLabel = (page: number) => string;
+
 interface PageViewHandle {
+    readonly div: HTMLElement;
     readonly viewport: { readonly viewBox: readonly number[] };
 }
 
@@ -86,6 +89,7 @@ class PdfJsStage implements PdfStage {
     #isDestroyed = false;
     #linkService: null | PdfJsViewer.PDFLinkService = null;
     #location: null | ViewerTarget = null;
+    readonly #pageLabel: PageLabel;
     #pageListener: ((page: number) => void) | null = null;
     readonly #pages: HTMLDivElement;
     #refitFrame = 0;
@@ -96,8 +100,9 @@ class PdfJsStage implements PdfStage {
     #task: null | PdfJs.PDFDocumentLoadingTask = null;
     #viewer: null | PdfJsViewer.PDFViewer = null;
 
-    constructor(host: HTMLElement) {
+    constructor(host: HTMLElement, pageLabel: PageLabel) {
         this.#host = host;
+        this.#pageLabel = pageLabel;
         this.#element = host.ownerDocument.createElement('div');
         this.#element.dataset.slot = 'pdf-stage';
         this.#element.dataset.state = 'hidden';
@@ -198,6 +203,15 @@ class PdfJsStage implements PdfStage {
             });
         });
         this.#resizeObserver.observe(this.#element);
+    }
+
+    #labelPages(count: number, first: number): void {
+        for (let index = 0; index < count; index += 1) {
+            const view: unknown = this.#viewer?.getPageView(index);
+            if (isPageView(view)) {
+                view.div.ariaLabel = this.#pageLabel(first + index);
+            }
+        }
     }
 
     #pageAspect(): number {
@@ -315,6 +329,7 @@ class PdfJsStage implements PdfStage {
             textLayerMode: TEXT_LAYER_ENABLED,
             viewer: this.#pages,
         });
+        void pdfViewer.l10n?.destroy();
         linkService.setViewer(pdfViewer);
         this.#linkService = linkService;
         this.#viewer = pdfViewer;
@@ -326,6 +341,7 @@ class PdfJsStage implements PdfStage {
         pdfViewer.setDocument(document);
         linkService.setDocument(document);
         await initialized;
+        this.#labelPages(document.numPages, pages?.start ?? 1);
         this.#document = document;
         this.#settings = settings;
         this.#applyLayout(settings.mode);
@@ -404,8 +420,14 @@ class PdfJsStage implements PdfStage {
 }
 
 export class PdfJsEngine implements PdfEngine {
+    readonly #pageLabel: PageLabel;
+
+    constructor(pageLabel: PageLabel) {
+        this.#pageLabel = pageLabel;
+    }
+
     createStage(host: HTMLElement): PdfStage {
-        return new PdfJsStage(host);
+        return new PdfJsStage(host, this.#pageLabel);
     }
 }
 
@@ -465,7 +487,12 @@ function isModernBuildSupported(): boolean {
 }
 
 function isPageView(value: unknown): value is PageViewHandle {
-    if (typeof value !== 'object' || value === null || !('viewport' in value)) {
+    if (
+        typeof value !== 'object' ||
+        value === null ||
+        !('viewport' in value) ||
+        !('div' in value && value.div instanceof HTMLElement)
+    ) {
         return false;
     }
     const { viewport } = value;

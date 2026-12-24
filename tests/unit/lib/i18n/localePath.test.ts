@@ -23,6 +23,13 @@ describe('localized paths', () => {
         });
     });
 
+    it('reads a language in capital letters', () => {
+        expect(splitLocale('/NL/contact')).toEqual({
+            locale: Locale.Dutch,
+            pathname: '/contact',
+        });
+    });
+
     it('reads the explicit Persian prefix too', () => {
         expect(splitLocale('/fa/book')).toEqual({
             locale: Locale.Persian,

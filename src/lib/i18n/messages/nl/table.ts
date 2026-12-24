@@ -9,7 +9,7 @@ export const dutchTableMessages: Translated<typeof tableMessages> = {
     page: 'Pagina {page}',
     pages: 'Pagina’s: {table}',
     previous: 'Vorige pagina',
-    reset: 'Herstellen',
+    reset: 'Filters wissen',
     rowsPerPage: 'Rijen per pagina',
     showing: '{start}–{end} van {total}',
 };
