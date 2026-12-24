@@ -4,6 +4,7 @@ import type { ContactMessage } from '~/lib/site/contactMessage';
 
 import { env } from '~/env';
 import { CONTACT_EMAIL } from '~/lib/site/contact';
+import { contactEmailHtml } from '~/server/contact/ContactEmail';
 
 export enum Delivery {
     Failed = 'failed',
@@ -25,13 +26,18 @@ export function mailSettings(): MailSettings | null {
 }
 
 export async function sendContactMessage(
-    { email, message, name }: ContactMessage,
+    contactMessage: ContactMessage,
     { from, key }: MailSettings,
 ): Promise<Delivery> {
+    const { email, message, name } = contactMessage;
     try {
         const response = await fetch(RESEND_URL, {
             body: JSON.stringify({
                 from,
+                html: await contactEmailHtml(
+                    contactMessage,
+                    env.BETTER_AUTH_URL,
+                ),
                 reply_to: email,
                 subject: SUBJECT,
                 text: `نام: ${name}\nایمیل: ${email}\n\n${message}`,

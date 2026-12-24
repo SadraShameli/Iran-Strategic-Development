@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { env } from '~/env';
 import { CONTACT_EMAIL } from '~/lib/site/contact';
+import { contactEmailHtml } from '~/server/contact/ContactEmail';
 import {
     Delivery,
     sendContactMessage,
@@ -31,7 +33,7 @@ afterEach(() => {
 });
 
 describe('sendContactMessage', () => {
-    it('sends plain text to the author, to be answered to the visitor', async () => {
+    it('sends styled and plain text to the author, to be answered to the visitor', async () => {
         await expect(sendContactMessage(MESSAGE, SETTINGS)).resolves.toBe(
             Delivery.Sent,
         );
@@ -44,15 +46,14 @@ describe('sendContactMessage', () => {
             'Bearer secret-key',
         );
         expect(options?.signal).toBeInstanceOf(AbortSignal);
-        expect(options?.body).toBe(
-            JSON.stringify({
-                from: SETTINGS.from,
-                reply_to: MESSAGE.email,
-                subject: 'پیام تازه از فرم تماس وب‌سایت',
-                text: 'نام: خواننده\nایمیل: reader@example.org\n\nمتن محرمانه\n<b>دو</b>',
-                to: [CONTACT_EMAIL],
-            }),
-        );
+        expect(await new Response(options?.body).json()).toEqual({
+            from: SETTINGS.from,
+            html: await contactEmailHtml(MESSAGE, env.BETTER_AUTH_URL),
+            reply_to: MESSAGE.email,
+            subject: 'پیام تازه از فرم تماس وب‌سایت',
+            text: 'نام: خواننده\nایمیل: reader@example.org\n\nمتن محرمانه\n<b>دو</b>',
+            to: [CONTACT_EMAIL],
+        });
     });
 
     it.each([
