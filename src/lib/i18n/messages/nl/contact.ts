@@ -1,0 +1,41 @@
+import type { contactMessages } from '~/lib/i18n/messages/en/contact';
+import type { Translated } from '~/lib/i18n/messages/Translated';
+
+export const dutchContactMessages: Translated<typeof contactMessages> = {
+    description:
+        'Stuur een vraag, kritiek of een voorstel over het plan om het Iraanse onderwijsstelsel te hervormen.',
+    direct: {
+        copied: 'E-mailadres gekopieerd',
+        copy: 'E-mailadres kopiëren',
+        copyFailed:
+            'Het adres kon niet worden gekopieerd. Selecteer het en kopieer het zelf.',
+        email: 'E-mail',
+        heading: 'Rechtstreeks contact',
+        instagram: 'Instagram',
+        newTab: '{handle}, opent in een nieuw tabblad',
+    },
+    form: {
+        email: 'E-mailadres',
+        emailProblem: 'Vul een geldig e-mailadres in, zoals naam@example.com.',
+        failed: 'Uw bericht is niet verzonden. Probeer het opnieuw of schrijf naar <address></address>.',
+        message: 'Bericht',
+        messageProblem: 'Schrijf een bericht van maximaal {limit} tekens.',
+        name: 'Naam',
+        nameProblem: 'Vul uw naam in, maximaal {limit} tekens.',
+        send: 'Bericht verzenden',
+        sending: 'Bezig met verzenden…',
+        tooMany:
+            'Er zijn te veel berichten verzonden. Probeer het over een uur opnieuw of schrijf naar <address></address>.',
+        unavailable:
+            'Het formulier kan nu geen berichten verzenden. Schrijf naar <address></address>.',
+        website: 'Laat dit veld leeg',
+    },
+    heading: 'Neem <mark>contact</mark> op',
+    lead: 'Stuur ons uw vraag, kritiek of voorstel over het plan om het Iraanse onderwijsstelsel te hervormen.',
+    sent: {
+        again: 'Nog een bericht schrijven',
+        heading: 'Uw bericht is verzonden',
+        text: 'Dank voor uw bericht. We antwoorden naar {email}.',
+    },
+    title: 'Contact',
+};

@@ -1,6 +1,7 @@
 import { Locale } from '~/lib/i18n/Locale';
 
 const FIRST_YEARS: Readonly<Record<Locale, number>> = {
+    [Locale.Dutch]: 2026,
     [Locale.English]: 2026,
     [Locale.Persian]: 1405,
 };

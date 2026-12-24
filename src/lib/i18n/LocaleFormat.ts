@@ -10,6 +10,7 @@ const DAY = 24 * HOUR;
 const JUST_NOW = 5 * SECOND;
 
 const TAGS: Readonly<Record<Locale, string>> = {
+    [Locale.Dutch]: 'nl-NL',
     [Locale.English]: 'en-US',
     [Locale.Persian]: 'fa-IR',
 };

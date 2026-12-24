@@ -116,7 +116,7 @@ export function Cycles() {
                                 {steps.map((key, index) => (
                                     <li key={key}>
                                         <Badge
-                                            className="px-3 py-1 text-sm font-normal text-muted-foreground transition-colors duration-500 data-active:border-signal data-active:bg-signal/20 data-active:text-foreground"
+                                            className="h-auto rounded-2xl px-3 py-1 text-center text-sm font-normal whitespace-normal text-muted-foreground transition-colors duration-500 data-active:border-signal data-active:bg-signal/20 data-active:text-foreground"
                                             data-active={
                                                 index === step ? '' : undefined
                                             }

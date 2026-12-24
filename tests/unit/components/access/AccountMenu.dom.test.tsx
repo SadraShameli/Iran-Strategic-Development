@@ -186,7 +186,11 @@ describe('AccountMenu', () => {
 
             expect(textOf(roleNamed('menuitem', 'زبان'))).toBe('زبانفارسی');
             click(roleNamed('menuitem', 'زبان'));
-            expect(items('menuitemradio')).toEqual(['فارسی', 'English']);
+            expect(items('menuitemradio')).toEqual([
+                'فارسی',
+                'English',
+                'Nederlands',
+            ]);
             expect(
                 roleNamed('menuitemradio', 'فارسی')?.getAttribute(
                     'aria-checked',

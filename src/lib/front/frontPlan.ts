@@ -1,5 +1,13 @@
 import { Locale } from '~/lib/i18n/Locale';
 import { ENGLISH_BOOK_TITLES } from '~/lib/i18n/messages/en/bookTitles';
+import { DUTCH_BOOK_TITLES } from '~/lib/i18n/messages/nl/bookTitles';
+
+type TitleTranslations = Readonly<Partial<Record<string, string>>>;
+
+const BOOK_TITLES: Readonly<Partial<Record<Locale, TitleTranslations>>> = {
+    [Locale.Dutch]: DUTCH_BOOK_TITLES,
+    [Locale.English]: ENGLISH_BOOK_TITLES,
+};
 
 export interface FrontPlan {
     readonly countries: number;
@@ -39,10 +47,10 @@ interface PlanPart {
 }
 
 export function localizedTitle(title: string, locale: Locale): LocalizedTitle {
-    const english = ENGLISH_BOOK_TITLES[title];
-    return english !== undefined && locale === Locale.English
-        ? { locale: Locale.English, text: english }
-        : { locale: Locale.Persian, text: title };
+    const translated = BOOK_TITLES[locale]?.[title];
+    return translated === undefined
+        ? { locale: Locale.Persian, text: title }
+        : { locale, text: translated };
 }
 
 export function planTotals({ looseChapters, parts }: FrontPlan): PlanTotals {

@@ -6,10 +6,10 @@ const VIEWPORT = { height: 900, width: 1440 };
 
 test.use({ locale: 'en-US', viewport: VIEWPORT });
 
-async function chooseEnglish(page: Page): Promise<void> {
+async function chooseLanguage(page: Page, name: string): Promise<void> {
     await page.getByRole('button', { name: 'حساب و تنظیمات' }).click();
     await page.getByRole('menuitem', { name: /^زبان/u }).click();
-    await page.getByRole('menuitemradio', { name: 'English' }).click();
+    await page.getByRole('menuitemradio', { name }).click();
 }
 
 test('the front page is Persian for everyone and English one menu away', async ({
@@ -25,7 +25,7 @@ test('the front page is Persian for everyone and English one menu away', async (
         'نظام آموزشی',
     );
 
-    await chooseEnglish(page);
+    await chooseLanguage(page, 'English');
 
     await expect(page).toHaveURL(/\/en$/u);
     await expect(html).toHaveAttribute('dir', 'ltr');
@@ -47,12 +47,33 @@ test('the dashboard mirrors in Persian and keeps the page when the language chan
         0,
     );
 
-    await chooseEnglish(page);
+    await chooseLanguage(page, 'English');
 
     await expect(page).toHaveURL(/\/en\/book\?page=3$/u);
     await expect(sidebar).toBeVisible();
     const straight = await sidebar.boundingBox();
     expect(straight?.x).toBeCloseTo(0, 0);
+});
+
+test('Dutch is one menu away too and reads from left to right', async ({
+    page,
+    problems,
+}) => {
+    await page.goto('/contact');
+    await chooseLanguage(page, 'Nederlands');
+
+    await expect(page).toHaveURL(/\/nl\/contact$/u);
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('lang', 'nl');
+    await expect(html).toHaveAttribute('dir', 'ltr');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        'Neem contact op',
+    );
+    await page.goto('/nl');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(
+        'Een nationaal plan om',
+    );
+    expect(problems).toEqual([]);
 });
 
 test('no page scrolls sideways on a phone', async ({ page }) => {
@@ -65,6 +86,11 @@ test('no page scrolls sideways on a phone', async ({ page }) => {
         '/dashboard',
         '/en/search',
         '/en/research',
+        '/nl',
+        '/nl/contact',
+        '/nl/login',
+        '/nl/dashboard',
+        '/nl/edit',
     ]) {
         await page.goto(path);
         const overflow = await page.evaluate(
@@ -73,6 +99,24 @@ test('no page scrolls sideways on a phone', async ({ page }) => {
                 globalThis.innerWidth,
         );
         expect(overflow, path).toBeLessThanOrEqual(0);
+    }
+});
+
+test('the steps of every cycle fit on a narrow phone', async ({ page }) => {
+    await page.setViewportSize({ height: 640, width: 320 });
+    for (const path of ['/', '/en', '/nl']) {
+        await page.goto(path);
+        const cycles = await page.getByRole('tab').all();
+        for (const cycle of cycles) {
+            await cycle.click();
+            await expect(cycle).toHaveAttribute('aria-selected', 'true');
+            const overflow = await page.evaluate(
+                () =>
+                    globalThis.document.documentElement.scrollWidth -
+                    globalThis.innerWidth,
+            );
+            expect(overflow, path).toBeLessThanOrEqual(0);
+        }
     }
 });
 
