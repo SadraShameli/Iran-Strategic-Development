@@ -1,8 +1,6 @@
 import { asc, eq } from 'drizzle-orm';
 import 'server-only';
 
-import type { TimedSearchResult } from '~/lib/book/research/researchSchemas';
-
 import {
     isResearchId,
     parseResearchDocument,
@@ -13,19 +11,21 @@ import {
     researchIndexOf,
 } from '~/lib/book/research/researchIndex';
 import {
+    ResearchScan,
     type ResearchSearchRequest,
-    searchResearch,
+    type ResearchSearchResult,
 } from '~/lib/book/research/researchSearch';
 import { ResearchTexts } from '~/server/book/ResearchTexts';
 import { db, type Queries } from '~/server/db';
 import { researchDocuments } from '~/server/db/schema';
+import { takeTurns } from '~/server/takeTurns';
 
 export interface ResearchSearchOptions {
     readonly budgetMs?: number;
     readonly signal?: AbortSignal;
 }
 
-const DEFAULT_BUDGET_MS = 500;
+const DEFAULT_BUDGET_MS = 5000;
 
 export class ResearchLibrary {
     readonly #texts: ResearchTexts;
@@ -73,20 +73,26 @@ export class ResearchLibrary {
     async search(
         request: ResearchSearchRequest,
         { budgetMs = DEFAULT_BUDGET_MS, signal }: ResearchSearchOptions = {},
-    ): Promise<null | TimedSearchResult> {
-        const started = performance.now();
+    ): Promise<null | ResearchSearchResult> {
         const texts = await this.#texts.load(signal);
         if (texts.length === 0) return null;
+        const scan = new ResearchScan(texts, request);
         const deadline = performance.now() + budgetMs;
-        const result = searchResearch(
-            texts,
-            request,
-            () => signal?.aborted === true || performance.now() > deadline,
-        );
-        signal?.throwIfAborted();
-        return {
-            ...result,
-            elapsedMs: Math.round(performance.now() - started),
-        };
+        const rest = takeTurns();
+        while (!scan.isComplete && performance.now() <= deadline) {
+            scan.scanNext();
+            await rest();
+            signal?.throwIfAborted();
+        }
+        return scan.result();
+    }
+
+    async title(id: string): Promise<null | string> {
+        if (!isResearchId(id)) return null;
+        const [row] = await this.database
+            .select({ title: researchDocuments.title })
+            .from(researchDocuments)
+            .where(eq(researchDocuments.id, id));
+        return row?.title ?? null;
     }
 }

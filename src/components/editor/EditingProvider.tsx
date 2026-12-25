@@ -3,6 +3,7 @@
 import {
     createContext,
     type ReactNode,
+    type RefObject,
     use,
     useCallback,
     useEffect,
@@ -14,14 +15,21 @@ import {
 import { BookApi } from '~/components/editor/BookApi';
 import { EditorDrafts } from '~/components/editor/EditorDrafts';
 
+export interface OpenText {
+    readonly file: string;
+    readonly refresh: () => Promise<void>;
+}
+
 interface EditingContextValue {
     readonly api: BookApi;
+    readonly changedEntry: null | string;
     readonly drafts: EditorDrafts;
     readonly isBusy: boolean;
-    readonly isEnabled: boolean;
-    readonly outdatedManifest: null | string;
+    readonly openedTitle: null | string;
+    readonly openText: RefObject<null | OpenText>;
     readonly runAlone: RunAlone;
-    readonly setOutdatedManifest: (sha: string) => void;
+    readonly setChangedEntry: (identity: null | string) => void;
+    readonly setOpenedTitle: (title: null | string) => void;
 }
 
 type RunAlone = <T>(run: () => Promise<T>) => Promise<null | T>;
@@ -30,23 +38,24 @@ const sharedApi = new BookApi();
 
 const EditingContext = createContext<EditingContextValue>({
     api: sharedApi,
+    changedEntry: null,
     drafts: new EditorDrafts(null),
     isBusy: false,
-    isEnabled: false,
-    outdatedManifest: null,
+    openedTitle: null,
+    openText: { current: null },
     runAlone: (run) => run(),
-    setOutdatedManifest: ignore,
+    setChangedEntry: ignore,
+    setOpenedTitle: ignore,
 });
 
 export function EditingProvider({
     api = sharedApi,
     children,
-    isEnabled,
-}: Readonly<{ api?: BookApi; children: ReactNode; isEnabled: boolean }>) {
+}: Readonly<{ api?: BookApi; children: ReactNode }>) {
     const [drafts] = useState(() => EditorDrafts.browser());
-    const [outdatedManifest, setOutdatedManifest] = useState<null | string>(
-        null,
-    );
+    const [openedTitle, setOpenedTitle] = useState<null | string>(null);
+    const [changedEntry, setChangedEntry] = useState<null | string>(null);
+    const openText = useRef<null | OpenText>(null);
     const running = useRef(false);
     const [isBusy, setIsBusy] = useState(false);
     const runAlone = useCallback<RunAlone>(async (run) => {
@@ -74,14 +83,16 @@ export function EditingProvider({
     const value = useMemo(
         () => ({
             api,
+            changedEntry,
             drafts,
             isBusy,
-            isEnabled,
-            outdatedManifest,
+            openedTitle,
+            openText,
             runAlone,
-            setOutdatedManifest,
+            setChangedEntry,
+            setOpenedTitle,
         }),
-        [api, drafts, isBusy, isEnabled, outdatedManifest, runAlone],
+        [api, changedEntry, drafts, isBusy, openedTitle, runAlone],
     );
     return <EditingContext value={value}>{children}</EditingContext>;
 }

@@ -1,6 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
+import { REQUESTED_ADDRESS_HEADER } from '~/lib/access/privateRoutes';
+
 vi.stubGlobal('AsyncLocalStorage', AsyncLocalStorage);
 
 const [{ NextRequest }, { config, proxy }, testing] = await Promise.all([
@@ -12,6 +14,17 @@ const [{ NextRequest }, { config, proxy }, testing] = await Promise.all([
 const REFUSAL = {
     error: 'Only the dashboard itself can read the book.',
 };
+
+function arrival(path: string, headers: Record<string, string>): string {
+    let address = path;
+    for (let step = 0; step < 4; step += 1) {
+        const location = call(address, headers).headers.get('location');
+        if (location === null) return address;
+        const { pathname, search } = new URL(location);
+        address = `${pathname}${search}`;
+    }
+    throw new Error(`${path} never arrives`);
+}
 
 function call(path: string, headers: Record<string, string>): Response {
     return proxy(new NextRequest(`http://localhost:3000${path}`, { headers }));
@@ -48,6 +61,11 @@ describe('proxy matcher', () => {
         '/en/book?page=3',
         '/nl/book?page=3',
         '/login',
+        '/dashboard/foo.html',
+        '/en/book/foo.html',
+        '/nl/research/old.site/page',
+        '/%E0%A4%A',
+        '/en/foo%zz.html',
     ])('runs for %s', (url) => {
         expect(testing.unstable_doesMiddlewareMatch({ config, url })).toBe(
             true,
@@ -61,6 +79,8 @@ describe('proxy matcher', () => {
         '/api/bookmarks',
         '/api/researchers',
         '/favicon.ico',
+        '/en/foo.html',
+        '/bookmarks/foo.html',
         '/_next/static/chunk.js',
     ])('never runs for %s', (url) => {
         expect(testing.unstable_doesMiddlewareMatch({ config, url })).toBe(
@@ -179,6 +199,88 @@ describe('proxy languages', () => {
     });
 });
 
+describe('addresses with a dot', () => {
+    it.each([
+        ['/foo.html', '/fa/:path'],
+        ['/book/foo.html', '/fa/:path'],
+        ['/old.site/page', '/fa/:path'],
+        ['/fa/foo.html', '/fa/:path'],
+        ['/EN/foo.html', '/en/:path'],
+        ['/nl/foo.pdf', '/nl/:path'],
+        ['/api/foo.json', undefined],
+        ['/_next/static/chunk.js', undefined],
+        ['/plain', undefined],
+    ])(
+        'reach the page of a language after the public files: %s',
+        async (path, page) => {
+            vi.stubEnv('SKIP_ENV_VALIDATION', '1');
+            const { default: nextConfig } = await import('../../next.config');
+            const rewrites = await nextConfig.rewrites?.();
+            const later = Array.isArray(rewrites) ? [] : rewrites?.afterFiles;
+            const found = later?.find(({ source }) =>
+                new RegExp(`^${source.replace(/:path/u, '')}$`, 'iu').test(
+                    path,
+                ),
+            );
+
+            expect(found?.destination).toBe(page);
+        },
+    );
+});
+
+describe('addresses with a broken percent code', () => {
+    it.each([
+        ['/%E0%A4%A', '/missing'],
+        ['/en/%', '/en/missing'],
+        ['/nl/foo%zz.html', '/nl/missing'],
+        ['/dashboard/%E0%A4%A', '/missing'],
+    ])('lead to the missing page of the site: %s', (path, page) => {
+        vi.stubEnv('NODE_ENV', 'production');
+        const response = call(path, { host: 'book.example' });
+
+        expect(response.headers.get('location')).toBe(
+            `http://localhost:3000${page}`,
+        );
+    });
+
+    it('leave a sound code alone', () => {
+        vi.stubEnv('NODE_ENV', 'production');
+
+        expect(isLetThrough(call('/%D8%A7', { host: 'book.example' }))).toBe(
+            true,
+        );
+    });
+});
+
+describe('every address', () => {
+    const MEMBER = { cookie: '__Secure-better-auth.session_token=x' };
+
+    it.each([
+        ['/fa/fa/book', '/book', '/login?next=%2Fbook'],
+        ['/EN/book', '/en/book', '/en/login?next=%2Fen%2Fbook'],
+        [
+            '/nl/search?q=%E0',
+            '/nl/search?q=%E0',
+            '/nl/login?next=%2Fnl%2Fsearch%3Fq%3D%25E0',
+        ],
+        ['/en/en/book', '/en/en/book', '/en/en/book'],
+        ['/%62ook', '/%62ook', '/%62ook'],
+        ['/NL/login', '/nl/login', '/nl/login'],
+        ['/login?next=/login', '/login?next=/login', '/login?next=/login'],
+        ['/FA/missing', '/missing', '/missing'],
+        ['/dashboard/%E0%A4%A', '/missing', '/missing'],
+        ['/en/book/x%zz.html', '/en/missing', '/en/missing'],
+    ])(
+        'comes to rest, for a member and for a visitor: %s',
+        (path, forMember, forVisitor) => {
+            vi.stubEnv('NODE_ENV', 'production');
+
+            expect(arrival(path, MEMBER)).toBe(forMember);
+            expect(arrival(path, {})).toBe(forVisitor);
+        },
+    );
+});
+
 describe('proxy in production', () => {
     it.each([
         ['/book?page=3', '/login?next=%2Fbook%3Fpage%3D3'],
@@ -186,6 +288,11 @@ describe('proxy in production', () => {
         ['/en/research', '/en/login?next=%2Fen%2Fresearch'],
         ['/nl/research', '/nl/login?next=%2Fnl%2Fresearch'],
         ['/fa/book', '/login?next=%2Fbook'],
+        ['/dashboard/foo.html', '/login?next=%2Fdashboard%2Ffoo.html'],
+        [
+            '/en/dashboard/foo.html',
+            '/en/login?next=%2Fen%2Fdashboard%2Ffoo.html',
+        ],
     ])('sends a visitor from %s to the login', (path, target) => {
         vi.stubEnv('NODE_ENV', 'production');
         const response = call(path, { host: 'book.example' });
@@ -222,6 +329,27 @@ describe('proxy in production', () => {
             ),
         ).toBe(true);
     });
+
+    it.each([
+        ['/research?doc=rc/p18', '/research?doc=rc/p18'],
+        ['/en/book?page=3', '/en/book?page=3'],
+    ])(
+        'tells the page that %s was asked for, whatever the visitor claims',
+        (path, address) => {
+            vi.stubEnv('NODE_ENV', 'production');
+            const response = call(path, {
+                cookie: '__Secure-better-auth.session_token=x',
+                host: 'book.example',
+                [REQUESTED_ADDRESS_HEADER]: '/en/research?doc=other',
+            });
+
+            expect(
+                response.headers.get(
+                    `x-middleware-request-${REQUESTED_ADDRESS_HEADER}`,
+                ),
+            ).toBe(address);
+        },
+    );
 
     it('leaves the APIs to check the session themselves', () => {
         vi.stubEnv('NODE_ENV', 'production');

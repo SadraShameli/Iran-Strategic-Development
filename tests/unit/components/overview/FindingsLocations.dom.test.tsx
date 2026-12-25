@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FindingsTable } from '~/components/overview/FindingsTable';
 import { Severity } from '~/lib/book/checks/Check';
+import { withoutDirectionMarks } from '~/lib/i18n/bidi';
 
 import { goTo } from '../../../stubs/addressBar';
 import { mount, type Mounted, press, textOf } from '../dom';
+import { sampleSnapshot } from '../fixtures';
 
 vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
 
@@ -15,7 +17,7 @@ const FINDINGS = ['part-1/watering.md', 'part-2/watering.md'].map((file) => ({
     severity: Severity.Warning,
 }));
 
-describe('the location filter of the findings', () => {
+describe('the place filter of the findings', () => {
     let view: Mounted | undefined;
 
     afterEach(() => {
@@ -25,18 +27,24 @@ describe('the location filter of the findings', () => {
     });
 
     it('tells files with the same name apart', () => {
-        view = mount(<FindingsTable findings={FINDINGS} />);
+        view = mount(
+            <FindingsTable book={sampleSnapshot()} findings={FINDINGS} />,
+        );
         const filter = [
             ...view.container.querySelectorAll('[role="combobox"]'),
         ].find((element) =>
-            element.getAttribute('aria-label')?.includes('Location'),
+            element.getAttribute('aria-label')?.includes('Place'),
         );
         press(filter ?? null, 'Enter');
 
         expect(
             [...document.body.querySelectorAll('[role="option"]')].map(
-                (option) => textOf(option),
+                (option) => withoutDirectionMarks(textOf(option)),
             ),
-        ).toEqual(['All files', 'part-1/watering.md', 'part-2/watering.md']);
+        ).toEqual([
+            'All places',
+            'Text “part-1/watering”',
+            'Text “part-2/watering”',
+        ]);
     });
 });

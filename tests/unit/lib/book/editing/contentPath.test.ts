@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { NULL_CHARACTER } from '~/lib/book/characters';
-import { contentPathOf, retitled } from '~/lib/book/editing/contentPath';
+import { contentPathOf } from '~/lib/book/editing/contentPath';
+import { retitled } from '~/lib/book/editing/retitled';
 
 describe('contentPathOf', () => {
     it.each([

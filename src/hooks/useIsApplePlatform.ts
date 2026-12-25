@@ -2,8 +2,8 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { isApplePlatform } from '~/components/book/viewer/shortcuts';
 import { subscribeNever } from '~/hooks/subscribeNever';
+import { isApplePlatform } from '~/lib/i18n/keyPress';
 
 export function useIsApplePlatform(): boolean {
     return useSyncExternalStore(

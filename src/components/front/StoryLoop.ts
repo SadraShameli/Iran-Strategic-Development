@@ -1,5 +1,8 @@
-import type { PointField } from '~/components/front/scene/PointField';
-import type { PointerPlace } from '~/components/front/scene/poses';
+import type {
+    CalmPlace,
+    PointField,
+} from '~/components/front/scene/PointField';
+import type { PointerPlace, Stage } from '~/components/front/scene/poses';
 import type { StoryState } from '~/components/front/StoryState';
 
 import { COUNTRY_PLACES } from '~/components/front/countries';
@@ -7,15 +10,22 @@ import { type Milestone, trailPosition } from '~/components/front/milestones';
 import { approach, clamp, mix, smooth } from '~/components/front/scene/easing';
 import { IRAN_CENTRE, type Place } from '~/components/front/scene/geography';
 import {
-    horizonSteps,
+    type Beat,
+    claimBeats,
+    growthAfter,
+    horizonsReached,
     type Moment,
     momentAt,
+    type Period,
     Scene,
     type SceneSpan,
     sceneSpans,
     type SectionBox,
     stageProgress,
     type StoryLayout,
+    valueAfter,
+    verbAt,
+    wholeYearsAt,
     yearDigits,
 } from '~/components/front/scene/timeline';
 
@@ -37,7 +47,6 @@ interface MarkedMilestone extends Milestone {
 }
 
 interface Measures {
-    readonly heroEnd: number;
     readonly layout: StoryLayout;
     readonly milestones: readonly MarkedMilestone[];
     readonly pageHeight: number;
@@ -47,8 +56,11 @@ interface Measures {
 }
 
 interface StoryParts {
+    readonly beats: readonly Beat[];
+    readonly calm: readonly HTMLElement[];
     readonly digits: readonly HTMLElement[];
-    readonly phrases: readonly HTMLElement[];
+    readonly stages: ReadonlyMap<Scene, HTMLElement>;
+    readonly stops: readonly number[];
     readonly trails: Readonly<Record<Trail, readonly HTMLElement[]>>;
     readonly verbs: readonly HTMLElement[];
     readonly wheels: readonly HTMLElement[];
@@ -62,7 +74,21 @@ const STILL_TIME = 2;
 const SECOND = 1000;
 const MAX_STEP_SECONDS = 0.05;
 const REST_DISTANCE = 0.3;
+const DOT_RATE = 3;
+const DOT_REST_DISTANCE = 0.0005;
 const HALF_HEIGHT = 5;
+const REST_YEARS = 0.04;
+const REST_VERB = 0.01;
+const DARK_LAYER = 0.05;
+const CALM_EDGE = 32;
+const EVEN_STOPS = [0, 1 / 3, 2 / 3, 1];
+const STAGES = [
+    [Scene.Cycle, 'cycle-stage'],
+    [Scene.Horizons, 'horizons-stage'],
+    [Scene.Lands, 'lands-stage'],
+    [Scene.Plan, 'plan-stage'],
+    [Scene.Welcome, 'hero-stage'],
+] as const;
 const FAR_LONGITUDE = 90;
 const CENTRE: PointerPlace = { x: 0, y: 0 };
 const LOGIN: Moment = { blend: 0, from: Scene.Login, to: Scene.Login };
@@ -71,10 +97,12 @@ export class StoryLoop {
     readonly #abort = new AbortController();
     #animation = 0;
     #field: null | PointField = null;
+    #fieldSize = '';
     #gaze: Place = { latitude: 0, longitude: 20 };
     #isNarrow = false;
     #last = 0;
     #layer = 0;
+    #layerLight = 0;
     #measures: Measures | null = null;
     readonly #observer: ResizeObserver;
     readonly #options: StoryOptions;
@@ -82,8 +110,10 @@ export class StoryLoop {
     #pointerGoal: PointerPlace = CENTRE;
     #pointerStrength = 0;
     readonly #root: HTMLElement;
+    #read: null | number = null;
     #rush = 0;
     #scroll = 0;
+    #tail = 1;
     readonly #start = performance.now();
     readonly #state: StoryState;
     #stopListening: (() => void) | null = null;
@@ -95,6 +125,8 @@ export class StoryLoop {
     #turn = 0;
     #turnedAt = 0;
     #turnShown = 0;
+    #verb = 0;
+    #years = 0;
 
     readonly #frame = (now: number): void => {
         this.#animation = 0;
@@ -103,29 +135,35 @@ export class StoryLoop {
         this.#follow(seconds);
         const { isLoginOnly, isReduced } = this.#options;
         const measures = this.#measures;
-        if (measures && !isLoginOnly) this.#tell(measures, now);
+        if (measures && !isLoginOnly) {
+            const read = this.#dotPlace(measures, seconds);
+            this.#read = read;
+            this.#tell(measures, now, read);
+        }
         if (isLoginOnly && this.#isNarrow) return;
         const moment = measures
             ? momentAt(measures.spans, this.#scroll)
             : LOGIN;
-        const isCycleSeen =
-            moment.from === Scene.Cycle || moment.to === Scene.Cycle;
+        const halfWidth = (HALF_HEIGHT * innerWidth) / innerHeight;
         this.#field?.render({
-            cycleBox: isCycleSeen ? this.#stageBox('cycle-stage') : null,
+            calm: measures ? calmPlaces(measures.parts.calm) : [],
             gaze: this.#gaze,
-            growth: measures ? this.#growth(measures) : 0,
-            halfWidth: (HALF_HEIGHT * innerWidth) / innerHeight,
-            heroEnd: measures?.heroEnd ?? 0,
+            growth: growthAfter(this.#years),
+            halfWidth,
             isLight: this.#isLight,
             isNarrow: this.#isNarrow,
             isReduced,
             layer: this.#layer,
+            layerLight: this.#layerLight,
             moment,
             place: this.#state.current.place,
             pointer: this.#pointer,
             pointerStrength: this.#pointerStrength,
             seconds,
             side: this.#options.isRightToLeft ? -1 : 1,
+            stages: measures
+                ? stagesOf(measures.parts.stages, moment, halfWidth)
+                : {},
             time: isReduced
                 ? STILL_TIME
                 : (now - this.#start) / SECOND + STILL_TIME,
@@ -155,22 +193,35 @@ export class StoryLoop {
         ];
     }
 
-    #claim({ phrases, words }: StoryParts, progress: number): void {
+    #claim({ beats, words }: StoryParts, progress: number): void {
         if (!this.#isNews('claim', progress)) return;
         for (const [index, word] of words.entries()) {
-            const start = (index / words.length) * 0.7;
-            word.style.setProperty(
-                '--lit',
-                String(smooth(start, start + 0.1, progress + 0.1)),
-            );
-        }
-        for (const [index, phrase] of phrases.entries()) {
-            const start = 0.3 + index * 0.07;
-            phrase.style.setProperty(
+            const beat = beats[index];
+            if (!beat) continue;
+            word.style.setProperty('--lit', progressIn(beat.lit, progress));
+            if (!beat.struck) continue;
+            phraseIn(word)?.style.setProperty(
                 '--struck',
-                String(smooth(start, start + 0.1, progress)),
+                progressIn(beat.struck, progress),
             );
         }
+    }
+
+    #dotPlace({ milestones, pageHeight }: Measures, seconds: number): number {
+        const range = Math.max(1, pageHeight - innerHeight);
+        const goal = trailPosition(clamp(this.#scroll / range), milestones);
+        if (this.#read === null) return goal;
+        const isThere =
+            this.#options.isReduced ||
+            Math.abs(goal - this.#read) < DOT_REST_DISTANCE;
+        return isThere ? goal : approach(this.#read, goal, DOT_RATE, seconds);
+    }
+
+    #fitField(): void {
+        const size = [innerWidth, innerHeight, devicePixelRatio] as const;
+        if (!this.#field || this.#fieldSize === size.join(' ')) return;
+        this.#fieldSize = size.join(' ');
+        this.#field.resize(...size);
     }
 
     #follow(seconds: number): void {
@@ -178,13 +229,18 @@ export class StoryLoop {
         const ease = (current: number, goal: number, rate: number) =>
             isReduced ? goal : approach(current, goal, rate, seconds);
         this.#scroll = ease(this.#scroll, scrollY, 8);
-        const behind = Math.abs(scrollY - this.#scroll) / innerHeight;
+        const behind = (scrollY - this.#scroll) / innerHeight;
         this.#rush = isReduced ? 0 : ease(this.#rush, clamp(behind * 1.6), 7);
         if (Math.abs(this.#scroll - scrollY) < REST_DISTANCE) {
             this.#scroll = scrollY;
         }
+        this.#tail = ease(this.#tail, scrollY < this.#scroll ? 0 : 1, 7);
         const { layer, place, turn } = this.#state.current;
-        this.#layer = ease(this.#layer, layer, 7);
+        this.#layer =
+            this.#layerLight < DARK_LAYER
+                ? (layer ?? this.#layer)
+                : ease(this.#layer, layer ?? this.#layer, 7);
+        this.#layerLight = ease(this.#layerLight, layer === null ? 0 : 1, 7);
         this.#turn = ease(this.#turn, turn, 3.2);
         this.#pointer = isReduced
             ? CENTRE
@@ -192,6 +248,8 @@ export class StoryLoop {
                   x: ease(this.#pointer.x, this.#pointerGoal.x, 2.5),
                   y: ease(this.#pointer.y, this.#pointerGoal.y, 2.5),
               };
+        this.#passVerbs(ease);
+        this.#passYears(ease);
         const target = COUNTRY_PLACES[place];
         if (!target) return;
         const isFar =
@@ -208,23 +266,15 @@ export class StoryLoop {
         };
     }
 
-    #growth({ layout }: Measures): number {
-        return horizonSteps(
-            stageProgress(layout.horizons, layout.viewport, this.#scroll),
-        ).growth;
-    }
-
-    #horizons({ digits: wheels, trails }: StoryParts, progress: number): void {
-        const { progress: line, years } = horizonSteps(progress);
-        this.#trail(trails, Trail.Horizons, line);
-        if (!this.#isNews('horizons', progress)) return;
+    #horizons({ digits: wheels, stops, trails }: StoryParts): void {
+        const years = this.#years;
+        this.#trail(trails, Trail.Horizons, valueAfter(years, stops));
+        if (!this.#isNews('horizons', years)) return;
         const digits = yearDigits(this.#options.firstYear + years);
         for (const [index, wheel] of wheels.entries()) {
             wheel.style.setProperty('--digit', String(digits[index] ?? 0));
         }
-        this.#state.update({
-            horizon: [0.2, 0.5, 0.83].filter((mark) => progress > mark).length,
-        });
+        this.#state.update({ horizon: horizonsReached(years) });
     }
 
     #isNews(name: string, ...values: readonly number[]): boolean {
@@ -261,15 +311,12 @@ export class StoryLoop {
             school,
             viewport: innerHeight,
         };
-        const hero = box('hero-end');
         const pageHeight = document.documentElement.scrollHeight;
-        const sections = this.#all('section').map((element) => ({
-            height: element.offsetHeight,
-            id: element.id,
-            top: element.getBoundingClientRect().top + scrollY,
-        }));
+        const sections = this.#all('section').map((element) => {
+            const { height, top } = element.getBoundingClientRect();
+            return { height, id: element.id, top: top + scrollY };
+        });
         return {
-            heroEnd: hero ? (hero.top + hero.height) / innerHeight : 0,
             layout,
             milestones: this.#milestones(sections, pageHeight),
             pageHeight,
@@ -283,17 +330,21 @@ export class StoryLoop {
         sections: Measures['sections'],
         pageHeight: number,
     ): MarkedMilestone[] {
-        const { clientWidth } = document.documentElement;
+        const [line] = this.#all(Trail.Read);
+        if (!line) return [];
+        const track = line.getBoundingClientRect();
         return this.#all('milestone').flatMap((mark) => {
             const { left, width } = mark.getBoundingClientRect();
             const section = sections.find(({ id }) => id === mark.dataset.for);
             if (section === undefined || width === 0) return [];
-            const across = (left + width / 2) / clientWidth;
+            const across = (left + width / 2 - track.left) / track.width;
             return {
                 at: this.#options.isRightToLeft ? 1 - across : across,
                 mark,
                 read: clamp(
-                    (section.top - innerHeight * READING_LINE) /
+                    (section.top +
+                        section.height / 2 -
+                        innerHeight * READING_LINE) /
                         Math.max(1, pageHeight - innerHeight),
                 ),
             };
@@ -301,9 +352,17 @@ export class StoryLoop {
     }
 
     #parts(): StoryParts {
+        const words = this.#all('word');
         return {
+            beats: claimBeats(words.map((word) => phraseIn(word) !== null)),
+            calm: this.#all('calm'),
             digits: this.#all('digit'),
-            phrases: this.#all('struck'),
+            stages: new Map(
+                STAGES.flatMap(([scene, name]) =>
+                    this.#all(name).map((element) => [scene, element] as const),
+                ),
+            ),
+            stops: this.#stops(),
             trails: {
                 [Trail.Horizons]: this.#all(Trail.Horizons),
                 [Trail.Lands]: this.#all(Trail.Lands),
@@ -311,8 +370,33 @@ export class StoryLoop {
             },
             verbs: this.#all('verb'),
             wheels: this.#all('verbs'),
-            words: this.#all('word'),
+            words,
         };
+    }
+
+    #passVerbs(
+        ease: (current: number, goal: number, rate: number) => number,
+    ): void {
+        if (!this.#measures) return;
+        const { layout, parts } = this.#measures;
+        const goal = verbAt(
+            stageProgress(layout.school, layout.viewport, this.#scroll),
+            parts.verbs.length,
+        );
+        const verb = ease(this.#verb, goal, 9);
+        this.#verb = Math.abs(goal - verb) < REST_VERB ? goal : verb;
+    }
+
+    #passYears(
+        ease: (current: number, goal: number, rate: number) => number,
+    ): void {
+        if (!this.#measures) return;
+        const { horizons, viewport } = this.#measures.layout;
+        const goal = wholeYearsAt(
+            stageProgress(horizons, viewport, this.#scroll),
+        );
+        const years = ease(this.#years, goal, 9);
+        this.#years = Math.abs(goal - years) < REST_YEARS ? goal : years;
     }
 
     async #remeasureWithFonts(): Promise<void> {
@@ -324,55 +408,57 @@ export class StoryLoop {
         this.#isNarrow = matchMedia(ONE_COLUMN).matches;
         this.#told.clear();
         this.#measures = this.#measure();
-        this.#field?.resize(innerWidth, innerHeight, devicePixelRatio);
+        this.#fitField();
         this.#wake();
     }
 
-    #school({ verbs, wheels }: StoryParts, progress: number): void {
-        if (!this.#isNews('school', progress)) return;
-        const position =
-            clamp(progress * 1.08 - 0.04) * Math.max(0, verbs.length - 1);
-        const nearest = Math.round(position);
-        const offset = position - nearest;
-        const settled =
-            nearest + (Math.sign(offset) * (Math.abs(offset) * 2) ** 2.6) / 2;
+    #school({ verbs, wheels }: StoryParts): void {
+        const at = this.#verb;
+        if (!this.#isNews('school', at)) return;
         for (const roll of wheels) {
-            roll.style.setProperty('--at', String(settled));
+            roll.style.setProperty('--at', String(at));
+            roll.style.setProperty(
+                '--along',
+                String(at / Math.max(1, verbs.length - 1)),
+            );
         }
         for (const [index, verb] of verbs.entries()) {
-            const distance = Math.abs(index - settled);
+            const distance = Math.abs(index - at);
             verb.style.setProperty('--lit', String(clamp(1 - distance * 1.15)));
         }
     }
 
-    #stageBox(name: string): null | { centre: number; height: number } {
-        const [stage] = this.#all(name);
-        if (!stage) return null;
-        const { height, top } = stage.getBoundingClientRect();
-        return {
-            centre: (top + height / 2) / innerHeight,
-            height: height / innerHeight,
-        };
+    #stops(): readonly number[] {
+        const [line] = this.#all(Trail.Horizons);
+        const labels = this.#all('horizon-stop');
+        if (!line || labels.length !== EVEN_STOPS.length) return EVEN_STOPS;
+        const { left, width } = line.getBoundingClientRect();
+        if (width === 0) return EVEN_STOPS;
+        return labels.map((label) => {
+            const box = label.getBoundingClientRect();
+            const across = (box.left + box.width / 2 - left) / width;
+            return this.#options.isRightToLeft ? 1 - across : across;
+        });
     }
 
     #tell(
-        { layout, milestones, pageHeight, parts, sections }: Measures,
+        { layout, milestones, parts, sections }: Measures,
         now: number,
+        read: number,
     ): void {
         const { viewport } = layout;
         const progressOf = (box: SectionBox) =>
             stageProgress(box, viewport, this.#scroll);
-        const read = clamp(this.#scroll / Math.max(1, pageHeight - viewport));
-        this.#trail(parts.trails, Trail.Read, trailPosition(read, milestones));
+        this.#trail(parts.trails, Trail.Read, read);
         for (const milestone of milestones) {
             milestone.mark.toggleAttribute(
                 'data-reached',
-                read >= milestone.read,
+                read >= milestone.at,
             );
         }
         this.#claim(parts, progressOf(layout.claim));
-        this.#school(parts, progressOf(layout.school));
-        this.#horizons(parts, progressOf(layout.horizons));
+        this.#school(parts);
+        this.#horizons(parts);
         const reading = this.#scroll + viewport * READING_LINE;
         const current = sections.findLast(({ top }) => reading >= top);
         const visited = clamp(progressOf(layout.lands) * 1.04 - 0.02);
@@ -394,11 +480,12 @@ export class StoryLoop {
     }
 
     #trail(trails: StoryParts['trails'], name: Trail, progress: number): void {
-        if (!this.#isNews(name, progress, this.#rush)) return;
+        if (!this.#isNews(name, progress, this.#rush, this.#tail)) return;
         const named = trails[name];
         for (const trail of named) {
             trail.style.setProperty('--at', String(progress));
             trail.style.setProperty('--rush', String(this.#rush));
+            trail.style.setProperty('--tail', String(this.#tail));
         }
     }
 
@@ -472,9 +559,54 @@ export class StoryLoop {
 
     use(field: PointField): void {
         field.setLight(this.#isLight);
-        field.resize(innerWidth, innerHeight, devicePixelRatio);
-        field.prepare();
         this.#field = field;
+        this.#fieldSize = '';
+        this.#fitField();
+        field.prepare();
         this.#wake();
     }
+}
+
+function calmPlaces(elements: readonly HTMLElement[]): CalmPlace[] {
+    return elements
+        .map((element) => {
+            const { bottom, left, right, top } =
+                element.getBoundingClientRect();
+            const edge = Number(element.dataset.edge ?? CALM_EDGE);
+            return { bottom, edge, left, right, top };
+        })
+        .filter(
+            ({ bottom, edge, top }) =>
+                bottom > top && bottom > -edge && top < innerHeight + edge,
+        );
+}
+
+function phraseIn(word: HTMLElement): HTMLElement | null {
+    return word.querySelector<HTMLElement>('[data-story="struck"]');
+}
+
+function progressIn({ end, start }: Period, progress: number): string {
+    return String(smooth(start, end, progress));
+}
+
+function stagesOf(
+    elements: StoryParts['stages'],
+    { from, to }: Moment,
+    halfWidth: number,
+): Partial<Record<Scene, Stage>> {
+    const { clientWidth } = document.documentElement;
+    const scale = (2 * HALF_HEIGHT) / innerHeight;
+    const stages: Partial<Record<Scene, Stage>> = {};
+    const scenes = new Set([from, to]);
+    for (const scene of scenes) {
+        const box = elements.get(scene)?.getBoundingClientRect();
+        if (!box) continue;
+        stages[scene] = {
+            height: box.height * scale,
+            width: box.width * scale,
+            x: (((box.left + box.width / 2) / clientWidth) * 2 - 1) * halfWidth,
+            y: HALF_HEIGHT - (box.top + box.height / 2) * scale,
+        };
+    }
+    return stages;
 }

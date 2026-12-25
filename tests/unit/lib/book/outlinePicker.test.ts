@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { bookStructure } from '~/lib/book/editing/bookStructure';
 import {
+    browseStep,
+    type BrowseView,
     pickerEntries,
     pickerGroups,
+    PickerMove,
+    PickerPane,
     placeOf,
     searchOutline,
+    searchStep,
     sectionRows,
     stepNode,
     visibleRows,
@@ -120,5 +125,87 @@ describe('searchOutline', () => {
 
     it('finds nothing for an empty query', () => {
         expect(searchOutline(tree, ' '.repeat(3))).toEqual([]);
+    });
+});
+
+describe('browseStep', () => {
+    const entry = CHAPTER_ON_31 ?? null;
+    const allRows = sectionRows(entry);
+    const [section, subsection] = allRows.map(({ node }) => node);
+    if (!section || !subsection) throw new Error('no sections to browse');
+    const view: BrowseView = {
+        entry,
+        open: new Set(),
+        pane: PickerPane.Chapters,
+        row: null,
+        rows: visibleRows(allRows, new Set()),
+    };
+    const inSections: BrowseView = {
+        ...view,
+        pane: PickerPane.Sections,
+        row: section,
+    };
+    const opened: BrowseView = {
+        ...inSections,
+        open: new Set([section.id]),
+        rows: allRows,
+    };
+
+    it('walks through the chapters and forgets the section', () => {
+        const [first, second] = entries;
+
+        expect(
+            browseStep(
+                { ...view, entry: first ?? null },
+                entries,
+                PickerMove.Down,
+            ),
+        ).toEqual({ entryId: second?.id, rowId: null });
+    });
+
+    it('goes to the sections, opens one, and comes back the same way', () => {
+        expect(browseStep(view, entries, PickerMove.Forward)).toEqual({
+            pane: PickerPane.Sections,
+            rowId: section.id,
+        });
+        expect(browseStep(inSections, entries, PickerMove.Forward)).toEqual({
+            open: new Set([section.id]),
+        });
+        expect(browseStep(opened, entries, PickerMove.Down)).toEqual({
+            rowId: subsection.id,
+        });
+        expect(
+            browseStep(
+                { ...opened, row: subsection },
+                entries,
+                PickerMove.Back,
+            ),
+        ).toEqual({ rowId: section.id });
+        expect(browseStep(opened, entries, PickerMove.Back)).toEqual({
+            open: new Set(),
+        });
+        expect(browseStep(inSections, entries, PickerMove.Back)).toEqual({
+            pane: PickerPane.Chapters,
+        });
+    });
+
+    it('leaves the key alone when there are no sections to go to', () => {
+        expect(
+            browseStep({ ...view, rows: [] }, entries, PickerMove.Forward),
+        ).toBeNull();
+    });
+});
+
+describe('searchStep', () => {
+    it('walks through the matches and leaves the sideways keys to the text', () => {
+        const hits = searchOutline(tree, 'فصل');
+        const [first, second] = hits;
+
+        expect(searchStep(hits, first?.node ?? null, PickerMove.Down)).toEqual({
+            hitId: second?.node.id,
+        });
+        expect(
+            searchStep(hits, first?.node ?? null, PickerMove.Forward),
+        ).toBeNull();
     });
 });

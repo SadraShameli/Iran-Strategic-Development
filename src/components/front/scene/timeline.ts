@@ -1,4 +1,5 @@
-import { clamp, smooth } from '~/components/front/scene/easing';
+import { clamp, mix, smooth } from '~/components/front/scene/easing';
+import { HORIZON_OFFSETS } from '~/components/front/years';
 
 export enum Scene {
     Closing = 'closing',
@@ -12,10 +13,20 @@ export enum Scene {
     Welcome = 'welcome',
 }
 
+export interface Beat {
+    readonly lit: Period;
+    readonly struck: null | Period;
+}
+
 export interface Moment {
     readonly blend: number;
     readonly from: Scene;
     readonly to: Scene;
+}
+
+export interface Period {
+    readonly end: number;
+    readonly start: number;
 }
 
 export interface SceneSpan {
@@ -40,26 +51,47 @@ export interface StoryLayout {
     readonly viewport: number;
 }
 
-export interface YearSteps {
-    readonly growth: number;
-    readonly progress: number;
-    readonly years: number;
+const YEAR_STOPS = [0, ...HORIZON_OFFSETS] as const;
+const GROWTH_STOPS = [0, 0.34, 0.68, 1.3] as const;
+const LIGHTING = 3;
+const STRIKING = 3;
+const CLAIM_START = -0.08;
+const CLAIM_END = 0.84;
+const STEP_SPANS = [
+    [0.06, 0.26],
+    [0.36, 0.56],
+    [0.68, 0.9],
+] as const;
+
+export function claimBeats(rejections: readonly boolean[]): Beat[] {
+    let now = 0;
+    let free = 0;
+    const beats = rejections.map((isRejected) => {
+        const start = isRejected ? now : Math.max(now, free);
+        const bright = start + LIGHTING;
+        now = isRejected ? bright : start + 1;
+        const lit = { end: bright, start };
+        if (!isRejected) return { lit, struck: null };
+        free = bright + STRIKING;
+        return { lit, struck: { end: free, start: bright } };
+    });
+    const total = Math.max(now - 1 + LIGHTING, free);
+    const placed = ({ end, start }: Period): Period => ({
+        end: mix(CLAIM_START, CLAIM_END, end / total),
+        start: mix(CLAIM_START, CLAIM_END, start / total),
+    });
+    return beats.map(({ lit, struck }) => ({
+        lit: placed(lit),
+        struck: struck && placed(struck),
+    }));
 }
 
-const FIRST_YEARS = 10;
-const SECOND_YEARS = 15;
-const THIRD_YEARS = 20;
+export function growthAfter(years: number): number {
+    return valueAfter(years, GROWTH_STOPS);
+}
 
-export function horizonSteps(progress: number): YearSteps {
-    const first = smooth(0.06, 0.26, progress);
-    const second = smooth(0.36, 0.56, progress);
-    const third = smooth(0.68, 0.9, progress);
-    return {
-        growth: first * 0.34 + second * 0.34 + third * 0.62,
-        progress: (first + second + third) / 3,
-        years:
-            first * FIRST_YEARS + second * SECOND_YEARS + third * THIRD_YEARS,
-    };
+export function horizonsReached(years: number): number {
+    return HORIZON_OFFSETS.filter((offset) => years >= offset).length;
 }
 
 export function momentAt(spans: readonly SceneSpan[], scroll: number): Moment {
@@ -86,7 +118,11 @@ export function sceneSpans(layout: StoryLayout): SceneSpan[] {
     const { claim, closing, cycle, horizons, lands, plan, school, viewport } =
         layout;
     return [
-        { end: viewport * 0.12, scene: Scene.Welcome, start: 0 },
+        {
+            end: Math.max(viewport * 0.12, claim.top - viewport * 0.88),
+            scene: Scene.Welcome,
+            start: 0,
+        },
         {
             end: bottom(claim) - viewport * 1.15,
             scene: Scene.Problem,
@@ -135,6 +171,27 @@ export function stageProgress(
     scroll: number,
 ): number {
     return clamp((scroll - top) / Math.max(1, height - viewport));
+}
+
+export function valueAfter(years: number, stops: readonly number[]): number {
+    const next = YEAR_STOPS.findIndex((stop) => stop > years);
+    if (next === -1) return stops.at(-1) ?? 0;
+    const [from = 0, to = 0] = YEAR_STOPS.slice(next - 1);
+    const [start = 0, end = start] = stops.slice(next - 1);
+    return mix(start, end, (years - from) / (to - from));
+}
+
+export function verbAt(progress: number, count: number): number {
+    return clamp(Math.floor(progress * count), 0, Math.max(0, count - 1));
+}
+
+export function wholeYearsAt(progress: number): number {
+    const years = STEP_SPANS.map(
+        ([start, end], step) =>
+            smooth(start, end, progress) *
+            ((YEAR_STOPS[step + 1] ?? 0) - (YEAR_STOPS[step] ?? 0)),
+    );
+    return Math.round(years.reduce((sum, passed) => sum + passed, 0));
 }
 
 export function yearDigits(year: number): [number, number, number, number] {

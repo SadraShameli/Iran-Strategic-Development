@@ -6,6 +6,7 @@ export function nextRowIndex(
     key: string,
     current: number,
     count: number,
+    page: number,
 ): null | number {
     if (count === 0) return null;
     switch (key) {
@@ -20,6 +21,12 @@ export function nextRowIndex(
         }
         case 'Home': {
             return 0;
+        }
+        case 'PageDown': {
+            return clampRow(current + page, count);
+        }
+        case 'PageUp': {
+            return clampRow(current - page, count);
         }
         default: {
             return null;

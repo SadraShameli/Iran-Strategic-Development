@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PageSpan } from '~/lib/book/snapshot';
 
-import { PdfLoadError } from '~/components/book/viewer/PdfLoadError';
 import { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import {
     type ClientPoint,
+    type HitMark,
     type OpenedDocument,
     type PdfEngine,
     type PdfStage,
@@ -16,6 +16,7 @@ import {
     type ViewSettings,
     ZoomPreset,
 } from '~/components/book/viewer/types';
+import { FailureKind, RequestError } from '~/lib/request/requestFailure';
 
 class FakeEngine implements PdfEngine {
     readonly stages: FakeStage[] = [];
@@ -39,6 +40,7 @@ class FakeStage implements PdfStage {
     #scaleListener: ((scale: number) => void) | null = null;
     readonly applied: ViewSettings[] = [];
     readonly gone: ViewerTarget[] = [];
+    readonly marked: (HitMark | null)[] = [];
     here: ViewerTarget = { page: 1 };
     isDestroyed = false;
     isShown = false;
@@ -93,6 +95,10 @@ class FakeStage implements PdfStage {
 
     location(): ViewerTarget {
         return this.here;
+    }
+
+    mark(hit: HitMark | null): void {
+        this.marked.push(hit);
     }
 
     onPageChange(listener: (page: number) => void): void {
@@ -159,8 +165,8 @@ describe('PdfViewerController', () => {
 
     it('starts idle with no document', () => {
         expect(controller.getState()).toEqual({
-            error: null,
-            errorStatus: null,
+            dimmed: false,
+            failure: null,
             firstPage: 1,
             mode: ViewMode.Continuous,
             page: 1,
@@ -180,7 +186,11 @@ describe('PdfViewerController', () => {
         expect(controller.getState().status).toBe(ViewerStatus.Loading);
         expect(engine.stage(0).opened).toEqual({
             pages: null,
-            settings: { mode: ViewMode.Continuous, zoom: ZoomPreset.Auto },
+            settings: {
+                dimmed: false,
+                mode: ViewMode.Continuous,
+                zoom: ZoomPreset.Auto,
+            },
             source: '/a.pdf',
             target: { page: 37 },
         });
@@ -191,7 +201,7 @@ describe('PdfViewerController', () => {
 
         expect(engine.stage(0).isShown).toBe(true);
         expect(controller.getState()).toMatchObject({
-            error: null,
+            failure: null,
             page: 37,
             pageAspect: 1.5,
             pageCount: 211,
@@ -199,6 +209,58 @@ describe('PdfViewerController', () => {
             source: '/a.pdf',
             status: ViewerStatus.Ready,
         });
+    });
+
+    it('names the page the reader asked for before the document is there', async () => {
+        controller.show({ page: 151 });
+        expect(controller.getState()).toMatchObject({
+            page: 151,
+            status: ViewerStatus.Idle,
+        });
+
+        const loading = controller.load('/a.pdf', { page: 152 });
+        expect(controller.getState()).toMatchObject({
+            page: 152,
+            status: ViewerStatus.Loading,
+        });
+
+        engine.stage(0).fail('Missing PDF');
+        await loading;
+        expect(controller.getState()).toMatchObject({
+            page: 152,
+            status: ViewerStatus.Failed,
+        });
+    });
+
+    it('dims the pages without touching the layout or the zoom', async () => {
+        const first = controller.load('/a.pdf', { page: 1 });
+        engine.stage(0).finish(3);
+        await first;
+
+        controller.setDimmed(true);
+
+        expect(controller.getState().dimmed).toBe(true);
+        expect(engine.stage(0).applied).toEqual([
+            {
+                dimmed: true,
+                mode: ViewMode.Continuous,
+                zoom: ZoomPreset.Auto,
+            },
+        ]);
+    });
+
+    it('marks a match by its place on the page of a chapter window', async () => {
+        const first = controller.load('/a.pdf', { page: 12 }, 10, 20);
+        engine.stage(0).finish(11);
+        await first;
+
+        controller.mark({ lines: [90, 300], order: 1, page: 12 });
+        controller.mark(null);
+
+        expect(engine.stage(0).marked).toEqual([
+            { lines: [90, 300], order: 1, page: 3 },
+            null,
+        ]);
     });
 
     it('clamps the first page to the document', async () => {
@@ -216,29 +278,27 @@ describe('PdfViewerController', () => {
 
         expect(engine.stage(0).isDestroyed).toBe(true);
         expect(controller.getState()).toMatchObject({
-            error: 'Missing PDF',
+            failure: { detail: 'Missing PDF', kind: FailureKind.Broken },
             status: ViewerStatus.Failed,
         });
     });
 
-    it('keeps the status of a refused request and forgets it on a retry', async () => {
+    it('keeps the reason of a refused request and forgets it on a retry', async () => {
         const loading = controller.load('/a.pdf', { page: 1 });
-        engine.stage(0).fail(new PdfLoadError(404));
+        engine.stage(0).fail(RequestError.answered(404));
         await loading;
 
         expect(controller.getState()).toMatchObject({
-            error: 'The PDF could not be loaded (HTTP 404).',
-            errorStatus: 404,
+            failure: { detail: 'HTTP 404', kind: FailureKind.Refused },
             status: ViewerStatus.Failed,
         });
 
         const retry = controller.load('/a.pdf', { page: 1 });
-        expect(controller.getState().errorStatus).toBeNull();
+        expect(controller.getState().failure).toBeNull();
         engine.stage(1).finish(10);
         await retry;
         expect(controller.getState()).toMatchObject({
-            error: null,
-            errorStatus: null,
+            failure: null,
         });
     });
 
@@ -299,7 +359,7 @@ describe('PdfViewerController', () => {
         expect(engine.stage(0).isDestroyed).toBe(false);
         expect(engine.stage(1).isDestroyed).toBe(true);
         expect(controller.getState()).toMatchObject({
-            error: 'corrupt',
+            failure: { detail: 'corrupt', kind: FailureKind.Broken },
             reloading: false,
             source: '/a.pdf',
             status: ViewerStatus.Ready,
@@ -332,7 +392,7 @@ describe('PdfViewerController', () => {
         await slow;
 
         expect(controller.getState()).toMatchObject({
-            error: null,
+            failure: null,
             source: '/b.pdf',
             status: ViewerStatus.Ready,
         });
@@ -587,7 +647,7 @@ describe('PdfViewerController', () => {
             expect(unhandled).not.toHaveBeenCalled();
             expect(engine.stage(0).isShown).toBe(false);
             expect(controller.getState()).toMatchObject({
-                error: null,
+                failure: null,
                 page: 18,
                 source: '/highlighted.pdf',
                 status: ViewerStatus.Ready,
@@ -624,6 +684,7 @@ describe('PdfViewerController', () => {
 
     it('opens every new version with the current view settings', async () => {
         controller = new PdfViewerController(HOST, engine, {
+            dimmed: false,
             mode: ViewMode.Spread,
             zoom: 1.25,
         });
@@ -637,10 +698,12 @@ describe('PdfViewerController', () => {
         await reloading;
 
         expect(engine.stage(0).opened?.settings).toEqual({
+            dimmed: false,
             mode: ViewMode.Spread,
             zoom: 1.25,
         });
         expect(engine.stage(1).opened?.settings).toEqual({
+            dimmed: false,
             mode: ViewMode.SinglePage,
             zoom: 1.25,
         });
@@ -659,8 +722,12 @@ describe('PdfViewerController', () => {
         controller.setZoom(9);
 
         expect(engine.stage(0).applied).toEqual([
-            { mode: ViewMode.Continuous, zoom: ZoomPreset.PageWidth },
-            { mode: ViewMode.Continuous, zoom: 3 },
+            {
+                dimmed: false,
+                mode: ViewMode.Continuous,
+                zoom: ZoomPreset.PageWidth,
+            },
+            { dimmed: false, mode: ViewMode.Continuous, zoom: 3 },
         ]);
         expect(controller.getState().zoom).toBe(3);
     });
@@ -735,6 +802,17 @@ describe('PdfViewerController', () => {
         expect(controller.getState().scale).toBe(1.2);
         engine.stage(1).emitScale(1.3);
         expect(controller.getState().scale).toBe(1.3);
+    });
+
+    it('passes on a page that is asked for again until nobody listens', () => {
+        const onAskAgain = vi.fn();
+        const stop = controller.onAskAgain(onAskAgain);
+
+        controller.askAgain(30);
+        stop();
+        controller.askAgain(31);
+
+        expect(onAskAgain).toHaveBeenCalledExactlyOnceWith(30);
     });
 
     it('renders thumbnails from the visible document', async () => {

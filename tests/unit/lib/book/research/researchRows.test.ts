@@ -10,14 +10,18 @@ describe('nextRowIndex', () => {
         ['ArrowUp', 0, 0],
         ['Home', 7, 0],
         ['End', 2, 9],
+        ['PageDown', 2, 6],
+        ['PageDown', 8, 9],
+        ['PageUp', 7, 3],
+        ['PageUp', 1, 0],
     ])('moves %s from row %i to row %i in ten rows', (key, current, next) => {
-        expect(nextRowIndex(key, current, 10)).toBe(next);
+        expect(nextRowIndex(key, current, 10, 4)).toBe(next);
     });
 
     it('ignores other keys and empty lists', () => {
-        expect(nextRowIndex('Enter', 3, 10)).toBeNull();
-        expect(nextRowIndex('a', 3, 10)).toBeNull();
-        expect(nextRowIndex('ArrowDown', 0, 0)).toBeNull();
+        expect(nextRowIndex('Enter', 3, 10, 4)).toBeNull();
+        expect(nextRowIndex('a', 3, 10, 4)).toBeNull();
+        expect(nextRowIndex('ArrowDown', 0, 0, 4)).toBeNull();
     });
 });
 

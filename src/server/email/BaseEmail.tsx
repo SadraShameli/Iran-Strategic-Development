@@ -41,7 +41,7 @@ interface BaseEmailProperties {
 }
 
 export function BaseEmail({ children, preview, site }: BaseEmailProperties) {
-    const { nameLead, nameRest } = persianCommonMessages.site;
+    const { name, reform } = persianCommonMessages.site;
     const home = new URL('/', site);
     return (
         <Html dir="rtl" lang={Locale.Persian}>
@@ -71,10 +71,10 @@ export function BaseEmail({ children, preview, site }: BaseEmailProperties) {
                                 </Column>
                                 <Column>
                                     <Text className="m-0 text-base/6 font-semibold text-foreground">
-                                        {nameLead}
+                                        {name}
                                     </Text>
                                     <Text className="m-0 text-xs/5 text-muted-foreground">
-                                        {nameRest}
+                                        {reform}
                                     </Text>
                                 </Column>
                             </Row>

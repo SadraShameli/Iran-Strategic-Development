@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { ShownPart } from '~/lib/front/frontPlan';
+import type { ShownPlan } from '~/lib/front/frontPlan';
 
 import { ContactForm } from '~/components/contact/ContactForm';
 import { Cycles } from '~/components/front/Cycles';
@@ -27,14 +27,15 @@ vi.mock('~/lib/access/authClient', () => ({
     authClient: { getSession: () => Promise.resolve({ data: null }) },
 }));
 
-const PARTS: readonly ShownPart[] = ['خاک و آب', 'برداشت محصول'].map(
-    (text) => ({
+const PLAN: ShownPlan = {
+    looseChapters: [],
+    parts: ['خاک و آب', 'برداشت محصول'].map((text) => ({
         chapters: [
             { isWritten: true, title: { locale: Locale.Persian, text } },
         ],
         title: { locale: Locale.Persian, text },
-    }),
-);
+    })),
+};
 
 describe('the public pages', () => {
     let view: Mounted | undefined;
@@ -69,24 +70,22 @@ describe('the public pages', () => {
     }
 
     it.each([false, true])(
-        'has no way to a plan that is not there (contact page: %s)',
-        async (isContactPage) => {
+        'has no way to a plan that is not there (front page: %s)',
+        async (hasStory) => {
             view = mount(
                 inStory(
                     <>
                         <FrontHeader
                             contentId="content"
                             hasPlan={false}
-                            isContactPage={isContactPage}
+                            hasStory={hasStory}
                         />
-                        {isContactPage ? null : <Hero hasPlan={false} />}
+                        {hasStory ? <Hero hasPlan={false} /> : null}
                     </>,
                 ),
             );
             press(
-                view.container.querySelector(
-                    'button[aria-label="Open the menu"]',
-                ),
+                view.container.querySelector('button[aria-label="Menu"]'),
                 'Enter',
             );
             await settle();
@@ -114,23 +113,38 @@ describe('the public pages', () => {
             const site = textIn(locale, 'common.site');
 
             expect(home?.hasAttribute('aria-label')).toBe(false);
-            expect(textOf(home)).toContain(site('nameLead'));
+            expect(textOf(home)).toContain(site('name'));
         },
     );
 
     it('lights the layer of the open part again after a visit elsewhere', () => {
-        view = mount(inStory(<PlanParts parts={PARTS} />));
+        view = mount(inStory(<PlanParts plan={PLAN} />));
         click(view.container.querySelectorAll(':scope h3 button').item(1));
         expect(story.current?.current.layer).toBe(1);
 
         view.rerender(inStory());
-        view.rerender(inStory(<PlanParts parts={PARTS} />));
+        view.rerender(inStory(<PlanParts plan={PLAN} />));
 
         const open = view.container.querySelectorAll<HTMLElement>(
             '[data-slot="accordion-item"]',
         );
         expect(open.item(0).dataset.state).toBe('open');
         expect(story.current?.current.layer).toBe(0);
+    });
+
+    it('lights the open part only, and nothing when all are closed', () => {
+        view = mount(inStory(<PlanParts plan={PLAN} />));
+        const [first, second] =
+            view.container.querySelectorAll(':scope h3 button');
+        act(() => {
+            second?.dispatchEvent(
+                new PointerEvent('pointerover', { bubbles: true }),
+            );
+        });
+        expect(story.current?.current.layer).toBe(0);
+
+        click(first ?? null);
+        expect(story.current?.current.layer).toBeNull();
     });
 
     it('starts the cycle at its first step after a visit elsewhere', () => {
@@ -143,10 +157,10 @@ describe('the public pages', () => {
 
         expect(
             [
-                ...view.container.querySelectorAll<HTMLElement>(
-                    ':scope ol li > *',
+                ...view.container.querySelectorAll(
+                    ':scope [data-state="active"] ol li > *',
                 ),
-            ].findIndex((step) => 'active' in step.dataset),
+            ].findIndex((step) => step.hasAttribute('aria-current')),
         ).toBe(0);
     });
 

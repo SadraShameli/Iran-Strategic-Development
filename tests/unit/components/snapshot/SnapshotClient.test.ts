@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+    orderToEdit,
     SnapshotClient,
     SnapshotStatus,
     type VisibilitySource,
 } from '~/components/snapshot/SnapshotClient';
+import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
 
 import { sampleSnapshot, VERSION_B } from '../fixtures';
 
@@ -41,8 +43,28 @@ function json(body: unknown, etag: string): Response {
     });
 }
 
+function orderAnswer(
+    server: { readonly shown: string; readonly stored: string },
+    init: RequestInit | undefined,
+): Response {
+    const etag = `"${server.shown}"`;
+    const headers = { etag, [ORDER_HEADER]: server.stored };
+    return new Headers(init?.headers).get('if-none-match') === etag
+        ? new Response(null, { headers, status: 304 })
+        : Response.json(sampleSnapshot({ manifestSha: server.shown }), {
+              headers,
+          });
+}
+
 function status(code: number): Response {
     return new Response(null, { status: code });
+}
+
+function unchanged(isBuilding: boolean): Response {
+    return new Response(null, {
+        headers: { [BUILDING_HEADER]: String(isBuilding) },
+        status: 304,
+    });
 }
 
 describe('SnapshotClient', () => {
@@ -70,8 +92,10 @@ describe('SnapshotClient', () => {
     it('starts in the loading state', () => {
         expect(client.getState()).toEqual({
             etag: null,
+            isBuilding: false,
             snapshot: null,
             status: SnapshotStatus.Loading,
+            storedOrder: null,
         });
     });
 
@@ -86,8 +110,10 @@ describe('SnapshotClient', () => {
         expect(fetchMock.mock.calls[0]?.[1]?.cache).toBe('no-store');
         expect(client.getState()).toEqual({
             etag: '"v1"',
+            isBuilding: false,
             snapshot: sampleSnapshot(),
             status: SnapshotStatus.Ready,
+            storedOrder: null,
         });
     });
 
@@ -126,6 +152,41 @@ describe('SnapshotClient', () => {
         expect(client.getState().snapshot?.version).toBe(VERSION_B);
     });
 
+    it('hears from an unchanged answer that a build runs, and that it ended', async () => {
+        fetchMock
+            .mockResolvedValueOnce(json(sampleSnapshot(), '"v1"'))
+            .mockResolvedValueOnce(unchanged(true))
+            .mockResolvedValueOnce(unchanged(false));
+
+        client.start();
+        await vi.advanceTimersByTimeAsync(INTERVAL);
+        expect(client.getState().isBuilding).toBe(true);
+        expect(client.getState().snapshot).not.toBeNull();
+        await vi.advanceTimersByTimeAsync(INTERVAL);
+
+        expect(client.getState().isBuilding).toBe(false);
+    });
+
+    it('asks again at once on a reload and drops the answer it was waiting for', async () => {
+        const next = sampleSnapshot({ version: VERSION_B });
+        const late: { answer?: (response: Response) => void } = {};
+        fetchMock
+            .mockReturnValueOnce(
+                new Promise((resolve) => {
+                    late.answer = resolve;
+                }),
+            )
+            .mockResolvedValueOnce(json(next, '"v2"'));
+        client.start();
+
+        await client.reload();
+        late.answer?.(json(sampleSnapshot(), '"v1"'));
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(client.getState().snapshot?.version).toBe(VERSION_B);
+        expect(client.getState().etag).toBe('"v2"');
+    });
+
     it('reports a missing snapshot on 404', async () => {
         fetchMock.mockResolvedValueOnce(status(404));
 
@@ -134,8 +195,10 @@ describe('SnapshotClient', () => {
 
         expect(client.getState()).toEqual({
             etag: null,
+            isBuilding: false,
             snapshot: null,
             status: SnapshotStatus.Missing,
+            storedOrder: null,
         });
     });
 
@@ -149,8 +212,10 @@ describe('SnapshotClient', () => {
 
         expect(client.getState()).toEqual({
             etag: '"v1"',
+            isBuilding: false,
             snapshot: sampleSnapshot(),
             status: SnapshotStatus.Unreachable,
+            storedOrder: null,
         });
     });
 
@@ -249,5 +314,115 @@ describe('SnapshotClient', () => {
         await vi.advanceTimersByTimeAsync(0);
 
         expect(listener).not.toHaveBeenCalled();
+    });
+
+    describe('the order of the book', () => {
+        const FIRST = 'a'.repeat(64);
+        const SECOND = 'b'.repeat(64);
+        const THIRD = 'c'.repeat(64);
+        const server = { shown: FIRST, stored: FIRST };
+
+        beforeEach(async () => {
+            server.shown = FIRST;
+            server.stored = FIRST;
+            fetchMock.mockImplementation((_url, init) =>
+                Promise.resolve(orderAnswer(server, init)),
+            );
+            client.start();
+            await vi.advanceTimersByTimeAsync(0);
+        });
+
+        const save = async (sha: string) => {
+            server.stored = sha;
+            await client.orderSaved(sha);
+        };
+        const show = async (sha: string) => {
+            server.shown = sha;
+            await vi.advanceTimersByTimeAsync(INTERVAL);
+        };
+
+        it('can be changed while the page shows what is stored', () => {
+            expect(orderToEdit(client.getState())).toBe(FIRST);
+        });
+
+        it('waits after a change until the page shows it', async () => {
+            await save(SECOND);
+            expect(orderToEdit(client.getState())).toBeNull();
+            await vi.advanceTimersByTimeAsync(INTERVAL * 3);
+            expect(orderToEdit(client.getState())).toBeNull();
+
+            await show(SECOND);
+            expect(orderToEdit(client.getState())).toBe(SECOND);
+        });
+
+        it('works again when the earlier order comes back before the page showed the change', async () => {
+            await save(SECOND);
+
+            server.stored = FIRST;
+            await vi.advanceTimersByTimeAsync(INTERVAL);
+
+            expect(orderToEdit(client.getState())).toBe(FIRST);
+        });
+
+        it('works again when the earlier order comes back after the page showed the change', async () => {
+            await save(SECOND);
+            await show(SECOND);
+            server.stored = FIRST;
+            await vi.advanceTimersByTimeAsync(INTERVAL);
+            expect(orderToEdit(client.getState())).toBeNull();
+
+            await show(FIRST);
+            expect(orderToEdit(client.getState())).toBe(FIRST);
+        });
+
+        it('waits for a change that somebody else made', async () => {
+            server.stored = THIRD;
+            await vi.advanceTimersByTimeAsync(INTERVAL);
+            expect(orderToEdit(client.getState())).toBeNull();
+
+            await show(THIRD);
+            expect(orderToEdit(client.getState())).toBe(THIRD);
+        });
+
+        it('never takes an undone step for the book, however late it arrives', async () => {
+            await save(SECOND);
+            await save(FIRST);
+            expect(orderToEdit(client.getState())).toBe(FIRST);
+            await save(THIRD);
+
+            await show(SECOND);
+            expect(orderToEdit(client.getState())).toBeNull();
+            await show(FIRST);
+            expect(orderToEdit(client.getState())).toBeNull();
+
+            await show(THIRD);
+            expect(orderToEdit(client.getState())).toBe(THIRD);
+        });
+
+        it('drops an answer that was on its way before the change was stored', async () => {
+            const late = Promise.withResolvers<Response>();
+            fetchMock.mockReturnValueOnce(late.promise);
+            await vi.advanceTimersByTimeAsync(INTERVAL);
+
+            await save(SECOND);
+            late.resolve(
+                new Response(null, {
+                    headers: { [ORDER_HEADER]: FIRST },
+                    status: 304,
+                }),
+            );
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(orderToEdit(client.getState())).toBeNull();
+        });
+
+        it('cannot be changed when the order itself is gone', async () => {
+            fetchMock.mockImplementation(() =>
+                Promise.resolve(new Response(null, { status: 304 })),
+            );
+            await vi.advanceTimersByTimeAsync(INTERVAL);
+
+            expect(orderToEdit(client.getState())).toBeNull();
+        });
     });
 });

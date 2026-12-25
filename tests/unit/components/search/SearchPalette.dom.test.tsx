@@ -8,6 +8,7 @@ import {
     SearchPaletteDialog,
     type SearchPaletteDialogProps,
 } from '~/components/search/SearchPalette';
+import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { bookStructure } from '~/lib/book/editing/bookStructure';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { BlockKind } from '~/lib/book/snapshot';
@@ -45,7 +46,7 @@ const HITS: SearchHit[] = [
 const structure = bookStructure(sampleSnapshot());
 
 function fakeSearcher(hits: readonly SearchHit[] = HITS): Searcher {
-    return { search: vi.fn(() => ({ hits, total: hits.length + 5 })) };
+    return { search: vi.fn(() => ({ hits, page: 1, total: hits.length + 5 })) };
 }
 
 function headings(): string[] {
@@ -94,6 +95,7 @@ describe('SearchPaletteDialog', () => {
             onOpenChange: vi.fn(),
             pageCount: 60,
             searcher: fakeSearcher(),
+            status: SnapshotStatus.Ready,
             structure,
             ...overrides,
         };
@@ -163,7 +165,7 @@ describe('SearchPaletteDialog', () => {
     });
 
     it('shows ranked matches with their chapter or note and marked words', async () => {
-        const search = vi.fn(() => ({ hits: HITS, total: 7 }));
+        const search = vi.fn(() => ({ hits: HITS, page: 1, total: 7 }));
         render({ searcher: { search } });
 
         type(input(), 'آینده');
@@ -180,7 +182,7 @@ describe('SearchPaletteDialog', () => {
             ),
         ).toEqual(['آینده', 'آینده']);
         expect(items()[0]).toContain('فصل ششم');
-        expect(items()[0]).not.toContain('pp.');
+        expect(items()[0]).toContain('pp. 12 to 13');
         expect(items()[1]).toContain('یادداشت گیاه‌شناختی');
         expect(
             document.body
@@ -233,10 +235,85 @@ describe('SearchPaletteDialog', () => {
         type(input(), 'zzz');
         await settle();
 
-        expect(textOf(document.body)).toContain('No matches for “zzz”');
+        expect(textOf(document.body)).toContain('Nothing found');
+        expect(textOf(document.body)).not.toContain('zzz');
     });
 
-    it('says when search is not ready yet', async () => {
+    it('says how many pages the book has for a number that is too high', async () => {
+        render();
+
+        type(input(), '99');
+        await settle();
+
+        expect(textOf(document.body)).toContain('The book has 60 pages.');
+        expect(items()[0]).toContain('فصل ششم');
+    });
+
+    it('shows six matching chapters and then all of them', async () => {
+        const entry = structure.find((node) => 'chapter' in node);
+        if (!entry) throw new Error('no chapter');
+        const many = Array.from({ length: 9 }, (_, number) => ({
+            ...entry,
+            chapter: { ...entry.chapter, number, title: 'شهر' },
+        }));
+        render({ searcher: fakeSearcher([]), structure: many });
+
+        type(input(), 'شهر');
+        await settle();
+        expect(items()).toHaveLength(7);
+        click(item('Show all 9 chapters and notes'));
+
+        expect(items()).toHaveLength(9);
+        expect(
+            document.body.querySelector<HTMLElement>(
+                ':scope [cmdk-item][aria-selected="true"]',
+            )?.dataset.value,
+        ).toBe('chapter-6');
+    });
+
+    it('follows the direction of the typed text', () => {
+        render();
+        expect(input()?.hasAttribute('dir')).toBe(false);
+
+        type(input(), 'آینده');
+        expect(input()?.getAttribute('dir')).toBe('auto');
+    });
+
+    it('selects the old word when it opens again', async () => {
+        const props = render();
+        type(input(), 'آینده');
+        const again = (isOpen: boolean) => {
+            view?.rerender(<SearchPaletteDialog {...props} isOpen={isOpen} />);
+        };
+        again(false);
+        await settle();
+        again(true);
+        await settle();
+
+        expect(input()?.value).toBe('آینده');
+        expect([input()?.selectionStart, input()?.selectionEnd]).toEqual([
+            0, 5,
+        ]);
+    });
+
+    it.each(['', 'آینده'])(
+        'shows the shape of the rows while the book is loading (%j)',
+        async (query) => {
+            render({
+                searcher: null,
+                status: SnapshotStatus.Loading,
+                structure: [],
+            });
+            type(input(), query);
+            await settle();
+
+            expect(document.body.querySelector('[aria-busy]')).not.toBeNull();
+            expect(textOf(document.body)).not.toContain('No chapters yet');
+            expect(textOf(document.body)).not.toContain('next update');
+        },
+    );
+
+    it('says when the book has nothing to search', async () => {
         render({ searcher: null });
 
         type(input(), 'آینده');

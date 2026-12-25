@@ -2,27 +2,37 @@ import { describe, expect, it } from 'vitest';
 
 import {
     DashboardRoute,
-    navigationFor,
+    isKnownAddress,
+    NAVIGATION,
     routeTitle,
 } from '~/components/dashboard/navigation';
 
-describe('navigationFor', () => {
-    it('offers the editor only in the live preview', () => {
-        expect(navigationFor(true).map(({ href }) => href)).toEqual([
+describe('the pages of the workspace', () => {
+    it('are always offered in the same order', () => {
+        expect(NAVIGATION.map(({ href }) => href)).toEqual([
             DashboardRoute.Overview,
             DashboardRoute.Book,
             DashboardRoute.Editor,
             DashboardRoute.Research,
             DashboardRoute.Search,
         ]);
-        expect(navigationFor(false).map(({ href }) => href)).not.toContain(
-            DashboardRoute.Editor,
-        );
     });
 
     it('titles the overview at its own address, and the book elsewhere', () => {
         expect(routeTitle('/dashboard')).toBe('navigation.overview');
         expect(routeTitle('/book')).toBe('navigation.book');
+    });
+
+    it('knows only the addresses that have a page', () => {
+        expect(
+            [
+                '/dashboard',
+                '/book',
+                '/book/x',
+                '/dashboard/foo',
+                '/nope',
+            ].filter(isKnownAddress),
+        ).toEqual(['/dashboard', '/book']);
     });
 
     it('titles the editor and research pages', () => {

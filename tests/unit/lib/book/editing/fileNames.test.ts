@@ -5,26 +5,34 @@ import { EntryKind } from '~/lib/book/snapshot';
 
 describe('slugOf', () => {
     it.each([
-        ['سیمای گلدان‌های شهر', 'سیمای-گلدان-های-شهر'],
-        [
-            'چرا گلدان‌های پارسال سبز نشده‌اند؟',
-            'چرا-گلدان-های-پارسال-سبز-نشده-اند',
-        ],
-        ['خاک، آب و نور کافی گلدان', 'خاک-آب-و-نور-کافی-گلدان'],
-        ['«آموزشِ» عالی: PISA 2022', 'آموزش-عالی-pisa-2022'],
-        ['آمـوزش   و  پرورش', 'آموزش-و-پرورش'],
-    ])('turns %j into %j', (title, slug) => {
+        ['سیمای گلدان‌های شهر', 'simay-gldan-hay-shhr'],
+        ['خاک، آب و نور کافی گلدان', 'khak-ab-va-nur-kafi-gldan'],
+        ['«آموزشِ» عالی: PISA 2022', 'amuzsh-ali-pisa-2022'],
+        ['آمـوزش   و  پرورش', 'amuzsh-va-prursh'],
+        ['وضعيت كلاس ۱۴۰۵', 'vzit-klas-1405'],
+        ['مسئله روئیدن', 'msileh-ruiidn'],
+        ['Über Écoles', 'uber-ecoles'],
+        ['آینده ایران و اوقات', 'ayndeh-iran-va-ughat'],
+        ['چرخه یادگیری', 'chrkheh-yadgiri'],
+    ])('writes %j in Latin letters as %j', (title, slug) => {
         expect(slugOf(title)).toBe(slug);
     });
 
-    it('keeps long titles short, cutting between words', () => {
-        const slug = slugOf(
-            'نقشه یکپارچه باغچه‌های آینده شهر و روش آبیاری و هرس پیوسته آن',
-        );
+    it('keeps long titles to forty letters and whole words', () => {
+        const title =
+            'نقشه یکپارچه باغچه‌های آینده شهر و روش آبیاری و هرس پیوسته آن';
+        const slug = slugOf(title);
 
-        expect(slug.length).toBeLessThanOrEqual(60);
-        expect(slug.endsWith('-')).toBe(false);
-        expect(slug.startsWith('نقشه-یکپارچه')).toBe(true);
+        expect(slug).toMatch(/^[\da-z]+(?:-[\da-z]+)*$/u);
+        expect(slug.length).toBeLessThanOrEqual(40);
+        expect(slugOf(`${title} و باز هم بیشتر`)).toBe(slug);
+        expect(slugOf('نقشه یکپارچه باغچه')).toBe(
+            slug.split('-').slice(0, 3).join('-'),
+        );
+    });
+
+    it('cuts a single word that is longer than the limit', () => {
+        expect(slugOf('ب'.repeat(90))).toBe('b'.repeat(40));
     });
 
     it('falls back to a plain name when nothing is left', () => {
@@ -41,7 +49,7 @@ describe('fileForEntry', () => {
                 taken: [],
                 title: 'سیمای گلدان‌های شهر',
             }),
-        ).toBe('خاک-شناسی-باغچه-های-شهر/سیمای-گلدان-های-شهر.md');
+        ).toBe('khak-shnasi-baghcheh-hay-shhr/simay-gldan-hay-shhr.md');
         expect(
             fileForEntry({
                 kind: EntryKind.Chapter,
@@ -49,7 +57,7 @@ describe('fileForEntry', () => {
                 taken: [],
                 title: 'پیش از کاشت',
             }),
-        ).toBe('chapters/پیش-از-کاشت.md');
+        ).toBe('chapters/pish-az-kasht.md');
         expect(
             fileForEntry({
                 kind: EntryKind.Note,
@@ -57,7 +65,7 @@ describe('fileForEntry', () => {
                 taken: [],
                 title: 'از خاک تا گلدان',
             }),
-        ).toBe('notes/از-خاک-تا-گلدان.md');
+        ).toBe('notes/az-khak-ta-gldan.md');
     });
 
     it('never reuses a file name that is taken', () => {
@@ -65,9 +73,9 @@ describe('fileForEntry', () => {
             fileForEntry({
                 kind: EntryKind.Chapter,
                 part: null,
-                taken: ['chapters/مبانی.md', 'chapters/مبانی-2.md'],
+                taken: ['chapters/mbani.md', 'chapters/mbani-2.md'],
                 title: 'مبانی',
             }),
-        ).toBe('chapters/مبانی-3.md');
+        ).toBe('chapters/mbani-3.md');
     });
 });

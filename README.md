@@ -18,11 +18,10 @@ Copy `.env.example` to `.env`, then run this from the repository root:
 bun install
 bun run db:up
 bun run db:migrate
-bun run cli content import <folder>
 bun run dev
 ```
 
-`content import` loads a folder with `book/` (`book.yml` and the chapters), `research/` (`INDEX.md` and the documents), or both. It never replaces a book or research documents that are already in the database unless you add `--yes`; `--dry-run` shows what would change.
+The site starts without a book. Start a new one in the dashboard, or load an existing one with `bun run cli content import <folder>`. This loads a folder with `book/` (`book.yml` and the chapters), `research/` (`INDEX.md` and the documents), or both. It never replaces a book or research documents that are already in the database unless you add `--yes`; `--dry-run` shows what would change.
 
 The dashboard at `http://localhost:3000/dashboard` needs no login under `bun run dev`. Anyone on the local network can open it too and so read and change the book; `bun run dev --hostname 127.0.0.1` limits it to your own computer. The PDFs are written to a folder in the system's temporary directory; set `BOOK_OUTPUT_DIRECTORY` to choose another one, and `SOURCE_DATE_EPOCH` for a reproducible PDF timestamp.
 
@@ -51,7 +50,7 @@ The front page is public. The dashboard, the book and the research archive need 
 
     `list`, `password --email <email>` and `remove --email <email>` work the same way. `password` and `remove` log that person out everywhere.
 
-6. Load the book and the research once, from the computer that has the `content` folder. `<server>` is the SSH address of the server and `<app>` the application name Dokploy shows:
+6. Start a new book in the dashboard, or load an existing book and the research once, from the computer that has the `content` folder. `<server>` is the SSH address of the server and `<app>` the application name Dokploy shows:
 
     ```sh
     tar --no-mac-metadata --no-xattrs --no-fflags -cf - content | ssh <server> 'docker exec -i "$(docker ps -q --filter label=com.docker.compose.project=<app> --filter label=com.docker.compose.service=web)" tar -xf - -C /tmp'

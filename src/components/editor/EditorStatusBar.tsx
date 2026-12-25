@@ -1,54 +1,119 @@
 'use client';
 
-import { CircleAlertIcon, CircleCheckIcon, CircleDotIcon } from 'lucide-react';
+import { ChevronDownIcon, CircleCheckIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { SaveState } from '~/components/editor/EditorSession';
-import { Spinner } from '~/components/ui/spinner';
+import type { CheckProblem } from '~/components/editor/BookApi';
+
+import { SeverityIcon, worstOf } from '~/components/overview/severity';
+import { Button } from '~/components/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { useFormat } from '~/lib/i18n/useFormat';
 
+export enum EditorPane {
+    Page = 'page',
+    Text = 'text',
+}
+
 export interface EditorStatusBarProps {
-    readonly column: number;
-    readonly isDirty: boolean;
+    readonly areProblemsOpen: boolean;
     readonly isKept: boolean;
-    readonly line: number;
-    readonly save: SaveState;
+    readonly onPaneChange: (pane: EditorPane) => void;
+    readonly onProblemsChange: (areOpen: boolean) => void;
+    readonly pane: EditorPane | null;
+    readonly problems: null | readonly CheckProblem[];
+    readonly problemsId: string;
     readonly words: null | number;
 }
 
+const PANES = [EditorPane.Text, EditorPane.Page] as const;
+const PANE_NAMES = new Set<string>(PANES);
+
 export function EditorStatusBar({
-    column,
-    isDirty,
+    areProblemsOpen,
     isKept,
-    line,
-    save,
+    onPaneChange,
+    onProblemsChange,
+    pane,
+    problems,
+    problemsId,
     words,
 }: EditorStatusBarProps) {
     const format = useFormat();
-    const t = useTranslations('editor.status');
+    const t = useTranslations('editor');
+    const count = problems?.length ?? 0;
+    const [first, ...others] = problems ?? [];
     return (
-        <div className="@container shrink-0 border-t bg-muted/30 text-xs text-muted-foreground">
-            <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5">
+        <div className="@container shrink-0 border-t bg-background text-xs text-muted-foreground">
+            <div className="flex h-10 items-center gap-2 px-2 @md:toolbar-inset pointer-coarse:h-12">
+                {pane === null ? null : (
+                    <ToggleGroup
+                        aria-label={t('view.label')}
+                        onValueChange={(next) => {
+                            if (isPane(next)) onPaneChange(next);
+                        }}
+                        size="sm"
+                        type="single"
+                        value={pane}
+                        variant="outline"
+                    >
+                        {PANES.map((name) => (
+                            <ToggleGroupItem key={name} value={name}>
+                                {t(`view.${name}`)}
+                            </ToggleGroupItem>
+                        ))}
+                    </ToggleGroup>
+                )}
+                {problems === null ? null : first === undefined ? (
+                    <span className="flex items-center gap-1.5 whitespace-nowrap">
+                        <CircleCheckIcon className="size-4 text-success" />
+                        {t('status.problems', { count, problems: '' })}
+                    </span>
+                ) : (
+                    <Button
+                        aria-controls={problemsId}
+                        aria-expanded={areProblemsOpen}
+                        aria-label={t('status.problems', {
+                            count,
+                            problems: format.count(count),
+                        })}
+                        className="group/problems text-foreground"
+                        onClick={() => {
+                            onProblemsChange(!areProblemsOpen);
+                        }}
+                        size="sm"
+                        variant="ghost"
+                    >
+                        <SeverityIcon
+                            severity={worstOf(
+                                first.severity,
+                                ...others.map(({ severity }) => severity),
+                            )}
+                        />
+                        <span className="@max-[22rem]:hidden">
+                            {t('status.problems', {
+                                count,
+                                problems: format.count(count),
+                            })}
+                        </span>
+                        <span className="hidden tabular-nums @max-[22rem]:inline">
+                            {format.count(count)}
+                        </span>
+                        <ChevronDownIcon className="-scale-y-100 text-muted-foreground transition-transform group-aria-expanded/problems:scale-y-100" />
+                    </Button>
+                )}
+                {isKept ? (
+                    <span className="hidden min-w-0 truncate @3xl:inline">
+                        {t('status.kept')}
+                    </span>
+                ) : null}
                 <span
-                    aria-live="polite"
-                    className="flex min-w-0 items-center gap-1.5 [&_svg]:shrink-0"
-                    data-slot="save-state"
-                >
-                    <SaveStatus isDirty={isDirty} isKept={isKept} save={save} />
-                </span>
-                <span className="ms-auto hidden whitespace-nowrap tabular-nums @xs:inline">
-                    {t('position', {
-                        column: format.count(column),
-                        line: format.count(line),
-                    })}
-                </span>
-                <span
-                    className="ms-auto whitespace-nowrap tabular-nums @xs:ms-0"
+                    className="ms-auto hidden whitespace-nowrap tabular-nums @md:inline"
                     data-slot="word-count"
                 >
                     {words === null
                         ? null
-                        : t('words', {
+                        : t('status.words', {
                               count: words,
                               words: format.count(words),
                           })}
@@ -58,40 +123,6 @@ export function EditorStatusBar({
     );
 }
 
-function SaveStatus({
-    isDirty,
-    isKept,
-    save,
-}: Readonly<{ isDirty: boolean; isKept: boolean; save: SaveState }>) {
-    const t = useTranslations('editor.status');
-    if (save === SaveState.Saving) {
-        return (
-            <>
-                <Spinner className="size-3" />
-                {t('saving')}
-            </>
-        );
-    }
-    if (save === SaveState.Failed) {
-        return (
-            <>
-                <CircleAlertIcon className="size-3.5 text-destructive" />
-                {t('failed')}
-            </>
-        );
-    }
-    if (isDirty) {
-        return (
-            <>
-                <CircleDotIcon className="size-3.5 text-warning" />
-                {t(isKept ? 'unsaved' : 'unkept')}
-            </>
-        );
-    }
-    return (
-        <>
-            <CircleCheckIcon className="size-3.5 text-success" />
-            {t(save === SaveState.Saved ? 'saved' : 'unchanged')}
-        </>
-    );
+function isPane(value: string): value is EditorPane {
+    return PANE_NAMES.has(value);
 }

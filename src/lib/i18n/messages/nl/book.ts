@@ -5,16 +5,17 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
     download: {
         cancel: 'Annuleren',
         confirm: 'Downloaden',
-        export: 'Exporteren',
+        export: 'Een deel van het boek downloaden',
         firstPage: 'Van pagina',
         label: 'Downloaden of afdrukken',
         lastPage: 'Tot en met pagina',
-        pageRange: 'Paginabereik…',
+        pageRange: 'Pagina’s kiezen…',
         pdf: 'PDF downloaden',
         print: 'Afdrukken…',
         printFrame: 'Het boek afdrukken',
         rangeDescription:
             'De pagina’s houden het nummer dat ze in het boek hebben.',
+        rangeOrder: 'De eerste pagina kan niet na de laatste pagina komen.',
         rangeTitle: 'Pagina’s downloaden',
         thisChapter: 'Dit hoofdstuk ({pages})',
         thisNote: 'Deze notitie ({pages})',
@@ -27,7 +28,7 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
         matches:
             '{count, plural, one {{value} resultaat} other {{value} resultaten}}',
         next: 'Volgend resultaat',
-        none: 'Geen resultaten op de pagina’s',
+        none: 'Niets gevonden op de pagina’s',
         position: '{index} van {total}',
         previous: 'Vorig resultaat',
         tooMany: 'Te veel resultaten om te markeren',
@@ -40,6 +41,7 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
         spread: 'Twee pagina’s naast elkaar',
     },
     pages: {
+        allowed: 'Kies een pagina van 1 t/m {last}.',
         label: 'Paginanavigatie',
         next: 'Volgende pagina',
         nextChapter: 'Volgend hoofdstuk',
@@ -47,6 +49,8 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
         previous: 'Vorige pagina',
         previousChapter: 'Vorig hoofdstuk',
         total: 'van {total}',
+        unknown:
+            'Dit adres verwijst naar een pagina die niet in het boek staat. Het boek heeft pagina 1 t/m {last}.',
     },
     scope: {
         all: 'Alles',
@@ -54,6 +58,7 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
         chapter: 'Hoofdstuk',
         chapterTitle: 'De pagina’s van dit hoofdstuk tonen',
         label: 'Getoonde pagina’s',
+        only: 'Alleen dit hoofdstuk: pagina {pages}',
     },
     shortcuts: {
         automaticZoom: 'Automatisch zoomen',
@@ -65,8 +70,7 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
         lastPage: 'Laatste pagina',
         leaveFullscreen: 'Volledig scherm verlaten',
         nextChapter: 'Volgend hoofdstuk',
-        nextPage:
-            'Volgende pagina (het boek wordt van rechts naar links gelezen)',
+        nextPage: 'Volgende pagina',
         pages: 'Pagina’s',
         pinch: 'Knijpen',
         pinchZoom: 'Zoomen rond de aanwijzer op een trackpad',
@@ -82,15 +86,17 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
         zoomOut: 'Uitzoomen',
     },
     thumbnails: {
+        hint: 'Kies een pagina om die te openen.',
         label: 'Paginaminiaturen',
         page: 'Pagina {page}',
     },
     title: 'Boek',
     toolbar: {
+        dimmed: 'Gedimde pagina',
         editPage: 'Deze pagina bewerken',
         exitFullscreen: 'Volledig scherm verlaten',
         fullscreen: 'Volledig scherm',
-        label: 'Weergave van het boek',
+        label: 'Hulpmiddelen voor het boek',
         more: 'Meer hulpmiddelen',
         nextSection: 'Volgende paragraaf',
         previousSection: 'Vorige paragraaf',
@@ -98,14 +104,13 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
     },
     viewer: {
         failed: 'De PDF kon niet worden getoond',
-        httpError: 'De PDF kon niet worden geladen (HTTP {status}).',
+        loading: 'Bezig met laden',
         notCompiled: 'Er is nog geen PDF',
         notCompiledHint:
             'Herstel de fouten die op de overzichtspagina staan. Daarna verschijnt de eerste PDF hier.',
         notUpdated:
             'De PDF kon niet worden bijgewerkt. U ziet nog de eerdere pagina’s.',
         retry: 'Opnieuw proberen',
-        updating: 'Bezig met bijwerken',
     },
     zoom: {
         automatic: 'Automatisch',
@@ -114,7 +119,7 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
         in: 'Inzoomen',
         label: 'Zoomen',
         level: 'Zoomniveau',
+        now: 'Nu {percent}',
         out: 'Uitzoomen',
-        percent: '{value}%',
     },
 };

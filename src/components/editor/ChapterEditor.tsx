@@ -3,27 +3,23 @@
 import type { EditorView } from '@codemirror/view';
 
 import { redo, undo } from '@codemirror/commands';
-import { closeSearchPanel, findNext, findPrevious } from '@codemirror/search';
 import { type Text } from '@codemirror/state';
+import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import {
     useCallback,
     useEffect,
+    useId,
     useMemo,
+    useRef,
     useState,
-    useSyncExternalStore,
 } from 'react';
-import { toast } from 'sonner';
 
 import { CodeEditor } from '~/components/editor/CodeEditor';
 import {
     applyCommand,
+    EditorContent,
     goToLine,
-    openSearch,
-    replaceText,
-    searchWhileTyping,
-    setEditable,
-    showProblems,
 } from '~/components/editor/codemirror';
 import { ConflictDialog } from '~/components/editor/ConflictDialog';
 import { DraftAlert } from '~/components/editor/DraftAlert';
@@ -31,41 +27,37 @@ import { useEditing } from '~/components/editor/EditingProvider';
 import { editorAffordances } from '~/components/editor/editorAffordances';
 import { EditorNotices } from '~/components/editor/EditorNotices';
 import { EditorSearchBar } from '~/components/editor/EditorSearchBar';
+import { SaveState, SessionStatus } from '~/components/editor/EditorSession';
 import {
-    EditorSession,
-    SaveAttempt,
-    SaveState,
-    SessionStatus,
-} from '~/components/editor/EditorSession';
-import { EditorStatusBar } from '~/components/editor/EditorStatusBar';
+    EditorPane,
+    EditorStatusBar,
+} from '~/components/editor/EditorStatusBar';
 import { EditorToolbar } from '~/components/editor/EditorToolbar';
 import { FindingsList } from '~/components/editor/FindingsList';
+import { GoToLineBar } from '~/components/editor/GoToLineBar';
 import { HistorySheet } from '~/components/editor/HistorySheet';
+import { LeaveDialog } from '~/components/editor/LeaveDialog';
+import { OpeningText } from '~/components/editor/OpeningEditor';
 import { PdfPane } from '~/components/editor/PdfPane';
+import { showProblems } from '~/components/editor/problemMarks';
 import { FailedFile, MissingFile } from '~/components/editor/UnopenedFile';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '~/components/ui/alert-dialog';
+import { useEditorSession } from '~/components/editor/useEditorSession';
+import { useGoToLine } from '~/components/editor/useGoToLine';
+import { useTextSearch } from '~/components/editor/useTextSearch';
 import {
     ResizableHandle,
     ResizablePanel,
     ResizablePanelGroup,
+    useSavedLayout,
 } from '~/components/ui/resizable';
-import { Skeleton } from '~/components/ui/skeleton';
-import { useIsMobile } from '~/hooks/use-mobile';
 import { useDebouncedValue } from '~/hooks/useDebouncedValue';
+import { useElementWidth } from '~/hooks/useElementWidth';
 import { useLeaveGuard } from '~/hooks/useLeaveGuard';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { arabicLetterEdits } from '~/lib/book/editing/arabicLetters';
+import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { pageOfLine } from '~/lib/book/editing/editTargets';
-import { countWords } from '~/lib/book/markdown';
+import { countWords, headingTitle } from '~/lib/book/markdown';
 import { findingText } from '~/lib/i18n/findingText';
 
 export interface ChapterEditorProps {
@@ -74,89 +66,36 @@ export interface ChapterEditorProps {
 }
 
 const COUNT_DELAY_MS = 600;
-const CHECK_DELAY_MS = 900;
-const SERVER_POLL_MS = 5000;
+const WIDTH_FOR_BOTH = 896;
+const TEXT_PANEL = 'text';
+const PAGE_PANEL = 'page';
 
 export function ChapterEditor({ file, line }: ChapterEditorProps) {
-    const { api, drafts } = useEditing();
+    const { setOpenedTitle } = useEditing();
     const { snapshot } = useSnapshot();
     const t = useTranslations('editor');
     const checks = useTranslations('checks');
-    const session = useMemo(
-        () => new EditorSession(file, api, drafts),
-        [api, drafts, file],
-    );
-    const state = useSyncExternalStore(
-        session.subscribe,
-        session.getState,
-        session.getState,
-    );
-    const [initialText, setInitialText] = useState<null | string>(null);
     const [view, setView] = useState<EditorView | null>(null);
-    const [text, setText] = useState<null | string>(null);
-    const [cursor, setCursor] = useState({ column: 1, line: line ?? 1 });
-    const isMobile = useIsMobile();
-    const [pdfChoice, setPdfChoice] = useState<boolean | null>(null);
-    const isPdfOpen = pdfChoice ?? !isMobile;
+    const session = useEditorSession(file, view);
+    const { changed, initialText, save, state, text } = session;
+    const [cursorLine, setCursorLine] = useState(line ?? 1);
+    const [measure, width] = useElementWidth();
+    const hasRoomForBoth = width !== null && width >= WIDTH_FOR_BOTH;
+    const [isPdfWanted, setIsPdfWanted] = useState(true);
+    const [pane, setPane] = useState(EditorPane.Text);
+    const isPdfBeside = hasRoomForBoth && isPdfWanted;
+    const isPageShown = !hasRoomForBoth && pane === EditorPane.Page;
+    const layout = useSavedLayout('editor');
     const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-    const [search, setSearch] = useState({
-        isOpen: false,
-        opened: 0,
-        query: '',
-    });
+    const [areProblemsOpen, setAreProblemsOpen] = useState(false);
+    const problemsId = useId();
+    const textFocus = useRef(false);
+    const isBookOrder = file === MANIFEST_FILE;
+    const search = useTextSearch(view);
+    const { textChanged } = search;
+    const lineChoice = useGoToLine(view);
     const settledText = useDebouncedValue(text, COUNT_DELAY_MS) ?? text;
-    const checkedText = useDebouncedValue(text, CHECK_DELAY_MS);
     const leave = useLeaveGuard(state.isDirty);
-    const isReady = state.status === SessionStatus.Ready;
-
-    const show = useCallback((opened: null | string) => {
-        if (opened === null) return;
-        setInitialText(opened);
-        setText(opened);
-    }, []);
-
-    useEffect(() => {
-        let isCurrent = true;
-        const open = async () => {
-            const opened = await session.open();
-            if (isCurrent) show(opened);
-        };
-        void open();
-        return () => {
-            isCurrent = false;
-        };
-    }, [session, show]);
-
-    useEffect(() => {
-        const onPageHide = () => {
-            session.rememberDraft();
-        };
-        const onDraftsChange = () => {
-            session.draftsChanged();
-        };
-        globalThis.addEventListener('pagehide', onPageHide);
-        globalThis.addEventListener('pageshow', onDraftsChange);
-        globalThis.addEventListener('storage', onDraftsChange);
-        return () => {
-            globalThis.removeEventListener('pageshow', onDraftsChange);
-            globalThis.removeEventListener('storage', onDraftsChange);
-            globalThis.removeEventListener('pagehide', onPageHide);
-            session.rememberDraft();
-        };
-    }, [session]);
-
-    useEffect(() => {
-        if (view) setEditable(view, !state.isLocked);
-    }, [state.isLocked, view]);
-
-    useEffect(() => {
-        if (!isReady || checkedText === null) return;
-        const abort = new AbortController();
-        void session.check(checkedText, abort.signal);
-        return () => {
-            abort.abort();
-        };
-    }, [checkedText, isReady, session]);
 
     useEffect(() => {
         if (view) {
@@ -171,100 +110,69 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
     }, [line, view]);
 
     useEffect(() => {
-        if (!view || !isReady) return;
-        const poll = async () => {
-            if (document.visibilityState !== 'visible') return;
-            const next = await session.refresh();
-            if (next === null) return;
-            replaceText(view, next);
-            setText(next);
-        };
-        const timer = setInterval(() => {
-            void poll();
-        }, SERVER_POLL_MS);
-        const onFocus = () => {
-            void poll();
-        };
-        globalThis.addEventListener('focus', onFocus);
-        return () => {
-            clearInterval(timer);
-            globalThis.removeEventListener('focus', onFocus);
-        };
-    }, [isReady, session, view]);
+        if (!view || isPageShown || !textFocus.current) return;
+        textFocus.current = false;
+        view.focus();
+    }, [isPageShown, view]);
 
-    const replaceWith = useCallback(
-        (next: null | string) => {
-            if (next === null) return;
-            if (!view) {
-                show(next);
-                return;
-            }
-            replaceText(view, next);
-            setText(next);
-        },
-        [show, view],
+    const title = useMemo(
+        () =>
+            isBookOrder || settledText === null
+                ? null
+                : headingTitle(settledText),
+        [isBookOrder, settledText],
     );
 
-    const openAgain = async () => {
-        show(await session.open());
-    };
-
-    const reloadAfterRestore = async () => {
-        if (session.getState().status === SessionStatus.Missing) {
-            await openAgain();
-        } else {
-            replaceWith(await session.reload());
-        }
-    };
-
-    const save = useCallback(() => {
-        if (!view) return;
-        const attempt = async () => {
-            const outcome = await session.save(view.state.doc.toString());
-            if (outcome === SaveAttempt.Locked) {
-                toast.info(t('draft.chooseFirst'));
-            }
+    useEffect(() => {
+        setOpenedTitle(title);
+        return () => {
+            setOpenedTitle(null);
         };
-        void attempt();
-    }, [session, t, view]);
+    }, [setOpenedTitle, title]);
 
     const onChange = useCallback(
         (doc: Text) => {
-            const value = doc.toString();
-            session.changed(value);
-            setText(value);
+            changed(doc);
+            textChanged();
         },
-        [session],
+        [changed, textChanged],
     );
 
-    const onCursor = useCallback((lineNumber: number, column: number) => {
-        setCursor({ column, line: lineNumber });
-    }, []);
+    const showText = () => {
+        setPane(EditorPane.Text);
+    };
 
-    const onSearchChange = useCallback((isOpen: boolean, query: string) => {
-        setSearch((current) => ({
-            isOpen,
-            opened: current.opened,
-            query: isOpen && query !== '' ? query : current.query,
-        }));
-    }, []);
+    const startSearch = () => {
+        showText();
+        lineChoice.forget();
+        search.start();
+    };
 
-    const startSearch = useCallback(() => {
+    const startGoingToLine = () => {
+        showText();
+        if (search.isOpen) search.close();
+        lineChoice.start();
+    };
+
+    const goTo = (target: number) => {
         if (!view) return;
-        const query = openSearch(view, search.query);
-        setSearch(({ opened }) => ({
-            isOpen: true,
-            opened: opened + 1,
-            query,
-        }));
-    }, [search.query, view]);
+        showText();
+        goToLine(view, target);
+        textFocus.current = isPageShown;
+        view.focus();
+    };
+
+    const focusText = () => {
+        textFocus.current = view === null;
+        view?.focus();
+    };
 
     const words = useMemo(
         () => (settledText === null ? null : countWords(settledText)),
         [settledText],
     );
     const affordances = editorAffordances(state, settledText ?? '');
-    const page = snapshot ? pageOfLine(snapshot, file, cursor.line) : null;
+    const page = snapshot ? pageOfLine(snapshot, file, cursorLine) : null;
 
     const draftAlert = state.draft ? (
         <DraftAlert
@@ -275,7 +183,8 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
                 session.discardDraft();
             }}
             onRestore={() => {
-                replaceWith(session.restoreDraft());
+                session.restoreDraft();
+                focusText();
             }}
             others={state.otherDrafts}
         />
@@ -283,13 +192,22 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
 
     const historySheet = (
         <HistorySheet
-            baseSha={state.base?.sha256 ?? null}
+            baseSha={
+                (state.conflict === null ? state.base : state.conflict.current)
+                    ?.sha256 ?? null
+            }
             file={file}
             isDirty={state.isDirty}
             isOpen={isHistoryOpen}
+            onCloseAutoFocus={(event) => {
+                if (!textFocus.current) return;
+                event.preventDefault();
+                if (view) focusText();
+            }}
             onOpenChange={setIsHistoryOpen}
             onRestored={() => {
-                void reloadAfterRestore();
+                textFocus.current = true;
+                void session.reloadAfterRestore();
             }}
         />
     );
@@ -299,7 +217,6 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
             <>
                 {draftAlert}
                 <MissingFile
-                    file={file}
                     onHistory={() => {
                         setIsHistoryOpen(true);
                     }}
@@ -315,18 +232,20 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
                 failure={state.error}
                 hasDraft={state.draft !== null}
                 onRetry={() => {
-                    void openAgain();
+                    void session.openAgain();
                 }}
             />
         );
     }
 
     return (
-        <div className="flex h-[calc(100svh-var(--header-height))] flex-col overflow-hidden md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl">
+        <div className="flex h-[calc(100svh-var(--header-height))] flex-col overflow-clip md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl">
             <EditorToolbar
                 canSave={affordances.canSave}
-                isLocked={!affordances.canEdit}
-                isPdfOpen={isPdfOpen}
+                hasFormatting={!isBookOrder}
+                isDirty={state.isDirty}
+                isLocked={!affordances.canEdit || isPageShown}
+                isPdfOpen={hasRoomForBoth ? isPdfWanted : null}
                 onCommand={(command) => {
                     if (view && affordances.canEdit)
                         applyCommand(view, command);
@@ -334,7 +253,7 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
                 onHistory={() => {
                     setIsHistoryOpen(true);
                 }}
-                onPdfChange={setPdfChoice}
+                onPdfChange={setIsPdfWanted}
                 onRedo={() => {
                     if (view && affordances.canEdit) redo(view);
                 }}
@@ -345,146 +264,136 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
                 }}
                 save={state.save}
             />
+            {isBookOrder ? (
+                <p className="border-b toolbar-inset py-2 text-sm text-muted-foreground">
+                    {t('picker.manifestHint')}
+                </p>
+            ) : null}
             {view && search.isOpen ? (
                 <EditorSearchBar
+                    canReplace={affordances.canEdit}
                     key={search.opened}
-                    onClose={() => {
-                        closeSearchPanel(view);
-                        view.focus();
-                    }}
-                    onNext={() => {
-                        findNext(view);
-                    }}
-                    onPrevious={() => {
-                        findPrevious(view);
-                    }}
-                    onQueryChange={(query) => {
-                        setSearch(({ opened }) => ({
-                            isOpen: true,
-                            opened,
-                            query,
-                        }));
-                        searchWhileTyping(view, query);
-                    }}
-                    query={search.query}
+                    search={search}
+                />
+            ) : null}
+            {view && lineChoice.isOpen ? (
+                <GoToLineBar
+                    line={cursorLine}
+                    lines={view.state.doc.lines}
+                    onClose={lineChoice.close}
+                    onGoTo={lineChoice.goTo}
                 />
             ) : null}
             {draftAlert}
             <EditorNotices state={state} />
-            <ResizablePanelGroup
-                className="min-h-0 flex-1"
-                orientation="horizontal"
-            >
-                <ResizablePanel defaultSize="58%" minSize="30%">
-                    <div className="flex h-full min-w-0 flex-col">
-                        <div className="min-h-0 flex-1">
-                            {initialText === null ? (
-                                <div
-                                    className="flex flex-col gap-3 p-6"
-                                    dir="rtl"
-                                >
-                                    <Skeleton className="h-6 w-1/2 self-start" />
-                                    <Skeleton className="h-4 w-full" />
-                                    <Skeleton className="h-4 w-11/12 self-start" />
-                                    <Skeleton className="h-4 w-full" />
-                                </div>
-                            ) : (
-                                <CodeEditor
-                                    initialLine={line}
-                                    onChange={onChange}
-                                    onCursor={onCursor}
-                                    onReady={setView}
-                                    onSave={save}
-                                    onSearch={startSearch}
-                                    onSearchChange={onSearchChange}
-                                    text={initialText}
-                                />
-                            )}
-                        </div>
-                        <FindingsList
-                            canFixLetters={affordances.canFixLetters}
-                            onFixLetters={() => {
-                                if (!view || !affordances.canFixLetters) return;
-                                view.dispatch({
-                                    changes: arabicLetterEdits(
-                                        view.state.doc.toString(),
-                                    ),
-                                    userEvent: 'input',
-                                });
-                            }}
-                            onGoTo={(target) => {
-                                if (!view) return;
-                                goToLine(view, target);
-                                view.focus();
-                            }}
-                            problems={state.problems}
-                        />
-                        <EditorStatusBar
-                            column={cursor.column}
-                            isDirty={state.isDirty}
-                            isKept={state.isKept}
-                            line={cursor.line}
-                            save={state.save}
-                            words={words}
-                        />
+            <div className="relative min-h-0 flex-1" ref={measure}>
+                <div
+                    className={cn('size-full', isPageShown && 'invisible')}
+                    inert={isPageShown}
+                >
+                    {width === null ? (
+                        <OpeningText />
+                    ) : (
+                        <ResizablePanelGroup
+                            orientation="horizontal"
+                            {...layout}
+                        >
+                            <ResizablePanel
+                                defaultSize="58%"
+                                id={TEXT_PANEL}
+                                minSize={hasRoomForBoth ? '31rem' : 0}
+                            >
+                                {initialText === null ? (
+                                    <OpeningText />
+                                ) : (
+                                    <CodeEditor
+                                        content={
+                                            isBookOrder
+                                                ? EditorContent.BookOrder
+                                                : EditorContent.Chapter
+                                        }
+                                        initialLine={line}
+                                        onChange={onChange}
+                                        onCursor={setCursorLine}
+                                        onGoToLine={startGoingToLine}
+                                        onMatches={search.setMatches}
+                                        onReady={setView}
+                                        onSave={save}
+                                        onSearch={startSearch}
+                                        onSearchClose={search.forget}
+                                        text={initialText}
+                                    />
+                                )}
+                            </ResizablePanel>
+                            {isPdfBeside ? (
+                                <>
+                                    <ResizableHandle
+                                        aria-label={t('pdf.resize')}
+                                        withHandle
+                                    />
+                                    <ResizablePanel
+                                        defaultSize="42%"
+                                        id={PAGE_PANEL}
+                                        minSize="22rem"
+                                    >
+                                        <PdfPane page={page} />
+                                    </ResizablePanel>
+                                </>
+                            ) : null}
+                        </ResizablePanelGroup>
+                    )}
+                </div>
+                {isPageShown ? (
+                    <div className="absolute inset-0 bg-background">
+                        <PdfPane page={page} />
                     </div>
-                </ResizablePanel>
-                {isPdfOpen ? (
-                    <>
-                        <ResizableHandle
-                            aria-label={t('pdf.resize')}
-                            withHandle
-                        />
-                        <ResizablePanel defaultSize="42%" minSize="25%">
-                            <PdfPane
-                                page={page}
-                                version={snapshot?.version ?? null}
-                            />
-                        </ResizablePanel>
-                    </>
                 ) : null}
-            </ResizablePanelGroup>
+            </div>
+            {areProblemsOpen && state.problems.length > 0 ? (
+                <FindingsList
+                    canFixLetters={affordances.canFixLetters}
+                    id={problemsId}
+                    onFixLetters={() => {
+                        if (!view || !affordances.canFixLetters) return;
+                        view.dispatch({
+                            changes: arabicLetterEdits(
+                                view.state.doc.toString(),
+                            ),
+                            userEvent: 'input',
+                        });
+                    }}
+                    onGoTo={goTo}
+                    problems={state.problems}
+                />
+            ) : null}
+            <EditorStatusBar
+                areProblemsOpen={areProblemsOpen}
+                isKept={state.isDirty && state.isKept}
+                onPaneChange={setPane}
+                onProblemsChange={setAreProblemsOpen}
+                pane={hasRoomForBoth ? null : pane}
+                problems={state.isChecked ? state.problems : null}
+                problemsId={problemsId}
+                words={isBookOrder ? null : words}
+            />
             <ConflictDialog
-                conflict={state.conflict}
+                conflict={isHistoryOpen ? null : session.conflict}
                 failure={state.error}
+                isBookOrder={isBookOrder}
                 isBusy={state.save === SaveState.Saving}
                 mine={text ?? ''}
-                onKeepMine={() => {
-                    if (view) void session.keepMine(view.state.doc.toString());
-                }}
-                onTakeTheirs={() => {
-                    replaceWith(session.takeTheirs());
-                }}
+                onBack={session.putConflictAside}
+                onClosed={focusText}
+                onKeepMine={session.keepMine}
+                onTakeTheirs={session.takeTheirs}
             />
             {historySheet}
-            <AlertDialog open={leave.isAsking}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>{t('leave.title')}</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {t(
-                                state.isKept
-                                    ? 'leave.description'
-                                    : 'leave.notKept',
-                            )}
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel onClick={leave.cancel}>
-                            {t('leave.stay')}
-                        </AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={() => {
-                                if (state.isKept) session.rememberDraft();
-                                else session.abandonDraft();
-                                leave.confirm();
-                            }}
-                        >
-                            {t('leave.submit')}
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+            <LeaveDialog
+                isKept={state.isKept}
+                leave={leave}
+                onClosed={focusText}
+                onLeave={session.leaveBehind}
+            />
         </div>
     );
 }

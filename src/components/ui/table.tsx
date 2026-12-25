@@ -5,10 +5,7 @@ import { cn } from 'cn';
 
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
     return (
-        <div
-            data-slot="table-container"
-            className="relative w-full overflow-x-auto"
-        >
+        <div data-slot="table-container" className="relative w-full">
             <table
                 data-slot="table"
                 className={cn('w-full caption-bottom text-sm', className)}
@@ -19,13 +16,7 @@ function Table({ className, ...props }: React.ComponentProps<'table'>) {
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
-    return (
-        <thead
-            data-slot="table-header"
-            className={cn('[&_tr]:border-b', className)}
-            {...props}
-        />
-    );
+    return <thead data-slot="table-header" className={className} {...props} />;
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
@@ -56,7 +47,7 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
         <tr
             data-slot="table-row"
             className={cn(
-                'border-b transition-colors hover:bg-accent/50 has-aria-expanded:bg-accent/50 data-[state=selected]:bg-accent',
+                'border-b transition-colors has-aria-expanded:bg-accent/50 data-[marked=true]:bg-accent data-[marked=true]:shadow-[inset_3px_0_0_var(--signal)] data-[state=selected]:bg-accent rtl:data-[marked=true]:shadow-[inset_-3px_0_0_var(--signal)]',
                 className,
             )}
             {...props}

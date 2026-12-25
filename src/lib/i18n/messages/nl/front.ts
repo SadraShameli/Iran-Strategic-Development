@@ -2,7 +2,7 @@ import type { frontMessages } from '~/lib/i18n/messages/en/front';
 import type { Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchFrontMessages: Translated<typeof frontMessages> = {
-    claim: 'De crisis van het Iraanse onderwijsstelsel is geen crisis van <no>één boek,</no> <no>één examen,</no> <no>één bestuurder</no> of <no>één financieel tekort</no>. <yes>Het is een crisis in de architectuur van een stelsel</yes> dat geen samenhang tot stand heeft gebracht tussen doel, bestuur, leraren, leerplan, toetsing, samenleving, economie en toekomst.',
+    claim: 'De crisis van het Iraanse onderwijsstelsel is geen crisis van <no>één boek</no>, <no>één examen</no>, <no>één bestuurder</no> of <no>één financieel tekort</no>. <yes>Het is een crisis in de architectuur van een stelsel</yes> dat geen samenhang tot stand heeft gebracht tussen doel, bestuur, leraren, leerplan, toetsing, samenleving, economie en toekomst.',
     closing: {
         contact: 'Contact',
         founder: 'Oprichter en directeur: Aliakbar Shameli',
@@ -13,7 +13,7 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
         volume: 'Handvest van het Iraanse ontwikkelingsdenken, deel 1',
     },
     cycles: {
-        heading: 'Falen <mark>houdt zichzelf in stand</mark>',
+        heading: 'Wat niet werkt, <mark>houdt zichzelf in stand</mark>',
         label: 'Vicieuze cirkels',
         names: {
             burnout: 'Burn-out bij leraren',
@@ -66,9 +66,9 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
         next: 'Wat de volgende stap in hun ontwikkeling is',
     },
     hero: {
-        lead: 'Een boek in wording dat het Iraanse onderwijs als één samenhangend stelsel ziet en alle onderdelen ervan samen opnieuw ontwerpt.',
-        lineOne: 'Een nationaal plan om',
-        lineTwo: '<mark>Irans onderwijs</mark> te hervormen',
+        lead: 'Een boek in wording dat Irans onderwijs als één samenhangend stelsel ziet en alle delen samen opnieuw ontwerpt.',
+        lineOne: 'Een nationaal hervormingsplan',
+        lineTwo: 'voor <mark>Irans onderwijs</mark>',
         plan: 'Het plan',
         why: 'Waarom dit plan?',
     },
@@ -77,6 +77,7 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
             text: 'Een volledige terugkeer naar de logica van het oude stelsel is moeilijk geworden.',
             title: 'De rechten en fundamentele capaciteiten van het nieuwe stelsel raken verankerd',
         },
+        heading: 'Drie horizonnen <mark>tot {year}</mark>',
         note: 'Deze drie horizonnen zijn geen vast tijdschema. Ze beschrijven drie stadia van volwassenheid die van het onderwijsstelsel worden verwacht.',
         second: {
             text: 'Deze generatie betreedt het hoger onderwijs, de arbeidsmarkt, het maatschappelijk middenveld en het openbare leven.',
@@ -106,14 +107,14 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
                 risk: 'Relatief vroege selectie en regionale verschillen',
             },
             japan: {
-                gain: 'Schoolcultuur, gezamenlijke verantwoordelijkheid, samenhang en lesson study',
+                gain: 'Schoolcultuur, gezamenlijke verantwoordelijkheid, samenhang en lesonderzoek',
                 name: 'Japan',
                 risk: 'Druk om zich aan te passen, lange dagen en weinig ruimte voor het individu',
             },
             netherlands: {
                 gain: 'Vrijheid om scholen te stichten, verscheidenheid en keuze binnen een publiek kader',
                 name: 'Nederland',
-                risk: 'Een risico op segregatie naar sociale achtergrond, cultuur en identiteit',
+                risk: 'Segregatie naar sociale achtergrond, cultuur en identiteit',
             },
             singapore: {
                 gain: 'Een strategische overheid, samenhangend beleid, goede uitvoering en investeringen in mensen',
@@ -141,25 +142,29 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
                 risk: 'Ongelijke bekostiging, wisselende kwaliteit en polarisatie',
             },
         },
-        gain: 'Verworvenheid',
+        gain: 'Sterk punt',
         heading: 'Tien landen, <mark>één Iraanse architectuur</mark>',
-        lead: 'Het toekomstige onderwijsstelsel van Iran mag geen kopie van een ander land zijn. Elke verworvenheid heeft haar eigen voorwaarden en risico’s.',
+        lead: 'Het toekomstige onderwijsstelsel van Iran mag geen kopie van een ander land zijn. Elk sterk punt heeft zijn eigen voorwaarden en risico’s.',
+        next: 'Volgend land',
+        previous: 'Vorig land',
         risk: 'Waarschuwing',
+        selection:
+            '{shown} van de {studied} landen die voor het boek zijn bestudeerd',
     },
     nav: {
         contact: 'Contact',
         horizons: 'Horizon 2071',
-        label: 'Onderdelen van de site',
-        lands: 'Lessen wereldwijd',
-        menu: 'Menu openen',
-        plan: 'Het plan',
-        problem: 'Het probleem',
-        school: 'De school van de toekomst',
+        label: 'Onderdelen van de website',
+        lands: 'Andere landen',
+        menu: 'Menu',
+        plan: 'Plan',
+        problem: 'Probleem',
+        school: 'Toekomstschool',
         skip: 'Naar de inhoud',
     },
     numbers: {
         chapters: {
-            text: 'In {partCount, plural, one {{parts} deel} other {{parts} delen}}{looseCount, plural, =0 {} one {, plus {loose} hoofdstuk buiten de delen} other {, plus {loose} hoofdstukken buiten de delen}}.',
+            text: 'In {partCount, plural, one {{parts} deel} other {{parts} delen}}{looseCount, plural, =0 {} one {, plus <keep>{loose} hoofdstuk</keep> buiten de delen} other {, plus <keep>{loose} hoofdstukken</keep> buiten de delen}}.',
             title: 'Hoofdstukken in het hele boek',
         },
         countries: {
@@ -168,7 +173,7 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
         },
         documents: {
             text: 'Verzameld in het onderzoeksarchief van het boek.',
-            title: 'Documenten',
+            title: 'Onderzoeksdocumenten',
         },
         heading: 'Het plan <mark>steunt op onderzoek</mark>',
         written: {
@@ -188,7 +193,7 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
     school: {
         heading:
             '<mark>De leerling</mark> in de Iraanse school van de toekomst',
-        lead: 'Dit leren gebeurt niet alleen door te luisteren en uit het hoofd te leren.',
+        lead: 'Een deel van de dag is gewijd aan het leren van de grondslagen van taal, wiskunde, wetenschap, geschiedenis en cultuur. Maar dit leren gebeurt niet alleen door naar uitleg te luisteren en uit het hoofd te leren.',
         verbs: {
             asks: 'stelt vragen',
             collects: 'verzamelt gegevens',

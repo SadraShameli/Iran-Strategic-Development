@@ -1,3 +1,5 @@
+import { isolated } from '~/lib/i18n/bidi';
+
 export const searchMessages = {
     blockKinds: {
         all: 'All kinds',
@@ -13,22 +15,26 @@ export const searchMessages = {
     modes: {
         contains: 'Contains',
         exact: 'Exact',
-        label: 'Match mode',
+        label: 'How to search',
         wholeWord: 'Whole word',
     },
-    noMatches: 'No matches for “<query>{text}</query>”',
-    note: 'Note',
+    order: {
+        bestMatch: 'Best match',
+        book: 'Order of the book',
+        label: 'Order',
+    },
     palette: {
+        allChapters: 'Show all {total} chapters and notes',
         chaptersAndNotes: 'Chapters and notes',
         description:
             'Search every page, or jump to a chapter, a note or a page number.',
-        empty: 'No chapters yet.',
+        empty: 'No chapters yet',
         goTo: 'Go to',
         goToPage: 'Go to page {page}',
-        matches: 'Matches',
-        noMatches: 'No matches for “<query>{text}</query>”.',
-        placeholder: 'Search the book, or type a page number…',
-        planned: 'Planned',
+        matches: 'In the text of the book',
+        pageCount:
+            '{count, plural, one {The book has {total} page.} other {The book has {total} pages.}}',
+        placeholder: 'Word or page number…',
         searching: 'Searching…',
         seeAll: '{count, plural, one {See {total} result} other {See all {total} results}}',
         suggestions: 'Suggestions',
@@ -40,18 +46,15 @@ export const searchMessages = {
         noMatchesHint: 'Try fewer words or another spelling.',
         noMatchesNarrowed: 'Search the whole book with Contains to find more.',
         reset: 'Reset filters',
-        showing: 'Showing {shown} of {total} results',
-        showMore: 'Show more',
         start: 'Search every word of the book',
-        startHint:
-            'Persian spellings match each other: ی and ي, ک and ك, a half-space or none, and Persian, Arabic or Latin digits.',
+        startHint: `Persian spellings match each other: ${isolated('ی')} and ${isolated('ي')}, ${isolated('ک')} and ${isolated('ك')}, a half-space or none, and Persian, Arabic or Latin digits.`,
         total: '{count, plural, one {{total} result} other {{total} results}}',
         unavailable: 'Search is not ready',
     },
     scope: {
         chapter: 'Chapter {number}',
         everywhere: 'All of the book',
-        label: 'Scope',
+        label: 'Search in',
         note: 'Note {number}',
     },
     title: 'Search',

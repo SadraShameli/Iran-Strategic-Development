@@ -15,7 +15,7 @@ import {
     FailureKind,
     failureOf,
     type RequestFailure,
-} from '~/components/editor/requestFailure';
+} from '~/lib/request/requestFailure';
 
 export enum SaveAttempt {
     Conflict = 'conflict',
@@ -49,6 +49,7 @@ export interface SessionState {
     readonly conflict: Conflict | null;
     readonly draft: EditorDraft | null;
     readonly error: null | RequestFailure;
+    readonly isChecked: boolean;
     readonly isDirty: boolean;
     readonly isDraftStale: boolean;
     readonly isKept: boolean;
@@ -82,6 +83,7 @@ const INITIAL_STATE: SessionState = {
     base: null,
     conflict: null,
     error: null,
+    isChecked: false,
     isDirty: false,
     isKept: true,
     isSignedOut: false,
@@ -202,8 +204,11 @@ export class EditorSession {
     }
 
     #reconcile(file: null | StoredFile): null | string {
-        const { base, isDirty } = this.#state;
-        if (file !== null && file.sha256 === base?.sha256) return null;
+        const { base, conflict, isDirty } = this.#state;
+        if (file !== null && file.sha256 === base?.sha256) {
+            if (conflict !== null) this.#update({ conflict: null });
+            return null;
+        }
         if (file !== null && !isDirty) return this.#adopt(file);
         if (
             file !== null &&
@@ -310,7 +315,7 @@ export class EditorSession {
         try {
             const problems = await this.#api.check(this.#file, text, signal);
             this.#answered();
-            if (!signal?.aborted) this.#update({ problems });
+            if (!signal?.aborted) this.#update({ isChecked: true, problems });
         } catch (error) {
             this.#failed(error);
         }

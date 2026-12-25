@@ -12,13 +12,10 @@ import {
     vi,
 } from 'vitest';
 
+import { RevisionKind } from '~/lib/book/revisionKind';
 import { BookHistory } from '~/server/book/BookHistory';
 import { ContentImporter } from '~/server/book/ContentImporter';
-import {
-    ContentStore,
-    RevisionKind,
-    SaveStatus,
-} from '~/server/book/ContentStore';
+import { ContentStore, SaveStatus } from '~/server/book/ContentStore';
 import { researchDocuments } from '~/server/db/schema';
 
 import {

@@ -207,11 +207,18 @@ describe('BookBuilder.build', () => {
     it('tries a failed text again when it is asked to', async () => {
         const { builder } = builderFor();
         await writeFile(path.join(root, 'fails'), '');
-        await builder.build();
+        const failed = await builder.build();
         await rm(path.join(root, 'fails'));
 
-        await expect(builder.build()).resolves.toMatchObject({
-            state: BuildState.Succeeded,
+        const build = await builder.build();
+
+        expect(build.state).toBe(BuildState.Succeeded);
+        expect(Date.parse(build.finishedAt)).toBeGreaterThanOrEqual(
+            Date.parse(failed.finishedAt),
+        );
+        await expect(store.read()).resolves.toMatchObject({
+            build: { state: BuildState.Succeeded },
+            builtAt: build.finishedAt,
         });
     });
 

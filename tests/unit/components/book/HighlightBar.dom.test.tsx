@@ -41,7 +41,7 @@ describe('HighlightBar', () => {
         [Locale.English, {}, '12 matches'],
         [Locale.English, { count: 1 }, '1 match'],
         [Locale.English, { index: 2 }, '3 of 12'],
-        [Locale.English, { count: 0 }, 'No matches on the pages'],
+        [Locale.English, { count: 0 }, 'Nothing found on the pages'],
         [Locale.Persian, {}, '۱۲ مورد'],
         [Locale.Persian, { index: 2 }, '۳ از ۱۲'],
         [
@@ -56,6 +56,16 @@ describe('HighlightBar', () => {
         ],
     ])('reports progress in %s for %j', (locale, overrides, expected) => {
         expect(progress(locale, overrides)).toBe(expected);
+    });
+
+    it('offers no steps when there is nothing to step to', () => {
+        progress(Locale.Dutch, { count: 0 });
+
+        expect(
+            [...(view?.container.querySelectorAll('button') ?? [])].map(
+                (button) => button.getAttribute('aria-label'),
+            ),
+        ).toEqual(['Markeringen wissen']);
     });
 
     it('names its buttons in Persian', () => {

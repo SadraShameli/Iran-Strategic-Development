@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { compareText } from '~/lib/book/compareText';
+import { RevisionKind } from '~/lib/book/revisionKind';
 import { sha256Of } from '~/server/book/atomicFiles';
 import { BookHistory, RestoreStatus } from '~/server/book/BookHistory';
 import {
@@ -10,7 +11,7 @@ import {
     ContentStore,
     SaveStatus,
 } from '~/server/book/ContentStore';
-import { bookFiles, bookRevisions, RevisionKind } from '~/server/db/schema';
+import { bookFiles, bookRevisions } from '~/server/db/schema';
 
 import {
     type SampleDatabase,
@@ -318,6 +319,99 @@ describe.skipIf(!isDockerReady)('the texts of the book in Postgres', () => {
             ).resolves.toEqual([]);
         });
 
+        it('says per page what each version changed', async () => {
+            await store.write(
+                FILE,
+                `${SECOND}\nسه.\n`,
+                sha256Of(SECOND),
+                SAVED,
+            );
+
+            await expect(history.page(FILE)).resolves.toMatchObject({
+                hasOlder: false,
+                versions: [
+                    { change: { added: 1, excerpt: 'سه.', removed: 0 } },
+                    {
+                        change: {
+                            added: 1,
+                            excerpt: 'نسخه دوم.',
+                            removed: 1,
+                        },
+                    },
+                    { change: { added: 2, excerpt: 'خاک', removed: 0 } },
+                ],
+            });
+        });
+
+        it('hands out a long history in pages', async () => {
+            let text = SECOND;
+            for (let save = 0; save < 33; save += 1) {
+                const next = `${text}${String(save)}\n`;
+                await store.write(FILE, next, sha256Of(text), SAVED);
+                text = next;
+            }
+
+            const first = await history.page(FILE);
+            const second = await history.page(
+                FILE,
+                first.versions.at(-1)?.revision,
+            );
+
+            expect([first.versions.length, first.hasOlder]).toEqual([30, true]);
+            expect([second.versions.length, second.hasOlder]).toEqual([
+                5,
+                false,
+            ]);
+            expect(first.versions.at(-1)?.change).toMatchObject({ added: 1 });
+        });
+
+        it('has nothing older than a version it does not know', async () => {
+            await expect(history.page(FILE, 'f'.repeat(32))).resolves.toEqual({
+                hasOlder: false,
+                versions: [],
+            });
+        });
+
+        it('names loose and removed texts by their last heading', async () => {
+            const bare = 'content/book/bare.md';
+            await store.write(bare, 'بی عنوان.\n', null, CREATED);
+
+            await expect(
+                history.looseTexts([MANIFEST, bare, FILE], []),
+            ).resolves.toEqual({
+                looseNotes: {},
+                titles: { [FILE]: 'خاک' },
+            });
+
+            await store.discard(FILE, sha256Of(SECOND), 'باغبان');
+            await expect(
+                history.looseTexts([MANIFEST, bare], [FILE]),
+            ).resolves.toEqual({
+                looseNotes: {},
+                titles: { [FILE]: 'خاک' },
+            });
+        });
+
+        it('remembers the name of a note whose file name is part of another one', async () => {
+            const note = 'content/book/notes/soil.md';
+            const listed =
+                'title: باغ\ncontents:\n    - note: یادداشت خاک\n      file: notes/soil.md\n';
+            const other = 'title: باغ\ncontents:\n    - old-notes/soil.md\n';
+            await store.write(note, '# خاک کهنه\n', null, CREATED);
+            await store.write(
+                MANIFEST,
+                listed,
+                sha256Of('title: باغ\n'),
+                SAVED,
+            );
+            await store.write(MANIFEST, other, sha256Of(listed), SAVED);
+
+            await expect(history.looseTexts([note], [])).resolves.toEqual({
+                looseNotes: { [note]: 'یادداشت خاک' },
+                titles: { [note]: 'خاک کهنه' },
+            });
+        });
+
         it('compares a version with another one or with the current text', async () => {
             const [second, first] = await history.versions(FILE);
             const [from = '', to = ''] = [first?.revision, second?.revision];
@@ -409,6 +503,35 @@ describe.skipIf(!isDockerReady)('the texts of the book in Postgres', () => {
             await expect(store.read(FILE)).resolves.toMatchObject({
                 text: SECOND,
             });
+            const versions = await history.versions(FILE);
+            expect(versions.map(({ kind }) => kind)).toEqual([
+                RevisionKind.Restored,
+                RevisionKind.Removed,
+                RevisionKind.Saved,
+                RevisionKind.Created,
+            ]);
+        });
+
+        it('brings a removed file back once when two people ask at the same moment', async () => {
+            await store.discard(FILE, sha256Of(SECOND), 'باغبان');
+            const [, second, first] = await history.versions(FILE);
+            const restore = (revision = '') =>
+                history.restore({
+                    author: 'باغبان',
+                    expectedSha: null,
+                    file: FILE,
+                    revision,
+                });
+
+            const results = await Promise.all([
+                restore(second?.revision),
+                restore(first?.revision),
+            ]);
+
+            expect(
+                results.map(({ status }) => status).toSorted(compareText),
+            ).toEqual([SaveStatus.Conflict, SaveStatus.Saved]);
+            await expect(history.versions(FILE)).resolves.toHaveLength(4);
         });
     });
 });

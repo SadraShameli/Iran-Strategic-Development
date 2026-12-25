@@ -1,4 +1,5 @@
 import type { PageSpan } from '~/lib/book/snapshot';
+import type { RequestFailure } from '~/lib/request/requestFailure';
 
 export enum ViewerStatus {
     Failed = 'failed',
@@ -24,6 +25,12 @@ export interface ClientPoint {
     readonly y: number;
 }
 
+export interface HitMark {
+    readonly lines: readonly number[];
+    readonly order: number;
+    readonly page: number;
+}
+
 export interface OpenedDocument {
     readonly pageAspect: number;
     readonly pageCount: number;
@@ -41,6 +48,7 @@ export interface PdfStage {
     destroy(): void;
     goTo(target: ViewerTarget): void;
     location(): ViewerTarget;
+    mark(hit: HitMark | null): void;
     onPageChange(listener: (page: number) => void): void;
     onScaleChange(listener: (scale: number) => void): void;
     open(
@@ -65,8 +73,8 @@ export interface ThumbnailTask {
 }
 
 export interface ViewerState {
-    readonly error: null | string;
-    readonly errorStatus: null | number;
+    readonly dimmed: boolean;
+    readonly failure: null | RequestFailure;
     readonly firstPage: number;
     readonly mode: ViewMode;
     readonly page: number;
@@ -80,11 +88,13 @@ export interface ViewerState {
 }
 
 export interface ViewerTarget {
+    readonly left?: number;
     readonly page: number;
     readonly top?: number;
 }
 
 export interface ViewSettings {
+    readonly dimmed: boolean;
     readonly mode: ViewMode;
     readonly zoom: Zoom;
 }

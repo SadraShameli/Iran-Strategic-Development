@@ -17,6 +17,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
+import { IconTooltip } from '~/components/ui/tooltip';
 import { useFormat } from '~/lib/i18n/useFormat';
 import {
     PAGE_SIZES,
@@ -26,6 +27,7 @@ import {
 } from '~/lib/table/tableView';
 
 export interface TablePagerProps {
+    readonly isCompact: boolean;
     readonly label: string;
     readonly onChange: (patch: Partial<TableView>) => void;
     readonly page: number;
@@ -34,6 +36,7 @@ export interface TablePagerProps {
 }
 
 export function TablePager({
+    isCompact,
     label,
     onChange,
     page,
@@ -54,10 +57,10 @@ export function TablePager({
         >
             <span aria-live="polite" className="me-auto tabular-nums">
                 {t('showing', {
-                    end: format.count(Math.min(total, page * size)),
-                    start: format.count(
-                        total === 0 ? 0 : (page - 1) * size + 1,
-                    ),
+                    range: format.countRange({
+                        end: Math.min(total, page * size),
+                        start: (page - 1) * size + 1,
+                    }),
                     total: format.count(total),
                 })}
             </span>
@@ -91,17 +94,19 @@ export function TablePager({
             >
                 <PaginationContent>
                     <PaginationItem>
-                        <Button
-                            aria-label={t('previous')}
-                            disabled={page <= 1}
-                            onClick={goTo(page - 1)}
-                            size="icon-sm"
-                            variant="outline"
-                        >
-                            <ChevronLeftIcon className="rtl:rotate-180" />
-                        </Button>
+                        <IconTooltip label={t('previous')}>
+                            <Button
+                                aria-label={t('previous')}
+                                disabled={page <= 1}
+                                onClick={goTo(page - 1)}
+                                size="icon-sm"
+                                variant="outline"
+                            >
+                                <ChevronLeftIcon className="rtl:rotate-180" />
+                            </Button>
+                        </IconTooltip>
                     </PaginationItem>
-                    {pagerNumbers(page, pages).map((number) => (
+                    {pagerNumbers(page, pages, isCompact).map((number) => (
                         <PaginationItem key={number}>
                             <Button
                                 aria-current={
@@ -120,15 +125,17 @@ export function TablePager({
                         </PaginationItem>
                     ))}
                     <PaginationItem>
-                        <Button
-                            aria-label={t('next')}
-                            disabled={page >= pages}
-                            onClick={goTo(page + 1)}
-                            size="icon-sm"
-                            variant="outline"
-                        >
-                            <ChevronRightIcon className="rtl:rotate-180" />
-                        </Button>
+                        <IconTooltip label={t('next')}>
+                            <Button
+                                aria-label={t('next')}
+                                disabled={page >= pages}
+                                onClick={goTo(page + 1)}
+                                size="icon-sm"
+                                variant="outline"
+                            >
+                                <ChevronRightIcon className="rtl:rotate-180" />
+                            </Button>
+                        </IconTooltip>
                     </PaginationItem>
                 </PaginationContent>
             </Pagination>

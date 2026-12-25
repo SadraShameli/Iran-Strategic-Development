@@ -1,10 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { SnapshotEmptyState } from '~/components/snapshot/SnapshotEmptyState';
 import { Locale } from '~/lib/i18n/Locale';
 
-import { mount, type Mounted, textOf } from '../dom';
+import { click, mount, type Mounted, settle, textOf } from '../dom';
+import { sampleSnapshot } from '../fixtures';
+import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 describe('SnapshotEmptyState', () => {
     let view: Mounted | undefined;
@@ -49,4 +51,21 @@ describe('SnapshotEmptyState', () => {
             expect(view.container.querySelector('button, a, code')).toBeNull();
         },
     );
+
+    it('asks the server again at once', async () => {
+        const client = await seededSnapshotClient(sampleSnapshot());
+        const reload = vi.spyOn(client, 'reload').mockResolvedValue();
+        view = mount(
+            <WithSnapshot client={client}>
+                <SnapshotEmptyState status={SnapshotStatus.Unreachable} />
+            </WithSnapshot>,
+        );
+        const button = view.container.querySelector('button');
+        expect(textOf(button)).toBe('Try again');
+
+        click(button);
+        await settle();
+
+        expect(reload).toHaveBeenCalledOnce();
+    });
 });

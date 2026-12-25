@@ -1,19 +1,33 @@
 'use client';
 
+import type { ComponentProps } from 'react';
+
+import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '~/components/ui/button';
 import { LOGIN_PATH } from '~/lib/access/privateRoutes';
 import { Link } from '~/lib/i18n/navigation';
 
-export function LoginLink() {
+export function LoginLink({
+    size = 'sm',
+    variant = 'outline',
+}: Pick<ComponentProps<typeof Button>, 'size' | 'variant'>) {
     const t = useTranslations('access');
     return (
-        <Link
-            className="font-medium whitespace-nowrap underline underline-offset-4"
-            href={LOGIN_PATH}
-            target="_blank"
+        <Button
+            asChild
+            className={cn(
+                'no-underline!',
+                variant === 'outline' && 'my-1 text-foreground',
+            )}
+            size={size}
+            variant={variant}
         >
-            {t('again')}
-        </Link>
+            <Link href={LOGIN_PATH} target="_blank">
+                {t('title')}
+                <span className="sr-only">, {t('newTab')}</span>
+            </Link>
+        </Button>
     );
 }

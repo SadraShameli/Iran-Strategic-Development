@@ -14,6 +14,7 @@ import { useMemo } from 'react';
 
 import type { DataColumn } from '~/components/table/dataColumn';
 
+import { toAsciiDigits } from '~/lib/book/persian';
 import { textMatcher } from '~/lib/book/search/textMatcher';
 import {
     isNarrowed,
@@ -24,6 +25,7 @@ import {
 
 export interface TableRows<Row> {
     readonly isNarrowed: boolean;
+    readonly ordered: readonly Row[];
     readonly page: number;
     readonly rows: readonly Row[];
     readonly sort: null | TableSort;
@@ -71,30 +73,41 @@ export function useTableRows<Row extends object>(
         }),
         [view],
     );
-    const searchById = useMemo(
-        () => new Map(columns.map(({ id, searchText }) => [id, searchText])),
+    const columnById = useMemo(
+        () => new Map(columns.map((column) => [column.id, column])),
         [columns],
     );
     const table = useTable({
         columns: definitions,
         data,
         features,
-        getColumnCanGlobalFilter: ({ id }) => searchById.get(id) !== undefined,
-        globalFilterFn: (row, columnId) =>
-            isMatch === null ||
-            isMatch(searchById.get(columnId)?.(row.original) ?? ''),
+        getColumnCanGlobalFilter: ({ id }) => {
+            const column = columnById.get(id);
+            return Boolean(column?.searchText ?? column?.searchNumber);
+        },
+        globalFilterFn: ({ original }, columnId) => {
+            const column = columnById.get(columnId);
+            return (
+                isMatch === null ||
+                isMatch(column?.searchText?.(original) ?? '') ||
+                isNumber(view.query, column?.searchNumber?.(original))
+            );
+        },
         state,
     });
     const matched = table.getRowModel().rows;
-    const page = Math.min(view.page, pageCount(matched.length, view.size));
+    const ordered = useMemo(
+        () => matched.map(({ original }) => original),
+        [matched],
+    );
+    const page = Math.min(view.page, pageCount(ordered.length, view.size));
     return {
         isNarrowed: isNarrowed(view),
+        ordered,
         page,
-        rows: matched
-            .slice((page - 1) * view.size, page * view.size)
-            .map((row) => row.original),
+        rows: ordered.slice((page - 1) * view.size, page * view.size),
         sort: view.sort,
-        total: matched.length,
+        total: ordered.length,
         view,
     };
 }
@@ -117,7 +130,12 @@ function definitionOf<Row extends object>({
         id,
         sortFn: (first, second, columnId) =>
             compareValues(first.getValue(columnId), second.getValue(columnId)),
+        sortUndefined: 'last',
     };
+}
+
+function isNumber(query: string, value: number | undefined): boolean {
+    return value !== undefined && toAsciiDigits(query) === String(value);
 }
 
 function knownView<Row>(

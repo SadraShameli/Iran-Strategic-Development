@@ -1,46 +1,41 @@
 'use client';
 
-import {
-    FolderOpenIcon,
-    RefreshCwIcon,
-    SearchIcon,
-    SearchXIcon,
-    TriangleAlertIcon,
-    XIcon,
-} from 'lucide-react';
+import { cn } from 'cn';
+import { ChevronDownIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
     type KeyboardEvent,
     type ReactNode,
-    useEffect,
     useId,
-    useMemo,
+    useRef,
     useState,
 } from 'react';
 
 import type { ResearchSearchState } from '~/hooks/useResearchSearch';
-import type { TimedSearchResult } from '~/lib/book/research/researchSchemas';
-import type { ResearchMatches } from '~/lib/book/research/researchSearch';
-import type { MatchMode } from '~/lib/book/search/PersianPattern';
+import type {
+    ResearchHit,
+    ResearchMatches,
+    ResearchSearchResult,
+} from '~/lib/book/research/researchSearch';
 import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import type { Translator } from '~/lib/i18n/Translator';
 
-import { EndedLogin } from '~/components/access/EndedLogin';
 import { Persian } from '~/components/book/Persian';
-import { MissingArchiveHint } from '~/components/research/MissingArchiveHint';
+import {
+    ListPlace,
+    useListHref,
+} from '~/components/research/ResearchDocuments';
+import {
+    MissingArchive,
+    ResearchFailure,
+    ResearchMessage,
+} from '~/components/research/ResearchMessage';
 import { HighlightedSnippet } from '~/components/search/HighlightedSnippet';
 import { MATCH_MODE_OPTIONS } from '~/components/search/matchModes';
+import { snippetDirection } from '~/components/search/snippetDirection';
 import { typedDirection } from '~/components/search/typedDirection';
-import { Badge } from '~/components/ui/badge';
+import { NothingFound } from '~/components/state/NothingFound';
 import { Button } from '~/components/ui/button';
-import {
-    Empty,
-    EmptyContent,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '~/components/ui/empty';
 import {
     InputGroup,
     InputGroupAddon,
@@ -48,95 +43,186 @@ import {
     InputGroupInput,
 } from '~/components/ui/input-group';
 import { Item, ItemContent, ItemHeader } from '~/components/ui/item';
+import { Skeleton } from '~/components/ui/skeleton';
 import { Spinner } from '~/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
-import { LoadStatus } from '~/hooks/useResearchJson';
-import {
-    isMatchMode,
-    researchHref,
-} from '~/lib/book/research/researchLocation';
+import { useKeptPlace } from '~/hooks/useKeptPlace';
+import { LoadState } from '~/hooks/useLoaded';
+import { useMoreLines } from '~/hooks/useMoreLines';
+import { researchHref } from '~/lib/book/research/researchLocation';
+import { MatchMode } from '~/lib/book/search/PersianPattern';
+import { isMatchMode, LONGEST_QUERY } from '~/lib/book/search/searchQuery';
 import { Link } from '~/lib/i18n/navigation';
 import { useFormat } from '~/lib/i18n/useFormat';
+import { KeptPlace } from '~/lib/scroll/keptPlace';
 
 export interface ResearchSearchPanelProps {
     readonly mode: MatchMode;
     readonly onModeChange: (mode: MatchMode) => void;
     readonly onOpen: (href: string) => void;
     readonly onQueryChange: (query: string) => void;
+    readonly opened: null | OpenedHit;
+    readonly place: ListPlace;
     readonly query: string;
     readonly search: ResearchSearchState;
 }
 
-interface FlatHit {
-    readonly href: string;
-    readonly key: string;
+interface OpenedHit {
+    readonly doc: string;
+    readonly line: null | number;
 }
+
+interface OptionLook {
+    readonly className: string;
+    readonly 'data-hit': string;
+    readonly id: string;
+    readonly isActive: boolean;
+    readonly onMouseMove: () => void;
+}
+
+interface ResultGroup {
+    readonly group: ResearchMatches;
+    readonly hits: readonly ResearchHit[];
+    readonly left: number;
+    readonly options: readonly ResultOption[];
+    readonly title: ResultOption;
+}
+
+interface ResultOption {
+    readonly href: null | string;
+    readonly key: string;
+    readonly run: () => void;
+}
+
+const SKELETON_GROUPS = [3, 2, 3];
+const ACTIVE =
+    'aria-selected:border-ring/60 aria-selected:bg-accent/40 pointer-coarse:min-h-11';
 
 export function ResearchSearchPanel({
     mode,
     onModeChange,
     onOpen,
     onQueryChange,
+    opened,
+    place,
     query,
     search,
 }: ResearchSearchPanelProps) {
     const t = useTranslations('research');
     const tSearch = useTranslations('search');
     const format = useFormat();
+    const hrefWith = useListHref();
     const listId = useId();
-    const [activeKey, setActiveKey] = useState<null | string>(null);
-    const result = query.trim() === '' ? null : search.data;
-    const hits = useMemo(
-        () => flatten(result?.documents ?? [], query, mode),
-        [mode, query, result],
-    );
+    const scroller = useRef<HTMLDivElement>(null);
+    const more = useMoreLines(search.settled);
+    const [chosenKey, setChosenKey] = useState<null | string>(null);
+    const isTyped = query.trim() !== '';
+    const isLoading =
+        isTyped && (search.isPending || search.state === LoadState.Loading);
+    const result =
+        isTyped && !isLoading && search.state === LoadState.Ready
+            ? search.value
+            : null;
+
+    const hrefTo = (doc: string, line?: number) =>
+        hrefWith(
+            researchHref({ doc, ...(line && { line }), ...search.settled }),
+        );
+    const optionTo = (key: string, href: string): ResultOption => ({
+        href,
+        key,
+        run: () => {
+            onOpen(href);
+        },
+    });
+    const groups = (result?.documents ?? []).map((group): ResultGroup => {
+        const hits = more.hitsOf(group);
+        const left = group.lineCount - hits.length;
+        const title = optionTo(group.id, hrefTo(group.id, hits[0]?.line));
+        const lines = hits.map(({ line }) =>
+            optionTo(hitKey(group.id, line), hrefTo(group.id, line)),
+        );
+        const showMore = {
+            href: null,
+            key: `${group.id}:more`,
+            run: () => {
+                more.load(group);
+            },
+        };
+        return {
+            group,
+            hits,
+            left,
+            options: [title, ...lines, ...(left > 0 ? [showMore] : [])],
+            title,
+        };
+    });
+    const openedKey = opened?.line ? hitKey(opened.doc, opened.line) : null;
+    const options = groups.flatMap((one) => one.options);
     const activeIndex = Math.max(
         0,
-        hits.findIndex((hit) => hit.key === activeKey),
+        options.findIndex(({ key }) => key === (chosenKey ?? openedKey)),
     );
+    const activeKey = options[activeIndex]?.key ?? null;
     const optionId = (key: string) => `${listId}-${key}`;
-    const active = hits[activeIndex];
 
-    const activeOption = active ? optionId(active.key) : null;
-
-    useEffect(() => {
-        if (activeOption === null) return;
-        globalThis.document
-            .querySelector(`#${CSS.escape(activeOption)}`)
-            ?.scrollIntoView({ block: 'nearest' });
-    }, [activeOption]);
-
+    useKeptPlace({
+        attribute: 'data-hit',
+        content:
+            result && place === ListPlace.Page
+                ? `${search.settled.mode}:${search.settled.query}`
+                : null,
+        name: KeptPlace.ResearchSearch,
+        scroller,
+    });
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-        if (hits.length === 0) return;
+        if (options.length === 0) return;
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             const step = event.key === 'ArrowDown' ? 1 : -1;
             const next = Math.min(
                 Math.max(activeIndex + step, 0),
-                hits.length - 1,
+                options.length - 1,
             );
-            setActiveKey(hits[next]?.key ?? null);
-        } else if (active && event.key === 'Enter') {
+            const key = options[next]?.key;
+            if (key === undefined) return;
+            setChosenKey(key);
+            scroller.current
+                ?.querySelector(`[data-hit="${CSS.escape(key)}"]`)
+                ?.scrollIntoView({ block: 'nearest' });
+        } else if (event.key === 'Enter') {
             event.preventDefault();
-            onOpen(active.href);
+            options[activeIndex]?.run();
         }
     };
+    const look = (key: string): OptionLook => ({
+        className: ACTIVE,
+        'data-hit': key,
+        id: optionId(key),
+        isActive: key === activeKey,
+        onMouseMove: () => {
+            if (key !== activeKey) setChosenKey(key);
+        },
+    });
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-col gap-2 p-3 pb-2">
+            <div className="flex w-full max-w-4xl flex-col gap-2 px-(--card-spacing) py-3">
                 <InputGroup>
                     <InputGroupInput
-                        aria-activedescendant={activeOption ?? undefined}
+                        aria-activedescendant={
+                            activeKey === null ? undefined : optionId(activeKey)
+                        }
                         aria-autocomplete="list"
                         aria-controls={listId}
-                        aria-expanded={hits.length > 0}
+                        aria-expanded={options.length > 0}
                         aria-label={t('search.label')}
                         dir={typedDirection(query)}
                         enterKeyHint="search"
+                        maxLength={LONGEST_QUERY}
                         onChange={(event) => {
                             onQueryChange(event.target.value);
-                            setActiveKey(null);
+                            setChosenKey(null);
                         }}
                         onKeyDown={onKeyDown}
                         placeholder={t('search.placeholder')}
@@ -148,10 +234,7 @@ export function ResearchSearchPanel({
                         <SearchIcon />
                     </InputGroupAddon>
                     <InputGroupAddon align="inline-end">
-                        {search.isPending ||
-                        search.status === LoadStatus.Loading ? (
-                            <Spinner />
-                        ) : null}
+                        {isLoading ? <Spinner /> : null}
                         {query ? (
                             <InputGroupButton
                                 aria-label={t('search.clear')}
@@ -167,7 +250,10 @@ export function ResearchSearchPanel({
                 </InputGroup>
                 <ToggleGroup
                     aria-label={tSearch('modes.label')}
-                    className="w-full"
+                    className={cn(
+                        'w-full',
+                        place === ListPlace.Page && 'sm:w-fit',
+                    )}
                     onValueChange={(value) => {
                         if (isMatchMode(value)) onModeChange(value);
                     }}
@@ -179,7 +265,10 @@ export function ResearchSearchPanel({
                     {MATCH_MODE_OPTIONS.map(({ label, value }) => (
                         <ToggleGroupItem
                             aria-label={tSearch(label)}
-                            className="flex-1 dark:data-[state=on]:bg-accent"
+                            className={cn(
+                                'flex-1 px-3 dark:data-[state=on]:bg-accent',
+                                place === ListPlace.Page && 'sm:flex-none',
+                            )}
                             key={value}
                             value={value}
                         >
@@ -187,87 +276,140 @@ export function ResearchSearchPanel({
                         </ToggleGroupItem>
                     ))}
                 </ToggleGroup>
-                {result ? (
-                    <p
-                        aria-live="polite"
-                        className="text-xs text-muted-foreground tabular-nums"
-                    >
-                        {summaryOf(result, t, format)}
+                <div aria-live="polite" className="empty:hidden">
+                    {result && result.matchCount > 0 ? (
+                        <p className="text-xs text-muted-foreground tabular-nums">
+                            {summaryOf(result, t, format)}
+                        </p>
+                    ) : null}
+                </div>
+                {result && !result.isComplete ? (
+                    <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        {t('search.partial')}
+                        <Button
+                            onClick={search.reload}
+                            size="sm"
+                            variant="outline"
+                        >
+                            {t('search.again')}
+                        </Button>
                     </p>
                 ) : null}
             </div>
-            {stateOf(query, search, result, onQueryChange, t)}
-            <div
-                aria-label={t('search.results')}
-                className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3"
-                id={listId}
-                role="listbox"
-            >
-                {(result?.documents ?? []).map((group) => (
+            {isLoading ? (
+                <LoadingResults />
+            ) : (
+                stateOf({ mode, onQueryChange, query, result, search, t })
+            )}
+            {groups.length > 0 ? (
+                <div
+                    className="min-h-0 flex-1 overflow-y-auto border-t"
+                    ref={scroller}
+                >
                     <div
-                        aria-label={group.title}
-                        className="flex flex-col gap-1.5"
-                        key={group.id}
-                        role="group"
+                        aria-label={t('search.results')}
+                        className="flex w-full max-w-4xl flex-col gap-6 px-(--card-spacing) py-4"
+                        id={listId}
+                        role="listbox"
                     >
-                        <div className="flex items-center gap-2 px-1 pt-1">
-                            <Persian className="min-w-0 flex-1 truncate text-sm font-medium">
-                                {group.title}
-                            </Persian>
-                            <Badge className="tabular-nums" variant="secondary">
-                                {format.count(group.matchCount)}
-                            </Badge>
-                        </div>
-                        {group.hits.map((hit) => {
-                            const key = hitKey(group.id, hit.line);
-                            const isActive = key === active?.key;
-                            return (
-                                <Item
-                                    aria-selected={isActive}
-                                    asChild
-                                    className="group gap-1 bg-card [contain-intrinsic-block-size:auto_5rem] [content-visibility:auto] aria-selected:border-ring/60 aria-selected:bg-accent/40"
-                                    id={optionId(key)}
-                                    key={key}
-                                    onMouseMove={() => {
-                                        if (!isActive) setActiveKey(key);
-                                    }}
-                                    role="option"
-                                    size="sm"
-                                    variant="outline"
-                                >
-                                    <Link
-                                        href={researchHref({
-                                            doc: group.id,
-                                            line: hit.line,
-                                            mode,
-                                            query,
-                                        })}
-                                        tabIndex={-1}
-                                    >
-                                        <ItemHeader className="text-xs text-muted-foreground tabular-nums">
-                                            {t('search.line', {
-                                                line: format.count(hit.line),
-                                            })}
-                                        </ItemHeader>
-                                        <ItemContent>
-                                            <HighlightedSnippet
-                                                className="text-sm/6"
-                                                segments={hit.snippet}
-                                            />
-                                        </ItemContent>
-                                    </Link>
-                                </Item>
-                            );
-                        })}
-                        {group.matchCount > group.hits.length ? (
-                            <p className="px-1 text-xs text-muted-foreground">
-                                {t('search.more', {
-                                    count: format.count(
-                                        group.matchCount - group.hits.length,
-                                    ),
-                                })}
-                            </p>
-                        ) : null}
+                        {groups.map(({ group, hits, left, title }) => (
+                            <div
+                                aria-label={group.title}
+                                className="flex flex-col gap-2"
+                                key={group.id}
+                                role="group"
+                            >
+                                <TitleOption
+                                    group={group}
+                                    href={title.href ?? ''}
+                                    look={look(group.id)}
+                                />
+                                {hits.map((hit) => (
+                                    <HitOption
+                                        hit={hit}
+                                        href={hrefTo(group.id, hit.line)}
+                                        key={hit.line}
+                                        look={look(hitKey(group.id, hit.line))}
+                                    />
+                                ))}
+                                {left > 0 ? (
+                                    <MoreOption
+                                        isLoading={more.loadingId === group.id}
+                                        left={left}
+                                        look={look(`${group.id}:more`)}
+                                        onMore={() => {
+                                            more.load(group);
+                                        }}
+                                    />
+                                ) : null}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            ) : null}
+        </div>
+    );
+}
+
+function hitKey(doc: string, line: number): string {
+    return `${doc}:${String(line)}`;
+}
+
+function HitOption({
+    hit,
+    href,
+    look: { isActive, ...look },
+}: Readonly<{ hit: ResearchHit; href: string; look: OptionLook }>) {
+    const t = useTranslations('research.search');
+    const format = useFormat();
+    return (
+        <Item
+            asChild
+            size="sm"
+            variant="outline"
+            {...look}
+            aria-selected={isActive}
+            className={cn('gap-1 bg-card', look.className)}
+            role="option"
+        >
+            <Link dir={snippetDirection(hit.snippet)} href={href} tabIndex={-1}>
+                <ItemHeader className="text-xs text-muted-foreground tabular-nums">
+                    <bdi>{t('line', { line: format.count(hit.line) })}</bdi>
+                </ItemHeader>
+                <ItemContent>
+                    <HighlightedSnippet
+                        className="text-sm/6"
+                        segments={hit.snippet}
+                    />
+                </ItemContent>
+            </Link>
+        </Item>
+    );
+}
+
+function LoadingResults() {
+    const t = useTranslations('research.search');
+    return (
+        <div
+            aria-busy="true"
+            aria-label={t('searching')}
+            className="min-h-0 flex-1 overflow-hidden border-t"
+            role="status"
+        >
+            <div className="flex max-w-4xl flex-col gap-6 px-(--card-spacing) py-4">
+                {SKELETON_GROUPS.map((lines, group) => (
+                    <div
+                        className="flex flex-col gap-2"
+                        dir="rtl"
+                        key={String(group)}
+                    >
+                        <Skeleton className="h-6 w-2/5" />
+                        {Array.from({ length: lines }, (_, line) => (
+                            <Skeleton
+                                className="h-20 w-full rounded-lg"
+                                key={line}
+                            />
+                        ))}
                     </div>
                 ))}
             </div>
@@ -275,107 +417,136 @@ export function ResearchSearchPanel({
     );
 }
 
-function flatten(
-    documents: readonly ResearchMatches[],
-    query: string,
-    mode: MatchMode,
-): FlatHit[] {
-    return documents.flatMap((group) =>
-        group.hits.map((hit) => ({
-            href: researchHref({ doc: group.id, line: hit.line, mode, query }),
-            key: hitKey(group.id, hit.line),
-        })),
-    );
-}
-
-function hitKey(id: string, line: number): string {
-    return `${id.replaceAll('/', '-')}-${String(line)}`;
-}
-
-function message(
-    icon: ReactNode,
-    title: string,
-    description: ReactNode,
-    action?: ReactNode,
-): ReactNode {
+function MoreOption({
+    isLoading,
+    left,
+    look: { isActive, ...look },
+    onMore,
+}: Readonly<{
+    isLoading: boolean;
+    left: number;
+    look: OptionLook;
+    onMore: () => void;
+}>) {
+    const t = useTranslations('research.search');
+    const format = useFormat();
     return (
-        <Empty className="border-0 p-6">
-            <EmptyHeader>
-                <EmptyMedia variant="icon">{icon}</EmptyMedia>
-                <EmptyTitle>{title}</EmptyTitle>
-                <EmptyDescription>{description}</EmptyDescription>
-            </EmptyHeader>
-            {action ? <EmptyContent>{action}</EmptyContent> : null}
-        </Empty>
+        <Button
+            {...look}
+            aria-busy={isLoading}
+            aria-selected={isActive}
+            className={cn('w-fit self-end rtl:self-start', look.className)}
+            onClick={onMore}
+            role="option"
+            size="sm"
+            tabIndex={-1}
+            variant="outline"
+        >
+            {isLoading ? <Spinner /> : <ChevronDownIcon />}
+            {t('more', { count: left, lines: format.count(left) })}
+        </Button>
     );
 }
 
-function stateOf(
-    query: string,
-    search: ResearchSearchState,
-    result: ResearchSearchState['data'],
-    onQueryChange: (query: string) => void,
-    t: Translator<'research'>,
-): ReactNode {
+function stateOf({
+    mode,
+    onQueryChange,
+    query,
+    result,
+    search,
+    t,
+}: Readonly<{
+    mode: MatchMode;
+    onQueryChange: (query: string) => void;
+    query: string;
+    result: null | ResearchSearchResult;
+    search: ResearchSearchState;
+    t: Translator<'research'>;
+}>): ReactNode {
     if (query.trim() === '') {
-        return message(
-            <SearchIcon />,
-            t('search.start'),
-            t('search.startHint'),
+        return (
+            <ResearchMessage
+                description={t('search.startHint')}
+                icon={<SearchIcon />}
+                title={t('search.start')}
+            />
         );
     }
-    if (search.status === LoadStatus.Missing) {
-        return message(
-            <FolderOpenIcon />,
-            t('archive.missing'),
-            <MissingArchiveHint />,
+    if (search.state === LoadState.Missing) return <MissingArchive />;
+    if (search.state === LoadState.Failed) {
+        return (
+            <ResearchFailure
+                failure={search.failure}
+                onRetry={search.reload}
+                title={t('search.failed')}
+            />
         );
     }
-    if (search.status === LoadStatus.Failed) {
-        return message(
-            <TriangleAlertIcon />,
-            t('search.failed'),
-            search.isSignedOut ? <EndedLogin /> : t('archive.failedHint'),
-            <Button onClick={search.reload} size="sm" variant="outline">
-                <RefreshCwIcon />
-                {t('archive.tryAgain')}
-            </Button>,
-        );
-    }
-    if (
-        result?.documents.length === 0 &&
-        !search.isPending &&
-        search.status === LoadStatus.Ready
-    ) {
-        return message(
-            <SearchXIcon />,
-            t('search.noMatches'),
-            t('search.noMatchesHint'),
-            <Button
-                onClick={() => {
-                    onQueryChange('');
-                }}
-                size="sm"
-                variant="outline"
-            >
-                {t('search.clear')}
-            </Button>,
-        );
-    }
-    return null;
+    if (result?.documents.length !== 0) return null;
+    return (
+        <NothingFound
+            action={
+                <Button
+                    onClick={() => {
+                        onQueryChange('');
+                    }}
+                    size="sm"
+                    variant="outline"
+                >
+                    {t('search.clear')}
+                </Button>
+            }
+            hint={t(
+                mode === MatchMode.Substring
+                    ? 'search.noMatchesHint'
+                    : 'search.noMatchesHintMode',
+            )}
+        />
+    );
 }
 
 function summaryOf(
-    result: TimedSearchResult,
+    result: ResearchSearchResult,
     t: Translator<'research'>,
     format: LocaleFormat,
 ): string {
-    const summary = t('search.summary', {
+    return t('search.summary', {
         documentCount: result.documents.length,
         documents: format.count(result.documents.length),
-        elapsed: format.number(result.elapsedMs),
         matchCount: result.matchCount,
         matches: format.count(result.matchCount),
     });
-    return result.isComplete ? summary : t('search.stoppedEarly', { summary });
+}
+
+function TitleOption({
+    group,
+    href,
+    look: { isActive, ...look },
+}: Readonly<{ group: ResearchMatches; href: string; look: OptionLook }>) {
+    const t = useTranslations('research.search');
+    const format = useFormat();
+    return (
+        <Link
+            {...look}
+            aria-selected={isActive}
+            className={cn(
+                'flex flex-wrap content-center items-baseline gap-x-3 gap-y-0.5 rounded-md border border-transparent p-1 hover:underline',
+                look.className,
+            )}
+            dir="rtl"
+            href={href}
+            role="option"
+            tabIndex={-1}
+        >
+            <Persian className="min-w-0 text-sm font-semibold wrap-anywhere">
+                {group.title}
+            </Persian>
+            <bdi className="text-xs text-muted-foreground tabular-nums">
+                {t('matches', {
+                    count: group.matchCount,
+                    matches: format.count(group.matchCount),
+                })}
+            </bdi>
+        </Link>
+    );
 }

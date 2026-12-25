@@ -19,7 +19,7 @@ function PaginationContent({
     return (
         <ul
             data-slot="pagination-content"
-            className={cn('flex items-center gap-0.5', className)}
+            className={cn('flex flex-wrap items-center gap-0.5', className)}
             {...props}
         />
     );

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { signOnTheLeft } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 import { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { textIn } from '~/lib/i18n/textIn';
@@ -19,6 +20,10 @@ const persian = new LocaleFormat(
     textIn(Locale.Persian, 'common.format'),
 );
 
+function show(format: LocaleFormat, iso: string, now = NOW): string {
+    return format.dateTime(iso, now, 'UTC');
+}
+
 describe('counts', () => {
     it('group thousands in the digits of the language', () => {
         expect(english.count(12_000)).toBe('12,000');
@@ -34,27 +39,63 @@ describe('counts', () => {
 });
 
 describe('dates', () => {
-    it("show a date and time in the reader's time zone", () => {
-        expect(english.dateTime('2026-10-09T10:30:00Z', 'UTC')).toBe(
-            'Oct 9, 2026, 10:30 AM',
+    it('leave out the year of today and the zero before an English hour', () => {
+        expect(show(english, '2026-10-09T01:30:00Z')).toBe('Oct 9, 1:30 AM');
+        expect(show(dutch, '2026-10-09T01:30:00Z')).toBe('9 okt, 01:30');
+        expect(show(persian, '2026-10-09T01:30:00Z')).toBe('۱۷ مهر، ۰۱:۳۰');
+    });
+
+    it('show the year of another year', () => {
+        expect(show(english, '2025-10-09T01:30:00Z')).toBe(
+            'Oct 9, 2025, 1:30 AM',
         );
-        expect(dutch.dateTime('2026-10-09T10:30:00Z', 'UTC')).toBe(
-            '9 okt 2026, 10:30',
+        expect(show(dutch, '2025-10-09T01:30:00Z')).toBe('9 okt 2025, 01:30');
+        expect(show(persian, '2025-10-09T01:30:00Z')).toBe(
+            '۱۷ مهر ۱۴۰۴، ۰۱:۳۰',
         );
-        expect(persian.dateTime('2026-10-09T10:30:00Z', 'UTC')).toContain(
+    });
+
+    it('count the year in the calendar of the reader', () => {
+        const winter = '2026-02-10T12:00:00Z';
+        const december = Date.parse('2026-12-25T12:00:00Z');
+        expect(show(english, winter, december)).toBe('Feb 10, 12:00 PM');
+        expect(show(persian, winter, december)).toContain('۱۴۰۴');
+
+        const january = Date.parse('2027-01-05T12:00:00Z');
+        expect(show(english, '2026-12-25T12:00:00Z', january)).toContain(
+            '2026',
+        );
+        expect(show(persian, '2026-12-25T12:00:00Z', january)).not.toContain(
             '۱۴۰۵',
         );
     });
+
+    it('count the year in the time zone of the reader', () => {
+        const midnight = Date.parse('2027-01-01T00:30:00Z');
+        const iso = '2026-12-31T23:30:00Z';
+        expect(english.dateTime(iso, midnight, 'UTC')).toContain('2026');
+        expect(
+            english.dateTime(iso, midnight, 'Europe/Amsterdam'),
+        ).not.toContain('2026');
+    });
 });
 
-describe('durations', () => {
-    it('show milliseconds under a second and seconds above', () => {
-        expect(english.duration(64)).toBe('64 ms');
-        expect(english.duration(999)).toBe('999 ms');
-        expect(english.duration(1250)).toBe('1.3 s');
-        expect(english.duration(14_000)).toBe('14 s');
-        expect(dutch.duration(1250)).toBe('1,3 s');
-        expect(persian.duration(14_000)).toBe('۱۴ ثانیه');
+describe('percentages', () => {
+    it('put the Persian sign on the left of the digits', () => {
+        expect(english.percent(1.25)).toBe('125%');
+        expect(dutch.percent(0.666)).toBe('67%');
+        expect(persian.percent(1.25)).toBe(signOnTheLeft('۱۲۵', '٪'));
+    });
+});
+
+describe('a share too small to round', () => {
+    it('is less than one percent and never zero', () => {
+        expect(english.percent(0.004)).toBe('less than 1%');
+        expect(dutch.percent(0.004)).toBe('minder dan 1%');
+        expect(persian.percent(0.004)).toBe(
+            `کمتر از ${signOnTheLeft('۱', '٪')}`,
+        );
+        expect(english.percent(0)).toBe('0%');
     });
 });
 
@@ -63,12 +104,28 @@ describe('relative times', () => {
         ['2026-10-10T07:59:58.000Z', 'just now', 'همین حالا', 'zojuist'],
         [
             '2026-10-10T07:59:48.000Z',
-            '12s ago',
+            '12 sec ago',
             '۱۲ ثانیه پیش',
             '12 sec. geleden',
         ],
-        ['2026-10-10T07:55:00.000Z', '5m ago', '۵ دقیقه پیش', '5 min. geleden'],
-        ['2026-10-10T05:00:00.000Z', '3h ago', '۳ ساعت پیش', '3 uur geleden'],
+        [
+            '2026-10-10T07:55:00.000Z',
+            '5 min ago',
+            '۵ دقیقه پیش',
+            '5 min. geleden',
+        ],
+        [
+            '2026-10-10T05:00:00.000Z',
+            '3 hours ago',
+            '۳ ساعت پیش',
+            '3 uur geleden',
+        ],
+        [
+            '2026-10-10T07:00:00.000Z',
+            '1 hour ago',
+            '۱ ساعت پیش',
+            '1 uur geleden',
+        ],
         ['2026-10-10T08:00:03.000Z', 'just now', 'همین حالا', 'zojuist'],
     ])('describe %s', (iso, inEnglish, inPersian, inDutch) => {
         expect(dutch.relativeTime(iso, NOW)).toBe(inDutch);
@@ -77,17 +134,33 @@ describe('relative times', () => {
     });
 
     it('fall back to a date after a day', () => {
-        expect(english.relativeTime('2026-10-07T08:00:00.000Z', NOW)).toMatch(
-            /Oct 7/u,
-        );
+        const iso = '2026-10-07T08:00:00.000Z';
+        for (const format of [dutch, english, persian]) {
+            expect(format.relativeTime(iso, NOW)).toBe(
+                format.dateTime(iso, NOW),
+            );
+        }
     });
 });
 
-describe('page ranges', () => {
-    it('show a single page or a span', () => {
+describe('ranges', () => {
+    it('are written with a word', () => {
+        const span = { end: 1480, start: 5 };
+        expect(english.range(span)).toBe('5 to 1480');
+        expect(dutch.range(span)).toBe('5 t/m 1480');
+        expect(persian.range(span)).toBe('۵ تا ۱۴۸۰');
+        expect(english.countRange(span)).toBe('5 to 1,480');
+    });
+
+    it('show one number when both ends are the same', () => {
+        expect(english.range({ end: 12, start: 12 })).toBe('12');
+        expect(persian.countRange({ end: 0, start: 0 })).toBe('۰');
+    });
+
+    it('name one page or a span of pages', () => {
         expect(english.pageRange({ end: 12, start: 12 })).toBe('p. 12');
-        expect(english.pageRange({ end: 60, start: 12 })).toBe('pp. 12–60');
-        expect(dutch.pageRange({ end: 60, start: 12 })).toBe('p. 12–60');
+        expect(english.pageRange({ end: 60, start: 12 })).toBe('pp. 12 to 60');
+        expect(dutch.pageRange({ end: 60, start: 12 })).toBe('p. 12 t/m 60');
         expect(persian.pageRange({ end: 60, start: 12 })).toBe('ص ۱۲ تا ۶۰');
     });
 });

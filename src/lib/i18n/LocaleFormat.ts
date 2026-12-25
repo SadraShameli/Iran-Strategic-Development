@@ -1,4 +1,3 @@
-import type { PageSpan } from '~/lib/book/snapshot';
 import type { Translator } from '~/lib/i18n/Translator';
 
 import { Locale } from '~/lib/i18n/Locale';
@@ -8,6 +7,7 @@ const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const JUST_NOW = 5 * SECOND;
+const PERCENT = 100;
 
 const TAGS: Readonly<Record<Locale, string>> = {
     [Locale.Dutch]: 'nl-NL',
@@ -15,11 +15,21 @@ const TAGS: Readonly<Record<Locale, string>> = {
     [Locale.Persian]: 'fa-IR',
 };
 
+const HOUR_STYLES: Readonly<Record<Locale, '2-digit' | 'numeric'>> = {
+    [Locale.Dutch]: '2-digit',
+    [Locale.English]: 'numeric',
+    [Locale.Persian]: '2-digit',
+};
+
+export interface Span {
+    readonly end: number;
+    readonly start: number;
+}
+
 export class LocaleFormat {
     readonly #counts: Intl.NumberFormat;
-    readonly #dates: Intl.DateTimeFormat;
+    readonly #dateStyle: Intl.DateTimeFormatOptions;
     readonly #plain: Intl.NumberFormat;
-    readonly #seconds: Intl.NumberFormat;
     readonly #t: Translator<'common.format'>;
     readonly #tag: string;
 
@@ -28,70 +38,85 @@ export class LocaleFormat {
         this.#tag = TAGS[locale];
         this.#counts = new Intl.NumberFormat(this.#tag);
         this.#plain = new Intl.NumberFormat(this.#tag, { useGrouping: false });
-        this.#seconds = new Intl.NumberFormat(this.#tag, {
-            maximumFractionDigits: 1,
-        });
-        this.#dates = new Intl.DateTimeFormat(this.#tag, {
+        this.#dateStyle = {
             day: 'numeric',
-            hour: '2-digit',
+            hour: HOUR_STYLES[locale],
             minute: '2-digit',
             month: 'short',
-        });
+        };
     }
 
-    #ago(elapsed: number, unit: number): string {
-        return this.number(Math.floor(elapsed / unit));
+    #range({ end, start }: Span, digits: Intl.NumberFormat): string {
+        return start === end
+            ? digits.format(start)
+            : this.#t('range', {
+                  end: digits.format(end),
+                  start: digits.format(start),
+              });
     }
 
     count(value: number): string {
         return this.#counts.format(value);
     }
 
-    dateTime(iso: string, timeZone?: string): string {
-        return new Intl.DateTimeFormat(this.#tag, {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-            ...(timeZone !== undefined && { timeZone }),
-        }).format(Date.parse(iso));
+    countRange(span: Span): string {
+        return this.#range(span, this.#counts);
     }
 
-    duration(ms: number): string {
-        if (ms < SECOND) {
-            return this.#t('milliseconds', {
-                value: this.#plain.format(Math.round(ms)),
-            });
-        }
-        const value = ms / SECOND;
-        return this.#t('seconds', {
-            value: this.#seconds.format(
-                value >= 10 ? Math.round(value) : value,
-            ),
+    dateTime(iso: string, now: number, timeZone?: string): string {
+        const then = Date.parse(iso);
+        const zone = timeZone === undefined ? {} : { timeZone };
+        const years = new Intl.DateTimeFormat(this.#tag, {
+            ...zone,
+            year: 'numeric',
         });
+        const isThisYear = years.format(then) === years.format(now);
+        return new Intl.DateTimeFormat(this.#tag, {
+            ...this.#dateStyle,
+            ...zone,
+            ...(!isThisYear && { year: 'numeric' }),
+        }).format(then);
     }
 
     number(value: number): string {
         return this.#plain.format(value);
     }
 
-    pageRange(pages: PageSpan): string {
-        const start = this.number(pages.start);
+    pageRange(pages: Span): string {
         return pages.start === pages.end
-            ? this.#t('page', { page: start })
-            : this.#t('pages', { end: this.number(pages.end), start });
+            ? this.#t('page', { page: this.number(pages.start) })
+            : this.#t('pages', { range: this.range(pages) });
+    }
+
+    percent(ratio: number): string {
+        const rounded = Math.round(ratio * PERCENT);
+        return rounded === 0 && ratio > 0
+            ? this.#t('percentBelow', { value: this.number(1) })
+            : this.#t('percent', { value: this.number(rounded) });
+    }
+
+    range(span: Span): string {
+        return this.#range(span, this.#plain);
     }
 
     relativeTime(iso: string, now: number): string {
-        const then = Date.parse(iso);
-        const elapsed = now - then;
+        const elapsed = now - Date.parse(iso);
         if (elapsed < JUST_NOW) return this.#t('justNow');
         if (elapsed < MINUTE) {
-            return this.#t('secondsAgo', { value: this.#ago(elapsed, SECOND) });
+            return this.#t('secondsAgo', {
+                value: this.number(Math.floor(elapsed / SECOND)),
+            });
         }
         if (elapsed < HOUR) {
-            return this.#t('minutesAgo', { value: this.#ago(elapsed, MINUTE) });
+            return this.#t('minutesAgo', {
+                value: this.number(Math.floor(elapsed / MINUTE)),
+            });
         }
-        return elapsed < DAY
-            ? this.#t('hoursAgo', { value: this.#ago(elapsed, HOUR) })
-            : this.#dates.format(then);
+        if (elapsed >= DAY) return this.dateTime(iso, now);
+        const hours = Math.floor(elapsed / HOUR);
+        return this.#t('hoursAgo', {
+            count: hours,
+            value: this.number(hours),
+        });
     }
 }

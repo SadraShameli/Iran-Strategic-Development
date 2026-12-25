@@ -5,16 +5,17 @@ import {
     SnapshotStatus,
 } from '~/components/snapshot/SnapshotClient';
 import { SnapshotEmptyState } from '~/components/snapshot/SnapshotEmptyState';
-import { LoadStatus, useResearchJson } from '~/hooks/useResearchJson';
+import { LoadState } from '~/hooks/useLoaded';
+import { useResearchIndex } from '~/hooks/useResearchIndex';
+import { FailureKind } from '~/lib/request/requestFailure';
 
 import { mount, type Mounted, settle, textOf } from '../dom';
 import { sampleSnapshot } from '../fixtures';
 
-const latest: { loaded?: ReturnType<typeof useResearchJson> } = {};
-const asIs = (body: unknown): unknown => body;
+const latest: { loaded?: ReturnType<typeof useResearchIndex> } = {};
 
 function Research() {
-    latest.loaded = useResearchJson('/api/research/index', asIs);
+    latest.loaded = useResearchIndex();
     return null;
 }
 
@@ -73,8 +74,10 @@ describe('when the login has ended', () => {
             await settle();
 
             expect(latest.loaded).toMatchObject({
-                isSignedOut: isEnded,
-                status: LoadStatus.Failed,
+                failure: {
+                    kind: isEnded ? FailureKind.SignedOut : FailureKind.Broken,
+                },
+                state: LoadState.Failed,
             });
         },
     );

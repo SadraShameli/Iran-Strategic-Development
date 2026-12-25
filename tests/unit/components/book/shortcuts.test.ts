@@ -2,9 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
     commandFor,
-    isApplePlatform,
-    keyLabel,
-    MOD_KEY,
     SHORTCUT_GROUPS,
     ViewerCommand,
 } from '~/components/book/viewer/shortcuts';
@@ -98,26 +95,5 @@ describe('SHORTCUT_GROUPS', () => {
         expect([...documented].toSorted(byName)).toEqual(
             Object.values(ViewerCommand).toSorted(byName),
         );
-    });
-});
-
-describe('keyLabel', () => {
-    it('shows the platform modifier and leaves other keys alone', () => {
-        expect(keyLabel(MOD_KEY, true)).toBe('⌘');
-        expect(keyLabel(MOD_KEY, false)).toBe('Ctrl');
-        expect(keyLabel('Shift', true)).toBe('Shift');
-    });
-});
-
-describe('isApplePlatform', () => {
-    it.each([
-        ['MacIntel', true],
-        ['iPhone', true],
-        ['iPad', true],
-        ['Win32', false],
-        ['Linux x86_64', false],
-        ['', false],
-    ])('reads %j as Apple: %s', (platform, isApple) => {
-        expect(isApplePlatform(platform)).toBe(isApple);
     });
 });

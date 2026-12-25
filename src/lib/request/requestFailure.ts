@@ -1,0 +1,94 @@
+import type { MessageKey, Translator } from '~/lib/i18n/Translator';
+
+export enum FailureKind {
+    Broken = 'broken',
+    Offline = 'offline',
+    Refused = 'refused',
+    SignedOut = 'signed-out',
+    TooLong = 'too-long',
+}
+
+export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
+
+export interface RequestFailure {
+    readonly detail: string;
+    readonly kind: FailureKind;
+}
+
+const FAILURE_TEXT = {
+    [FailureKind.Broken]: 'broken',
+    [FailureKind.Offline]: 'offline',
+    [FailureKind.Refused]: 'refused',
+    [FailureKind.SignedOut]: 'signedOut',
+    [FailureKind.TooLong]: 'tooLong',
+} as const satisfies Record<FailureKind, MessageKey<'common.failure'>>;
+
+const FIRST_REFUSAL = 400;
+const FIRST_SERVER_ERROR = 500;
+const KIND_BY_STATUS: ReadonlyMap<number, FailureKind> = new Map([
+    [401, FailureKind.SignedOut],
+    [408, FailureKind.Broken],
+    [413, FailureKind.TooLong],
+    [429, FailureKind.Broken],
+]);
+
+export class RequestError extends Error {
+    static answered(status: number, reason = ''): RequestError {
+        const answer = `HTTP ${String(status)}`;
+        return new RequestError(
+            reason === '' ? answer : `${answer}: ${reason}`,
+            kindOf(status),
+        );
+    }
+
+    constructor(
+        message: string,
+        readonly kind: FailureKind,
+    ) {
+        super(message);
+        this.name = 'RequestError';
+    }
+}
+
+export function failureOf(error: unknown): RequestFailure {
+    return {
+        detail: error instanceof Error ? error.message : String(error),
+        kind: error instanceof RequestError ? error.kind : FailureKind.Broken,
+    };
+}
+
+export function failureText(
+    { kind }: Pick<RequestFailure, 'kind'>,
+    t: Translator<'common.failure'>,
+): string {
+    return t(FAILURE_TEXT[kind]);
+}
+
+export async function reach(
+    input: string,
+    init?: RequestInit,
+    fetcher: Fetcher = fetch,
+): Promise<Response> {
+    try {
+        return await fetcher(input, init);
+    } catch (error) {
+        throw isUnreachable(error)
+            ? new RequestError(error.message, FailureKind.Offline)
+            : error;
+    }
+}
+
+function isUnreachable(error: unknown): error is Error {
+    return (
+        error instanceof TypeError ||
+        (error instanceof DOMException && error.name === 'TimeoutError')
+    );
+}
+
+function kindOf(status: number): FailureKind {
+    const known = KIND_BY_STATUS.get(status);
+    if (known !== undefined) return known;
+    return status >= FIRST_REFUSAL && status < FIRST_SERVER_ERROR
+        ? FailureKind.Refused
+        : FailureKind.Broken;
+}

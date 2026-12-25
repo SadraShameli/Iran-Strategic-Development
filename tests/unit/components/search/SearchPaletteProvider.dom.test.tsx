@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
+import {
+    usePublishViewerController,
+    ViewerProvider,
+} from '~/components/book/ViewerProvider';
 import { SearcherProvider } from '~/components/search/SearcherProvider';
 import {
     SearchButton,
@@ -11,6 +16,7 @@ import { Locale } from '~/lib/i18n/Locale';
 
 import {
     click,
+    focus,
     mount,
     type Mounted,
     press,
@@ -22,8 +28,12 @@ import { sampleSnapshot } from '../fixtures';
 import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 const push = vi.hoisted(() => vi.fn());
+const address = vi.hoisted(() => ({ pathname: '/dashboard' }));
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/navigation', () => ({
+    usePathname: () => address.pathname,
+    useRouter: () => ({ push }),
+}));
 
 function dialog(): Element | null {
     return document.body.querySelector('[role="dialog"]');
@@ -31,6 +41,11 @@ function dialog(): Element | null {
 
 function input(): HTMLInputElement | null {
     return document.body.querySelector('[cmdk-input]');
+}
+
+function OpenBook({ viewer }: Readonly<{ viewer: PdfViewerController }>) {
+    usePublishViewerController(viewer);
+    return null;
 }
 
 describe('SearchPaletteProvider', () => {
@@ -41,19 +56,27 @@ describe('SearchPaletteProvider', () => {
         view = undefined;
         document.body.replaceChildren();
         push.mockReset();
+        address.pathname = '/dashboard';
+        globalThis.history.replaceState(null, '', '/');
     });
 
-    async function render(locale = Locale.English): Promise<HTMLElement> {
+    async function render(
+        locale = Locale.English,
+        viewer?: PdfViewerController,
+    ): Promise<HTMLElement> {
         const client = await seededSnapshotClient(sampleSnapshot());
         view = mount(
             <WithSnapshot client={client}>
                 <SearcherProvider>
-                    <SearchPaletteProvider>
-                        <SidebarProvider>
-                            <SearchField />
-                            <SearchButton className="compact" />
-                        </SidebarProvider>
-                    </SearchPaletteProvider>
+                    <ViewerProvider>
+                        {viewer ? <OpenBook viewer={viewer} /> : null}
+                        <SearchPaletteProvider>
+                            <SidebarProvider>
+                                <SearchField />
+                                <SearchButton className="compact" />
+                            </SidebarProvider>
+                        </SearchPaletteProvider>
+                    </ViewerProvider>
                 </SearcherProvider>
             </WithSnapshot>,
             locale,
@@ -89,6 +112,63 @@ describe('SearchPaletteProvider', () => {
             }
         },
     );
+
+    it('steps back on the search page but keeps its shortcut', async () => {
+        address.pathname = '/search';
+        const page = await render();
+
+        expect(page.querySelector('button.compact')).toBeNull();
+        expect(
+            page.querySelector('button[aria-label="Search the book"]'),
+        ).toBeNull();
+        press(document.body, 'k', { metaKey: true });
+        expect(dialog()).not.toBeNull();
+    });
+
+    it('returns the focus to the button that opened it', async () => {
+        const page = await render();
+        const opener = page.querySelector<HTMLElement>('button.compact');
+        click(opener);
+        await settle();
+        expect(document.activeElement).toBe(input());
+
+        press(input(), 'Escape');
+        await settle();
+
+        expect(document.activeElement).toBe(opener);
+    });
+
+    it('leaves the focus alone when nothing had it', async () => {
+        const page = await render();
+        const trigger = document.createElement('button');
+        trigger.dataset.slot = 'sidebar-trigger';
+        page.append(trigger);
+
+        press(document.body, 'k', { metaKey: true });
+        await settle();
+        press(input(), 'Escape');
+        await settle();
+
+        expect(dialog()).toBeNull();
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('goes to the menu button when the drawer it came from is gone', async () => {
+        const page = await render();
+        const trigger = document.createElement('button');
+        trigger.dataset.slot = 'sidebar-trigger';
+        const inDrawer = document.createElement('button');
+        page.append(trigger, inDrawer);
+
+        focus(inDrawer);
+        press(document.body, 'k', { metaKey: true });
+        await settle();
+        inDrawer.remove();
+        press(input(), 'Escape');
+        await settle();
+
+        expect(document.activeElement).toBe(trigger);
+    });
 
     it('shows its shortcut left to right in Persian', async () => {
         const page = await render(Locale.Persian);
@@ -127,5 +207,30 @@ describe('SearchPaletteProvider', () => {
             `/book?page=12&q=${encodeURIComponent('آینده')}`,
         );
         expect(dialog()).toBeNull();
+    });
+
+    it.each([
+        ['the page and words on screen', '/en/book?page=12&q=آینده', [12]],
+        ['another page', '/book?page=11&q=آینده', []],
+        ['other words', '/book?page=12&q=باغ', []],
+    ])('tells the open book about a result for %s', async (_, shown, asked) => {
+        const viewer = new PdfViewerController(document.createElement('div'), {
+            createStage: () => {
+                throw new Error('not used');
+            },
+        });
+        const onAskAgain = vi.fn<(page: number) => void>();
+        viewer.onAskAgain(onAskAgain);
+        globalThis.history.replaceState(null, '', shown);
+        const page = await render(Locale.English, viewer);
+        click(page.querySelector('button.compact'));
+
+        type(input(), 'آینده');
+        await settle(200);
+        press(input(), 'Enter');
+        await settle();
+
+        expect(onAskAgain.mock.calls.flat()).toEqual(asked);
+        expect(push).toHaveBeenCalledTimes(1);
     });
 });

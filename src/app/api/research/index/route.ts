@@ -15,6 +15,6 @@ async function handleGet(request: Request): Promise<Response> {
         const index = await researchLibrary.index(request.signal);
         return index === null ? notImported() : json(index);
     } catch (error) {
-        return unexpected(error);
+        return unexpected(error, request);
     }
 }

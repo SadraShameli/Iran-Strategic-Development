@@ -11,6 +11,7 @@ This repository holds the website of a Persian book on reforming Iran's educatio
 
 - `book_file` holds the current texts, `book_revision` every version, `research_document` the archive. The paths keep the form `content/book/...`.
 - Every write goes through `ContentStore` in a transaction, with the sha256 of the text it replaces, and adds a revision. `BookEditor` changes a chapter and `book.yml` in one transaction.
+- A new installation has no book. The site offers to start one, and `BookEditor.startBook` writes `book.yml` and the first chapter together. Every page must also work without a book.
 - A save requests a build. `BuildQueue` runs one at a time and never more than one waits. A build reads the whole book once, writes it with `typst/` into the output directory and typesets it there. PDFs and the snapshot are files that can always be rebuilt.
 - Every Typst run takes a turn through `TypstTurns`: one at a time, builds first. A second run at once would exceed the memory limit of the container.
 
@@ -24,7 +25,7 @@ The checks in `src/lib/book/checks` enforce these, and the editor shows their fi
     - a note: `note: <label>` with `file: <path>`;
     - `planned: <title>` for a chapter that is not written yet (an unwritten note has `planned:` instead of `file:`).
 - Chapter and part numbers come from the position in `contents:`. Chapters count from `firstChapter`, which is 0, so the first chapter is «فصل صفر».
-- Files have a short English slug of the title (`part-1/portrait.md`), never a number, so inserting or moving a chapter renames nothing.
+- Files have a short Latin name, never a number, so inserting or moving a chapter renames nothing. The site makes it from the Persian title letter by letter (`simay-nzam-amuzshi.md`): whole words, at most 40 letters, and unique. Existing files keep their names.
 - Text that names another chapter or part by number goes stale when entries move; a check warns about each one and says what it points to now.
 - Exactly one `#` heading per chapter: the title alone, without «فصل N:».
 - `##` for sections and `###` for subsections, numbered by hand: «۱.», «۲.», and «۳ـ۱.», «۳ـ۲.» inside section ۳.
@@ -46,8 +47,12 @@ The checks in `src/lib/book/checks` enforce these, and the editor shows their fi
 - Functional core, imperative shell: pure logic in `src/lib/book` (no I/O, React or Next.js), the database and Typst in `src/server`, thin commands in `src/cli`, the website in `src/app`.
 - No comments in code, ever. Only type helpers and lint or format directives are allowed.
 - Core rule: every word a person reads in the browser is translated, in Persian, English and Dutch. Texts live in `src/lib/i18n/messages/{en,fa,nl}/<namespace>.ts` with the same keys in each; English is the typed source and the others must match it. Dutch uses the formal «u». Read them with `useTranslations` or `getTranslations`, format numbers, dates and durations with `useFormat`, and link with `~/lib/i18n/navigation`. The CLI and the API stay English.
+- `messages.test.ts` guards the texts: quote marks per language, ranges in words, no long dashes, no technical words, a "text" and the "website" instead of a file and a server, and one name for one action. `usedMessages.test.ts` finds texts that nothing reads. Wrap every name or title in a message in `isolated('{title}')`, and a file name or code inside Persian in `leftToRight(…)`, both from `~/lib/i18n/bidi`.
 - Persian is the default at `/` and reads right to left; English is under `/en` and Dutch under `/nl`, both left to right. Use logical classes (`ms-`, `pe-`, `start-`, `text-start`), never `left` or `right`, except for the PDF, code, file paths and maps, which keep their own direction.
 - Everything except the front page, the contact page with its form and the login needs a signed-in member on the hosted site. Wrap every API route in `memberOnly`, or in `memberOnlyAs` when it records who saved, except the login and the contact form. `bun run dev` needs the database but no login.
+- `src/proxy.ts` gives every page one address, asks for the login and leads an address with a broken percent code to `/missing`; the rewrites in `next.config.js` put Persian pages under `/fa`. The proxy only looks for a session cookie, so every private page also calls `requireMember`, and a title from the book or the research needs `isMember`.
+- New browser requests to our own API go through `reach` and `RequestError.answered` from `~/lib/request/requestFailure`. Show a failure with `FailureMessage`, `FailedLoad` or `useFailureToast`, never with its raw text. The toast says that the texts are safe, so do not use it for a failed save.
+- A link to a `#place` on a dashboard page navigates with `useAnchorNavigation`: the Next.js router loses the search part of the rewritten Persian address.
 - UI: shadcn/ui components everywhere (`src/components/ui`, add missing ones with `shadcn add`); no native controls or ad-hoc styled elements.
 - Async, parallel I/O (`node:fs/promises`, `Promise.all`); no `*Sync` calls outside tests.
-- Write the test first, and run `bun run verify` before committing.
+- Write the test first. Nothing runs on a commit: no git hooks, no husky, no checks, and never add one. `bun run verify` and the browser tests run only when the maintainer allows it.

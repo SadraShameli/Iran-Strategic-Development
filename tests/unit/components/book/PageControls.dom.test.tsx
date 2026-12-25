@@ -5,9 +5,19 @@ import {
     PageControls,
     type PageControlsProps,
 } from '~/components/book/PageControls';
+import { ViewMode } from '~/components/book/viewer/types';
 import { Locale } from '~/lib/i18n/Locale';
 
-import { click, mount, type Mounted, press, textOf, type } from '../dom';
+import {
+    click,
+    focus,
+    mount,
+    type Mounted,
+    press,
+    settle,
+    textOf,
+    type,
+} from '../dom';
 
 function button(view: Mounted, label: string): HTMLButtonElement | null {
     return view.container.querySelector(
@@ -15,13 +25,40 @@ function button(view: Mounted, label: string): HTMLButtonElement | null {
     );
 }
 
+function buttonNames(view: Mounted): (null | string)[] {
+    return [...view.container.querySelectorAll('button')].map((element) =>
+        element.getAttribute('aria-label'),
+    );
+}
+
+function enter(view: Mounted, value: string): void {
+    focus(input(view));
+    type(input(view), value);
+    press(input(view), 'Enter');
+}
+
+function iconOf(view: Mounted, label: string): string {
+    return button(view, label)?.querySelector('svg')?.classList.value ?? '';
+}
+
 function input(view: Mounted): HTMLInputElement | null {
     return view.container.querySelector('input');
+}
+
+function leave(view: Mounted): void {
+    act(() => {
+        input(view)?.blur();
+    });
+}
+
+function notice(): string {
+    return textOf(document.body.querySelector('[role="status"]'));
 }
 
 function props(overrides: Partial<PageControlsProps> = {}): PageControlsProps {
     return {
         disabled: false,
+        mode: ViewMode.Continuous,
         onGoTo: vi.fn(),
         onNext: vi.fn(),
         onNextChapter: vi.fn(),
@@ -37,8 +74,10 @@ describe('PageControls', () => {
     let view: Mounted | undefined;
 
     afterEach(() => {
+        vi.useRealTimers();
         view?.unmount();
         view = undefined;
+        document.body.replaceChildren();
     });
 
     it('shows the current page out of the total', () => {
@@ -77,13 +116,123 @@ describe('PageControls', () => {
         const handlers = props();
         view = mount(<PageControls {...handlers} />);
 
-        type(input(view), '42');
-        press(input(view), 'Enter');
-        type(input(view), '۱۲۰');
-        press(input(view), 'Enter');
+        enter(view, '42');
+        enter(view, '۱۲۰');
 
         expect(handlers.onGoTo).toHaveBeenNthCalledWith(1, 42);
         expect(handlers.onGoTo).toHaveBeenNthCalledWith(2, 120);
+    });
+
+    it('goes to the typed page once, also when the reader leaves the field', () => {
+        const handlers = props();
+        view = mount(<PageControls {...handlers} />);
+
+        focus(input(view));
+        type(input(view), '42');
+        leave(view);
+        expect(handlers.onGoTo).toHaveBeenCalledExactlyOnceWith(42);
+
+        focus(input(view));
+        enter(view, '51');
+        expect(handlers.onGoTo).toHaveBeenCalledTimes(2);
+        expect(document.activeElement).not.toBe(input(view));
+    });
+
+    it('leaves the page alone when nothing or the same number was typed', () => {
+        const handlers = props();
+        view = mount(<PageControls {...handlers} />);
+
+        for (const value of ['', '37']) {
+            focus(input(view));
+            type(input(view), value);
+            leave(view);
+        }
+
+        expect(handlers.onGoTo).not.toHaveBeenCalled();
+        expect(input(view)?.value).toBe('37');
+        expect(input(view)?.getAttribute('aria-invalid')).toBe('false');
+    });
+
+    it('selects the number when the field is entered', () => {
+        view = mount(<PageControls {...props()} />);
+
+        focus(input(view));
+
+        expect(input(view)?.selectionStart).toBe(0);
+        expect(input(view)?.selectionEnd).toBe(2);
+        expect(input(view)?.getAttribute('enterkeyhint')).toBe('go');
+    });
+
+    it.each([
+        [Locale.English, 'Choose a page from 1 to 211.'],
+        [Locale.Dutch, 'Kies een pagina van 1 t/m 211.'],
+        [Locale.Persian, 'صفحه‌ای از ۱ تا ۲۱۱ انتخاب کنید.'],
+    ])(
+        'says in %s which pages exist until the page changes',
+        async (locale, text) => {
+            const handlers = props();
+            view = mount(<PageControls {...handlers} />, locale);
+
+            enter(view, '9999');
+            await settle();
+            expect(notice()).toBe(text);
+
+            view.rerender(<PageControls {...handlers} page={38} />);
+            await settle();
+            expect(input(view)?.getAttribute('aria-invalid')).toBe('false');
+            expect(notice()).toBe('');
+        },
+    );
+
+    it('takes the sentence away by itself', () => {
+        vi.useFakeTimers();
+        view = mount(<PageControls {...props()} />);
+
+        enter(view, '9999');
+        act(() => {
+            vi.advanceTimersByTime(8000);
+        });
+
+        expect(input(view)?.getAttribute('aria-invalid')).toBe('false');
+    });
+
+    it.each([
+        [
+            Locale.English,
+            ['Next chapter', 'Next page', 'Previous page', 'Previous chapter'],
+        ],
+        [Locale.Persian, ['فصل قبل', 'صفحه قبل', 'صفحه بعد', 'فصل بعد']],
+    ])(
+        'puts the next page on the left beside each other, in %s',
+        (locale, names) => {
+            view = mount(
+                <PageControls {...props({ mode: ViewMode.Spread })} />,
+                locale,
+            );
+            const next = names.find((name) =>
+                /next page|صفحه بعد/iu.test(name),
+            );
+            const previous = names.find((name) =>
+                /previous page|صفحه قبل/iu.test(name),
+            );
+
+            expect(buttonNames(view)).toEqual(names);
+            expect(iconOf(view, next ?? '')).toContain('chevron-left');
+            expect(iconOf(view, previous ?? '')).toContain('chevron-right');
+        },
+    );
+
+    it('points down to the next page when the pages scroll', () => {
+        view = mount(<PageControls {...props()} />);
+
+        expect(buttonNames(view)).toEqual([
+            'Previous chapter',
+            'Previous page',
+            'Next page',
+            'Next chapter',
+        ]);
+        expect(iconOf(view, 'Next page')).toContain('chevron-down');
+        expect(iconOf(view, 'Previous page')).toContain('chevron-up');
     });
 
     it.each(['0', '999', 'abc'])(
@@ -92,8 +241,7 @@ describe('PageControls', () => {
             const handlers = props();
             view = mount(<PageControls {...handlers} />);
 
-            type(input(view), value);
-            press(input(view), 'Enter');
+            enter(view, value);
 
             expect(handlers.onGoTo).not.toHaveBeenCalled();
             expect(input(view)?.value).toBe('37');
@@ -145,16 +293,26 @@ describe('PageControls', () => {
         ).toBe(true);
     });
 
+    it('makes the total as pale as the buttons while nothing works', () => {
+        const total = () =>
+            view?.container.querySelector(':scope [role="group"] > div');
+        view = mount(<PageControls {...props({ disabled: true })} />);
+        expect(textOf(total())).toBe('of 211');
+        expect(total()?.classList.contains('opacity-50')).toBe(true);
+
+        view.rerender(<PageControls {...props()} />);
+
+        expect(total()?.classList.contains('opacity-50')).toBe(false);
+    });
+
     it('counts in Persian digits and accepts both scripts in Persian', () => {
         const handlers = props();
         view = mount(<PageControls {...handlers} />, Locale.Persian);
 
         expect(input(view)?.value).toBe('۳۷');
         expect(textOf(view.container)).toContain('از ۲۱۱');
-        type(input(view), '42');
-        press(input(view), 'Enter');
-        type(input(view), '۱۲۰');
-        press(input(view), 'Enter');
+        enter(view, '42');
+        enter(view, '۱۲۰');
         click(button(view, 'صفحه بعد'));
 
         expect(handlers.onGoTo).toHaveBeenNthCalledWith(1, 42);

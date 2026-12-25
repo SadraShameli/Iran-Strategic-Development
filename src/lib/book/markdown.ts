@@ -45,7 +45,7 @@ interface QuoteRun {
 }
 
 const ATX_HEADING = /^ {0,3}(#{1,6})(?:[\t ]+(.*?))?(?:[\t ]+#+)?[\t ]*$/u;
-const FENCE = /^ {0,3}(`{3,}|~{3,})/u;
+const FENCE = /^ {0,3}(`{3,}(?!.*`)|~{3,})/u;
 const SETEXT_UNDERLINE = /^ {0,3}(=+|-+)[\t ]*$/u;
 const THEMATIC_BREAK =
     /^ {0,3}(?:(?:\*[\t ]*){3,}|(?:-[\t ]*){3,}|(?:_[\t ]*){3,})$/u;
@@ -56,6 +56,7 @@ const TABLE_DELIMITER =
     /^ {0,3}\|?[\t ]*:?-+:?[\t ]*(?:\|[\t ]*:?-+:?[\t ]*)*\|?[\t ]*$/u;
 const CELL_SEPARATOR = /(?<!\\)\|/u;
 const WORD = /[\p{L}\p{N}]/u;
+const TITLE_LEVEL = 1;
 const TAB_STOP = ' '.repeat(4);
 
 const CONTENT_KINDS = new Set<string>(Object.values(BlockKind));
@@ -321,6 +322,14 @@ class BlockReader {
 
 export function countWords(text: string): number {
     return text.split(/\s+/u).filter((word) => WORD.test(word)).length;
+}
+
+export function headingTitle(markdown: string): null | string {
+    const heading = parseMarkdownBlocks(markdown).find(
+        (block) =>
+            block.kind === BlockKind.Heading && block.level === TITLE_LEVEL,
+    );
+    return heading?.text ?? null;
 }
 
 export function isContentBlock(block: MarkdownBlock): block is ContentBlock {

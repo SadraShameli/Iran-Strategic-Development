@@ -4,14 +4,17 @@ import type { Translator } from '~/lib/i18n/Translator';
 
 import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { Severity } from '~/lib/book/checks/Check';
+import { hasNoBook } from '~/lib/book/newBook';
 import { BuildState, type Diagnostic } from '~/lib/book/snapshot';
 
 export enum BuildTone {
+    Empty = 'empty',
     Failed = 'failed',
     Idle = 'idle',
     Offline = 'offline',
     Ok = 'ok',
     SignedOut = 'signed-out',
+    Updating = 'updating',
 }
 
 export interface BuildDescription {
@@ -20,8 +23,19 @@ export interface BuildDescription {
     readonly tone: BuildTone;
 }
 
+const COUNTED = {
+    'false-false': null,
+    'false-true': 'buildStatus.failedWarnings',
+    'true-false': 'buildStatus.failedErrors',
+    'true-true': 'buildStatus.failedBoth',
+} as const;
+
 export function describeBuild(
-    { snapshot, status }: Pick<SnapshotState, 'snapshot' | 'status'>,
+    {
+        isBuilding,
+        snapshot,
+        status,
+    }: Pick<SnapshotState, 'isBuilding' | 'snapshot' | 'status'>,
     now: number,
     t: Translator<'dashboard'>,
     format: LocaleFormat,
@@ -42,7 +56,11 @@ export function describeBuild(
     }
     if (status === SnapshotStatus.Unreachable) {
         return {
-            detail: t('buildStatus.offlineDetail'),
+            detail: t(
+                snapshot
+                    ? 'buildStatus.offlineDetail'
+                    : 'buildStatus.offlineFirstDetail',
+            ),
             label: t('buildStatus.offline'),
             tone: BuildTone.Offline,
         };
@@ -54,16 +72,40 @@ export function describeBuild(
             tone: BuildTone.Idle,
         };
     }
+    const hasVersion = snapshot.version !== null;
+    if (isBuilding) {
+        return {
+            detail: t(
+                hasVersion
+                    ? 'buildStatus.updatingDetail'
+                    : 'buildStatus.updatingFirstDetail',
+            ),
+            label: t('buildStatus.updating'),
+            tone: BuildTone.Updating,
+        };
+    }
+    if (hasNoBook(snapshot)) {
+        return {
+            detail: t('buildStatus.noBookDetail'),
+            label: t('buildStatus.noBook'),
+            tone: BuildTone.Empty,
+        };
+    }
     const { build } = snapshot;
     if (build.state === BuildState.Failed) {
         const { errors, warnings } = countDiagnostics(build.diagnostics);
+        const counts = {
+            errorCount: errors,
+            errors: format.count(errors),
+            warningCount: warnings,
+            warnings: format.count(warnings),
+        };
+        const kept = t(
+            hasVersion ? 'buildStatus.failedKept' : 'buildStatus.failedFirst',
+        );
+        const found = COUNTED[`${errors > 0}-${warnings > 0}`];
         return {
-            detail: t('buildStatus.failedDetail', {
-                errorCount: errors,
-                errors: format.count(errors),
-                warningCount: warnings,
-                warnings: format.count(warnings),
-            }),
+            detail: found === null ? kept : `${t(found, counts)} ${kept}`,
             label: t('buildStatus.failed'),
             tone: BuildTone.Failed,
         };

@@ -5,6 +5,8 @@ import { useMemo } from 'react';
 
 import { ChapterEditor } from '~/components/editor/ChapterEditor';
 import { FilePicker } from '~/components/editor/FilePicker';
+import { MissingFile } from '~/components/editor/UnopenedFile';
+import { contentPathOf } from '~/lib/book/editing/contentPath';
 import { parseEditRequest } from '~/lib/book/editing/editTargets';
 
 export function EditorView() {
@@ -12,6 +14,7 @@ export function EditorView() {
     const request = useMemo(() => parseEditRequest(params), [params]);
 
     if (request.file === null) return <FilePicker />;
+    if (contentPathOf(request.file) === null) return <MissingFile />;
     return (
         <ChapterEditor
             file={request.file}

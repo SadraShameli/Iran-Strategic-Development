@@ -2,6 +2,12 @@ import type { APIRequestContext, Page } from '@playwright/test';
 
 import type { BookSnapshot } from '~/lib/book/snapshot';
 
+import {
+    firstHitIndex,
+    type HighlightHit,
+    parseHighlightResponse,
+} from '~/components/book/highlights';
+
 import { expect, pageInput, required, test } from './support';
 
 const HIGHLIGHT_API = '/api/book/highlight';
@@ -10,6 +16,7 @@ const HIGHLIGHTED_PDF = /\/api\/book\/pdf\/[\da-f]{40}$/u;
 const PLAIN_PDF = /\/api\/book\/pdf\/[\da-f]{64}$/u;
 const MATCH_POSITION = /^(\d+) of \d+$/u;
 const SETTLE_MS = 1500;
+const FIRST_PAGE = /pp?\.\D*(\d+)/u;
 
 interface Watch {
     readonly plainPdfRequests: string[];
@@ -19,10 +26,11 @@ interface Watch {
 async function prepareHighlight(
     request: APIRequestContext,
     { version }: BookSnapshot,
-): Promise<void> {
+): Promise<readonly HighlightHit[]> {
     const query = new URLSearchParams({ q: WORD, version: required(version) });
     const response = await request.get(`${HIGHLIGHT_API}?${query.toString()}`);
     expect(response.status()).toBe(200);
+    return required(parseHighlightResponse(await response.json())).hits;
 }
 
 function watch(page: Page): Watch {
@@ -82,6 +90,45 @@ test('a search hit opens its page with the match highlighted', async ({
     await page.waitForTimeout(SETTLE_MS);
     expect(watched.problems).toEqual([]);
     expect(watched.plainPdfRequests).toEqual([]);
+});
+
+test('another result for the same words moves the counter too', async ({
+    book,
+    page,
+    request,
+}) => {
+    const hits = await prepareHighlight(request, book);
+    const start = required(hits[0]).page;
+    await page.goto(
+        `/en/book?page=${String(start)}&q=${encodeURIComponent(WORD)}`,
+    );
+    const position = page
+        .getByRole('toolbar', { name: 'Search highlights' })
+        .getByText(MATCH_POSITION);
+    await expect(position).toHaveText(`1 of ${String(hits.length)}`, {
+        timeout: 30_000,
+    });
+
+    await page.keyboard.press('ControlOrMeta+k');
+    const palette = page.getByRole('dialog', { name: 'Search the book' });
+    await palette.getByRole('combobox').fill(WORD);
+    const result = palette
+        .getByRole('option')
+        .filter({ has: page.locator('mark') })
+        .last();
+    await expect(result).toBeVisible();
+    const asked = Number(FIRST_PAGE.exec(await result.innerText())?.[1]);
+    await result.click();
+
+    const index = required(firstHitIndex(hits, asked));
+    await expect(position).toHaveText(
+        `${String(index + 1)} of ${String(hits.length)}`,
+    );
+    const shown = required(hits[index]).page;
+    expect(shown - asked).toBeLessThanOrEqual(2);
+    const field = Number(await pageInput(page).inputValue());
+    expect(field - shown).toBeGreaterThanOrEqual(0);
+    expect(field - shown).toBeLessThanOrEqual(1);
 });
 
 test('opening a highlighted page directly loads only the highlighted PDF, quietly', async ({

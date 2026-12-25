@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
-import { Position } from '~/lib/book/editing/manifestEdits';
+import {
+    PlacementPosition,
+    StructureOp,
+} from '~/lib/book/editing/structureEdits';
 import { EntryKind } from '~/lib/book/snapshot';
-import { StructureOp } from '~/server/book/BookEditor';
 
 const SHA256 = /^[\da-f]{64}$/u;
 const LONGEST_TITLE = 300;
@@ -36,10 +38,10 @@ const entryRefSchema = z.strictObject({
 const placementSchema = z.union([
     z.strictObject({
         part: z.number().int().positive().optional(),
-        position: z.literal(Position.End),
+        position: z.literal(PlacementPosition.End),
     }),
     z.strictObject({
-        position: z.enum([Position.Before, Position.After]),
+        position: z.enum([PlacementPosition.Before, PlacementPosition.After]),
         target: entryRefSchema,
     }),
 ]);
@@ -59,6 +61,12 @@ const newEntrySchema = z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal(EntryKind.Part), title: titleSchema }),
 ]);
 
+const looseTextSchema = z.strictObject({
+    file: fileSchema,
+    kind: z.enum([EntryKind.Chapter, EntryKind.Note]),
+    label: titleSchema.optional(),
+});
+
 export const structureSchema = z.discriminatedUnion('op', [
     z.strictObject({
         ...guardShape,
@@ -74,6 +82,12 @@ export const structureSchema = z.discriminatedUnion('op', [
     }),
     z.strictObject({
         ...guardShape,
+        entry: looseTextSchema,
+        op: z.literal(StructureOp.PutBack),
+        placement: placementSchema,
+    }),
+    z.strictObject({
+        ...guardShape,
         entry: entryRefSchema,
         label: titleSchema.optional(),
         op: z.literal(StructureOp.Rename),
@@ -84,7 +98,24 @@ export const structureSchema = z.discriminatedUnion('op', [
         entry: entryRefSchema,
         op: z.literal(StructureOp.Remove),
     }),
+    z.strictObject({
+        ...guardShape,
+        op: z.literal(StructureOp.Undo),
+        text: z
+            .strictObject({
+                after: sha256Schema,
+                before: sha256Schema,
+                file: fileSchema,
+            })
+            .optional(),
+        to: sha256Schema,
+    }),
 ]);
+
+export const newBookSchema = z.strictObject({
+    chapter: titleSchema,
+    title: titleSchema,
+});
 
 export const startSchema = z.strictObject({
     ...guardShape,

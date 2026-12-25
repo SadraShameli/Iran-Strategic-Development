@@ -2,7 +2,7 @@ import type { frontMessages } from '~/lib/i18n/messages/en/front';
 import type { Translated } from '~/lib/i18n/messages/Translated';
 
 export const persianFrontMessages: Translated<typeof frontMessages> = {
-    claim: 'بحران نظام آموزشی ایران، بحران <no>یک کتاب،</no> <no>یک آزمون،</no> <no>یک مدیر</no> یا <no>یک کمبود مالی</no> نیست؛ <yes>بحران معماری نظامی است</yes> که میان هدف، مدیریت، معلم، برنامه درسی، ارزشیابی، جامعه، اقتصاد و آینده پیوندی منسجم برقرار نکرده است.',
+    claim: 'بحران نظام آموزشی ایران، بحران <no>یک کتاب</no>، <no>یک آزمون</no>، <no>یک مدیر</no> یا <no>یک کمبود مالی</no> نیست؛ <yes>بحران معماری نظامی است</yes> که میان هدف، مدیریت، معلم، برنامه درسی، ارزشیابی، جامعه، اقتصاد و آینده پیوندی منسجم برقرار نکرده است.',
     closing: {
         contact: 'تماس',
         founder: 'مؤسس و مدیر: علی‌اکبر شاملی',
@@ -77,6 +77,7 @@ export const persianFrontMessages: Translated<typeof frontMessages> = {
             text: 'بازگشت کامل به منطق نظام گذشته دشوار شده است.',
             title: 'تثبیت حقوق و ظرفیت‌های بنیادین نظام جدید',
         },
+        heading: 'سه افق <mark>تا سال {year}</mark>',
         note: 'این سه افق جدول زمان‌بندی قطعی نیستند؛ سه مرحله از بلوغ مورد انتظار نظام آموزشی را توصیف می‌کنند.',
         second: {
             text: 'این نسل وارد آموزش عالی، بازار کار، جامعه مدنی و زندگی عمومی می‌شود.',
@@ -144,14 +145,17 @@ export const persianFrontMessages: Translated<typeof frontMessages> = {
         gain: 'دستاورد',
         heading: 'ده تجربه جهانی، <mark>یک معماری ایرانی</mark>',
         lead: 'نظام آموزشی آینده ایران نباید نسخه‌ای از هیچ کشور دیگری باشد. هر دستاورد، شرط و مخاطره همراه خود را دارد.',
+        next: 'کشور بعدی',
+        previous: 'کشور قبلی',
         risk: 'هشدار',
+        selection: '{shown} کشور از {studied} کشور بررسی‌شده',
     },
     nav: {
         contact: 'تماس',
         horizons: 'افق ۱۴۵۰',
-        label: 'بخش‌های سایت',
+        label: 'بخش‌های وب‌سایت',
         lands: 'تجربه‌های جهانی',
-        menu: 'باز کردن فهرست',
+        menu: 'منو',
         plan: 'ساختار طرح',
         problem: 'مسئله',
         school: 'مدرسه آینده',
@@ -159,7 +163,7 @@ export const persianFrontMessages: Translated<typeof frontMessages> = {
     },
     numbers: {
         chapters: {
-            text: 'در {partCount, plural, other {{parts} بخش}}{looseCount, plural, =0 {} other {، همراه با {loose} فصل بیرون از بخش‌ها}}.',
+            text: 'در {partCount, plural, other {{parts} بخش}}{looseCount, plural, =0 {} other {، همراه با <keep>{loose} فصل</keep> بیرون از بخش‌ها}}.',
             title: 'فصل در کل کتاب',
         },
         countries: {
@@ -182,11 +186,11 @@ export const persianFrontMessages: Translated<typeof frontMessages> = {
             'یک نظام در <mark>{partCount, plural, other {{parts} بخش}}</mark>',
         lead: 'بخش‌ها به ترتیب کتاب.',
         planned: 'در برنامه',
-        written: 'نوشته شده',
+        written: 'نوشته‌شده',
     },
     school: {
         heading: 'در مدرسه آینده ایران، <mark>دانش‌آموز</mark>',
-        lead: 'این یادگیری فقط از طریق سخنرانی و حفظ‌کردن صورت نمی‌گیرد.',
+        lead: 'بخشی از روز به یادگیری بنیان‌های زبانی، ریاضی، علمی، تاریخی و فرهنگی اختصاص دارد. اما این یادگیری فقط از طریق سخنرانی و حفظ‌کردن صورت نمی‌گیرد.',
         verbs: {
             asks: 'می‌پرسد',
             collects: 'داده جمع‌آوری می‌کند',

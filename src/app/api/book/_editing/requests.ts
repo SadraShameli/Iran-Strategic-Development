@@ -11,7 +11,9 @@ import { describeError } from '~/server/describeError';
 
 const NO_STORE = 'no-store';
 const JSON_MEDIA_TYPE = 'application/json';
+const BAD_REQUEST = 400;
 const FORBIDDEN = 403;
+const TOO_LARGE = 413;
 const UNSUPPORTED_MEDIA_TYPE = 415;
 
 export function crossSiteRefusal(request: Request): null | Response {
@@ -56,6 +58,7 @@ export function editedResponse(outcome: EditOutcome): Response {
             return json({
                 ...(outcome.file !== undefined && { file: outcome.file }),
                 manifestSha: outcome.manifestSha,
+                ...(outcome.text !== undefined && { text: outcome.text }),
             });
         }
     }
@@ -124,5 +127,10 @@ function validated<T>(
                 : `${issue.path.map(String).join('.')}: ${issue.message}`,
         )
         .join('; ');
-    return errorResponse(400, message, { cacheControl: NO_STORE });
+    const isTooLong = parsed.error.issues.some(
+        ({ code }) => code === 'too_big',
+    );
+    return errorResponse(isTooLong ? TOO_LARGE : BAD_REQUEST, message, {
+        cacheControl: NO_STORE,
+    });
 }

@@ -15,7 +15,7 @@
 )
 #show outline.entry: it => link(
   it.element.location(),
-  it.indented(it.prefix(), [#it.body() #box(width: 1fr, it.fill) #it.page()]),
+  it.indented(it.prefix(), [#it.body() #box(width: 1fr, it.fill)#sym.wj#h(0.4em)#sym.wj#it.page()]),
 )
 #outline(title: [فهرست مطالب], depth: 2, indent: auto)
 

@@ -1,5 +1,5 @@
 export const frontMessages = {
-    claim: 'The crisis of Iran’s education system is not a crisis of <no>one book,</no> <no>one exam,</no> <no>one administrator</no> or <no>one funding gap</no>. <yes>It is a crisis in the architecture of a system</yes> that has built no coherent link between purpose, administration, teachers, curriculum, assessment, society, the economy and the future.',
+    claim: 'The crisis of Iran’s education system is not a crisis of <no>one book</no>, <no>one exam</no>, <no>one administrator</no> or <no>one funding gap</no>. <yes>It is a crisis in the architecture of a system</yes> that has built no coherent link between purpose, administration, teachers, curriculum, assessment, society, the economy and the future.',
     closing: {
         contact: 'Contact',
         founder: 'Founder and director: Aliakbar Shameli',
@@ -10,7 +10,7 @@ export const frontMessages = {
         volume: 'Charter of Iranian Development Thought, Vol. 1',
     },
     cycles: {
-        heading: 'Failure <mark>reproduces itself</mark>',
+        heading: 'Dysfunction <mark>reproduces itself</mark>',
         label: 'Cycles',
         names: {
             burnout: 'Teacher burnout',
@@ -74,6 +74,7 @@ export const frontMessages = {
             text: 'A full return to the logic of the old system has become difficult.',
             title: 'The rights and basic capacities of the new system take hold',
         },
+        heading: 'Three horizons <mark>until {year}</mark>',
         note: 'These three horizons are not a fixed timetable. They describe three stages of maturity expected of the education system.',
         second: {
             text: 'This generation enters higher education, the labour market, civil society and public life.',
@@ -141,22 +142,25 @@ export const frontMessages = {
         gain: 'Achievement',
         heading: 'Ten countries, <mark>one Iranian architecture</mark>',
         lead: 'Iran’s future education system must not be a copy of any other country. Every achievement comes with its own conditions and risks.',
+        next: 'Next country',
+        previous: 'Previous country',
         risk: 'Warning',
+        selection: '{shown} of the {studied} countries studied for the book',
     },
     nav: {
         contact: 'Contact',
         horizons: 'Horizon 2071',
-        label: 'Site sections',
-        lands: 'Lessons from abroad',
-        menu: 'Open the menu',
-        plan: 'The plan',
-        problem: 'The problem',
-        school: 'The future school',
+        label: 'Sections of the website',
+        lands: 'Other countries',
+        menu: 'Menu',
+        plan: 'Plan',
+        problem: 'Problem',
+        school: 'Future school',
         skip: 'Skip to content',
     },
     numbers: {
         chapters: {
-            text: 'In {partCount, plural, one {{parts} part} other {{parts} parts}}{looseCount, plural, =0 {} one {, plus {loose} chapter outside the parts} other {, plus {loose} chapters outside the parts}}.',
+            text: 'In {partCount, plural, one {{parts} part} other {{parts} parts}}{looseCount, plural, =0 {} one {, plus <keep>{loose} chapter</keep> outside the parts} other {, plus <keep>{loose} chapters</keep> outside the parts}}.',
             title: 'Chapters in the whole book',
         },
         countries: {
@@ -184,7 +188,7 @@ export const frontMessages = {
     },
     school: {
         heading: 'In Iran’s future school, <mark>the student</mark>',
-        lead: 'This learning does not happen through lectures and memorising alone.',
+        lead: 'Part of the day is devoted to learning the foundations of language, mathematics, science, history and culture. But this learning does not happen through lectures and memorising alone.',
         verbs: {
             asks: 'asks',
             collects: 'collects data',

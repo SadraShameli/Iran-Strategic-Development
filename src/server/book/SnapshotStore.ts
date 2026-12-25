@@ -55,6 +55,13 @@ export class SnapshotStore {
     private cached:
         undefined | { readonly key: string; readonly raw: RawSnapshot };
 
+    private parsed:
+        | undefined
+        | {
+              readonly raw: RawSnapshot;
+              readonly snapshot: BookSnapshot | null;
+          };
+
     constructor(private readonly outputDirectory: string) {}
 
     private get draftsDirectory(): string {
@@ -165,8 +172,13 @@ export class SnapshotStore {
     async read(): Promise<BookSnapshot | null> {
         const raw = await this.readRaw();
         if (raw === null) return null;
-        const parsed = bookSnapshotSchema.safeParse(parseJson(raw.body));
-        return parsed.success ? parsed.data : null;
+        if (this.parsed?.raw !== raw) {
+            const { data = null } = bookSnapshotSchema.safeParse(
+                parseJson(raw.body),
+            );
+            this.parsed = { raw, snapshot: data };
+        }
+        return this.parsed.snapshot;
     }
 
     async readRaw(): Promise<null | RawSnapshot> {
@@ -214,11 +226,12 @@ export class SnapshotStore {
         { checks, manifestSha }: BuildRefresh = {},
     ): Promise<BookSnapshot> {
         const existing = await this.read();
-        const hasOutline = (existing?.entries.length ?? 0) > 0;
+        const good = existing?.version ? existing : null;
+        const hasOutline = (good?.entries.length ?? 0) > 0;
         const next = {
-            ...(existing === null
+            ...(good === null
                 ? emptySnapshot(book, build)
-                : withBuild(existing, build)),
+                : withBuild(good, build)),
             ...(checks !== undefined && { checks: [...checks] }),
             ...(manifestSha !== undefined && !hasOutline && { manifestSha }),
         };

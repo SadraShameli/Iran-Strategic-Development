@@ -21,10 +21,17 @@ export function CountUp({ value }: Readonly<{ value: number }>) {
             return;
         }
         let animation = 0;
+        let isWaiting = false;
         const observer = new IntersectionObserver(
             (entries) => {
-                if (entries.every((entry) => !entry.isIntersecting)) return;
+                const isSeen = entries.some((entry) => entry.isIntersecting);
+                if (!isSeen) {
+                    isWaiting = true;
+                    setShown(0);
+                    return;
+                }
                 observer.disconnect();
+                if (!isWaiting) return;
                 const start = performance.now();
                 const count = (now: number) => {
                     const passed = Math.min(1, (now - start) / DURATION_MS);

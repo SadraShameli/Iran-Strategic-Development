@@ -12,6 +12,7 @@ import { findingName, findingText } from '~/lib/i18n/findingText';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 
+const dutch = textIn(Locale.Dutch, 'checks');
 const english = textIn(Locale.English, 'checks');
 const persian = textIn(Locale.Persian, 'checks');
 
@@ -63,37 +64,35 @@ describe('findingText', () => {
         ).toEqual(new Set(Object.values(BookFindingVariant)));
     });
 
-    it('says in English exactly what the command line prints', () => {
-        const findings = everyFinding();
-
-        expect(
-            findings.map((finding) => findingText(finding, english)),
-        ).toEqual(findings.map(({ message }) => message));
-    });
-
-    it('never falls back to the raw message in Persian', () => {
+    it('says in every language what the page shows, never the raw message', () => {
         for (const finding of everyFinding()) {
-            const text = findingText(finding, persian);
-            expect(text).not.toContain(finding.message);
-            expect(text).toMatch(/^\p{Script=Arabic}/u);
+            expect(findingText(finding, persian)).toMatch(
+                /^\p{Script=Arabic}/u,
+            );
+            for (const text of [dutch, english, persian]) {
+                expect(findingText(finding, text)).not.toContain('reports:');
+                expect(findingText(finding, text)).not.toMatch(
+                    /book\.yml|HTML|Markdown/u,
+                );
+            }
         }
     });
 
     it('fills in references, files and counts in Persian', () => {
         expect(persianTextOf(BookFindingVariant.ReferenceToNoChapter)).toEqual([
-            'به «فصل ۱۴۰۰» اشاره می‌کند، اما کتاب فصل ۱۴۰۰ ندارد',
+            `متن به «${isolated('فصل ۱۴۰۰')}» اشاره می‌کند، اما کتاب فصل ۱۴۰۰ ندارد. شماره را درست کنید.`,
         ]);
         expect(persianTextOf(BookFindingVariant.ReferenceToNoPart)).toEqual([
-            'به «بخش نهم» اشاره می‌کند، اما کتاب بخش ۹ ندارد',
+            `متن به «${isolated('بخش نهم')}» اشاره می‌کند، اما کتاب بخش ۹ ندارد. شماره را درست کنید.`,
         ]);
         expect(persianTextOf(BookFindingVariant.ReferenceNow)).toEqual([
-            'به «فصل دوم» اشاره می‌کند که اکنون «فصل دوم: عنوان» است',
+            `متن به «${isolated('فصل دوم')}» اشاره می‌کند که اکنون «${isolated('فصل دوم: عنوان')}» است. اگر منظور فصل یا بخش دیگری است، شماره را درست کنید؛ وگرنه نیازی به تغییر نیست.`,
         ]);
         expect(persianTextOf(BookFindingVariant.LeftoverNotes)[0]).toContain(
             '۲ یادداشت جامانده',
         );
         expect(persianTextOf(BookFindingVariant.FileMissing)[0]).toContain(
-            isolated('content/book/gone.md'),
+            isolated('gone.md'),
         );
     });
 
@@ -104,7 +103,7 @@ describe('findingText', () => {
         };
 
         expect(findingText(finding, english)).toBe(
-            'The check “chapter-reference” reports: mentions «فصل نهم»',
+            `The check “${isolated('chapter-reference')}” reports: ${isolated('mentions «فصل نهم»')}`,
         );
         expect(findingText(finding, persian)).toContain(finding.message);
         expect(
@@ -112,14 +111,46 @@ describe('findingText', () => {
                 { ...finding, detail: { values: {}, variant: 'newer' } },
                 english,
             ),
-        ).toContain('reports: mentions');
+        ).toContain('reports: ');
     });
 
-    it('keeps the message of a broken book.yml', () => {
+    it('leaves the message of the program out of a mistake in the order of the book', () => {
         const finding = { code: MANIFEST_CODE, message: 'title: Required' };
 
-        expect(findingText(finding, english)).toBe('title: Required');
-        expect(findingText(finding, persian)).toContain('title: Required');
+        for (const text of [dutch, english, persian]) {
+            expect(findingText(finding, text)).not.toContain('Required');
+        }
+    });
+
+    it('writes full sentences: a capital, and a point at the end', () => {
+        for (const finding of everyFinding()) {
+            for (const text of [dutch, english]) {
+                expect(findingText(finding, text)).toMatch(/^\p{Lu}.*\.$/su);
+            }
+            expect(findingText(finding, persian)).toMatch(/\.$/u);
+        }
+    });
+
+    it('speaks of one leftover note as one', () => {
+        const textOf = (notes: number, t: typeof english) =>
+            findingText(
+                {
+                    code: BookCheckCode.LeftoverText,
+                    detail: {
+                        values: { notes },
+                        variant: BookFindingVariant.LeftoverNotes,
+                    },
+                    message: 'raw',
+                },
+                t,
+            );
+
+        expect(textOf(1, english)).toContain('Delete it.');
+        expect(textOf(3, english)).toContain('Delete them.');
+        expect(textOf(1, dutch)).toContain('Verwijder die.');
+        expect(textOf(3, dutch)).toContain('Verwijder ze.');
+        expect(textOf(1, persian)).toContain('آن را پاک کنید');
+        expect(textOf(3, persian)).toContain('آن‌ها را پاک کنید');
     });
 });
 

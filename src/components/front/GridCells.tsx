@@ -37,7 +37,7 @@ export function GridCells({
                     width={size}
                 >
                     <path
-                        className="fill-none stroke-current opacity-[0.07] dark:opacity-[0.17]"
+                        className="fill-none stroke-current opacity-[0.28] dark:opacity-[0.17]"
                         d={`M${String(size)} 0H0V${String(size)}`}
                     />
                 </pattern>

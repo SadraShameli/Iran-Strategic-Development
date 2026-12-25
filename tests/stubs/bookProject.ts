@@ -86,7 +86,9 @@ export async function startProject(
         ]);
     };
     try {
-        if (files !== undefined) await importFiles(database, files);
+        if (files !== undefined && Object.keys(files).length > 0) {
+            await importFiles(database, files);
+        }
     } catch (error) {
         await stop();
         throw error;

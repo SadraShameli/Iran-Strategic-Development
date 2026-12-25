@@ -4,15 +4,15 @@ import {
     BookApi,
     SaveOutcomeKind,
     StructureOutcomeKind,
-    VersionKind,
 } from '~/components/editor/BookApi';
-import { BookApiError, FailureKind } from '~/components/editor/requestFailure';
 import { Severity } from '~/lib/book/checks/Check';
 import {
     PlacementPosition,
     StructureOp,
 } from '~/lib/book/editing/structureEdits';
+import { RevisionKind } from '~/lib/book/revisionKind';
 import { BuildState, EntryKind } from '~/lib/book/snapshot';
+import { FailureKind } from '~/lib/request/requestFailure';
 
 interface Sent {
     readonly body: unknown;
@@ -61,7 +61,9 @@ describe('BookApi', () => {
 
         expect(await api.files()).toEqual({
             files: [MANIFEST, FILE],
+            looseNotes: {},
             removed: [REMOVED],
+            titles: {},
         });
         expect(await api.read(FILE)).toEqual({
             sha256: SHA,
@@ -70,6 +72,20 @@ describe('BookApi', () => {
         expect(sent[1]?.url).toBe(
             `/api/book/content?file=${encodeURIComponent(FILE)}`,
         );
+    });
+
+    it('reads the line breaks of every system as the editor writes them', async () => {
+        const stored = { sha256: SHA, text: '# باغ\r\n\r\nخاک\rآب\n' };
+        const { api } = fakeServer(({ method }) =>
+            method === 'GET' ? json(stored) : json({ current: stored }, 409),
+        );
+        const opened = { sha256: SHA, text: '# باغ\n\nخاک\nآب\n' };
+
+        expect(await api.read(FILE)).toEqual(opened);
+        expect(await api.save(FILE, 'متن', NEXT_SHA)).toEqual({
+            current: opened,
+            kind: SaveOutcomeKind.Conflict,
+        });
     });
 
     it('reads a missing file as nothing', async () => {
@@ -131,7 +147,7 @@ describe('BookApi', () => {
         const version = {
             author: 'Reader',
             date: '2026-10-09T10:00:00+03:30',
-            kind: VersionKind.Saved,
+            kind: RevisionKind.Saved,
             revision: 'abc1234',
         };
         const { api, sent } = fakeServer((request) => {
@@ -150,7 +166,10 @@ describe('BookApi', () => {
             return json({ file: FILE, sha256: NEXT_SHA });
         });
 
-        expect(await api.history(FILE)).toEqual([version]);
+        expect(await api.history(FILE)).toEqual({
+            hasOlder: false,
+            versions: [{ ...version, change: null }],
+        });
         expect(await api.diff(FILE, 'abc1234')).toEqual({
             after: 'تازه',
             before: 'کهنه',
@@ -196,7 +215,7 @@ describe('BookApi', () => {
                 entry: { kind: EntryKind.Chapter, number: 7 },
                 op: StructureOp.Remove,
             },
-            { manifestSha: SHA },
+            { expect: {}, manifestSha: SHA },
         );
 
         expect(types).toEqual(['application/json']);
@@ -221,6 +240,7 @@ describe('BookApi', () => {
             file: null,
             kind: StructureOutcomeKind.Saved,
             manifestSha: NEXT_SHA,
+            text: null,
         });
         expect(sent).toEqual([
             {
@@ -249,7 +269,7 @@ describe('BookApi', () => {
                 op: StructureOp.Insert,
                 placement: { position: PlacementPosition.End },
             },
-            { manifestSha: SHA },
+            { expect: {}, manifestSha: SHA },
         );
 
         expect(sent[0]?.body).toMatchObject({ expect: {}, manifestSha: SHA });
@@ -269,6 +289,7 @@ describe('BookApi', () => {
             file: 'content/book/harvest.md',
             kind: StructureOutcomeKind.Saved,
             manifestSha: NEXT_SHA,
+            text: null,
         });
         expect(sent).toEqual([
             {
@@ -317,7 +338,7 @@ describe('BookApi', () => {
         );
 
         await expect(api.files()).rejects.toThrow(
-            new BookApiError('The book is locked.', 404),
+            'HTTP 404: The book is locked.',
         );
     });
 
@@ -326,10 +347,11 @@ describe('BookApi', () => {
             json({ error: 'Sign in to read the book.' }, 401),
             FailureKind.SignedOut,
         ],
-        [json({ error: 'Not from here.' }, 403), FailureKind.Forbidden],
-        [json({ error: 'locked' }, 404), FailureKind.Reported],
-        [json({ error: 'disk full' }, 500), FailureKind.NoDetail],
-        [new Response('oops', { status: 502 }), FailureKind.NoDetail],
+        [json({ error: 'Not from here.' }, 403), FailureKind.Refused],
+        [json({ error: 'text: Too big' }, 413), FailureKind.TooLong],
+        [json({ error: 'locked' }, 404), FailureKind.Refused],
+        [json({ error: 'disk full' }, 500), FailureKind.Broken],
+        [new Response('oops', { status: 502 }), FailureKind.Broken],
     ])('says what kind of failure a %o is', async (response, kind) => {
         const { api } = fakeServer(() => response);
 
@@ -345,7 +367,7 @@ describe('BookApi', () => {
         );
 
         await expect(unreachable.files()).rejects.toMatchObject({
-            kind: FailureKind.Unreachable,
+            kind: FailureKind.Offline,
             message: 'Failed to fetch',
         });
         await expect(cancelled.files()).rejects.toMatchObject({

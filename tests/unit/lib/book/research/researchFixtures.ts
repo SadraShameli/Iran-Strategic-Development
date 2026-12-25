@@ -7,6 +7,10 @@ import {
     renderResearchFile,
     researchFilePath,
 } from '~/lib/book/corpus/researchArchive';
+import {
+    readResearchText,
+    type ResearchText,
+} from '~/lib/book/research/researchText';
 
 export interface ResearchFixture {
     readonly file: string;
@@ -42,6 +46,13 @@ export function researchFixture(
         id: classification.id,
         text: renderResearchFile({ body, classification, sha256: SHA256 }).text,
     };
+}
+
+export function researchTextOf(id: string, source: string): ResearchText {
+    const reading = readResearchText(id, source);
+    let step = reading.next();
+    while (step.done !== true) step = reading.next();
+    return step.value;
 }
 
 export function sampleArchive(): readonly ResearchFixture[] {

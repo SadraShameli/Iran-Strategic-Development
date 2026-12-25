@@ -1,17 +1,29 @@
+import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DashboardAccount } from '~/components/access/dashboardAccount';
 
 import { ViewerProvider } from '~/components/book/ViewerProvider';
 import { AppSidebar } from '~/components/dashboard/AppSidebar';
+import {
+    OpenDocumentProvider,
+    usePublishOpenDocument,
+} from '~/components/dashboard/OpenDocument';
 import { SiteHeader } from '~/components/dashboard/SiteHeader';
+import {
+    EditingProvider,
+    useEditing,
+} from '~/components/editor/EditingProvider';
+import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import {
     SearchButton,
     SearchPaletteProvider,
 } from '~/components/search/SearchPalette';
 import { SidebarProvider } from '~/components/ui/sidebar';
+import { leftToRight } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
+import { tabTitle } from '~/lib/site/tabTitle';
 
 import {
     click,
@@ -39,8 +51,10 @@ const MEMBER: DashboardAccount = {
 
 interface Shell {
     readonly account?: DashboardAccount;
+    readonly document?: string;
     readonly isOpen?: boolean;
     readonly locale?: Locale;
+    readonly openedTitle?: string;
     readonly snapshot?: ReturnType<typeof sampleSnapshot>;
 }
 
@@ -51,7 +65,7 @@ function accountButton(view: Mounted): HTMLElement | null {
 }
 
 function badge(view: Mounted): HTMLElement | null {
-    return view.container.querySelector(':scope header a[data-tone]');
+    return view.container.querySelector(':scope header button[data-tone]');
 }
 
 function crumbs(view: Mounted): string[] {
@@ -62,23 +76,50 @@ function crumbs(view: Mounted): string[] {
     ].map((item) => textOf(item));
 }
 
+function OpenDocument({ title }: Readonly<{ title: string }>) {
+    usePublishOpenDocument(title);
+    return null;
+}
+
+function OpenedText({ title }: Readonly<{ title: string }>) {
+    const { setOpenedTitle } = useEditing();
+    useEffect(() => {
+        setOpenedTitle(title);
+    }, [setOpenedTitle, title]);
+    return null;
+}
+
 async function render({
     account = MEMBER,
+    document: openDocument,
     isOpen = true,
     locale = Locale.English,
+    openedTitle,
     snapshot = sampleSnapshot(),
 }: Shell = {}): Promise<Mounted> {
     const client = await seededSnapshotClient(snapshot);
     return mount(
         <WithSnapshot client={client}>
-            <ViewerProvider>
-                <SearchPaletteProvider>
-                    <SidebarProvider defaultOpen={isOpen}>
-                        <AppSidebar account={account} />
-                        <SiteHeader actions={<SearchButton />} />
-                    </SidebarProvider>
-                </SearchPaletteProvider>
-            </ViewerProvider>
+            <EditingProvider>
+                <StructureDialogsProvider>
+                    <ViewerProvider>
+                        <OpenDocumentProvider>
+                            {openDocument ? (
+                                <OpenDocument title={openDocument} />
+                            ) : null}
+                            <SearchPaletteProvider>
+                                <SidebarProvider defaultOpen={isOpen}>
+                                    <AppSidebar account={account} />
+                                    <SiteHeader actions={<SearchButton />} />
+                                    {openedTitle === undefined ? null : (
+                                        <OpenedText title={openedTitle} />
+                                    )}
+                                </SidebarProvider>
+                            </SearchPaletteProvider>
+                        </OpenDocumentProvider>
+                    </ViewerProvider>
+                </StructureDialogsProvider>
+            </EditingProvider>
         </WithSnapshot>,
         locale,
     );
@@ -88,6 +129,10 @@ function sidebar(view: Mounted): HTMLElement | null {
     return view.container.querySelector(
         ':scope [data-slot="sidebar"][data-state]',
     );
+}
+
+function statusPanel(): HTMLElement | null {
+    return document.body.querySelector('[data-slot="popover-content"]');
 }
 
 describe('the dashboard shell', () => {
@@ -105,15 +150,29 @@ describe('the dashboard shell', () => {
     });
 
     it.each([
+        ['/dashboard/foo', Locale.English, 'This page does not exist'],
+        ['/book/foo', Locale.Persian, 'این صفحه وجود ندارد'],
+        ['/research/foo', Locale.Dutch, 'Deze pagina bestaat niet'],
+    ])(
+        'says at %s in %s that there is no page',
+        async (pathname, locale, title) => {
+            address.pathname = pathname;
+            view = await render({ locale });
+
+            expect(crumbs(view)).toEqual([title]);
+        },
+    );
+
+    it.each([
         [
             Locale.English,
             'Overview',
-            ['Toggle Sidebar', 'Back', 'Forward', 'Search the book'],
+            ['Show or hide the sidebar', 'Back', 'Forward', 'Search the book'],
         ],
         [
             Locale.Persian,
             'نمای کلی',
-            ['باز و بسته کردن نوار کناری', 'بازگشت', 'جلو', 'جست‌وجو در کتاب'],
+            ['نمایش یا پنهان کردن نوار کناری', 'عقب', 'جلو', 'جست‌وجو در کتاب'],
         ],
     ])(
         'titles the page and names every button in %s',
@@ -122,9 +181,15 @@ describe('the dashboard shell', () => {
 
             expect(textOf(view.container.querySelector('h1'))).toBe(title);
             expect(
-                [
-                    ...view.container.querySelectorAll(':scope header button'),
-                ].map((button) => button.getAttribute('aria-label')),
+                [...view.container.querySelectorAll(':scope header button')]
+                    .filter(
+                        (button) =>
+                            !(
+                                button instanceof HTMLElement &&
+                                button.dataset.tone
+                            ),
+                    )
+                    .map((button) => button.getAttribute('aria-label')),
             ).toEqual(names);
         },
     );
@@ -139,8 +204,8 @@ describe('the dashboard shell', () => {
             );
 
             expect(brand?.getAttribute('href')).toBe('/dashboard');
-            expect(textOf(brand)).toContain(site('nameLead'));
-            expect(textOf(brand)).toContain(site('nameRest'));
+            expect(textOf(brand)).toContain(site('name'));
+            expect(textOf(brand)).toContain(site('reform'));
         },
     );
 
@@ -150,7 +215,9 @@ describe('the dashboard shell', () => {
         expect(badge(view)?.getAttribute('aria-label')).toMatch(
             /^Updated .+\. The PDF has 60 pages\.$/u,
         );
-        expect(badge(view)?.getAttribute('href')).toBe('/dashboard');
+        click(badge(view));
+        expect(textOf(statusPanel())).toContain('The PDF has 60 pages.');
+        expect(statusPanel()?.querySelector('a')).toBeNull();
     });
 
     it('leads from a failed update to its reasons', async () => {
@@ -160,21 +227,24 @@ describe('the dashboard shell', () => {
         });
 
         expect(badge(view)?.getAttribute('aria-label')).toBe(
-            'PDF به‌روز نشد. ۱ خطا و ۱ هشدار. آخرین نسخه سالم نشان داده می‌شود.',
+            `${leftToRight('PDF')} به‌روز نشد. ۱ خطا و ۱ هشدار. آخرین نسخه سالم نشان داده می‌شود.`,
         );
-        expect(badge(view)?.getAttribute('href')).toBe('/dashboard#build');
+        click(badge(view));
+        expect(statusPanel()?.querySelector('a')?.getAttribute('href')).toBe(
+            '/dashboard#build',
+        );
     });
 
     it('marks the current page in the Persian navigation', async () => {
         view = await render({ locale: Locale.Persian });
         const current = view.container.querySelectorAll(
-            ':scope [data-sidebar="content"] [aria-current="page"]',
+            ':scope [data-slot="sidebar-pages"] [aria-current="page"]',
         );
 
         expect([...current].map((link) => textOf(link))).toEqual(['نمای کلی']);
     });
 
-    it('names the chapter being edited, and a file outside the book by its path', async () => {
+    it('names the chapter being edited, and a file the book does not know yet by its own title', async () => {
         address.pathname = '/edit';
         address.search = 'file=content/book/part-2/vision.md';
         view = await render();
@@ -182,9 +252,54 @@ describe('the dashboard shell', () => {
         view.unmount();
 
         address.search = 'file=content/book/loose.md';
+        view = await render({ openedTitle: 'فصل تازه' });
+        expect(crumbs(view)).toEqual(['Editor', 'فصل تازه']);
+        view.unmount();
+
+        address.search = 'file=content/book/book.yml';
         view = await render();
-        expect(crumbs(view)).toEqual(['Editor', 'loose.md']);
+        expect(crumbs(view)).toEqual(['Editor', 'Order of the book']);
     });
+
+    it('names the open document and the searched word', async () => {
+        address.pathname = '/research';
+        view = await render({ document: 'آموزش در ژاپن' });
+        expect(crumbs(view)).toEqual(['Research', 'آموزش در ژاپن']);
+        view.unmount();
+
+        address.pathname = '/search';
+        address.search = 'q=عدالت';
+        view = await render();
+        expect(crumbs(view)).toEqual(['Search', 'عدالت']);
+        view.unmount();
+
+        address.search = '';
+        view = await render();
+        expect(crumbs(view)).toEqual(['Search']);
+    });
+
+    it.each([
+        [
+            '/edit',
+            'file=content/book/part-2/vision.md',
+            'فصل ششم: پشت‌بام سبز شهر',
+        ],
+        ['/search', 'q=عدالت', 'عدالت'],
+        ['/search', '', null],
+    ])(
+        'keeps the title of the browser tab right in %s?%s',
+        async (pathname, search, name) => {
+            document.title = 'old';
+            address.pathname = pathname;
+            address.search = search;
+            view = await render();
+            const page = pathname === '/edit' ? 'Editor' : 'Search';
+
+            expect(document.title).toBe(
+                `${tabTitle(name, page)} · Iran Strategic Development`,
+            );
+        },
+    );
 
     describe('the account row', () => {
         it('shows who is logged in and opens the menu of the account', async () => {
@@ -227,7 +342,7 @@ describe('the dashboard shell', () => {
                 ),
             ).not.toBeNull();
             const overview = view.container.querySelector<HTMLElement>(
-                ':scope [data-sidebar="content"] [aria-current="page"]',
+                ':scope [data-slot="sidebar-pages"] [aria-current="page"]',
             );
             focus(overview);
             const tooltip = document.body.querySelector<HTMLElement>(
@@ -237,12 +352,48 @@ describe('the dashboard shell', () => {
             expect(tooltip?.hidden).toBe(false);
         });
 
+        it('gives no second name to a page whose name is on the screen', async () => {
+            view = await render();
+            const overview = view.container.querySelector<HTMLElement>(
+                ':scope [data-slot="sidebar-pages"] [aria-current="page"]',
+            );
+
+            focus(overview);
+
+            expect(document.querySelector('[role="tooltip"]')).toBeNull();
+            expect(overview?.hasAttribute('aria-describedby')).toBe(false);
+        });
+
+        it.each([
+            ['/dashboard', '', true],
+            ['/edit', 'file=content/book/part-2/vision.md', false],
+        ])(
+            'names the key of the sidebar at %s, but not where it means bold',
+            async (pathname, search, hasKey) => {
+                address.pathname = pathname;
+                address.search = search;
+                view = await render({ isOpen: false });
+
+                focus(
+                    view.container.querySelector<HTMLElement>(
+                        ':scope [data-sidebar="trigger"]',
+                    ),
+                );
+                const tooltip = document.body.querySelector(
+                    '[data-slot="tooltip-content"]',
+                );
+
+                expect(textOf(tooltip)).toContain('Show or hide the sidebar');
+                expect(tooltip?.querySelector('kbd') !== null).toBe(hasKey);
+            },
+        );
+
         it('opens again with the button in the header', async () => {
             view = await render({ isOpen: false });
 
             click(
                 view.container.querySelector(
-                    ':scope [aria-label="Toggle Sidebar"]',
+                    ':scope [aria-label="Show or hide the sidebar"]',
                 ),
             );
 

@@ -4,9 +4,10 @@ import { CircleAlertIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Fragment } from 'react';
 
+import { FailureDetails } from '~/components/failure/FailureDetails';
 import { ProblemLocation } from '~/components/overview/ProblemLocation';
 import { RebuildButton } from '~/components/overview/RebuildButton';
-import { SEVERITY_ORDER, SeverityIcon } from '~/components/overview/severity';
+import { SEVERITY_ORDER, SeverityLabel } from '~/components/overview/severity';
 import {
     Card,
     CardAction,
@@ -20,40 +21,41 @@ import {
     ItemContent,
     ItemDescription,
     ItemGroup,
-    ItemMedia,
     ItemSeparator,
     ItemTitle,
 } from '~/components/ui/item';
-import { type BuildInfo } from '~/lib/book/snapshot';
-import { diagnosticText } from '~/lib/i18n/findingText';
+import { MANIFEST_CODE } from '~/lib/book/checks/bookCheckCodes';
+import { Severity } from '~/lib/book/checks/Check';
+import { contentPathOf } from '~/lib/book/editing/contentPath';
+import { type BuildInfo, type Diagnostic } from '~/lib/book/snapshot';
+import { findingText } from '~/lib/i18n/findingText';
+import { type PlacedBook } from '~/lib/i18n/placeText';
 
-export function BuildDiagnostics({ build }: Readonly<{ build: BuildInfo }>) {
+export function BuildDiagnostics({
+    book,
+    build,
+    hasVersion,
+}: Readonly<{ book: PlacedBook; build: BuildInfo; hasVersion: boolean }>) {
     const t = useTranslations('overview.diagnostics');
-    const tChecks = useTranslations('checks');
     const diagnostics = build.diagnostics.toSorted(
         (a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity],
     );
 
     return (
-        <Card
-            className="scroll-mt-20"
-            data-state={build.state}
-            id="build"
-            size="sm"
-        >
+        <Card className="scroll-mt-20" data-state={build.state} id="build">
             <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+                <CardTitle className="flex items-center gap-2 @max-md/card-header:col-span-full">
                     <CircleAlertIcon
                         aria-hidden
-                        className="size-4 text-destructive"
+                        className="size-4 shrink-0 text-destructive"
                     />
                     {t('failed')}
                 </CardTitle>
-                <CardDescription>
-                    {t('failedDetail')}
+                <CardDescription className="@max-md/card-header:col-span-full">
+                    {t(hasVersion ? 'failedDetail' : 'failedFirst')}
                     {diagnostics.length === 0 ? null : ` ${t('reasons')}`}
                 </CardDescription>
-                <CardAction>
+                <CardAction className="@max-md/card-header:col-start-1 @max-md/card-header:row-span-1 @max-md/card-header:row-start-3 @max-md/card-header:justify-self-start">
                     <RebuildButton />
                 </CardAction>
             </CardHeader>
@@ -65,47 +67,64 @@ export function BuildDiagnostics({ build }: Readonly<{ build: BuildInfo }>) {
                                 key={`${String(index)}-${diagnostic.message}`}
                             >
                                 {index > 0 ? <ItemSeparator /> : null}
-                                <Item
-                                    className="items-start gap-3 rounded-none px-3 py-2.5"
-                                    data-severity={diagnostic.severity}
-                                    role="listitem"
-                                    size="sm"
-                                >
-                                    <ItemMedia>
-                                        <SeverityIcon
-                                            severity={diagnostic.severity}
-                                        />
-                                    </ItemMedia>
-                                    <ItemContent className="min-w-0 gap-0.5">
-                                        {diagnostic.file ? (
-                                            <ItemDescription className="flex min-w-0">
-                                                <ProblemLocation
-                                                    column={diagnostic.column}
-                                                    file={diagnostic.file}
-                                                    line={diagnostic.line}
-                                                />
-                                            </ItemDescription>
-                                        ) : null}
-                                        <ItemTitle
-                                            className="w-fit max-w-full font-normal wrap-break-word"
-                                            dir={
-                                                diagnostic.detail
-                                                    ? undefined
-                                                    : 'ltr'
-                                            }
-                                        >
-                                            {diagnosticText(
-                                                diagnostic,
-                                                tChecks,
-                                            )}
-                                        </ItemTitle>
-                                    </ItemContent>
-                                </Item>
+                                <Problem book={book} diagnostic={diagnostic} />
                             </Fragment>
                         ))}
                     </ItemGroup>
                 </CardContent>
             )}
         </Card>
+    );
+}
+
+function Problem({
+    book,
+    diagnostic,
+}: Readonly<{ book: PlacedBook; diagnostic: Diagnostic }>) {
+    const t = useTranslations('overview.diagnostics');
+    const tChecks = useTranslations('checks');
+    const tFailure = useTranslations('common.failure');
+    const { column, detail, file, line, message, severity } = diagnostic;
+    const isInText = file !== undefined && contentPathOf(file) !== null;
+    const isError = severity === Severity.Error;
+    return (
+        <Item
+            className="items-start gap-3 rounded-none px-3 py-2.5"
+            data-severity={severity}
+            role="listitem"
+            size="sm"
+        >
+            <ItemContent className="min-w-0 gap-0.5">
+                <ItemDescription className="flex min-w-0 flex-wrap items-center gap-x-3">
+                    <SeverityLabel severity={severity} />
+                    {isInText ? (
+                        <ProblemLocation book={book} place={{ file, line }} />
+                    ) : null}
+                </ItemDescription>
+                <ItemTitle className="w-auto font-normal wrap-break-word">
+                    {detail
+                        ? findingText(
+                              { code: MANIFEST_CODE, detail, message },
+                              tChecks,
+                          )
+                        : isInText
+                          ? t(isError ? 'textFault' : 'textRemark')
+                          : t(isError ? 'unplacedFault' : 'unplacedRemark')}
+                </ItemTitle>
+                {detail ? null : (
+                    <FailureDetails
+                        detail={[
+                            [file, line, column]
+                                .filter((part) => part !== undefined)
+                                .join(':'),
+                            message,
+                        ]
+                            .filter((part) => part !== '')
+                            .join(' ')}
+                        label={tFailure('details')}
+                    />
+                )}
+            </ItemContent>
+        </Item>
     );
 }

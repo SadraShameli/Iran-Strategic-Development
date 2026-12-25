@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LoadStatus } from '~/hooks/useResearchJson';
+import { LoadState } from '~/hooks/useLoaded';
 import {
     type ResearchSearchState,
     useResearchSearch,
@@ -73,7 +73,7 @@ describe('useResearchSearch', () => {
         expect(requests).toHaveLength(2);
         expect(requests[0]?.signal.aborted).toBe(true);
         expect(requests[1]?.signal.aborted).toBe(false);
-        expect(states.at(-1)?.status).toBe(LoadStatus.Loading);
+        expect(states.at(-1)?.state).toBe(LoadState.Loading);
     });
 
     it('asks for nothing while the box is empty', async () => {
@@ -81,6 +81,6 @@ describe('useResearchSearch', () => {
         await wait();
 
         expect(requests).toEqual([]);
-        expect(states.at(-1)?.status).toBe(LoadStatus.Idle);
+        expect(states.at(-1)?.isPending).toBe(false);
     });
 });

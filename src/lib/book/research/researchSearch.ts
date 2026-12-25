@@ -1,24 +1,32 @@
 import type { DocumentKind } from '~/lib/book/corpus/enums';
-import type { ResearchText } from '~/lib/book/research/researchDocument';
+import type { ResearchText } from '~/lib/book/research/researchText';
 import type { SnippetSegment, TextRange } from '~/lib/book/search/snippets';
 
 import { compareText } from '~/lib/book/compareText';
-import { snippetOf } from '~/lib/book/research/researchSnippet';
+import { LINE_END } from '~/lib/book/research/researchText';
+import { snippetOf } from '~/lib/book/research/shownText';
 import {
     type MatchMode,
     PersianPattern,
 } from '~/lib/book/search/PersianPattern';
 
+export interface ResearchHit {
+    readonly line: number;
+    readonly snippet: readonly SnippetSegment[];
+}
+
 export interface ResearchMatches {
     readonly hits: readonly ResearchHit[];
     readonly id: string;
     readonly kind: DocumentKind;
+    readonly lineCount: number;
     readonly matchCount: number;
     readonly title: string;
 }
 
 export interface ResearchSearchRequest {
-    readonly kind?: DocumentKind;
+    readonly after?: number;
+    readonly id?: string;
     readonly limit: number;
     readonly mode: MatchMode;
     readonly query: string;
@@ -30,134 +38,105 @@ export interface ResearchSearchResult {
     readonly matchCount: number;
 }
 
-interface LineMatches {
-    readonly number: number;
-    readonly ranges: TextRange[];
-    readonly text: string;
-}
+export class ResearchScan {
+    readonly #expression: null | RegExp;
+    readonly #found: ResearchMatches[] = [];
+    #next = 0;
+    readonly #texts: readonly ResearchText[];
 
-interface ResearchHit {
-    readonly line: number;
-    readonly snippet: readonly SnippetSegment[];
-}
-
-interface Scan {
-    readonly isStopped: boolean;
-    readonly lines: readonly LineMatches[];
-    readonly matchCount: number;
-    readonly source: ResearchText;
-}
-
-export const MAX_HITS_PER_DOCUMENT = 20;
-const STOP_CHECK_INTERVAL = 1024;
-
-export function searchResearch(
-    texts: readonly ResearchText[],
-    request: ResearchSearchRequest,
-    shouldStop: () => boolean = () => false,
-): ResearchSearchResult {
-    const pattern = PersianPattern.compile(request.query, request.mode);
-    if (pattern === null)
-        return { documents: [], isComplete: true, matchCount: 0 };
-    const expression = pattern.toRegExp();
-    const scans: Scan[] = [];
-    let isComplete = true;
-    for (const source of texts) {
-        if (shouldStop()) {
-            isComplete = false;
-            break;
-        }
-        if (request.kind !== undefined && source.kind !== request.kind)
-            continue;
-        const scan = scanned(source, expression, shouldStop);
-        if (scan.matchCount > 0) scans.push(scan);
-        if (scan.isStopped) {
-            isComplete = false;
-            break;
-        }
-    }
-    let remaining = request.limit;
-    const documents = scans
-        .toSorted(
-            (a, b) =>
-                b.matchCount - a.matchCount ||
-                compareText(a.source.id, b.source.id),
-        )
-        .map(({ lines, matchCount, source }) => {
-            const shown = lines.slice(0, Math.max(0, remaining));
-            remaining -= shown.length;
-            return {
-                hits: shown.map((line) => ({
-                    line: line.number,
-                    snippet: snippetOf(line.text, line.ranges),
-                })),
-                id: source.id,
-                kind: source.kind,
-                matchCount,
-                title: source.title,
-            };
-        });
-    return {
-        documents,
-        isComplete,
-        matchCount: scans.reduce((sum, scan) => sum + scan.matchCount, 0),
-    };
-}
-
-function scanned(
-    source: ResearchText,
-    expression: RegExp,
-    shouldStop: () => boolean,
-): Scan {
-    const { text } = source;
-    const lines: LineMatches[] = [];
-    let matchCount = 0;
-    let lineNumber = source.bodyStartLine;
-    let lineStart = source.bodyOffset;
-    let isFull = false;
-    expression.lastIndex = source.bodyOffset;
-    for (
-        let match = expression.exec(text);
-        match !== null;
-        match = expression.exec(text)
+    constructor(
+        texts: readonly ResearchText[],
+        private readonly request: ResearchSearchRequest,
     ) {
-        if (match[0] === '') {
-            expression.lastIndex += 1;
-            continue;
-        }
-        matchCount += 1;
-        if (matchCount % STOP_CHECK_INTERVAL === 0 && shouldStop()) {
-            return { isStopped: true, lines, matchCount, source };
-        }
-        if (isFull) continue;
-        for (
-            let newline = text.indexOf('\n', lineStart);
-            newline !== -1 && newline < match.index;
-            newline = text.indexOf('\n', lineStart)
-        ) {
-            lineNumber += 1;
-            lineStart = newline + 1;
-        }
-        const range = {
-            end: match.index + match[0].length - lineStart,
-            start: match.index - lineStart,
+        const { id, mode, query } = request;
+        this.#expression =
+            PersianPattern.compile(query, mode)?.toRegExp() ?? null;
+        this.#texts =
+            id === undefined ? texts : texts.filter((text) => text.id === id);
+    }
+
+    get isComplete(): boolean {
+        return this.#expression === null || this.#next >= this.#texts.length;
+    }
+
+    result(): ResearchSearchResult {
+        return {
+            documents: this.#found.toSorted(
+                (a, b) =>
+                    b.matchCount - a.matchCount || compareText(a.id, b.id),
+            ),
+            isComplete: this.isComplete,
+            matchCount: this.#found.reduce(
+                (sum, { matchCount }) => sum + matchCount,
+                0,
+            ),
         };
-        const last = lines.at(-1);
-        if (last?.number === lineNumber) {
-            last.ranges.push(range);
-        } else if (lines.length < MAX_HITS_PER_DOCUMENT) {
-            const lineEnd = text.indexOf('\n', match.index);
-            lines.push({
-                number: lineNumber,
-                ranges: [range],
-                text: text.slice(
-                    lineStart,
-                    lineEnd === -1 ? text.length : lineEnd,
-                ),
+    }
+
+    scanNext(): void {
+        const source = this.#texts[this.#next];
+        if (source === undefined || this.#expression === null) return;
+        this.#next += 1;
+        const matches = matchesOf(source, this.#expression, this.request);
+        if (matches.matchCount > 0) this.#found.push(matches);
+    }
+}
+
+function endOfLine(text: string, start: number): number {
+    const end = text.indexOf(LINE_END, start);
+    return end === -1 ? text.length : end;
+}
+
+function matchesOf(
+    { id, kind, lineNumbers, text, title }: ResearchText,
+    expression: RegExp,
+    { after = 0, limit }: ResearchSearchRequest,
+): ResearchMatches {
+    const hits: ResearchHit[] = [];
+    let matchCount = 0;
+    let lineCount = 0;
+    let index = 0;
+    let lineStart = 0;
+    let match = nextMatch(expression, text, 0);
+    while (match !== null) {
+        let lineEnd = endOfLine(text, lineStart);
+        while (lineEnd <= match.start) {
+            lineStart = lineEnd + 1;
+            lineEnd = endOfLine(text, lineStart);
+            index += 1;
+        }
+        const line = lineNumbers[index] ?? 0;
+        const isShown = line > after && hits.length < limit;
+        const ranges: TextRange[] = [];
+        lineCount += 1;
+        while (match !== null && match.start < lineEnd) {
+            matchCount += 1;
+            if (isShown) {
+                ranges.push({
+                    end: match.end - lineStart,
+                    start: match.start - lineStart,
+                });
+            }
+            match = nextMatch(expression, text, match.end);
+        }
+        if (isShown) {
+            hits.push({
+                line,
+                snippet: snippetOf(text.slice(lineStart, lineEnd), ranges),
             });
-        } else {
-            isFull = true;
         }
     }
-    return { isStopped: false, lines, matchCount, source };
+    return { hits, id, kind, lineCount, matchCount, title };
+}
+
+function nextMatch(
+    expression: RegExp,
+    text: string,
+    from: number,
+): null | TextRange {
+    expression.lastIndex = from;
+    const match = expression.exec(text);
+    return match === null
+        ? null
+        : { end: match.index + match[0].length, start: match.index };
 }

@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 
 import { Button } from '~/components/ui/button';
+import { keepOpenForToasts } from '~/components/ui/keepOpenForToasts';
 
 function Dialog({
     ...props
@@ -51,6 +52,7 @@ function DialogOverlay({
 function DialogContent({
     className,
     children,
+    onInteractOutside,
     showCloseButton = true,
     ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
@@ -63,8 +65,12 @@ function DialogContent({
             <DialogOverlay />
             <DialogPrimitive.Content
                 data-slot="dialog-content"
+                onInteractOutside={(event) => {
+                    keepOpenForToasts(event);
+                    onInteractOutside?.(event);
+                }}
                 className={cn(
-                    'fixed inset-s-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-1/2 gap-4 overflow-y-auto rounded-xl border bg-popover p-5 text-sm text-popover-foreground shadow-lg duration-100 outline-none sm:max-w-md rtl:translate-x-1/2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
+                    'fixed inset-s-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-1/2 gap-4 overflow-y-auto rounded-xl border bg-popover p-5 text-sm text-popover-foreground shadow-lg duration-100 outline-none max-sm:in-[body:has([data-sonner-toast])]:top-auto max-sm:in-[body:has([data-sonner-toast])]:bottom-2 max-sm:in-[body:has([data-sonner-toast])]:translate-y-0 sm:max-w-md rtl:translate-x-1/2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
                     className,
                 )}
                 {...props}
@@ -74,7 +80,7 @@ function DialogContent({
                     <DialogPrimitive.Close data-slot="dialog-close" asChild>
                         <Button
                             variant="ghost"
-                            className="absolute inset-e-3 top-3"
+                            className="absolute inset-e-3 top-3 pointer-coarse:inset-e-1.5 pointer-coarse:top-1.5"
                             size="icon-sm"
                         >
                             <XIcon />
@@ -91,7 +97,10 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
     return (
         <div
             data-slot="dialog-header"
-            className={cn('flex flex-col gap-1.5', className)}
+            className={cn(
+                'flex flex-col gap-1.5 pe-8 pointer-coarse:pe-10',
+                className,
+            )}
             {...props}
         />
     );
@@ -111,7 +120,7 @@ function DialogFooter({
         <div
             data-slot="dialog-footer"
             className={cn(
-                'mt-1 flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end',
+                'mt-1 flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end pointer-coarse:gap-3',
                 className,
             )}
             {...props}

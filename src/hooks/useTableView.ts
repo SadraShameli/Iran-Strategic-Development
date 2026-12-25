@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
 
+import { replaceAddress } from '~/lib/history/historyEntry';
 import {
     parseTableView,
     type TableView,
@@ -13,6 +14,8 @@ export interface TableControls {
     readonly change: (patch: Partial<TableView>) => void;
     readonly view: TableView;
 }
+
+const ENCODED_SLASH = '%2F';
 
 export function useTableView(
     scope: string,
@@ -36,11 +39,12 @@ export function useTableView(
                 current,
                 scope,
                 defaultSize,
-            ).toString();
-            globalThis.history.replaceState(
-                null,
-                '',
+            )
+                .toString()
+                .replaceAll(ENCODED_SLASH, '/');
+            replaceAddress(
                 `${pathname}${next === '' ? '' : `?${next}`}${hash}`,
+                { forget: scope },
             );
         },
         [defaultSize, scope],

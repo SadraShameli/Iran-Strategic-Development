@@ -12,7 +12,7 @@ const BOOK_TITLES: Readonly<Partial<Record<Locale, TitleTranslations>>> = {
 export interface FrontPlan {
     readonly countries: number;
     readonly documents: number;
-    readonly looseChapters: readonly PlanChapter[];
+    readonly looseChapters: readonly LooseChapter[];
     readonly parts: readonly PlanPart[];
 }
 
@@ -33,12 +33,23 @@ export interface PlanTotals {
     readonly written: number;
 }
 
-export interface ShownPart {
-    readonly chapters: readonly {
-        readonly isWritten: boolean;
+export interface ShownChapter {
+    readonly isWritten: boolean;
+    readonly title: LocalizedTitle;
+}
+
+export interface ShownPlan {
+    readonly looseChapters: readonly (ShownChapter & {
+        readonly partsBefore: number;
+    })[];
+    readonly parts: readonly {
+        readonly chapters: readonly ShownChapter[];
         readonly title: LocalizedTitle;
     }[];
-    readonly title: LocalizedTitle;
+}
+
+interface LooseChapter extends PlanChapter {
+    readonly partsBefore: number;
 }
 
 interface PlanPart {
@@ -66,15 +77,22 @@ export function planTotals({ looseChapters, parts }: FrontPlan): PlanTotals {
     };
 }
 
-export function shownParts(
-    parts: FrontPlan['parts'],
+export function shownPlan(
+    { looseChapters, parts }: Pick<FrontPlan, 'looseChapters' | 'parts'>,
     locale: Locale,
-): ShownPart[] {
-    return parts.map(({ chapters, title }) => ({
-        chapters: chapters.map((chapter) => ({
-            isWritten: chapter.isWritten,
-            title: localizedTitle(chapter.title, locale),
-        })),
+): ShownPlan {
+    const shown = ({ isWritten, title }: PlanChapter): ShownChapter => ({
+        isWritten,
         title: localizedTitle(title, locale),
-    }));
+    });
+    return {
+        looseChapters: looseChapters.map((chapter) => ({
+            ...shown(chapter),
+            partsBefore: chapter.partsBefore,
+        })),
+        parts: parts.map(({ chapters, title }) => ({
+            chapters: chapters.map(shown),
+            title: localizedTitle(title, locale),
+        })),
+    };
 }

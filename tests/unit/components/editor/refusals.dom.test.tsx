@@ -40,7 +40,7 @@ describe('what the server refuses', () => {
         await expect(
             answering(refusal, 400).structure(
                 { entry: REF, op: StructureOp.Remove },
-                { manifestSha: 'a'.repeat(64) },
+                { expect: {}, manifestSha: 'a'.repeat(64) },
             ),
         ).resolves.toEqual({ ...refusal, kind: StructureOutcomeKind.Refused });
     });
@@ -53,7 +53,7 @@ describe('what the server refuses', () => {
 
     it('lists removed files apart from the files of the book', async () => {
         const gone = 'content/book/part-1/old-pots.md';
-        const { files, removed } = await answering(
+        const files = await answering(
             { files: ['content/book/book.yml'], removed: [gone] },
             200,
         ).files();
@@ -61,10 +61,9 @@ describe('what the server refuses', () => {
             files,
             bookStructure(sampleSnapshot()),
             textIn(Locale.Persian, 'editor'),
-            removed,
         );
 
-        expect(sections.at(-1)).toMatchObject({
+        expect(sections.at(-2)).toMatchObject({
             items: [{ file: gone, label: 'old-pots.md' }],
             title: 'حذف‌شده‌ها، همراه با نسخه‌های پیشین',
         });
@@ -72,15 +71,17 @@ describe('what the server refuses', () => {
 });
 
 describe('BuildDiagnostics', () => {
-    it('explains a mistake in book.yml in the language of the reader, and Typst in its own', () => {
+    it('explains a mistake in book.yml and of the typesetter in the language of the reader', () => {
         const { issues } = parseManifest('title: باغ', 'content/book/book.yml');
         const { build } = failedSnapshot();
         const view = mount(
             <BuildDiagnostics
+                book={sampleSnapshot()}
                 build={{
                     ...build,
                     diagnostics: [...issues, ...build.diagnostics],
                 }}
+                hasVersion
             />,
             Locale.Persian,
         );
@@ -88,9 +89,8 @@ describe('BuildDiagnostics', () => {
 
         expect(textOf(view.container)).toContain('نوشته نشده است');
         expect(textOf(view.container)).not.toContain('expected array');
-        expect(textOf(view.container)).toContain(
-            build.diagnostics[0]?.message ?? 'no message',
-        );
+        expect(textOf(view.container)).toContain('PDF ساخته نمی‌شود');
+        expect(textOf(view.container)).not.toContain('unknown variable');
     });
 });
 

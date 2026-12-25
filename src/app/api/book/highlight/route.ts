@@ -1,9 +1,10 @@
 import { z } from 'zod';
 
-import { errorResponse } from '~/app/api/book/http';
+import { errorResponse, leftResponse } from '~/app/api/book/http';
 import { PerBookRoot } from '~/app/api/book/PerBookRoot';
 import { memberOnly } from '~/app/api/memberOnly';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
+import { LONGEST_QUERY } from '~/lib/book/search/searchQuery';
 import {
     HighlightService,
     TooManyMatchesError,
@@ -12,14 +13,12 @@ import { describeError } from '~/server/describeError';
 
 export const dynamic = 'force-dynamic';
 
-const MAX_QUERY_LENGTH = 200;
 const NO_STORE = 'no-store';
-const CLIENT_CLOSED_REQUEST = 499;
 const TOO_MANY_MATCHES = 422;
 
 const requestSchema = z.object({
     mode: z.enum(MatchMode).default(MatchMode.Substring),
-    q: z.string().trim().min(1).max(MAX_QUERY_LENGTH),
+    q: z.string().trim().min(1).max(LONGEST_QUERY),
     version: z.string().regex(/^[\da-f]{64}$/u),
 });
 
@@ -34,7 +33,7 @@ async function handleGet(request: Request): Promise<Response> {
     if (!parsed.success) {
         return errorResponse(
             400,
-            'Expected q (1–200 characters), an optional mode and a 64-character version.',
+            `Expected q (1–${LONGEST_QUERY} characters), an optional mode and a 64-character version.`,
         );
     }
     const { mode, q: query, version } = parsed.data;
@@ -55,9 +54,7 @@ async function handleGet(request: Request): Promise<Response> {
             headers: { 'Cache-Control': NO_STORE },
         });
     } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') {
-            return new Response(null, { status: CLIENT_CLOSED_REQUEST });
-        }
+        if (request.signal.aborted) return leftResponse();
         if (error instanceof TooManyMatchesError) {
             return errorResponse(TOO_MANY_MATCHES, error.message, {
                 cacheControl: NO_STORE,

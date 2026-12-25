@@ -1,18 +1,20 @@
 import { getTranslations } from 'next-intl/server';
+import { connection } from 'next/server';
 
-import { ProblemPage } from '~/components/ProblemPage';
-import { Button } from '~/components/ui/button';
-import { Link } from '~/lib/i18n/navigation';
+import { PublicProblem } from '~/components/front/PublicProblem';
+import { readFrontPlan } from '~/server/front/readFrontPlan';
+
+export { missingMetadata as generateMetadata } from '~/app/[locale]/missingMetadata';
 
 export default async function MissingPage() {
-    const t = await getTranslations('common.problem');
+    await connection();
+    const [t, plan] = await Promise.all([
+        getTranslations('common.problem'),
+        readFrontPlan(),
+    ]);
     return (
-        <ProblemPage
-            action={
-                <Button asChild>
-                    <Link href="/">{t('home')}</Link>
-                </Button>
-            }
+        <PublicProblem
+            hasPlan={plan !== null}
             hint={t('missingHint')}
             title={t('missingTitle')}
         />

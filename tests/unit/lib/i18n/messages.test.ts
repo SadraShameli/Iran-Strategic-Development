@@ -9,6 +9,21 @@ const PLACEHOLDER = /\{\s*(\w+)\s*(?:,\s*(\w+))?/uy;
 const TAG = /<\/?(\w+)\s*\/?>/gu;
 const ARABIC_LETTERS = /[يكةى]/u;
 const DASHES = /—|\s--\s/u;
+const NUMBER_RANGE = /\}\s*[-–]\s*\{/u;
+const QUOTED = /[«“](?<inside>[^«»“”]*)[»”]/gu;
+const ISOLATED =
+    /[\u{2066}-\u{2068}](?<inside>[^\u{2066}-\u{2069}]*)\u{2069}/gu;
+const ARABIC_SCRIPT = /\p{Script=Arabic}/u;
+const TEXT_VALUE =
+    /\{(?:author|code|entry|file|name|now|query|reference|target|text|title)\}/u;
+const FOREIGN_QUOTES = /[«»]/u;
+const LATIN_QUOTES = /[“”]/u;
+const TECHNICAL_WORDS =
+    /book\.yml|\bHTML\b|\bHTTP\b|\bMarkdown\b|\bTypst\b|میلی‌ثانیه|\bms\b/u;
+const WORDS_OF_A_COMPUTER =
+    /\b(?:[Bb]estand(?:en)?|(?<!\{)[Ff]iles?(?![:}])|[Ss]ervers?)\b|پرونده|سرور|واگرد/u;
+const LATIN_BEFORE_PERSIAN =
+    /(?:^|[.؟؛]\s+)\p{Script=Latin}.*\p{Script=Arabic}|\p{Lu}{2,}\s+[{\p{Nd}]/u;
 
 type FlatMessages = ReadonlyMap<string, string>;
 
@@ -25,6 +40,19 @@ function flatten(source: object, prefix = ''): [string, string][] {
         }
         throw new TypeError(`${path} is neither text nor a group`);
     });
+}
+
+function keysWhere(
+    locale: Locale,
+    isWrong: (message: string) => boolean,
+): string[] {
+    return [...flatMessages(locale)]
+        .filter(([, message]) => isWrong(message))
+        .map(([key]) => key);
+}
+
+function outsideIsolates(message: string): string {
+    return message.replaceAll(ISOLATED, '');
 }
 
 function placeholders(message: string): string[] {
@@ -57,8 +85,36 @@ const english = flatMessages(Locale.English);
 const persian = flatMessages(Locale.Persian);
 const TRANSLATIONS = LOCALES.filter((locale) => locale !== Locale.English);
 
-const REASON_ONLY = '{reason}';
-const BRAND_NAMES = new Set(['common.site.name', 'common.site.nameLead']);
+const ONE_WORD_FOR_ONE_ACTION = [
+    ['editor.edits.undo', 'editor.search.undo', 'editor.toolbar.undo'],
+    [
+        'editor.draft.discard',
+        'editor.draft.discardQuestion.submit',
+        'editor.entry.typed.submit',
+    ],
+    [
+        'dashboard.navigator.clearSearch',
+        'research.search.clear',
+        'search.results.clear',
+        'table.clear',
+    ],
+    ['book.shortcuts.leaveFullscreen', 'book.toolbar.exitFullscreen'],
+    ['checks.draft.goToLine', 'editor.goToLine.label'],
+    [
+        'editor.menu.startWriting',
+        'editor.picker.startWriting',
+        'overview.table.startWriting',
+    ],
+    [
+        'dashboard.navigator.noChapters',
+        'dashboard.outline.empty',
+        'overview.table.empty',
+        'search.palette.empty',
+    ],
+];
+
+const BRAND_NAMES = new Set(['common.site.name']);
+const LEFT_TO_RIGHT = LOCALES.filter((locale) => locale !== Locale.Persian);
 
 describe('the message catalogs', () => {
     it.each(TRANSLATIONS)('hold the same keys in %s', (locale) => {
@@ -76,7 +132,7 @@ describe('the message catalogs', () => {
                     placeholders(message).join(',') ===
                         placeholders(translated).join(',') &&
                     tags(message).join(',') === tags(translated).join(',');
-                return !isSame && message !== REASON_ONLY;
+                return !isSame;
             })
             .map(([key]) => key);
         expect(mismatched).toEqual([]);
@@ -101,6 +157,80 @@ describe('the message catalogs', () => {
             .filter(([, message]) => DASHES.test(message))
             .map(([key]) => key);
         expect(wrong).toEqual([]);
+    });
+
+    it.each(LOCALES)('write ranges in words in %s', (locale) => {
+        expect(
+            keysWhere(locale, (message) => NUMBER_RANGE.test(message)),
+        ).toEqual([]);
+    });
+
+    it.each(LEFT_TO_RIGHT)('use curly quote marks in %s', (locale) => {
+        expect(
+            keysWhere(locale, (message) => FOREIGN_QUOTES.test(message)),
+        ).toEqual([]);
+    });
+
+    it('use guillemets in Persian', () => {
+        expect(
+            keysWhere(Locale.Persian, (message) => LATIN_QUOTES.test(message)),
+        ).toEqual([]);
+    });
+
+    it.each(LOCALES)('isolate every value between quotes in %s', (locale) => {
+        expect(
+            keysWhere(locale, (message) =>
+                message
+                    .matchAll(QUOTED)
+                    .some(({ groups }) =>
+                        outsideIsolates(groups?.inside ?? '').includes('{'),
+                    ),
+            ),
+        ).toEqual([]);
+    });
+
+    it.each(LOCALES)('isolate every title and name in %s', (locale) => {
+        expect(
+            keysWhere(locale, (message) =>
+                TEXT_VALUE.test(outsideIsolates(message)),
+            ),
+        ).toEqual([]);
+    });
+
+    it.each(LEFT_TO_RIGHT)('isolate Persian words in %s', (locale) => {
+        expect(
+            keysWhere(locale, (message) =>
+                ARABIC_SCRIPT.test(outsideIsolates(message)),
+            ),
+        ).toEqual([]);
+    });
+
+    it.each(LOCALES)('keep technical words from the writer in %s', (locale) => {
+        expect(
+            keysWhere(locale, (message) => TECHNICAL_WORDS.test(message)),
+        ).toEqual([]);
+    });
+
+    it.each(LOCALES)('speak of texts and the website in %s', (locale) => {
+        expect(
+            keysWhere(locale, (message) => WORDS_OF_A_COMPUTER.test(message)),
+        ).toEqual([]);
+    });
+
+    it.each(LOCALES)('call one action by one name in %s', (locale) => {
+        const texts = flatMessages(locale);
+        const names = ONE_WORD_FOR_ONE_ACTION.map((keys) => [
+            ...new Set(keys.map((key) => texts.get(key))),
+        ]);
+        expect(names.filter((found) => found.length !== 1)).toEqual([]);
+    });
+
+    it('keep a Latin word at the start of a Persian sentence', () => {
+        expect(
+            keysWhere(Locale.Persian, (message) =>
+                LATIN_BEFORE_PERSIAN.test(outsideIsolates(message)),
+            ),
+        ).toEqual([]);
     });
 
     it.each(TRANSLATIONS)('translate instead of copying in %s', (locale) => {

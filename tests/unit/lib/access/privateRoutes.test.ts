@@ -26,10 +26,10 @@ describe('private paths', () => {
 
 describe('the login redirect', () => {
     it('keeps the language and remembers the page', () => {
-        expect(loginRedirect('/en/book', '?page=3')).toBe(
+        expect(loginRedirect('/en/book?page=3')).toBe(
             '/en/login?next=%2Fen%2Fbook%3Fpage%3D3',
         );
-        expect(loginRedirect('/book', '')).toBe('/login?next=%2Fbook');
+        expect(loginRedirect('/book')).toBe('/login?next=%2Fbook');
     });
 });
 

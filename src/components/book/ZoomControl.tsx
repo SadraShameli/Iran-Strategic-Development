@@ -1,12 +1,11 @@
 'use client';
 
+import { cn } from 'cn';
 import { ChevronDownIcon, ZoomInIcon, ZoomOutIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import type { MessageKey } from '~/lib/i18n/Translator';
 
-import { ControlButton } from '~/components/book/ControlButton';
-import { useHiddenTools } from '~/components/book/useHiddenTools';
 import { type Zoom, ZoomPreset } from '~/components/book/viewer/types';
 import {
     MAX_SCALE,
@@ -16,17 +15,21 @@ import {
     zoomLabel,
 } from '~/components/book/viewer/zoom';
 import { ViewerTool } from '~/components/book/viewerOptions';
+import { ControlButton } from '~/components/toolbar/ControlButton';
+import { useHiddenTools } from '~/components/toolbar/useHiddenTools';
 import { Button } from '~/components/ui/button';
 import { ButtonGroup } from '~/components/ui/button-group';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuLabel,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
+import { IconTooltip } from '~/components/ui/tooltip';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface ZoomControlProps {
@@ -34,9 +37,26 @@ export interface ZoomControlProps {
     readonly onZoom: (zoom: Zoom) => void;
     readonly onZoomIn: () => void;
     readonly onZoomOut: () => void;
+    readonly place?: ZoomPlace;
     readonly scale: number;
     readonly zoom: Zoom;
 }
+
+export interface ZoomPlace {
+    readonly arrow: string;
+    readonly icon: string;
+    readonly level: string;
+    readonly name: string;
+    readonly steps: string;
+}
+
+const PANE_PLACE: ZoomPlace = {
+    arrow: '',
+    icon: 'hidden',
+    level: '@max-[10rem]:rounded-md! @max-[10rem]:border-s!',
+    name: '@max-md:hidden',
+    steps: '@max-[10rem]:hidden',
+};
 
 const FIT_OPTIONS: readonly {
     readonly label: MessageKey<'book'>;
@@ -52,6 +72,7 @@ export function ZoomControl({
     onZoom,
     onZoomIn,
     onZoomOut,
+    place = PANE_PLACE,
     scale,
     zoom,
 }: ZoomControlProps) {
@@ -63,7 +84,7 @@ export function ZoomControl({
     return (
         <ButtonGroup aria-label={t('zoom.label')}>
             <ControlButton
-                className="hidden @min-[10rem]:inline-flex"
+                className={place.steps}
                 disabled={disabled || scale <= MIN_SCALE}
                 icon={ZoomOutIcon}
                 label={t('zoom.out')}
@@ -72,22 +93,41 @@ export function ZoomControl({
                 tool={ViewerTool.ZoomSteps}
             />
             <DropdownMenu onOpenChange={onOpenChange}>
-                <DropdownMenuTrigger asChild>
-                    <Button
-                        aria-label={t('zoom.level')}
-                        className="w-7 font-normal tabular-nums has-[>svg]:px-0 @max-[10rem]:rounded-md! @max-[10rem]:border-s! @md:w-24 @md:justify-between @md:has-[>svg]:px-2.5"
-                        disabled={disabled}
-                        ref={triggerRef}
-                        size="sm"
-                        variant="outline"
-                    >
-                        <span className="hidden @md:inline">
-                            {zoomLabel(zoom, scale, t, format)}
-                        </span>
-                        <ChevronDownIcon className="text-muted-foreground" />
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="center" className="w-40">
+                <IconTooltip label={t('zoom.level')}>
+                    <DropdownMenuTrigger asChild>
+                        <Button
+                            aria-label={t('zoom.level')}
+                            className={cn(
+                                'min-w-7 px-1.5 font-normal tabular-nums has-[>svg]:px-1.5 pointer-coarse:min-w-11',
+                                place.level,
+                            )}
+                            disabled={disabled}
+                            ref={triggerRef}
+                            size="sm"
+                            variant="outline"
+                        >
+                            <ZoomInIcon className={place.icon} />
+                            <span
+                                className={cn(
+                                    'min-w-14 px-1 text-start',
+                                    place.name,
+                                )}
+                            >
+                                {zoomLabel(zoom, scale, t, format)}
+                            </span>
+                            <ChevronDownIcon
+                                className={cn(
+                                    'text-muted-foreground',
+                                    place.arrow,
+                                )}
+                            />
+                        </Button>
+                    </DropdownMenuTrigger>
+                </IconTooltip>
+                <DropdownMenuContent align="center" className="min-w-40">
+                    <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                        {t('zoom.now', { percent: format.percent(scale) })}
+                    </DropdownMenuLabel>
                     {isHidden(ViewerTool.ZoomSteps) ? (
                         <>
                             <DropdownMenuItem
@@ -132,7 +172,7 @@ export function ZoomControl({
                 </DropdownMenuContent>
             </DropdownMenu>
             <ControlButton
-                className="hidden @min-[10rem]:inline-flex"
+                className={place.steps}
                 disabled={disabled || scale >= MAX_SCALE}
                 icon={ZoomInIcon}
                 label={t('zoom.in')}

@@ -8,6 +8,7 @@ import {
     scopeValue,
     searchHref,
 } from '~/components/search/searchLocation';
+import { SearchOrder } from '~/lib/book/search/BookSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { BlockKind, EntryKind } from '~/lib/book/snapshot';
 
@@ -20,8 +21,11 @@ describe('parseSearchParams', () => {
         ).toEqual({
             kind: BlockKind.Quote,
             mode: MatchMode.Exact,
+            order: SearchOrder.BestMatch,
+            page: 1,
             query: 'باغچه',
             scope: { kind: EntryKind.Chapter, number: 7 },
+            size: 25,
         });
     });
 
@@ -46,9 +50,21 @@ describe('parseSearchParams', () => {
         ).toEqual({
             kind: null,
             mode: MatchMode.Substring,
+            order: SearchOrder.BestMatch,
+            page: 1,
             query: '',
             scope: null,
+            size: 25,
         });
+    });
+
+    it('reads the order, the page and the number of results per page', () => {
+        expect(
+            parseSearchParams(new URLSearchParams('order=book&page=3&size=50')),
+        ).toMatchObject({ order: SearchOrder.Book, page: 3, size: 50 });
+        expect(
+            parseSearchParams(new URLSearchParams('order=x&page=0&size=7')),
+        ).toMatchObject({ order: SearchOrder.BestMatch, page: 1, size: 25 });
     });
 });
 
@@ -71,6 +87,12 @@ describe('searchHref', () => {
             '/search?note=1',
         );
         expect(searchHref({ query: '  ' })).toBe('/search');
+        expect(searchHref({ order: SearchOrder.Book, page: 3, size: 50 })).toBe(
+            '/search?order=book&page=3&size=50',
+        );
+        expect(
+            searchHref({ order: SearchOrder.BestMatch, page: 1, size: 25 }),
+        ).toBe('/search');
     });
 });
 

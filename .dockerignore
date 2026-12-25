@@ -4,7 +4,6 @@
 .env.*
 .git
 .github
-.husky
 .idea
 .impeccable
 .next

@@ -10,6 +10,8 @@ import {
     visiblePage,
 } from './support';
 
+const EDIT_ADDRESS = /\/en\/edit\?file=/u;
+
 async function pageWidth(page: Page): Promise<number> {
     const box = await page
         .locator(`${VISIBLE_STAGE} .page`)
@@ -121,10 +123,10 @@ test('F reads fullscreen and Esc comes back', async ({ page }) => {
     await page.keyboard.press('f');
     await expect(page.locator('[data-fullscreen="true"]')).toBeVisible();
     await expect(
-        page.getByRole('button', { name: 'Exit fullscreen' }),
+        page.getByRole('button', { name: 'Leave fullscreen' }),
     ).toBeVisible();
 
-    await page.getByRole('button', { name: 'Exit fullscreen' }).click();
+    await page.getByRole('button', { name: 'Leave fullscreen' }).click();
     await expect(page.locator('[data-fullscreen="false"]')).toBeVisible();
 });
 
@@ -168,12 +170,9 @@ test('a narrow toolbar moves its tools into one menu', async ({
     await page.setViewportSize({ height: 900, width: 760 });
     const chapter = required(book.chapters[1]);
     await openBook(page, `?page=${String(chapter.pages.start)}`);
-    const toolbar = page.getByRole('toolbar', { name: 'Viewer' });
+    const toolbar = page.getByRole('toolbar', { name: 'Book tools' });
     const more = toolbar.getByRole('button', { name: 'More tools' });
 
-    await expect(
-        toolbar.getByRole('button', { name: 'Keyboard shortcuts' }),
-    ).toBeHidden();
     await expect(
         toolbar.getByRole('radio', { name: 'Two-page spread' }),
     ).toBeHidden();
@@ -190,8 +189,19 @@ test('a narrow toolbar moves its tools into one menu', async ({
     ).toHaveAttribute('aria-checked', 'true');
     await expect(
         menu.getByRole('menuitem', { name: 'Edit this page' }),
-    ).toHaveAttribute('href', /\/en\/edit\?file=/u);
+    ).toHaveCount(0);
     await menu.getByRole('menuitem', { name: 'Next section' }).click();
+    await expect(menu).toBeHidden();
+    const edit = toolbar.getByRole('link', { name: 'Edit this page' });
+    await expect(edit).toHaveAttribute('href', EDIT_ADDRESS);
+
+    await page.setViewportSize({ height: 844, width: 390 });
+    await expect(edit).toBeHidden();
+    await more.click();
+    await expect(
+        menu.getByRole('menuitem', { name: 'Edit this page' }),
+    ).toHaveAttribute('href', EDIT_ADDRESS);
+    await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await more.click();
     await menu.getByRole('menuitem', { name: 'Keyboard shortcuts' }).click();
@@ -200,17 +210,44 @@ test('a narrow toolbar moves its tools into one menu', async ({
     ).toBeVisible();
 });
 
-test('a wide toolbar shows every tool without the menu', async ({ page }) => {
+test('on a phone the previews open at the page and close after a choice', async ({
+    page,
+}) => {
+    await page.setViewportSize({ height: 844, width: 390 });
+    await openBook(page, '?page=7');
+    const opener = page
+        .getByRole('toolbar', { name: 'Book tools' })
+        .getByRole('button', { name: 'Page thumbnails' });
+    const previews = page.getByRole('dialog', { name: 'Page thumbnails' });
+
+    await opener.click();
+    const current = previews.getByRole('button', {
+        exact: true,
+        name: 'Page 7',
+    });
+    await expect(current).toBeFocused();
+    await expect(current).toBeInViewport();
+
+    await previews.getByRole('button', { exact: true, name: 'Page 6' }).click();
+    await expect(previews).toBeHidden();
+    await expect(pageInput(page)).toHaveValue('6');
+    await expect(opener).toBeFocused();
+});
+
+test('a wide toolbar leaves only the shortcuts to the menu', async ({
+    page,
+}) => {
     await page.setViewportSize({ height: 900, width: 1600 });
     await openBook(page, '?page=7');
-    const toolbar = page.getByRole('toolbar', { name: 'Viewer' });
+    const toolbar = page.getByRole('toolbar', { name: 'Book tools' });
 
-    await expect(
-        toolbar.getByRole('button', { name: 'More tools' }),
-    ).toBeHidden();
     for (const name of ['Next section', 'Next chapter', 'Fullscreen']) {
         await expect(
             toolbar.getByRole('button', { exact: true, name }),
         ).toBeVisible();
     }
+    await toolbar.getByRole('button', { name: 'More tools' }).click();
+    await expect(
+        page.getByRole('menu', { name: 'More tools' }).getByRole('menuitem'),
+    ).toHaveCount(1);
 });

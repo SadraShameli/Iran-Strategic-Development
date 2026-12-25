@@ -42,7 +42,7 @@ describe('the brand', () => {
             view = mount(<Wordmark />, locale);
 
             expect(textOf(view.container)).toBe(
-                `${site('nameLead')}${site('nameRest')}`,
+                `${site('name')}${site('reform')}`,
             );
             expect(
                 view.container

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ConflictDialog } from '~/components/editor/ConflictDialog';
 
-import { click, mount, type Mounted, textOf } from '../dom';
+import { click, mount, type Mounted, press, textOf } from '../dom';
 
 function compareButton(): HTMLButtonElement | null {
     return (
@@ -19,6 +19,8 @@ function render(view: Mounted | undefined, text: string): Mounted {
             failure={null}
             isBusy={false}
             mine="نسخه من"
+            onBack={vi.fn()}
+            onClosed={vi.fn()}
             onKeepMine={vi.fn()}
             onTakeTheirs={vi.fn()}
         />
@@ -47,6 +49,33 @@ describe('ConflictDialog', () => {
         expect(
             document.body.querySelector('[data-slot="diff-table"]'),
         ).not.toBeNull();
+    });
+
+    it('goes back to the text without choosing', () => {
+        const onBack = vi.fn();
+        const onTakeTheirs = vi.fn();
+        view = mount(
+            <ConflictDialog
+                conflict={{ current: null }}
+                failure={null}
+                isBusy={false}
+                mine="نسخه من"
+                onBack={onBack}
+                onClosed={vi.fn()}
+                onKeepMine={vi.fn()}
+                onTakeTheirs={onTakeTheirs}
+            />,
+        );
+
+        press(document.body.querySelector('[role="dialog"]'), 'Escape');
+        click(
+            [...document.body.querySelectorAll('button')].find(
+                (candidate) => textOf(candidate) === 'Back to my text',
+            ) ?? null,
+        );
+
+        expect(onBack).toHaveBeenCalledTimes(2);
+        expect(onTakeTheirs).not.toHaveBeenCalled();
     });
 
     it('starts a new conflict without the comparison open', () => {

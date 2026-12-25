@@ -73,18 +73,21 @@ test('the navigation follows the reading and marks a milestone per section', asy
     page,
 }) => {
     await page.goto('/en');
-    const sections = page.getByRole('navigation', { name: 'Site sections' });
+    const sections = page.getByRole('navigation', {
+        name: 'Sections of the website',
+    });
     const links = sections.getByRole('link');
     await expect(links).toHaveCount(5);
     await expect(sections.locator('[data-story="milestone"]')).toHaveCount(5);
     await expect(sections.locator('[aria-current="true"]')).toHaveCount(0);
 
-    await sections.getByRole('link', { name: 'The plan' }).click();
+    await sections.getByRole('link', { name: 'Plan' }).click();
 
     await expect(page).toHaveURL(/#plan$/u);
-    await expect(
-        sections.getByRole('link', { name: 'The plan' }),
-    ).toHaveAttribute('aria-current', 'true');
+    await expect(sections.getByRole('link', { name: 'Plan' })).toHaveAttribute(
+        'aria-current',
+        'true',
+    );
     await expect(sections.locator('[aria-current="true"]')).toHaveCount(1);
 });
 
@@ -104,25 +107,13 @@ for (const path of ['/en', '/en/login']) {
             .poll(() => backdropBrightness(page))
             .toBeGreaterThan(LIGHT);
 
-        if (path.endsWith('login')) {
-            await page.getByRole('button', { name: 'Change theme' }).click();
-            await chooseTheme(page, 'Dark');
-            await expect(page.locator('html')).toHaveClass(/dark/u);
-            await expect
-                .poll(() => backdropBrightness(page))
-                .toBeLessThan(DARK);
-            await page.getByRole('button', { name: 'Change theme' }).click();
-        } else {
-            await page
-                .getByRole('button', { name: 'Account and settings' })
-                .click();
-            await page.getByRole('menuitem', { name: 'Theme' }).click();
-            await chooseTheme(page, 'Dark');
-            await expect(page.locator('html')).toHaveClass(/dark/u);
-            await expect
-                .poll(() => backdropBrightness(page))
-                .toBeLessThan(DARK);
-        }
+        await page
+            .getByRole('button', { name: 'Account and settings' })
+            .click();
+        await page.getByRole('menuitem', { name: 'Theme' }).click();
+        await chooseTheme(page, 'Dark');
+        await expect(page.locator('html')).toHaveClass(/dark/u);
+        await expect.poll(() => backdropBrightness(page)).toBeLessThan(DARK);
         await chooseTheme(page, 'Light');
 
         await expect(page.locator('html')).not.toHaveClass(/dark/u);
@@ -173,6 +164,35 @@ test('the front page counts the plan of the book in the database', async ({
     await expect(page.locator('[data-slot="accordion-item"]')).toHaveCount(
         book.parts.length,
     );
+});
+
+test.describe('the ten countries on a phone', () => {
+    test.use({
+        hasTouch: true,
+        isMobile: true,
+        viewport: { height: 844, width: 390 },
+    });
+
+    test('are one tap apart, with room for a finger', async ({ page }) => {
+        await page.goto('/en#lands');
+        const lands = page.locator('[data-story="lands"]');
+        const shown = lands.locator('.front-country[data-place="here"] h3');
+        await expect(shown).toHaveText('Finland');
+        for (const name of ['Previous country', 'Next country']) {
+            const box = await lands
+                .getByRole('button', { exact: true, name })
+                .boundingBox();
+            expect(box?.width, name).toBeGreaterThanOrEqual(44);
+            expect(box?.height, name).toBeGreaterThanOrEqual(44);
+        }
+
+        await lands.getByRole('button', { name: 'Next country' }).click();
+
+        await expect(shown).toHaveText('Netherlands');
+        await expect(
+            lands.getByRole('button', { exact: true, name: 'Netherlands' }),
+        ).toHaveCount(0);
+    });
 });
 
 test.describe('the contact page', () => {
@@ -293,12 +313,13 @@ test.describe('the login', () => {
         await page.goto('/en/login');
         const submit = page.getByRole('button', { name: 'Open the workspace' });
         await submit.click();
-        await expect(
-            page.getByText('Enter your email and password.'),
-        ).toBeVisible();
+        await expect(page.getByText('Enter your email address.')).toBeVisible();
+        await expect(page.getByText('Enter your password.')).toBeVisible();
 
         await page.getByLabel('Email').fill(MEMBER.email);
-        await page.getByLabel('Password').fill('not the password');
+        await page
+            .getByLabel('Password', { exact: true })
+            .fill('not the password');
         await submit.click();
         await expect(
             page.getByText('The email or password is not correct.'),
@@ -311,7 +332,9 @@ test.describe('the login', () => {
     }) => {
         await page.goto('/en/login');
         await page.getByLabel('Email').fill(MEMBER.email);
-        await page.getByLabel('Password').fill(MEMBER.password);
+        await page
+            .getByLabel('Password', { exact: true })
+            .fill(MEMBER.password);
         await page.getByRole('button', { name: 'Open the workspace' }).click();
         await expect(page).toHaveURL(/\/en\/dashboard$/u);
 

@@ -1,13 +1,31 @@
-import { and, asc, desc, eq, isNull } from 'drizzle-orm';
+import {
+    and,
+    asc,
+    desc,
+    eq,
+    inArray,
+    isNotNull,
+    isNull,
+    sql,
+} from 'drizzle-orm';
 import 'server-only';
 
+import {
+    CONTENT_DIRECTORY,
+    MANIFEST_FILE,
+} from '~/lib/book/editing/contentPath';
+import { type ChangeSummary, changeSummary } from '~/lib/book/editing/diffRows';
+import { parseManifest, writtenEntries } from '~/lib/book/manifest';
+import { headingTitle } from '~/lib/book/markdown';
+import { RevisionKind } from '~/lib/book/revisionKind';
+import { EntryKind } from '~/lib/book/snapshot';
 import {
     allowedPath,
     ContentStore,
     type SaveResult,
 } from '~/server/book/ContentStore';
 import { db, type Queries } from '~/server/db';
-import { bookFiles, bookRevisions, RevisionKind } from '~/server/db/schema';
+import { bookFiles, bookRevisions } from '~/server/db/schema';
 
 export enum RestoreStatus {
     Missing = 'missing',
@@ -19,6 +37,16 @@ export interface BookVersion {
     readonly kind: RevisionKind;
     readonly revision: string;
     readonly subject: string;
+}
+
+export interface HistoryPage {
+    readonly hasOlder: boolean;
+    readonly versions: readonly ChangedVersion[];
+}
+
+export interface LooseTexts {
+    readonly looseNotes: Readonly<Record<string, string>>;
+    readonly titles: Readonly<Record<string, string>>;
 }
 
 export interface RestoreRequest {
@@ -36,7 +64,16 @@ export interface VersionDiff {
     readonly to: null | string;
 }
 
-const MOST_VERSIONS = 200;
+interface ChangedVersion extends BookVersion {
+    readonly change: ChangeSummary | null;
+}
+
+interface NamedText {
+    readonly file: string;
+    readonly text: null | string;
+}
+
+const VERSIONS_PER_PAGE = 30;
 const SUBJECTS: Readonly<Record<RevisionKind, string>> = {
     [RevisionKind.Created]: 'Created',
     [RevisionKind.Imported]: 'Imported',
@@ -68,10 +105,88 @@ export class BookHistory {
         return row?.text ?? null;
     }
 
+    async #lastNoteLabel(file: string): Promise<null | string> {
+        for (let skipped = 0; ; skipped += 1) {
+            const [row] = await this.database
+                .select({ text: bookRevisions.text })
+                .from(bookRevisions)
+                .where(
+                    and(
+                        eq(bookRevisions.path, MANIFEST_FILE),
+                        sql`strpos(${bookRevisions.text}, ${file}) > 0`,
+                    ),
+                )
+                .orderBy(desc(bookRevisions.createdAt))
+                .limit(1)
+                .offset(skipped);
+            if (row === undefined) return null;
+            const entry = listedIn(row.text ?? '').find(
+                (candidate) => candidate.file === file,
+            );
+            if (entry !== undefined) {
+                return entry.kind === EntryKind.Note ? entry.label : null;
+            }
+        }
+    }
+
+    async #lastTexts(files: readonly string[]): Promise<NamedText[]> {
+        return this.database
+            .selectDistinctOn([bookRevisions.path], {
+                file: bookRevisions.path,
+                text: bookRevisions.text,
+            })
+            .from(bookRevisions)
+            .where(
+                and(
+                    inArray(bookRevisions.path, [...files]),
+                    isNotNull(bookRevisions.text),
+                ),
+            )
+            .orderBy(asc(bookRevisions.path), desc(bookRevisions.createdAt));
+    }
+
+    async #noteLabels(
+        files: readonly string[],
+    ): Promise<Record<string, string>> {
+        const labels = await Promise.all(
+            files.map(async (file) => ({
+                file,
+                label: await this.#lastNoteLabel(insideBook(file)),
+            })),
+        );
+        return Object.fromEntries(
+            labels.flatMap(({ file, label }) =>
+                label === null ? [] : [[file, label]],
+            ),
+        );
+    }
+
+    async #storedTexts(files: readonly string[]): Promise<NamedText[]> {
+        return this.database
+            .select({ file: bookFiles.path, text: bookFiles.text })
+            .from(bookFiles)
+            .where(inArray(bookFiles.path, [...files]));
+    }
+
     async #text(file: string, revision: null | string): Promise<null | string> {
         if (revision !== null) return this.#revisionText(file, revision);
         const current = await this.#store.read(file);
         return current?.text ?? null;
+    }
+
+    async #textsOf(
+        versions: readonly BookVersion[],
+    ): Promise<ReadonlyMap<string, null | string>> {
+        const rows = await this.database
+            .select({ id: bookRevisions.id, text: bookRevisions.text })
+            .from(bookRevisions)
+            .where(
+                inArray(
+                    bookRevisions.id,
+                    versions.map(({ revision }) => revision),
+                ),
+            );
+        return new Map(rows.map(({ id, text }) => [id, text]));
     }
 
     async diff(
@@ -85,6 +200,52 @@ export class BookHistory {
             this.#text(allowed, to),
         ]);
         return { after, before, file: allowed, from, to };
+    }
+
+    async looseTexts(
+        files: readonly string[],
+        removed: readonly string[],
+    ): Promise<LooseTexts> {
+        const manifest = await this.#store.read(MANIFEST_FILE);
+        const listed = new Set(
+            listedIn(manifest?.text ?? '').map(({ file }) => file),
+        );
+        const isLoose = (file: string) =>
+            file !== MANIFEST_FILE && !listed.has(insideBook(file));
+        const loose = files.filter(isLoose);
+        const [looseNotes, ...texts] = await Promise.all([
+            this.#noteLabels(loose),
+            this.#storedTexts(loose),
+            this.#lastTexts(removed.filter(isLoose)),
+        ]);
+        return { looseNotes, titles: titlesIn(texts.flat()) };
+    }
+
+    async page(file: string, before?: string): Promise<HistoryPage> {
+        const versions = await this.versions(file);
+        const start =
+            before === undefined
+                ? 0
+                : versions.findIndex(({ revision }) => revision === before) + 1;
+        if (before !== undefined && start === 0) {
+            return { hasOlder: false, versions: [] };
+        }
+        const end = start + VERSIONS_PER_PAGE;
+        const shown = versions.slice(start, end + 1);
+        const texts = await this.#textsOf(shown);
+        const textOf = (version: BookVersion | undefined) =>
+            version === undefined
+                ? null
+                : (texts.get(version.revision) ?? null);
+        return {
+            hasOlder: versions.length > end,
+            versions: shown
+                .slice(0, VERSIONS_PER_PAGE)
+                .map((version, index) => ({
+                    ...version,
+                    change: changeOf(textOf(shown[index + 1]), textOf(version)),
+                })),
+        };
     }
 
     async removedFiles(): Promise<string[]> {
@@ -125,8 +286,7 @@ export class BookHistory {
             })
             .from(bookRevisions)
             .where(eq(bookRevisions.path, allowedPath(file)))
-            .orderBy(desc(bookRevisions.createdAt))
-            .limit(MOST_VERSIONS);
+            .orderBy(desc(bookRevisions.createdAt));
         return rows.map(({ author, createdAt, id, kind }) => ({
             author,
             date: createdAt.toISOString(),
@@ -135,4 +295,29 @@ export class BookHistory {
             subject: SUBJECTS[kind],
         }));
     }
+}
+
+function changeOf(
+    before: null | string,
+    after: null | string,
+): ChangeSummary | null {
+    return after === null ? null : changeSummary(before ?? '', after);
+}
+
+function insideBook(file: string): string {
+    return file.slice(`${CONTENT_DIRECTORY}/`.length);
+}
+
+function listedIn(manifestText: string) {
+    const { manifest } = parseManifest(manifestText, MANIFEST_FILE);
+    return manifest === null ? [] : writtenEntries(manifest);
+}
+
+function titlesIn(texts: readonly NamedText[]): Record<string, string> {
+    return Object.fromEntries(
+        texts.flatMap(({ file, text }) => {
+            const title = headingTitle(text ?? '');
+            return title ? [[file, title]] : [];
+        }),
+    );
 }

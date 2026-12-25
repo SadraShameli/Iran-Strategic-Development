@@ -3,12 +3,19 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import { openDocumentName } from '~/app/[locale]/(dashboard)/openNames';
 import { ResearchView } from '~/components/research/ResearchView';
+import { tabTitle } from '~/lib/site/tabTitle';
 import { requireMember } from '~/server/access/requireMember';
 
-export async function generateMetadata(): Promise<Metadata> {
-    const t = await getTranslations('research');
-    return { title: t('title') };
+export async function generateMetadata({
+    searchParams,
+}: PageProps<'/[locale]/research'>): Promise<Metadata> {
+    const [t, name] = await Promise.all([
+        getTranslations('research'),
+        openDocumentName(searchParams),
+    ]);
+    return { title: tabTitle(name, t('title')) };
 }
 
 export default async function ResearchPage() {

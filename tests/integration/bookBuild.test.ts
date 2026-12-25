@@ -6,11 +6,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BookCheckCode } from '~/lib/book/checks/bookCheckCodes';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { partLabel, persianOrdinal } from '~/lib/book/labels';
+import { RevisionKind } from '~/lib/book/revisionKind';
 import { bookSnapshotSchema, BuildState } from '~/lib/book/snapshot';
 import { ExportStatus } from '~/server/book/Exporter';
 import { PdfReader } from '~/server/book/PdfReader';
 import { TypstTool } from '~/server/book/TypstTool';
-import { RevisionKind } from '~/server/db/schema';
 
 import {
     type BookProject,

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     bookHref,
     chapterSteps,
+    isUnknownPlace,
     pageHref,
     parseBookRequest,
     parsePageInput,
@@ -27,6 +28,26 @@ function startFrom(query: string, remembered: null | number) {
         remembered,
     );
 }
+
+describe('isUnknownPlace', () => {
+    it.each(['page=9999', 'page=0', 'page=abc', 'chapter=99', 'note=99'])(
+        'notices that %s is not in the book',
+        (query) => {
+            expect(isUnknownPlace(new URLSearchParams(query), snapshot)).toBe(
+                true,
+            );
+        },
+    );
+
+    it.each(['', 'page=', 'page=1', 'page=۲', 'chapter=0', 'note=1', 'q=abc'])(
+        'accepts %j',
+        (query) => {
+            expect(isUnknownPlace(new URLSearchParams(query), snapshot)).toBe(
+                false,
+            );
+        },
+    );
+});
 
 describe('parseBookRequest', () => {
     it('reads page, chapter, note, query and mode', () => {

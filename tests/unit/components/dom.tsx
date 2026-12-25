@@ -33,6 +33,15 @@ export function focus(element: HTMLElement | null | undefined): void {
     });
 }
 
+export function leave(element: Element | null | undefined): void {
+    if (!element) throw new Error('nothing to leave');
+    act(() => {
+        element.dispatchEvent(
+            new PointerEvent('pointerout', { bubbles: true }),
+        );
+    });
+}
+
 export function mount(
     element: ReactElement,
     locale: Locale = Locale.English,
@@ -66,6 +75,18 @@ export function mount(
             vi.unstubAllGlobals();
         },
     };
+}
+
+export function point(element: Element | null | undefined): void {
+    if (!element) throw new Error('nothing to point at');
+    act(() => {
+        element.dispatchEvent(
+            new PointerEvent('pointermove', {
+                bubbles: true,
+                pointerType: 'mouse',
+            }),
+        );
+    });
 }
 
 export function press(

@@ -1,6 +1,6 @@
 import type { MessageKey } from '~/lib/i18n/Translator';
 
-import { type KeyPress, latinKey } from '~/lib/i18n/keyPress';
+import { type KeyPress, latinKey, MOD_KEY } from '~/lib/i18n/keyPress';
 
 export enum ViewerCommand {
     FirstPage = 'first-page',
@@ -17,10 +17,7 @@ export enum ViewerCommand {
     ZoomReset = 'zoom-reset',
 }
 
-export const MOD_KEY = 'Mod';
 export const PINCH_KEY = 'Pinch';
-
-const APPLE_PLATFORM = /mac|iphone|ipad|ipod/iu;
 
 export interface ShortcutGroup {
     readonly shortcuts: readonly ShortcutEntry[];
@@ -163,15 +160,6 @@ export function commandFor(press: KeyPress): null | ViewerCommand {
                 candidate.shift === press.shiftKey),
     );
     return binding?.command ?? null;
-}
-
-export function isApplePlatform(platform: string): boolean {
-    return APPLE_PLATFORM.test(platform);
-}
-
-export function keyLabel(key: string, isApple: boolean): string {
-    if (key !== MOD_KEY) return key;
-    return isApple ? '⌘' : 'Ctrl';
 }
 
 export function shortcutKeys(command: ViewerCommand): readonly string[] {

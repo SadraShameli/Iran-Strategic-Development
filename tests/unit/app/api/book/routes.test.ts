@@ -16,7 +16,9 @@ import {
     GET as getSnapshot,
     HEAD as headSnapshot,
 } from '~/app/api/book/snapshot/route';
+import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
 import { BookBuilder } from '~/server/book/BookBuilder';
+import { ContentStore } from '~/server/book/ContentStore';
 
 import { sampleSnapshot, VERSION_A } from '../../../components/fixtures';
 
@@ -39,6 +41,7 @@ function request(url: string, headers: Record<string, string> = {}): Request {
 describe('book API routes', () => {
     let root: string;
     const hasTried = vi.spyOn(BookBuilder.prototype, 'hasTriedCurrentText');
+    const storedOrder = vi.spyOn(ContentStore.prototype, 'manifestSha');
 
     beforeEach(async () => {
         root = await mkdtemp(path.join(tmpdir(), 'book-routes-'));
@@ -46,6 +49,7 @@ describe('book API routes', () => {
         vi.stubEnv('BOOK_OUTPUT_DIRECTORY', root);
         vi.stubGlobal('bookFreshnessCheckedAt', undefined);
         hasTried.mockReset().mockResolvedValue(true);
+        storedOrder.mockReset().mockResolvedValue(VERSION_A);
     });
 
     afterEach(async () => {
@@ -56,6 +60,7 @@ describe('book API routes', () => {
 
     afterAll(() => {
         hasTried.mockRestore();
+        storedOrder.mockRestore();
     });
 
     async function writeSnapshot(body: unknown): Promise<void> {
@@ -145,6 +150,75 @@ describe('book API routes', () => {
             await vi.waitFor(() => {
                 expect(hasTried).toHaveBeenCalledOnce();
             });
+        });
+    });
+
+    describe('GET /api/book/snapshot during a build', () => {
+        it.each([true, false])(
+            'says whether a build runs (%s), also when nothing changed',
+            async (isBusy) => {
+                await writeSnapshot(sampleSnapshot());
+                vi.stubGlobal('bookBuildQueue', { isBusy });
+
+                const first = await getSnapshot(request(SNAPSHOT_URL));
+                const unchanged = await getSnapshot(
+                    request(SNAPSHOT_URL, {
+                        'if-none-match': first.headers.get('etag') ?? '',
+                    }),
+                );
+
+                expect(unchanged.status).toBe(304);
+                expect(
+                    [first, unchanged].map(({ headers }) =>
+                        headers.get(BUILDING_HEADER),
+                    ),
+                ).toEqual([String(isBusy), String(isBusy)]);
+                vi.unstubAllGlobals();
+            },
+        );
+    });
+
+    describe('GET /api/book/snapshot and the order of the book', () => {
+        it('names the stored order with every answer', async () => {
+            const missing = await getSnapshot(request(SNAPSHOT_URL));
+            await writeSnapshot(sampleSnapshot());
+            const first = await getSnapshot(request(SNAPSHOT_URL));
+            const unchanged = await getSnapshot(
+                request(SNAPSHOT_URL, {
+                    'if-none-match': first.headers.get('etag') ?? '',
+                }),
+            );
+
+            expect(
+                [missing, first, unchanged].map(({ headers, status }) => [
+                    status,
+                    headers.get(ORDER_HEADER),
+                ]),
+            ).toEqual([
+                [404, VERSION_A],
+                [200, VERSION_A],
+                [304, VERSION_A],
+            ]);
+        });
+
+        it('leaves it out when there is no order', async () => {
+            storedOrder.mockResolvedValue(null);
+
+            const response = await getSnapshot(request(SNAPSHOT_URL));
+
+            expect(response.headers.has(ORDER_HEADER)).toBe(false);
+        });
+
+        it('says that something is wrong when the database does not answer', async () => {
+            const log = vi.spyOn(console, 'error').mockReturnValue();
+            storedOrder.mockRejectedValue(new Error('no database'));
+            await writeSnapshot(sampleSnapshot());
+
+            const response = await getSnapshot(request(SNAPSHOT_URL));
+
+            expect(response.status).toBe(500);
+            expect(log).toHaveBeenCalledOnce();
+            log.mockRestore();
         });
     });
 

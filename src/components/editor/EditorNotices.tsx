@@ -9,7 +9,7 @@ import {
     SaveState,
     type SessionState,
 } from '~/components/editor/EditorSession';
-import { failureText } from '~/components/editor/requestFailure';
+import { FailureMessage } from '~/components/failure/FailureMessage';
 
 export interface EditorNoticesProps {
     readonly state: Pick<
@@ -24,12 +24,12 @@ export function EditorNotices({ state }: EditorNoticesProps) {
     return (
         <>
             {isSignedOut ? (
-                <Notice>
+                <Notice slotName="ended-login">
                     {t('file.signedOut')} <LoginLink />
                 </Notice>
             ) : error && save === SaveState.Failed ? (
                 <Notice>
-                    {t('file.notSaved', { reason: failureText(error, t) })}
+                    {t('file.notSaved')} <FailureMessage failure={error} />
                 </Notice>
             ) : null}
             {isDirty && !isKept ? <Notice>{t('file.notKept')}</Notice> : null}
@@ -37,10 +37,14 @@ export function EditorNotices({ state }: EditorNoticesProps) {
     );
 }
 
-function Notice({ children }: Readonly<{ children: ReactNode }>) {
+function Notice({
+    children,
+    slotName,
+}: Readonly<{ children: ReactNode; slotName?: string }>) {
     return (
         <p
             className="border-b bg-destructive/10 px-4 py-2 text-sm text-destructive"
+            data-slot={slotName}
             role="alert"
         >
             {children}

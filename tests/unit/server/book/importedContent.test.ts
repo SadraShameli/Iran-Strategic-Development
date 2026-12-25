@@ -17,6 +17,7 @@ import type { ResearchSearchRequest } from '~/lib/book/research/researchSearch';
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import { FileChange } from '~/lib/book/corpus/researchArchive';
 import { type ResearchRecord } from '~/lib/book/research/researchRecord';
+import { RevisionKind } from '~/lib/book/revisionKind';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { sha256Of } from '~/server/book/atomicFiles';
 import { BookHistory } from '~/server/book/BookHistory';
@@ -25,7 +26,7 @@ import { ContentStore } from '~/server/book/ContentStore';
 import { ResearchArchive } from '~/server/book/ResearchArchive';
 import { ResearchLibrary } from '~/server/book/ResearchLibrary';
 import { ResearchTexts } from '~/server/book/ResearchTexts';
-import { bookFiles, researchDocuments, RevisionKind } from '~/server/db/schema';
+import { bookFiles, researchDocuments } from '~/server/db/schema';
 
 import {
     type SampleDatabase,
@@ -250,10 +251,7 @@ describe.skipIf(!isDockerReady)('imported content in Postgres', () => {
             } finally {
                 meanwhile.mockRestore();
             }
-            await expect(store.list()).resolves.toEqual([
-                MANIFEST_FILE,
-                SOIL_FILE,
-            ]);
+            await expect(store.list()).resolves.toEqual([SOIL_FILE]);
             await expect(store.read(SOIL_FILE)).resolves.toMatchObject({
                 text: '# نوشته تازه\n',
             });
@@ -391,6 +389,7 @@ describe.skipIf(!isDockerReady)('imported content in Postgres', () => {
             });
             for (const id of ['../secret', 'countries/missing', 'INDEX', "'"]) {
                 await expect(library.document(id)).resolves.toBeNull();
+                await expect(library.title(id)).resolves.toBeNull();
             }
         });
 
@@ -414,6 +413,22 @@ describe.skipIf(!isDockerReady)('imported content in Postgres', () => {
             await expect(
                 library.search(search('آموزش'), { budgetMs: -1 }),
             ).resolves.toMatchObject({ documents: [], isComplete: false });
+            const visit = new AbortController();
+            let time = 0;
+            const clock = vi
+                .spyOn(performance, 'now')
+                .mockImplementation(() => {
+                    time += 30;
+                    if (time > 90) visit.abort();
+                    return time;
+                });
+            await expect(
+                library.search(search('آموزش'), {
+                    budgetMs: 100_000,
+                    signal: visit.signal,
+                }),
+            ).rejects.toMatchObject({ name: 'AbortError' });
+            clock.mockRestore();
             const signal = AbortSignal.abort();
             const stopped = await Promise.allSettled([
                 library.search(search('آموزش'), { signal }),

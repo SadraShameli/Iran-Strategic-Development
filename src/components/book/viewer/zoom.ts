@@ -26,6 +26,9 @@ const FIT_LABELS: Readonly<Partial<Record<Zoom, MessageKey<'book'>>>> = {
     [ZoomPreset.PageWidth]: 'zoom.fitWidth',
 };
 const PRESETS = new Set<string>(Object.values(ZoomPreset));
+const PAGE_WIDTH = '170mm';
+const PAGE_SHAPE = '170 / 240';
+const MAX_AUTO_SCALE = 1.25;
 const DOM_DELTA_LINE = 1;
 const DOM_DELTA_PAGE = 2;
 const WHEEL_UNIT_PIXELS: Record<WheelUnit, number> = {
@@ -40,6 +43,24 @@ export function clampScale(scale: number): number {
 
 export function limitScale(scale: number): number {
     return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
+}
+
+export function pageWidth(zoom: Zoom, columns: number): string {
+    const fitting = `(100cqw - 40px) / ${String(columns)}`;
+    switch (zoom) {
+        case ZoomPreset.Auto: {
+            return `min(${PAGE_WIDTH} * ${String(MAX_AUTO_SCALE)}, ${fitting})`;
+        }
+        case ZoomPreset.PageFit: {
+            return `min((100cqh - 5px) * ${PAGE_SHAPE}, ${fitting})`;
+        }
+        case ZoomPreset.PageWidth: {
+            return `calc(${fitting})`;
+        }
+        default: {
+            return `calc(${PAGE_WIDTH} * ${String(zoom)})`;
+        }
+    }
 }
 
 export function parseZoom(raw: null | string): Zoom {
@@ -81,11 +102,7 @@ export function zoomLabel(
     format: LocaleFormat,
 ): string {
     const fit = FIT_LABELS[zoom];
-    return fit
-        ? t(fit)
-        : t('zoom.percent', {
-              value: format.number(Math.round(scale * PERCENT)),
-          });
+    return fit ? t(fit) : format.percent(scale);
 }
 
 function isZoomPreset(value: string): value is ZoomPreset {

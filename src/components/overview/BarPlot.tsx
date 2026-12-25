@@ -12,12 +12,8 @@ export interface BarPlotProps {
     readonly children: ReactNode;
     readonly config: ChartConfig;
     readonly longest: number;
-    readonly rows: readonly PlotRow[];
+    readonly row: object;
     readonly tipSpace?: number;
-}
-
-interface PlotRow {
-    readonly key: string;
 }
 
 const BAR_SIZE = 10;
@@ -26,20 +22,19 @@ export function BarPlot({
     children,
     config,
     longest,
-    rows,
+    row,
     tipSpace = 0,
 }: BarPlotProps) {
     const isMirrored = useDirection() === TextDirection.RightToLeft;
     return (
         <ChartContainer
-            aria-hidden
-            className="aspect-auto size-full"
+            className="aspect-auto h-full min-w-0 flex-1"
             config={config}
         >
             <BarChart
                 accessibilityLayer={false}
                 barSize={BAR_SIZE}
-                data={[...rows]}
+                data={[row]}
                 layout="vertical"
                 margin={{
                     bottom: 0,

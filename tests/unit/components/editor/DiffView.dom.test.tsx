@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DiffView } from '~/components/editor/DiffView';
 
@@ -60,13 +60,42 @@ describe('DiffView', () => {
     it('switches to one column', () => {
         const mounted = render();
 
-        click(mounted.container.querySelector(':scope [aria-label="Inline"]'));
+        click(
+            mounted.container.querySelector(
+                ':scope [aria-label="In one column"]',
+            ),
+        );
 
         expect(
             rows(mounted, '[data-kind]').map((row) =>
                 row.replace(/^\d+ /u, ''),
             ),
         ).toEqual(['یک', 'دو', 'دو تازه', 'سه']);
+        expect(
+            [
+                ...mounted.container.querySelectorAll(
+                    ':scope [data-slot="diff-name"]',
+                ),
+            ].map((name) => textOf(name)),
+        ).toEqual(['−9 Oct', '+Current']);
+        expect(textOf(mounted.container.querySelector('mark'))).toBe('تازه');
+    });
+
+    it('starts with one column on a phone', () => {
+        vi.stubGlobal('matchMedia', () => ({
+            addEventListener: vi.fn(),
+            matches: true,
+            removeEventListener: vi.fn(),
+        }));
+
+        const mounted = render();
+
+        expect(
+            mounted.container.querySelector<HTMLElement>(
+                ':scope [aria-label="In one column"]',
+            )?.dataset.state,
+        ).toBe('on');
+        expect(textOf(mounted.container)).toContain('1 line added, 1 removed');
     });
 
     it('says when the versions are the same', () => {

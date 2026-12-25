@@ -1,7 +1,9 @@
-import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { anchorsOf } from '~/lib/book/links';
 import { parseMarkdownBlocks } from '~/lib/book/markdown';
@@ -27,6 +29,26 @@ const project = {
     output: path.join(root, 'book.pdf'),
     root,
 };
+
+const LONG_TITLE =
+    'باغ خاک آب نور سایه گلدان بذر ریشه برگ شاخه میوه باران آفتاب';
+const PAGE_MARGIN = 56.7;
+const FOOTER = 62;
+const positionSchema = z.tuple([z.number(), z.number()]);
+
+async function contentsNumbers(file: string): Promise<number[]> {
+    const document = await getDocument({
+        data: new Uint8Array(await readFile(file)),
+    }).promise;
+    const page = await document.getPage(2);
+    const { items } = await page.getTextContent();
+    return items
+        .filter((item) => 'str' in item)
+        .filter(({ str }) => /^[۰-۹]+$/u.test(str))
+        .map(({ transform }) => positionSchema.parse(transform.slice(4)))
+        .filter(([, baseline]) => baseline > FOOTER)
+        .map(([left]) => left);
+}
 
 async function writeChapter(text: string): Promise<void> {
     await writeFile(path.join(root, 'content', 'book', 'soil.md'), text);
@@ -82,5 +104,25 @@ describe.skipIf((await typst.find()) === null)('typst/book.typ', () => {
                 (anchor) => `c1-${anchor}`,
             ),
         );
+    });
+
+    it('keeps every page number of the contents at the edge, however long the title', async () => {
+        const manifest = path.join(root, 'content', 'book', 'book.yml');
+        const before = await readFile(manifest, 'utf8');
+        const titles = Array.from(
+            { length: 14 },
+            (_, index) => `    - planned: ${LONG_TITLE}${'ا'.repeat(index)}`,
+        );
+        await writeFile(
+            manifest,
+            `title: باغ\ncontents:\n${titles.join('\n')}\n`,
+        );
+
+        await typst.compile(project);
+        const numbers = await contentsNumbers(project.output);
+        await writeFile(manifest, before);
+
+        expect(numbers).toHaveLength(titles.length);
+        for (const left of numbers) expect(left).toBeCloseTo(PAGE_MARGIN, 0);
     });
 });

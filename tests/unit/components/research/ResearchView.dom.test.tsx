@@ -2,27 +2,21 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ResearchView } from '~/components/research/ResearchView';
+import { rememberedPlace, rememberPlace } from '~/lib/history/historyEntry';
+import { KeptPlace } from '~/lib/scroll/keptPlace';
 
-import { click, mount, type Mounted, type } from '../dom';
-import { sampleIndex } from './researchSample';
+import { goTo, push } from '../../../stubs/addressBar';
+import { click, mount, type Mounted, textOf, type } from '../dom';
+import { sampleDocument, sampleIndex } from './researchSample';
 
-const navigation = vi.hoisted(() => ({
-    params: new URLSearchParams(),
-    push: vi.fn(),
-    replace: vi.fn(),
-}));
+vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
 
-vi.mock('next/navigation', () => ({
-    useRouter: () => ({ push: navigation.push, replace: navigation.replace }),
-    useSearchParams: () => navigation.params,
-}));
+const SEARCH_RESULT = { documents: [], isComplete: true, matchCount: 0 };
+const WIDE = 1200;
 
-const SEARCH_RESULT = {
-    documents: [],
-    elapsedMs: 1,
-    isComplete: true,
-    matchCount: 0,
-};
+function address(): string {
+    return decodeURIComponent(globalThis.location.search);
+}
 
 function searchBox(): HTMLInputElement | null {
     return document.querySelector(
@@ -36,116 +30,172 @@ async function settle(ms: number): Promise<void> {
     });
 }
 
+function tabNamed(name: string): Element | null {
+    return (
+        [...document.querySelectorAll('[role="tab"]')].find(
+            (tab) => textOf(tab) === name,
+        ) ?? null
+    );
+}
+
+const back = () =>
+    document
+        .querySelector('section[aria-label="Document"] a')
+        ?.getAttribute('href');
+
+const links = () =>
+    [
+        ...document.querySelectorAll(
+            'nav[aria-label="Previous and next document"] a',
+        ),
+    ].map((link) => textOf(link));
+
 describe('ResearchView', () => {
     let view: Mounted | undefined;
+    let width = WIDE;
+    let indexStatus = 200;
 
     beforeEach(() => {
         vi.useFakeTimers();
-        navigation.params = new URLSearchParams();
-        navigation.push.mockReset();
-        navigation.replace.mockReset();
-        const index = sampleIndex();
-        vi.stubGlobal('fetch', async (url: string) =>
-            Response.json(
-                url.startsWith('/api/research/index') ? index : SEARCH_RESULT,
-            ),
-        );
+        width = WIDE;
+        indexStatus = 200;
+        push.mockReset();
+        Element.prototype.scrollIntoView = vi.fn();
+        vi.spyOn(
+            HTMLElement.prototype,
+            'getBoundingClientRect',
+        ).mockImplementation(() => new DOMRect(0, 0, width, 600));
     });
 
     afterEach(() => {
         view?.unmount();
         view = undefined;
         document.body.replaceChildren();
+        goTo('');
         vi.useRealTimers();
+        vi.restoreAllMocks();
         vi.unstubAllGlobals();
     });
 
-    it('writes the search to the address once typing pauses, keeping the open document', async () => {
-        navigation.params = new URLSearchParams('doc=countries/finland');
+    async function open(search: string): Promise<void> {
+        const index = sampleIndex();
+        const finland = sampleDocument();
+        vi.stubGlobal('fetch', async (url: string) => {
+            if (url.startsWith('/api/research/index')) {
+                return Response.json(index, { status: indexStatus });
+            }
+            return Response.json(
+                url.startsWith('/api/research/document')
+                    ? finland
+                    : SEARCH_RESULT,
+            );
+        });
+        goTo(search);
         view = mount(<ResearchView />);
-        click(document.querySelector('button[role="tab"][id$="search"]'));
+        await settle(250);
+    }
 
+    it('writes the search to the address once typing pauses, keeping the open document and the list', async () => {
+        await open('?doc=countries/finland&documents-sort=-words');
         type(searchBox(), 'باغچه');
         await settle(50);
-        expect(navigation.replace).not.toHaveBeenCalled();
+        expect(address()).not.toContain('q=');
 
         await settle(250);
-
-        expect(navigation.replace).toHaveBeenLastCalledWith(
-            `/research?doc=countries/finland&q=${encodeURIComponent('باغچه')}`,
-            { scroll: false },
+        expect(address()).toBe(
+            '?doc=countries/finland&q=باغچه&documents-sort=-words',
         );
 
         click(document.querySelector('button[aria-label="Whole word"]'));
         await settle(250);
+        expect(address()).toContain('&q=باغچه&mode=whole-word');
+        expect(push).not.toHaveBeenCalled();
+    });
 
-        expect(navigation.replace).toHaveBeenLastCalledWith(
-            `/research?doc=countries/finland&q=${encodeURIComponent('باغچه')}&mode=whole-word`,
-            { scroll: false },
-        );
-        expect(navigation.push).not.toHaveBeenCalled();
+    it('keeps the place in the text when the list beside it changes', async () => {
+        await open('?doc=countries/finland');
+        const place = { count: 1, key: 'line-11', offset: 4 };
+        rememberPlace(KeptPlace.Reader, place);
+        rememberPlace(KeptPlace.ResearchSearch, place);
+
+        type(searchBox(), 'باغچه');
+        await settle(250);
+
+        expect(address()).toContain('q=باغچه');
+        expect(rememberedPlace(KeptPlace.Reader)).toEqual(place);
+        expect(rememberedPlace(KeptPlace.ResearchSearch)).toBeNull();
     });
 
     it('restores the search from the address on load and when going back', async () => {
-        navigation.params = new URLSearchParams(
-            `q=${encodeURIComponent('باغبان')}&mode=exact`,
-        );
-        view = mount(<ResearchView />);
-        await settle(250);
+        await open(`?q=${encodeURIComponent('باغبان')}&mode=exact`);
 
         expect(searchBox()?.value).toBe('باغبان');
         expect(
             document.querySelector<HTMLElement>('button[aria-label="Exact"]')
                 ?.dataset.state,
         ).toBe('on');
-        expect(navigation.replace).not.toHaveBeenCalled();
 
-        navigation.params = new URLSearchParams(
-            `q=${encodeURIComponent('گلخانه')}`,
-        );
-        view.rerender(<ResearchView />);
+        act(() => {
+            goTo('');
+        });
         await settle(250);
 
-        expect(searchBox()?.value).toBe('گلخانه');
-        expect(navigation.replace).not.toHaveBeenCalled();
-    });
-
-    it('lists every document while none is open, and keeps that list when searching', async () => {
-        navigation.params = new URLSearchParams('documents-sort=-words');
-        view = mount(<ResearchView />);
-        await settle(50);
-        const rows = [
-            ...document.querySelectorAll<HTMLElement>('tbody tr[data-row]'),
-        ];
-        const words = rows.map((row) =>
-            Number(
-                row
-                    .querySelector('td:last-child')
-                    ?.textContent.replaceAll(',', ''),
-            ),
-        );
-
-        expect(rows.length).toBeGreaterThan(1);
-        expect(words).toEqual(words.toSorted((a, b) => b - a));
-        expect(rows[0]?.querySelector('a')?.getAttribute('href')).toBe(
-            `/research?doc=${rows[0]?.dataset.row ?? ''}`,
-        );
-
-        click(document.querySelector('button[role="tab"][id$="search"]'));
-        type(searchBox(), 'x');
-        await settle(300);
-
-        expect(navigation.replace).toHaveBeenLastCalledWith(
-            '/research?q=x&documents-sort=-words',
-            { scroll: false },
+        expect(searchBox()?.value).toBe('');
+        expect(tabNamed('Documents')?.getAttribute('aria-selected')).toBe(
+            'true',
         );
     });
 
-    it('gives the pane to the reader once a document is open', async () => {
-        navigation.params = new URLSearchParams('doc=countries/finland');
-        view = mount(<ResearchView />);
-        await settle(50);
+    it('shows one list on the page, and beside the text only when there is room', async () => {
+        await open('?doc=countries/finland');
+        const list = document.querySelector(
+            'section[aria-label="Research archive"]',
+        );
+        expect(list?.classList.contains('hidden')).toBe(false);
+        expect(
+            document.querySelector('nav[aria-label="In this document"]'),
+        ).not.toBeNull();
+        view?.unmount();
 
-        expect(document.querySelector('[data-slot="data-table"]')).toBeNull();
+        width = 700;
+        await open('?doc=countries/finland');
+        expect(
+            document
+                .querySelector('section[aria-label="Research archive"]')
+                ?.classList.contains('hidden'),
+        ).toBe(true);
+        expect(
+            document.querySelector('nav[aria-label="In this document"]'),
+        ).toBeNull();
+        expect(
+            document.querySelector('button[aria-label="In this document"]'),
+        ).not.toBeNull();
+    });
+
+    it('leads back to the list or the results the reader came from', async () => {
+        await open('?doc=countries/finland&documents-page=2');
+        expect(back()).toBe('/research?documents-page=2');
+        view?.unmount();
+
+        await open('?doc=countries/finland&line=9&q=x');
+        expect(back()).toBe('/research?q=x');
+    });
+
+    it('offers the documents beside the open one, in the order of the list', async () => {
+        await open('?doc=countries/finland');
+        expect(links()).toEqual(['Next documentP16-RC02']);
+        view?.unmount();
+
+        await open('?doc=countries/finland&documents-sort=-words');
+        expect(links()).toEqual(['Previous documentP16-RC02']);
+    });
+
+    it('says once that the archive is empty', async () => {
+        indexStatus = 404;
+        await open('');
+
+        expect(textOf(document.body)).toBe(
+            'There are no research documents yetAsk the administrator to add them.',
+        );
     });
 });

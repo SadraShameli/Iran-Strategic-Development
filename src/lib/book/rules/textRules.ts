@@ -39,7 +39,7 @@ export class PersianLettersRule extends BlockRewriteRule {
 function promotedHeader(row: string): string {
     const cells = row
         .trim()
-        .replaceAll(/^\|+|\|+$/gu, '')
+        .replaceAll(/^\||\|$/gu, '')
         .split(TABLE_PIPE)
         .map((cell) => cell.replaceAll('**', ''));
     return `${TABLE_PIPE}${cells.join(TABLE_PIPE)}${TABLE_PIPE}`;

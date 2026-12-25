@@ -6,6 +6,7 @@ import {
     limitScale,
     MAX_SCALE,
     MIN_SCALE,
+    pageWidth,
     parseZoom,
     pinchFactor,
     stepZoom,
@@ -13,6 +14,7 @@ import {
     wheelUnitOf,
     zoomLabel,
 } from '~/components/book/viewer/zoom';
+import { signOnTheLeft } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 import { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { textIn } from '~/lib/i18n/textIn';
@@ -25,6 +27,21 @@ function labelIn(locale: Locale, zoom: Zoom, scale: number): string {
         new LocaleFormat(locale, textIn(locale, 'common.format')),
     );
 }
+
+describe('pageWidth', () => {
+    it('gives the page the size the viewer will give it', () => {
+        expect(pageWidth(ZoomPreset.Auto, 1)).toBe(
+            'min(170mm * 1.25, (100cqw - 40px) / 1)',
+        );
+        expect(pageWidth(ZoomPreset.PageWidth, 2)).toBe(
+            'calc((100cqw - 40px) / 2)',
+        );
+        expect(pageWidth(ZoomPreset.PageFit, 1)).toBe(
+            'min((100cqh - 5px) * 170 / 240, (100cqw - 40px) / 1)',
+        );
+        expect(pageWidth(1.5, 1)).toBe('calc(170mm * 1.5)');
+    });
+});
 
 describe('clampScale', () => {
     it('keeps the scale between 50% and 300%', () => {
@@ -72,7 +89,9 @@ describe('zoomLabel', () => {
         expect(labelIn(Locale.Persian, ZoomPreset.PageFit, 0.8)).toBe(
             'کل صفحه',
         );
-        expect(labelIn(Locale.Persian, 1.5, 1.5)).toBe('۱۵۰٪');
+        expect(labelIn(Locale.Persian, 1.5, 1.5)).toBe(
+            signOnTheLeft('۱۵۰', '٪'),
+        );
     });
 });
 

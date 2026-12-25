@@ -1,439 +1,327 @@
 'use client';
 
-import { CircleAlertIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type SyntheticEvent, useId, useState } from 'react';
+import { useRef, useState } from 'react';
 
-import type { MessageKey } from '~/lib/i18n/Translator';
+import type { FrozenTarget } from '~/components/editor/frozenTarget';
+import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import type { Translator } from '~/lib/i18n/Translator';
 
 import { Persian } from '~/components/book/Persian';
-import { Alert, AlertDescription } from '~/components/ui/alert';
 import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '~/components/ui/alert-dialog';
+    type EntryDialogProps,
+    EntryField,
+    EntryQuestion,
+    EntryWindow,
+    type NodeDialogProps,
+    useEntryEdit,
+} from '~/components/editor/EntryWindow';
+import { KindChoice } from '~/components/editor/KindChoice';
+import { standingPlace } from '~/components/editor/standingPlace';
 import { Button } from '~/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '~/components/ui/dialog';
-import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
-import { Spinner } from '~/components/ui/spinner';
 import { Switch } from '~/components/ui/switch';
-import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
-import { type EditGuard, useBookEdits } from '~/hooks/useBookEdits';
+import { useBookEdits } from '~/hooks/useBookEdits';
+import { type BookNode, leafEntry } from '~/lib/book/editing/bookStructure';
 import {
-    type EntryRef,
-    type Expectation,
+    partIdentity,
+    plannedIdentity,
+} from '~/lib/book/editing/entryIdentity';
+import {
     type NewEntry,
     type Placement,
+    PlacementPosition,
     StructureOp,
 } from '~/lib/book/editing/structureEdits';
+import { refOf } from '~/lib/book/editing/structurePlacement';
+import { nameOf, titleOf } from '~/lib/book/editing/structurePlaces';
 import { EntryKind } from '~/lib/book/snapshot';
+import { useFormat } from '~/lib/i18n/useFormat';
 
-export interface FrozenTarget {
-    readonly expectation: Expectation | null;
-    readonly identity: null | string;
-    readonly manifestSha: string;
-}
-
-export interface InsertEntryDialogProps extends DialogBase {
+export interface InsertEntryDialogProps extends EntryDialogProps {
     readonly kinds: readonly EntryKind[];
-    readonly placement: Placement;
-    readonly where: string;
+    readonly onAddAtEnd: (() => void) | null;
+    readonly position: PlacementPosition;
 }
-
-export interface RemoveEntryDialogProps extends DialogBase {
-    readonly consequence: string;
-    readonly entry: EntryRef;
-    readonly name: string;
-}
-
-export interface RenameEntryDialogProps extends DialogBase {
-    readonly entry: EntryRef;
-    readonly label: null | string;
-    readonly title: string;
-    readonly writesHeading: boolean;
-}
-
-interface DialogBase {
-    readonly frozen: FrozenTarget;
-    readonly isGone: boolean;
-    readonly onClose: () => void;
-}
-
-const KIND_LABELS = {
-    [EntryKind.Chapter]: 'entry.kinds.chapter',
-    [EntryKind.Note]: 'entry.kinds.note',
-    [EntryKind.Part]: 'entry.kinds.part',
-} as const satisfies Record<EntryKind, MessageKey<'editor'>>;
-
-const PERSIAN_INPUT = 'font-persian text-start';
-const KIND_VALUES = new Set<string>(Object.values(EntryKind));
 
 export function InsertEntryDialog({
-    frozen,
-    isGone,
     kinds,
-    onClose,
-    placement,
-    where,
+    onAddAtEnd,
+    position,
+    ...dialog
 }: InsertEntryDialogProps) {
+    const { frozen, onClose } = dialog;
     const edits = useBookEdits();
+    const edit = useEntryEdit(onClose);
     const t = useTranslations('editor');
-    const id = useId();
     const [kind, setKind] = useState(kinds[0] ?? EntryKind.Chapter);
     const [title, setTitle] = useState('');
     const [label, setLabel] = useState('');
     const [isWriting, setIsWriting] = useState(false);
-    const [isBusy, setIsBusy] = useState(false);
+    const [isAsked, setIsAsked] = useState(false);
+    const titleRef = useRef<HTMLInputElement>(null);
+    const labelRef = useRef<HTMLInputElement>(null);
     const isNote = kind === EntryKind.Note;
-    const isReady =
-        !isGone && title.trim() !== '' && (!isNote || label.trim() !== '');
+    const placement = placementIn(frozen, position);
+    const names = { label: label.trim(), title: title.trim() };
 
-    const submit = async (event: SyntheticEvent) => {
-        event.preventDefault();
-        if (!isReady) return;
-        setIsBusy(true);
-        const isDone = await edits.change(
-            {
-                entry: newEntry(kind, title.trim(), label.trim(), isWriting),
-                op: StructureOp.Insert,
-                placement,
-            },
-            guardOf(frozen),
-            t('edits.added', { title: title.trim() }),
+    const submit = () => {
+        setIsAsked(true);
+        if (isNote && names.label === '') {
+            labelRef.current?.focus();
+            return;
+        }
+        if (names.title === '') {
+            titleRef.current?.focus();
+            return;
+        }
+        const place = frozen.places.at(placement);
+        const identity =
+            kind === EntryKind.Part
+                ? partIdentity(names.title)
+                : plannedIdentity(kind, names.title);
+        void edit.send(() =>
+            edits.change(
+                {
+                    entry: newEntry(kind, names, isWriting),
+                    op: StructureOp.Insert,
+                    placement,
+                },
+                frozen,
+                {
+                    entry: frozen.places.newKey(identity, place),
+                    isOpened: true,
+                    message: t('edits.added', { title: names.title }),
+                    place: standingPlace(frozen.places.nameOf(place), kind, t),
+                },
+            ),
         );
-        setIsBusy(false);
-        if (isDone) onClose();
     };
 
     return (
-        <Dialog
-            onOpenChange={(isOpen) => {
-                if (!isOpen) onClose();
-            }}
-            open
-        >
-            <DialogContent className="sm:max-w-md">
-                <form
-                    className="flex flex-col gap-4"
-                    onSubmit={(event) => {
-                        void submit(event);
-                    }}
-                >
-                    <DialogHeader>
-                        <DialogTitle>{t('entry.insert.title')}</DialogTitle>
-                        <DialogDescription>{where}</DialogDescription>
-                    </DialogHeader>
-                    {isGone ? <GoneNotice /> : null}
-                    {kinds.length > 1 ? (
-                        <ToggleGroup
-                            aria-label={t('entry.kind')}
-                            className="w-full"
-                            onValueChange={(value) => {
-                                if (
-                                    isEntryKind(value) &&
-                                    kinds.includes(value)
-                                ) {
-                                    setKind(value);
-                                }
-                            }}
-                            type="single"
-                            value={kind}
-                            variant="outline"
-                        >
-                            {kinds.map((option) => (
-                                <ToggleGroupItem
-                                    aria-label={t(KIND_LABELS[option])}
-                                    className="flex-1 dark:data-[state=on]:bg-accent"
-                                    key={option}
-                                    value={option}
-                                >
-                                    {t(KIND_LABELS[option])}
-                                </ToggleGroupItem>
-                            ))}
-                        </ToggleGroup>
-                    ) : null}
-                    {isNote ? (
-                        <div className="flex flex-col gap-2">
-                            <Label htmlFor={`${id}-label`}>
-                                {t('entry.label')}
-                            </Label>
-                            <Input
-                                className={PERSIAN_INPUT}
-                                dir="rtl"
-                                id={`${id}-label`}
-                                lang="fa"
-                                onChange={(event) => {
-                                    setLabel(event.target.value);
-                                }}
-                                placeholder={t('entry.labelExample')}
-                                value={label}
-                            />
-                        </div>
-                    ) : null}
-                    <div className="flex flex-col gap-2">
-                        <Label htmlFor={`${id}-title`}>
-                            {t('entry.title')}
-                        </Label>
-                        <Input
-                            className={PERSIAN_INPUT}
-                            dir="rtl"
-                            id={`${id}-title`}
-                            lang="fa"
-                            onChange={(event) => {
-                                setTitle(event.target.value);
-                            }}
-                            value={title}
-                        />
-                    </div>
-                    {kind === EntryKind.Part ? null : (
-                        <div className="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
-                            <Label
-                                className="flex flex-col items-start gap-0.5"
-                                htmlFor={`${id}-write`}
-                            >
-                                {t('entry.insert.createFile')}
-                                <span className="text-xs font-normal text-muted-foreground">
-                                    {t('entry.insert.createFileHint')}
-                                </span>
-                            </Label>
-                            <Switch
-                                checked={isWriting}
-                                id={`${id}-write`}
-                                onCheckedChange={setIsWriting}
-                            />
-                        </div>
-                    )}
-                    <DialogFooter>
-                        <Button
-                            onClick={onClose}
-                            type="button"
-                            variant="outline"
-                        >
-                            {t('entry.cancel')}
-                        </Button>
-                        <Button disabled={!isReady || isBusy} type="submit">
-                            {isBusy ? <Spinner /> : null}
-                            {t('entry.insert.submit')}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
-export function RemoveEntryDialog({
-    consequence,
-    entry,
-    frozen,
-    isGone,
-    name,
-    onClose,
-}: RemoveEntryDialogProps) {
-    const edits = useBookEdits();
-    const t = useTranslations('editor');
-    const [isBusy, setIsBusy] = useState(false);
-
-    const remove = async () => {
-        setIsBusy(true);
-        const isDone = await edits.change(
-            { entry, op: StructureOp.Remove },
-            guardOf(frozen),
-            t('edits.removed', { name }),
-        );
-        setIsBusy(false);
-        if (isDone) onClose();
-    };
-
-    return (
-        <AlertDialog
-            onOpenChange={(isOpen) => {
-                if (!isOpen) onClose();
-            }}
-            open
-        >
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        {t.rich('entry.remove.title', {
-                            entry: (entryName) => (
-                                <Persian>{entryName}</Persian>
-                            ),
-                            name,
-                        })}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {consequence}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                {isGone ? <GoneNotice /> : null}
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{t('entry.cancel')}</AlertDialogCancel>
-                    <AlertDialogAction
-                        className="bg-destructive text-white hover:bg-destructive/90"
-                        disabled={isBusy || isGone}
-                        onClick={(event) => {
-                            event.preventDefault();
-                            void remove();
-                        }}
+        <EntryWindow
+            {...dialog}
+            description={whereText(frozen, position, t)}
+            edit={edit}
+            firstField={titleRef}
+            goneAction={
+                onAddAtEnd ? (
+                    <Button
+                        onClick={onAddAtEnd}
+                        size="sm"
+                        type="button"
+                        variant="outline"
                     >
-                        {t('entry.remove.submit')}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+                        {t('entry.insert.addAtEnd')}
+                    </Button>
+                ) : null
+            }
+            isTyped={names.title !== '' || names.label !== ''}
+            onSubmit={submit}
+            submitLabel={t('entry.insert.submit')}
+            title={t('entry.insert.title')}
+        >
+            {kinds.length > 1 ? (
+                <KindChoice kind={kind} kinds={kinds} onChange={setKind} />
+            ) : null}
+            {isNote ? (
+                <EntryField
+                    error={
+                        isAsked && names.label === ''
+                            ? t('entry.labelNeeded')
+                            : null
+                    }
+                    hint={t('entry.labelExample')}
+                    label={t('entry.label')}
+                    onValueChange={setLabel}
+                    ref={labelRef}
+                    value={label}
+                />
+            ) : null}
+            <EntryField
+                error={
+                    isAsked && names.title === ''
+                        ? t('entry.titleNeeded')
+                        : null
+                }
+                label={t('entry.title')}
+                onValueChange={setTitle}
+                ref={titleRef}
+                value={title}
+            />
+            {kind === EntryKind.Part ? null : (
+                <Label className="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
+                    <span className="flex flex-col items-start gap-0.5">
+                        {t('entry.insert.write')}
+                        <span className="text-xs/relaxed font-normal text-muted-foreground">
+                            {t('entry.insert.writeHint')}
+                        </span>
+                    </span>
+                    <Switch
+                        checked={isWriting}
+                        onCheckedChange={setIsWriting}
+                    />
+                </Label>
+            )}
+        </EntryWindow>
     );
 }
 
-export function RenameEntryDialog({
-    entry,
-    frozen,
-    isGone,
-    label: initialLabel,
-    onClose,
-    title: initialTitle,
-    writesHeading,
-}: RenameEntryDialogProps) {
+export function RemoveEntryDialog({ node, ...dialog }: NodeDialogProps) {
     const edits = useBookEdits();
+    const edit = useEntryEdit(dialog.onClose);
+    const format = useFormat();
     const t = useTranslations('editor');
-    const id = useId();
-    const [title, setTitle] = useState(initialTitle);
-    const [label, setLabel] = useState(initialLabel ?? '');
-    const [isBusy, setIsBusy] = useState(false);
-    const hasLabel = initialLabel !== null;
-    const isReady =
-        !isGone && title.trim() !== '' && (!hasLabel || label.trim() !== '');
+    const name = nameOf(node);
+    return (
+        <EntryQuestion
+            {...dialog}
+            description={removalText(node, t, format)}
+            edit={edit}
+            onAnswer={() => {
+                void edit.send(() =>
+                    edits.change(
+                        { entry: refOf(node), op: StructureOp.Remove },
+                        dialog.frozen,
+                        {
+                            entry: null,
+                            message: t('edits.removed', { name }),
+                        },
+                    ),
+                );
+            }}
+            submitLabel={t('entry.remove.submit')}
+            title={t.rich('entry.remove.title', {
+                entry: (entryName) => <Persian>{entryName}</Persian>,
+                name,
+            })}
+            variant="destructive"
+        />
+    );
+}
 
-    const submit = async (event: SyntheticEvent) => {
-        event.preventDefault();
-        if (!isReady) return;
-        setIsBusy(true);
-        const isDone = await edits.change(
-            {
-                entry,
-                ...(hasLabel && { label: label.trim() }),
-                op: StructureOp.Rename,
-                title: title.trim(),
-            },
-            guardOf(frozen),
-            t('edits.renamed'),
+export function RenameEntryDialog({ node, ...dialog }: NodeDialogProps) {
+    const { file } = dialog.frozen.expect;
+    const edits = useBookEdits();
+    const edit = useEntryEdit(dialog.onClose, () =>
+        file === undefined ? null : edits.unsavedProblem(file),
+    );
+    const t = useTranslations('editor');
+    const initial = namesOf(node);
+    const [title, setTitle] = useState(initial.title);
+    const [label, setLabel] = useState(initial.label ?? '');
+    const titleRef = useRef<HTMLInputElement>(null);
+    const labelRef = useRef<HTMLInputElement>(null);
+    const hasLabel = initial.label !== null;
+    const names = { label: label.trim(), title: title.trim() };
+    const isRetitled = names.title !== initial.title;
+    const isChanged = isRetitled || (hasLabel && names.label !== initial.label);
+
+    const submit = () => {
+        if (hasLabel && names.label === '') {
+            labelRef.current?.focus();
+            return;
+        }
+        if (names.title === '') {
+            titleRef.current?.focus();
+            return;
+        }
+        if (!isChanged) {
+            dialog.onClose();
+            return;
+        }
+        void edit.send(() =>
+            edits.change(
+                {
+                    entry: refOf(node),
+                    ...(hasLabel && { label: names.label }),
+                    op: StructureOp.Rename,
+                    ...(isRetitled && { title: names.title }),
+                },
+                dialog.frozen,
+                { entry: null, message: t('edits.renamed') },
+            ),
         );
-        setIsBusy(false);
-        if (isDone) onClose();
     };
 
     return (
-        <Dialog
-            onOpenChange={(isOpen) => {
-                if (!isOpen) onClose();
-            }}
-            open
+        <EntryWindow
+            {...dialog}
+            description={t(
+                initial.isWritten
+                    ? 'entry.rename.writesHeading'
+                    : 'entry.rename.writesManifest',
+            )}
+            edit={edit}
+            firstField={hasLabel ? labelRef : titleRef}
+            isTyped={isChanged}
+            onSubmit={submit}
+            submitLabel={t('entry.rename.submit')}
+            title={t('entry.rename.title')}
         >
-            <DialogContent className="sm:max-w-md">
-                <form
-                    className="flex flex-col gap-4"
-                    onSubmit={(event) => {
-                        void submit(event);
-                    }}
-                >
-                    <DialogHeader>
-                        <DialogTitle>{t('entry.rename.title')}</DialogTitle>
-                        <DialogDescription>
-                            {t(
-                                writesHeading
-                                    ? 'entry.rename.writesHeading'
-                                    : 'entry.rename.writesManifest',
-                            )}
-                        </DialogDescription>
-                    </DialogHeader>
-                    {isGone ? <GoneNotice /> : null}
-                    {hasLabel ? (
-                        <div className="flex flex-col gap-2">
-                            <Label htmlFor={`${id}-label`}>
-                                {t('entry.label')}
-                            </Label>
-                            <Input
-                                className={PERSIAN_INPUT}
-                                dir="rtl"
-                                id={`${id}-label`}
-                                lang="fa"
-                                onChange={(event) => {
-                                    setLabel(event.target.value);
-                                }}
-                                value={label}
-                            />
-                        </div>
-                    ) : null}
-                    <div className="flex flex-col gap-2">
-                        <Label htmlFor={`${id}-title`}>
-                            {t('entry.title')}
-                        </Label>
-                        <Input
-                            className={PERSIAN_INPUT}
-                            dir="rtl"
-                            id={`${id}-title`}
-                            lang="fa"
-                            onChange={(event) => {
-                                setTitle(event.target.value);
-                            }}
-                            value={title}
-                        />
-                    </div>
-                    <DialogFooter>
-                        <Button
-                            onClick={onClose}
-                            type="button"
-                            variant="outline"
-                        >
-                            {t('entry.cancel')}
-                        </Button>
-                        <Button disabled={!isReady || isBusy} type="submit">
-                            {isBusy ? <Spinner /> : null}
-                            {t('entry.rename.submit')}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+            {hasLabel ? (
+                <EntryField
+                    error={names.label === '' ? t('entry.labelNeeded') : null}
+                    hint={t('entry.labelExample')}
+                    label={t('entry.label')}
+                    onValueChange={setLabel}
+                    ref={labelRef}
+                    value={label}
+                />
+            ) : null}
+            <EntryField
+                error={names.title === '' ? t('entry.titleNeeded') : null}
+                label={t('entry.title')}
+                onValueChange={setTitle}
+                ref={titleRef}
+                value={title}
+            />
+        </EntryWindow>
     );
 }
 
-function GoneNotice() {
+export function StartWritingDialog({ node, ...dialog }: NodeDialogProps) {
+    const edits = useBookEdits();
+    const edit = useEntryEdit(dialog.onClose);
     const t = useTranslations('editor');
     return (
-        <Alert variant="destructive">
-            <CircleAlertIcon />
-            <AlertDescription>{t('entry.gone')}</AlertDescription>
-        </Alert>
+        <EntryQuestion
+            {...dialog}
+            description={t('entry.start.description')}
+            edit={edit}
+            onAnswer={() => {
+                void edit.send(() =>
+                    edits.startWriting(refOf(node), dialog.frozen),
+                );
+            }}
+            submitLabel={t('menu.startWriting')}
+            title={t.rich('entry.start.title', {
+                entry: (entryName) => <Persian>{entryName}</Persian>,
+                name: titleOf(node),
+            })}
+        />
     );
 }
 
-function guardOf(frozen: FrozenTarget): EditGuard {
-    return { expectation: frozen.expectation, manifestSha: frozen.manifestSha };
-}
-
-function isEntryKind(value: string): value is EntryKind {
-    return KIND_VALUES.has(value);
+function namesOf(node: BookNode): {
+    readonly isWritten: boolean;
+    readonly label: null | string;
+    readonly title: string;
+} {
+    if (node.kind === EntryKind.Part) {
+        return { isWritten: false, label: null, title: node.part.title };
+    }
+    const { label, planned, title } = leafEntry(node);
+    return {
+        isWritten: !planned,
+        label: node.kind === EntryKind.Note ? label : null,
+        title,
+    };
 }
 
 function newEntry(
     kind: EntryKind,
-    title: string,
-    label: string,
+    { label, title }: Readonly<{ label: string; title: string }>,
     isWriting: boolean,
 ): NewEntry {
     switch (kind) {
@@ -445,6 +333,62 @@ function newEntry(
         }
         case EntryKind.Part: {
             return { kind, title };
+        }
+    }
+}
+
+function placementIn(
+    { node }: FrozenTarget,
+    position: PlacementPosition,
+): Placement {
+    if (node === null) return { position: PlacementPosition.End };
+    const target = refOf(node);
+    return position === PlacementPosition.End
+        ? { part: target.number, position }
+        : { position, target };
+}
+
+function removalText(
+    node: BookNode,
+    t: Translator<'editor'>,
+    format: LocaleFormat,
+): string {
+    const undo = t('edits.undo');
+    if (node.kind !== EntryKind.Part) {
+        return leafEntry(node).planned
+            ? t('menu.removes.planned', { undo })
+            : t('menu.removes.written');
+    }
+    const count = node.children.length;
+    const planned = node.children.filter(
+        (child) => leafEntry(child).planned,
+    ).length;
+    return t('menu.removes.part', {
+        chapters: format.count(count),
+        count,
+        planned,
+        plannedChapters: format.count(planned),
+        undo,
+        written: count - planned,
+    });
+}
+
+function whereText(
+    { node }: FrozenTarget,
+    position: PlacementPosition,
+    t: Translator<'editor'>,
+): string {
+    if (node === null) return t('addEntry.atEndOfBook');
+    const name = nameOf(node);
+    switch (position) {
+        case PlacementPosition.After: {
+            return t('menu.where.after', { name });
+        }
+        case PlacementPosition.Before: {
+            return t('menu.where.before', { name });
+        }
+        case PlacementPosition.End: {
+            return t('menu.where.endOfPart', { name });
         }
     }
 }

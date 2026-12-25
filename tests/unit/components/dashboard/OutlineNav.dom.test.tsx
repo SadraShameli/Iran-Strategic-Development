@@ -10,13 +10,23 @@ import { EditingProvider } from '~/components/editor/EditingProvider';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { SidebarProvider } from '~/components/ui/sidebar';
 import { EntryKind } from '~/lib/book/snapshot';
+import { isolated } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 
-import { click, mount, type Mounted, textOf } from '../dom';
+import {
+    click,
+    leave,
+    mount,
+    type Mounted,
+    point,
+    settle,
+    textOf,
+} from '../dom';
 import { sampleSnapshot } from '../fixtures';
 import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 const snapshot = sampleSnapshot();
+const client = await seededSnapshotClient(snapshot);
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: vi.fn() }),
@@ -48,14 +58,36 @@ function render(
     controller?: PdfViewerController,
     locale = Locale.English,
 ): Mounted {
-    return mount(
-        <ViewerProvider>
-            {controller ? <Publish controller={controller} /> : null}
-            <SidebarProvider>
-                <OutlineNav activePage={activePage} snapshot={snapshot} />
-            </SidebarProvider>
-        </ViewerProvider>,
-        locale,
+    return mount(shell({ activePage, controller }), locale);
+}
+
+function shell({
+    activePage,
+    book = snapshot,
+    controller,
+}: Readonly<{
+    activePage: null | number;
+    book?: typeof snapshot;
+    controller?: PdfViewerController | undefined;
+}>) {
+    return (
+        <WithSnapshot client={client}>
+            <EditingProvider>
+                <StructureDialogsProvider>
+                    <ViewerProvider>
+                        {controller ? (
+                            <Publish controller={controller} />
+                        ) : null}
+                        <SidebarProvider>
+                            <OutlineNav
+                                activePage={activePage}
+                                snapshot={book}
+                            />
+                        </SidebarProvider>
+                    </ViewerProvider>
+                </StructureDialogsProvider>
+            </EditingProvider>
+        </WithSnapshot>
     );
 }
 
@@ -113,12 +145,13 @@ describe('OutlineNav', () => {
 
     it('speaks Persian around the book text', () => {
         view = render(31, undefined, Locale.Persian);
+        const collapse = `بستن بندهای ${isolated('فصل ششم')}`;
 
         expect(textOf(item(view, 'chapter-0'))).toContain('در برنامه');
         expect(textOf(item(view, 'chapter-6'))).toContain('۶');
         expect(
             view.container.querySelector(
-                ':scope [aria-label="بستن بندهای فصل ششم"]',
+                `:scope [aria-label="${CSS.escape(collapse)}"]`,
             ),
         ).not.toBeNull();
     });
@@ -184,6 +217,77 @@ describe('OutlineNav', () => {
         expect(sections[1]?.querySelector('a')?.getAttribute('href')).toBe(
             '/book?page=30',
         );
+    });
+
+    it('marks the nearest row that can be seen as the place where you are', () => {
+        view = render(31);
+        const here = () =>
+            [
+                ...(view?.container.querySelectorAll(
+                    ':scope [aria-current="location"]',
+                ) ?? []),
+            ].map((row) => textOf(row));
+
+        expect(here()).toEqual(['آغاز فصل']);
+        click(
+            view.container.querySelector(
+                ':scope [aria-label^="Expand subsections of"]',
+            ),
+        );
+        expect(here()).toEqual(['پشت‌بام']);
+        click(
+            view.container.querySelector(':scope [aria-label="Collapse all"]'),
+        );
+        expect(here()).toEqual(['6پشت‌بام سبز شهر']);
+    });
+
+    it('marks a closed part that holds the current chapter', () => {
+        view = render(45);
+        click(
+            view.container.querySelector(':scope [aria-label="Collapse all"]'),
+        );
+
+        expect(
+            textOf(
+                view.container.querySelector(
+                    ':scope [aria-current="location"]',
+                ),
+            ),
+        ).toBe('بخش دوم: پشت‌بام');
+    });
+
+    it('shows the full title of a row only when it is cut', async () => {
+        view = render(31);
+        const row = item(view, 'chapter-6')?.querySelector('a');
+        point(row);
+        await settle(600);
+        expect(document.querySelector('[role="tooltip"]')).toBeNull();
+        leave(row);
+
+        const cut = row?.querySelector('[data-slot="cut-text"]') ?? null;
+        if (!cut) throw new Error('no text that can be cut');
+        Object.defineProperty(cut, 'scrollWidth', { value: 400 });
+        point(row);
+        await settle(600);
+
+        expect(textOf(document.querySelector('[role="tooltip"]'))).toBe(
+            'فصل ششم: پشت‌بام سبز شهر',
+        );
+    });
+
+    it('keeps the sections folded while the reader turns the pages of a chapter', () => {
+        const mounted = render(30);
+        view = mounted;
+        const toggle = () =>
+            item(mounted, 'chapter-6')?.querySelector(
+                '[aria-label*=" sections of"]',
+            );
+        click(toggle() ?? null);
+        expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+
+        mounted.rerender(shell({ activePage: 31 }));
+
+        expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
     });
 
     it('collapses and re-expands the sections of a chapter', () => {
@@ -276,30 +380,26 @@ describe('OutlineNav', () => {
         expect(goTo).toHaveBeenCalledWith({ page: 12, top: 120.5 });
     });
 
-    it('offers structure actions on every entry in the live preview only', async () => {
-        const client = await seededSnapshotClient(snapshot);
-        view = mount(
-            <WithSnapshot client={client}>
-                <EditingProvider isEnabled>
-                    <StructureDialogsProvider>
-                        <SidebarProvider>
-                            <OutlineNav activePage={null} snapshot={snapshot} />
-                        </SidebarProvider>
-                    </StructureDialogsProvider>
-                </EditingProvider>
-            </WithSnapshot>,
-        );
+    it('offers structure actions on every entry', () => {
+        view = render(null);
 
         expect(actions(view)).toEqual([
-            'More actions for فصل صفر',
-            'More actions for بخش نخست',
-            'More actions for یادداشت گیاه‌شناختی',
-            'More actions for فصل ششم',
-            'More actions for بخش دوم',
+            `More actions for ${isolated('فصل صفر')}`,
+            `More actions for ${isolated('بخش نخست')}`,
+            `More actions for ${isolated('یادداشت گیاه‌شناختی')}`,
+            `More actions for ${isolated('فصل ششم')}`,
+            `More actions for ${isolated('بخش دوم')}`,
         ]);
-        view.unmount();
+    });
+
+    it('hides the dots of a row until it is used, also with their tooltip', () => {
         view = render(null);
-        expect(actions(view)).toEqual([]);
+        const dots = view.container.querySelector(
+            ':scope [data-row-actions][aria-label^="More actions for"]',
+        );
+
+        expect(dots?.classList).toContain('pointer-fine:opacity-0');
+        expect(dots?.classList).toContain('disabled:pointer-events-auto');
     });
 
     it('keeps each item and open part with its entry when the book reorders', () => {
@@ -307,7 +407,7 @@ describe('OutlineNav', () => {
         view = mounted;
         click(
             mounted.container.querySelector(
-                ':scope [data-outline-key="part-1"] > button',
+                ':scope [data-outline-key="part-1"] button',
             ),
         );
         const vision = item(mounted, 'chapter-6');
@@ -335,23 +435,17 @@ describe('OutlineNav', () => {
             ],
         };
 
-        mounted.rerender(
-            <ViewerProvider>
-                <SidebarProvider>
-                    <OutlineNav activePage={null} snapshot={beforeParts} />
-                </SidebarProvider>
-            </ViewerProvider>,
-        );
+        mounted.rerender(shell({ activePage: null, book: beforeParts }));
 
         expect(item(mounted, 'chapter-6')).toBe(vision);
         expect(
             mounted.container.querySelector<HTMLElement>(
-                ':scope [data-outline-key="part-2"] > button',
+                ':scope [data-outline-key="part-2"] button',
             )?.dataset.state,
         ).toBe('open');
         expect(
             mounted.container.querySelector<HTMLElement>(
-                ':scope [data-outline-key="part-1"] > button',
+                ':scope [data-outline-key="part-1"] button',
             )?.dataset.state,
         ).toBe('closed');
     });

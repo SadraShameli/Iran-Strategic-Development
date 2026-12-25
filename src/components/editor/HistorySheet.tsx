@@ -1,31 +1,26 @@
 'use client';
 
-import { ArrowLeftIcon, FileClockIcon, RotateCcwIcon } from 'lucide-react';
+import { FileClockIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useCallback, useState } from 'react';
-import { toast } from 'sonner';
+import { type ReactNode, useCallback, useState } from 'react';
 
-import type { MessageKey, Translator } from '~/lib/i18n/Translator';
+import type { FileVersion, HistoryPage } from '~/components/editor/BookApi';
 
-import {
-    type FileVersion,
-    SaveOutcomeKind,
-    VersionKind,
-} from '~/components/editor/BookApi';
-import { DiffView } from '~/components/editor/DiffView';
+import { Persian } from '~/components/book/Persian';
+import { changeText } from '~/components/editor/changeText';
 import { useEditing } from '~/components/editor/EditingProvider';
-import { FailureMessage } from '~/components/editor/FailureMessage';
 import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '~/components/ui/alert-dialog';
+    CurrentBadge,
+    focusNow,
+    hasText,
+    useByline,
+    VERSION_LABELS,
+} from '~/components/editor/fileVersion';
+import {
+    type NewerText,
+    VersionDetail,
+} from '~/components/editor/VersionDetail';
+import { FailedLoad } from '~/components/failure/FailedLoad';
 import { Button } from '~/components/ui/button';
 import {
     Empty,
@@ -34,7 +29,7 @@ import {
     EmptyTitle,
 } from '~/components/ui/empty';
 import {
-    Item,
+    ItemButton,
     ItemContent,
     ItemDescription,
     ItemMedia,
@@ -49,27 +44,30 @@ import {
     SheetTitle,
 } from '~/components/ui/sheet';
 import { Skeleton } from '~/components/ui/skeleton';
+import { Spinner } from '~/components/ui/spinner';
 import { useFailureToast } from '~/hooks/useFailureToast';
-import { type Loaded, LoadState, useLoaded } from '~/hooks/useLoaded';
+import { LoadState, type Reloadable, useLoaded } from '~/hooks/useLoaded';
+import { EVERY_MINUTE, useNow } from '~/hooks/useNow';
+import { useReturnFocus } from '~/hooks/useReturnFocus';
+import { useSnapshot } from '~/hooks/useSnapshot';
+import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
+import { fileName } from '~/lib/book/openName';
 import { useFormat } from '~/lib/i18n/useFormat';
-
-const VERSION_LABELS = {
-    [VersionKind.Created]: 'kinds.created',
-    [VersionKind.Imported]: 'kinds.imported',
-    [VersionKind.Removed]: 'kinds.removed',
-    [VersionKind.Restored]: 'kinds.restored',
-    [VersionKind.Saved]: 'kinds.saved',
-} as const satisfies Record<VersionKind, MessageKey<'editor.history'>>;
-
-const LOCAL_AUTHOR = 'local';
 
 export interface HistorySheetProps {
     readonly baseSha: null | string;
     readonly file: string;
     readonly isDirty: boolean;
     readonly isOpen: boolean;
+    readonly onCloseAutoFocus?: (event: Event) => void;
     readonly onOpenChange: (isOpen: boolean) => void;
     readonly onRestored: () => void;
+}
+
+interface OlderVersions {
+    readonly first: HistoryPage;
+    readonly hasOlder: boolean;
+    readonly versions: readonly FileVersion[];
 }
 
 export function HistorySheet({
@@ -77,208 +75,176 @@ export function HistorySheet({
     file,
     isDirty,
     isOpen,
+    onCloseAutoFocus,
     onOpenChange,
     onRestored,
 }: HistorySheetProps) {
-    const { api } = useEditing();
+    const { api, openedTitle } = useEditing();
     const t = useTranslations('editor');
+    const { snapshot } = useSnapshot();
+    const name = fileName(snapshot, file, t('picker.manifest'), openedTitle);
+    const showFailure = useFailureToast();
+    const { remember, restore } = useReturnFocus();
     const [selected, setSelected] = useState<FileVersion | null>(null);
+    const [lastOpened, setLastOpened] = useState<null | string>(null);
+    const [older, setOlder] = useState<null | OlderVersions>(null);
+    const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+    const [newer, setNewer] = useState<NewerText | null>(null);
     const loadVersions = useCallback(() => api.history(file), [api, file]);
-    const versions = useLoaded(isOpen ? loadVersions : null);
+    const page = useLoaded(isOpen ? loadVersions : null);
+    const first = page.state === LoadState.Ready ? page.value : null;
+    const added = first !== null && older?.first === first ? older : null;
+    const versions = first
+        ? [...first.versions, ...(added?.versions ?? [])]
+        : [];
+    const hasOlder = (added ?? first)?.hasOlder ?? false;
+    const index = versions.findIndex(
+        ({ revision }) => revision === selected?.revision,
+    );
 
     const changeOpen = (isNowOpen: boolean) => {
-        if (!isNowOpen) setSelected(null);
+        if (!isNowOpen) {
+            setSelected(null);
+            setLastOpened(null);
+            setNewer(null);
+        }
         onOpenChange(isNowOpen);
+    };
+
+    const loadOlder = async () => {
+        if (first === null) return;
+        setIsLoadingOlder(true);
+        try {
+            const next = await api.history(file, versions.at(-1)?.revision);
+            setOlder({
+                first,
+                hasOlder: next.hasOlder,
+                versions: [...(added?.versions ?? []), ...next.versions],
+            });
+        } catch (error) {
+            showFailure(error);
+        } finally {
+            setIsLoadingOlder(false);
+        }
     };
 
     return (
         <Sheet onOpenChange={changeOpen} open={isOpen}>
-            <SheetContent className="flex w-full flex-col gap-0 sm:max-w-3xl">
+            <SheetContent
+                className="flex w-full flex-col gap-0 sm:max-w-3xl"
+                onCloseAutoFocus={(event) => {
+                    onCloseAutoFocus?.(event);
+                    if (!event.defaultPrevented) restore(event);
+                }}
+                onOpenAutoFocus={() => {
+                    remember();
+                }}
+            >
                 <SheetHeader className="border-b">
                     <SheetTitle>{t('history.title')}</SheetTitle>
-                    <SheetDescription className="truncate font-mono text-xs">
-                        <bdi dir="ltr">{file}</bdi>
+                    <SheetDescription>
+                        {name === null ? (
+                            t('history.description')
+                        ) : (
+                            <bdi
+                                className="font-persian"
+                                lang={file === MANIFEST_FILE ? undefined : 'fa'}
+                            >
+                                {name}
+                            </bdi>
+                        )}
                     </SheetDescription>
                 </SheetHeader>
                 {selected ? (
                     <VersionDetail
-                        baseSha={baseSha}
+                        expectedSha={
+                            newer?.baseSha === baseSha ? newer.sha256 : baseSha
+                        }
                         file={file}
+                        isCurrent={index === 0 && hasText(selected)}
                         isDirty={isDirty}
+                        newer={newer}
                         onBack={() => {
                             setSelected(null);
+                        }}
+                        onNewer={(sha256) => {
+                            setNewer({ baseSha, sha256 });
+                            page.reload();
                         }}
                         onRestored={() => {
                             changeOpen(false);
                             onRestored();
                         }}
+                        previous={versions[index + 1] ?? null}
                         version={selected}
                     />
                 ) : (
-                    <VersionList onSelect={setSelected} versions={versions} />
+                    <VersionList
+                        focused={lastOpened}
+                        isBookOrder={file === MANIFEST_FILE}
+                        onSelect={(version) => {
+                            setSelected(version);
+                            setLastOpened(version.revision);
+                        }}
+                        page={page}
+                        versions={versions}
+                    >
+                        {hasOlder ? (
+                            <Button
+                                className="m-3"
+                                disabled={isLoadingOlder}
+                                onClick={() => {
+                                    void loadOlder();
+                                }}
+                                variant="outline"
+                            >
+                                {isLoadingOlder ? <Spinner /> : null}
+                                {t('history.older')}
+                            </Button>
+                        ) : null}
+                    </VersionList>
                 )}
             </SheetContent>
         </Sheet>
     );
 }
 
-function authorOf(
-    { author, kind }: FileVersion,
-    t: Translator<'editor.history'>,
-): string {
-    if (kind === VersionKind.Imported) return t('authors.import');
-    return author === LOCAL_AUTHOR ? t('authors.local') : author;
-}
-
-function VersionDetail({
-    baseSha,
-    file,
-    isDirty,
-    onBack,
-    onRestored,
-    version,
-}: Readonly<{
-    baseSha: null | string;
-    file: string;
-    isDirty: boolean;
-    onBack: () => void;
-    onRestored: () => void;
-    version: FileVersion;
-}>) {
-    const { api } = useEditing();
-    const format = useFormat();
-    const t = useTranslations('editor');
-    const history = useTranslations('editor.history');
-    const date = format.dateTime(version.date);
-    const loadTexts = useCallback(
-        () => api.diff(file, version.revision),
-        [api, file, version.revision],
-    );
-    const texts = useLoaded(loadTexts);
-    const showFailure = useFailureToast();
-    const [isRestoring, setIsRestoring] = useState(false);
-
-    const restore = async () => {
-        setIsRestoring(true);
-        try {
-            const outcome = await api.restore(file, version.revision, baseSha);
-            if (outcome.kind === SaveOutcomeKind.Conflict) {
-                toast.error(t('history.changed'));
-                return;
-            }
-            toast.success(t('history.restored', { date }));
-            onRestored();
-        } catch (error) {
-            showFailure(error);
-        } finally {
-            setIsRestoring(false);
-        }
-    };
-
-    return (
-        <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
-            <div className="flex flex-wrap items-center gap-2">
-                <Button onClick={onBack} size="sm" variant="ghost">
-                    <ArrowLeftIcon className="rtl:rotate-180" />
-                    {t('history.all')}
-                </Button>
-                <span className="min-w-0 flex-1 truncate text-sm">
-                    {t('history.byline', {
-                        author: authorOf(version, history),
-                        date,
-                    })}
-                </span>
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button
-                            disabled={
-                                isDirty ||
-                                isRestoring ||
-                                version.kind === VersionKind.Removed
-                            }
-                            size="sm"
-                            variant="outline"
-                        >
-                            <RotateCcwIcon />
-                            {t('history.restore')}
-                        </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>
-                                {t('history.confirm.title')}
-                            </AlertDialogTitle>
-                            <AlertDialogDescription>
-                                {t('history.confirm.description', { date })}
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel>
-                                {t('history.cancel')}
-                            </AlertDialogCancel>
-                            <AlertDialogAction
-                                onClick={() => {
-                                    void restore();
-                                }}
-                            >
-                                {t('history.confirm.submit')}
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-            </div>
-            {isDirty ? (
-                <p className="text-sm text-muted-foreground">
-                    {t('history.saveFirst')}
-                </p>
-            ) : null}
-            {texts.state === LoadState.Loading ? (
-                <Skeleton className="h-40 w-full" />
-            ) : null}
-            {texts.state === LoadState.Failed ? (
-                <p className="text-sm text-destructive">
-                    <FailureMessage failure={texts.failure} />
-                </p>
-            ) : null}
-            {texts.state === LoadState.Ready ? (
-                <DiffView
-                    after={texts.value.after ?? ''}
-                    afterLabel={t('history.savedNow')}
-                    before={texts.value.before ?? ''}
-                    beforeLabel={date}
-                    className="flex-1"
-                />
-            ) : null}
-        </div>
-    );
-}
-
 function VersionList({
+    children,
+    focused,
+    isBookOrder,
     onSelect,
+    page,
     versions,
 }: Readonly<{
+    children: ReactNode;
+    focused: null | string;
+    isBookOrder: boolean;
     onSelect: (version: FileVersion) => void;
-    versions: Loaded<FileVersion[]>;
+    page: Reloadable<HistoryPage>;
+    versions: readonly FileVersion[];
 }>) {
-    const format = useFormat();
     const t = useTranslations('editor.history');
-    if (versions.state === LoadState.Loading) {
+    const byline = useByline(useNow(EVERY_MINUTE));
+    if (page.state === LoadState.Loading) {
         return (
             <div className="flex flex-col gap-2 p-4">
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-20 w-full" />
+                <Skeleton className="h-20 w-full" />
+                <Skeleton className="h-20 w-full" />
             </div>
         );
     }
-    if (versions.state === LoadState.Failed) {
+    if (page.state === LoadState.Failed) {
         return (
-            <p className="p-4 text-sm text-destructive">
-                <FailureMessage failure={versions.failure} />
-            </p>
+            <FailedLoad
+                className="p-4"
+                failure={page.failure}
+                onRetry={page.reload}
+            />
         );
     }
-    if (versions.value.length === 0) {
+    if (versions.length === 0) {
         return (
             <Empty>
                 <EmptyHeader>
@@ -293,37 +259,82 @@ function VersionList({
     return (
         <ScrollArea className="min-h-0 flex-1">
             <ol aria-label={t('list')} className="flex flex-col gap-1 p-1">
-                {versions.value.map((version) => (
+                {versions.map((version, index) => (
                     <li key={version.revision}>
-                        <Item asChild size="sm">
-                            <button
-                                className="w-full text-start"
-                                onClick={() => {
-                                    onSelect(version);
-                                }}
-                                type="button"
-                            >
-                                <ItemMedia variant="icon">
-                                    <FileClockIcon />
-                                </ItemMedia>
-                                <ItemContent className="min-w-0">
-                                    <ItemTitle className="w-full">
-                                        <bdi className="min-w-0 truncate">
-                                            {t(VERSION_LABELS[version.kind])}
-                                        </bdi>
-                                    </ItemTitle>
-                                    <ItemDescription className="text-xs">
-                                        {t('byline', {
-                                            author: authorOf(version, t),
-                                            date: format.dateTime(version.date),
-                                        })}
-                                    </ItemDescription>
-                                </ItemContent>
-                            </button>
-                        </Item>
+                        <VersionRow
+                            byline={byline(version)}
+                            isBookOrder={isBookOrder}
+                            isCurrent={index === 0 && hasText(version)}
+                            isFocused={version.revision === focused}
+                            onSelect={onSelect}
+                            version={version}
+                        />
                     </li>
                 ))}
             </ol>
+            {children}
         </ScrollArea>
+    );
+}
+
+function VersionRow({
+    byline,
+    isBookOrder,
+    isCurrent,
+    isFocused,
+    onSelect,
+    version,
+}: Readonly<{
+    byline: string;
+    isBookOrder: boolean;
+    isCurrent: boolean;
+    isFocused: boolean;
+    onSelect: (version: FileVersion) => void;
+    version: FileVersion;
+}>) {
+    const t = useTranslations('editor');
+    const history = useTranslations('editor.history');
+    const diff = useTranslations('editor.diff');
+    const format = useFormat();
+    const { change, kind } = version;
+    return (
+        <ItemButton
+            onClick={() => {
+                onSelect(version);
+            }}
+            ref={isFocused ? focusNow : undefined}
+            size="sm"
+        >
+            <ItemMedia variant="icon">
+                <FileClockIcon />
+            </ItemMedia>
+            <ItemContent className="min-w-0">
+                <ItemTitle className="w-full flex-wrap">
+                    {t(`history.${VERSION_LABELS[kind]}`)}
+                    {isCurrent ? <CurrentBadge /> : null}
+                </ItemTitle>
+                <ItemDescription className="line-clamp-none text-xs">
+                    {byline}
+                </ItemDescription>
+                {change === null ? null : (
+                    <span className="text-xs/relaxed text-muted-foreground">
+                        {changeText(change, diff, format)}
+                    </span>
+                )}
+                {change === null || change.excerpt === '' ? null : (
+                    <span className="text-sm/relaxed">
+                        {history.rich('excerpt', {
+                            quote: (words) =>
+                                isBookOrder ? (
+                                    <bdi dir="ltr">{words}</bdi>
+                                ) : (
+                                    <Persian>{words}</Persian>
+                                ),
+                            text: change.excerpt,
+                        })}
+                    </span>
+                )}
+            </ItemContent>
+        </ItemButton>
     );
 }

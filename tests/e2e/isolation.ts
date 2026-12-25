@@ -6,6 +6,8 @@ export const E2E_DIST_DIR = '.next-e2e';
 export const E2E_HOST = '127.0.0.1';
 export const E2E_PORT = Number(process.env.E2E_PORT ?? 3177);
 export const E2E_ADDRESS = `http://${E2E_HOST}:${String(E2E_PORT)}`;
+export const HOSTED_PORT = E2E_PORT + 1;
+export const HOSTED_ADDRESS = `http://${E2E_HOST}:${String(HOSTED_PORT)}`;
 export const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url));
 
 const NEXT_ENV = path.join(repositoryRoot, 'next-env.d.ts');

@@ -1,29 +1,43 @@
 import type { commonMessages } from '~/lib/i18n/messages/en/common';
 import type { Translated } from '~/lib/i18n/messages/Translated';
 
+import { signOnTheLeft } from '~/lib/i18n/bidi';
+import { persianProblemMessages } from '~/lib/i18n/messages/fa/problem';
+
 export const persianCommonMessages: Translated<typeof commonMessages> = {
     close: 'بستن',
+    entry: {
+        note: 'یادداشت',
+        planned: 'در برنامه',
+    },
+    failure: {
+        broken: 'در وب‌سایت مشکلی پیش آمد. کمی بعد دوباره تلاش کنید. اگر باز هم پیش آمد، به مدیر وب‌سایت خبر دهید.',
+        details: 'جزئیات',
+        notLoaded: 'بارگذاری نشد',
+        offline:
+            'ارتباط با وب‌سایت برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
+        refused:
+            'وب‌سایت این کار را نپذیرفت. دوباره تلاش کنید. اگر باز هم پیش آمد، به مدیر وب‌سایت خبر دهید.',
+        signedOut:
+            'مهلت ورود شما تمام شده است. دوباره وارد شوید و بعد همین‌جا امتحان کنید.',
+        textsSafe: 'متن‌های شما محفوظ است و چیزی از دست نرفته است.',
+        tooLong:
+            'این متن بیش از حد بلند است. آن را کوتاه‌تر کنید و دوباره تلاش کنید.',
+    },
     format: {
-        hoursAgo: '{value} ساعت پیش',
+        hoursAgo: '{count, plural, other {{value} ساعت پیش}}',
         justNow: 'همین حالا',
-        milliseconds: '{value} میلی‌ثانیه',
         minutesAgo: '{value} دقیقه پیش',
         page: 'ص {page}',
-        pages: 'ص {start} تا {end}',
-        seconds: '{value} ثانیه',
+        pages: 'ص {range}',
+        percent: signOnTheLeft('{value}', '٪'),
+        percentBelow: `کمتر از ${signOnTheLeft('{value}', '٪')}`,
+        range: '{start} تا {end}',
         secondsAgo: '{value} ثانیه پیش',
     },
     language: 'زبان',
     notifications: 'اعلان‌ها',
-    problem: {
-        errorHint: 'دوباره تلاش کنید. اگر باز هم پیش آمد، کمی بعد برگردید.',
-        errorTitle: 'مشکلی پیش آمد',
-        home: 'رفتن به صفحه نخست',
-        missingHint:
-            'شاید نشانی آن عوض شده یا چنین صفحه‌ای هرگز وجود نداشته است.',
-        missingTitle: 'این صفحه وجود ندارد',
-        retry: 'تلاش دوباره',
-    },
+    problem: persianProblemMessages,
     sidebar: {
         description: 'صفحه‌های میز کار و فهرست کتاب.',
         title: 'نوار کناری',
@@ -32,13 +46,12 @@ export const persianCommonMessages: Translated<typeof commonMessages> = {
     site: {
         description:
             'طرحی ملی برای اصلاح نظام آموزشی ایران که در قالب یک کتاب نوشته می‌شود.',
-        name: 'اصلاح نظام آموزشی ایران',
-        nameLead: 'اصلاح نظام آموزشی ایران',
-        nameRest: 'مرکز مطالعات راهبردی توسعه ایران',
+        name: 'مرکز مطالعات راهبردی توسعه ایران',
+        reform: 'اصلاح نظام آموزشی ایران',
+        share: 'نقشه ایران از نقطه‌های به‌هم‌پیوسته، همراه با نام مرکز مطالعات راهبردی توسعه ایران',
     },
     theme: {
         dark: 'تیره',
-        label: 'تغییر پوسته',
         light: 'روشن',
         system: 'هماهنگ با سیستم',
     },

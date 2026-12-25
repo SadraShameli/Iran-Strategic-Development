@@ -1,17 +1,29 @@
 'use client';
 
 import {
+    BookPlusIcon,
     FilePenLineIcon,
     NotebookTextIcon,
     PlusIcon,
     SettingsIcon,
+    XIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { Persian } from '~/components/book/Persian';
+import type { BookFiles } from '~/components/editor/BookApi';
+
 import { useEditing } from '~/components/editor/EditingProvider';
-import { FailureMessage } from '~/components/editor/FailureMessage';
+import { freeze } from '~/components/editor/frozenTarget';
+import { OpeningRows } from '~/components/editor/OpeningEditor';
+import {
+    StructureDialogKind,
+    useStructureDialogs,
+} from '~/components/editor/StructureDialogs';
+import { FailedLoad } from '~/components/failure/FailedLoad';
+import { typedDirection } from '~/components/search/typedDirection';
+import { NoBookYet } from '~/components/snapshot/NoBookYet';
+import { NothingFound } from '~/components/state/NothingFound';
 import { Badge } from '~/components/ui/badge';
 import {
     Card,
@@ -28,17 +40,25 @@ import {
     CommandItem,
     CommandList,
 } from '~/components/ui/command';
-import { Skeleton } from '~/components/ui/skeleton';
+import { InputGroupButton } from '~/components/ui/input-group';
+import { IconTooltip } from '~/components/ui/tooltip';
 import { useBookEdits } from '~/hooks/useBookEdits';
 import { LoadState, useLoaded } from '~/hooks/useLoaded';
 import { useSnapshot } from '~/hooks/useSnapshot';
-import { bookStructure } from '~/lib/book/editing/bookStructure';
-import { editHref, MANIFEST_FILE } from '~/lib/book/editing/editTargets';
+import {
+    bookLeaves,
+    bookStructure,
+    findLeaf,
+} from '~/lib/book/editing/bookStructure';
+import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
+import { editHref } from '~/lib/book/editing/editTargets';
 import {
     type PickerItem,
     PickerItemKind,
     pickerSections,
 } from '~/lib/book/editing/pickerSections';
+import { entryName } from '~/lib/book/labels';
+import { hasNoBook } from '~/lib/book/newBook';
 import { textMatcher } from '~/lib/book/search/textMatcher';
 import { useRouter } from '~/lib/i18n/navigation';
 
@@ -47,24 +67,32 @@ export function FilePicker() {
     const { snapshot } = useSnapshot();
     const router = useRouter();
     const edits = useBookEdits();
+    const openDialog = useStructureDialogs();
     const t = useTranslations('editor');
+    const table = useTranslations('table');
+    const inputRef = useRef<HTMLInputElement>(null);
+    const [query, setQuery] = useState('');
     const loadFiles = useCallback(() => api.files(), [api]);
     const files = useLoaded(loadFiles);
     const structure = useMemo(
         () => (snapshot ? bookStructure(snapshot) : []),
         [snapshot],
     );
+    const order = snapshot?.manifestSha ?? null;
+    const loadedOrder = useRef(order);
+    const { reload } = files;
+    useEffect(() => {
+        const before = loadedOrder.current;
+        loadedOrder.current = order;
+        if (before !== null && before !== order) reload();
+    }, [order, reload]);
+    const [shown, setShown] = useState<BookFiles | null>(null);
+    if (files.state === LoadState.Ready && files.value !== shown) {
+        setShown(files.value);
+    }
     const sections = useMemo(
-        () =>
-            files.state === LoadState.Ready
-                ? pickerSections(
-                      files.value.files,
-                      structure,
-                      t,
-                      files.value.removed,
-                  )
-                : [],
-        [files, structure, t],
+        () => (shown === null ? [] : pickerSections(shown, structure, t)),
+        [shown, structure, t],
     );
 
     const open = (item: PickerItem) => {
@@ -73,50 +101,96 @@ export function FilePicker() {
             return;
         }
         if (edits.manifestSha === null) return;
-        void edits.startWriting(item.ref, {
-            expectation: { title: item.title },
-            manifestSha: edits.manifestSha,
+        if (item.kind === PickerItemKind.PutBack) {
+            openDialog({
+                frozen: freeze(null, structure, edits.manifestSha),
+                kind: StructureDialogKind.PutBack,
+                text: {
+                    file: item.file,
+                    noteLabel: shown?.looseNotes[item.file] ?? null,
+                    title: item.title,
+                },
+            });
+            return;
+        }
+        const node = findLeaf(bookLeaves(structure), item.ref);
+        if (node === undefined) return;
+        openDialog({
+            frozen: freeze(node, structure, edits.manifestSha),
+            kind: StructureDialogKind.Start,
         });
     };
 
+    const isNew = snapshot !== null && hasNoBook(snapshot);
+    if (isNew && shown !== null && sections.length === 0) {
+        return <NoBookYet />;
+    }
+
     return (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 lg:p-6">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 page-inset">
             <Card>
                 <CardHeader>
                     <CardTitle>{t('picker.title')}</CardTitle>
                     <CardDescription>{t('picker.description')}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    {files.state === LoadState.Failed ? (
-                        <p className="text-sm text-destructive">
-                            <FailureMessage failure={files.failure} />
-                        </p>
-                    ) : files.state === LoadState.Loading ? (
-                        <div className="flex flex-col gap-2">
-                            <Skeleton className="h-9 w-full" />
-                            <Skeleton className="h-9 w-full" />
-                            <Skeleton className="h-9 w-full" />
-                        </div>
+                    {shown === null && files.state === LoadState.Failed ? (
+                        <FailedLoad failure={files.failure} onRetry={reload} />
+                    ) : shown === null ? (
+                        <OpeningRows />
                     ) : (
                         <Command
-                            className="rounded-lg border"
+                            className="overflow-visible bg-transparent"
                             filter={matchingRow}
                             label={t('picker.search')}
                         >
-                            <CommandInput placeholder={t('picker.search')} />
+                            <CommandInput
+                                dir={typedDirection(query)}
+                                onValueChange={setQuery}
+                                placeholder={t('picker.search')}
+                                ref={inputRef}
+                                value={query}
+                                wrapperClassName="mx-0 mt-0"
+                            >
+                                {query === '' ? null : (
+                                    <IconTooltip label={table('clear')}>
+                                        <InputGroupButton
+                                            aria-label={table('clear')}
+                                            className="-me-1"
+                                            onClick={() => {
+                                                setQuery('');
+                                                inputRef.current?.focus();
+                                            }}
+                                            onKeyDown={(event) => {
+                                                event.stopPropagation();
+                                            }}
+                                            size="icon-xs"
+                                        >
+                                            <XIcon />
+                                        </InputGroupButton>
+                                    </IconTooltip>
+                                )}
+                            </CommandInput>
                             <CommandList
-                                className="max-h-[min(60svh,36rem)]"
+                                className="max-h-none"
                                 label={t('picker.title')}
                             >
-                                <CommandEmpty>{t('picker.empty')}</CommandEmpty>
+                                <CommandEmpty className="p-0">
+                                    <NothingFound
+                                        hint={t('picker.emptyHint')}
+                                    />
+                                </CommandEmpty>
                                 {sections.map((section) => (
                                     <CommandGroup
+                                        className={
+                                            section.hint === undefined
+                                                ? undefined
+                                                : 'mt-4 border-t pt-3'
+                                        }
                                         heading={
                                             section.title ===
                                             null ? undefined : (
-                                                <Persian>
-                                                    {section.title}
-                                                </Persian>
+                                                <bdi>{section.title}</bdi>
                                             )
                                         }
                                         key={section.key}
@@ -125,15 +199,15 @@ export function FilePicker() {
                                             <PickerRow
                                                 canStart={edits.isReady}
                                                 item={item}
-                                                key={
-                                                    item.kind ===
-                                                    PickerItemKind.File
-                                                        ? item.file
-                                                        : `${item.ref.kind}-${String(item.ref.number)}`
-                                                }
+                                                key={rowKey(item)}
                                                 onOpen={open}
                                             />
                                         ))}
+                                        {section.hint === undefined ? null : (
+                                            <p className="px-2 pb-2 text-xs/relaxed text-muted-foreground">
+                                                {section.hint}
+                                            </p>
+                                        )}
                                     </CommandGroup>
                                 ))}
                             </CommandList>
@@ -160,12 +234,31 @@ function PickerRow({
     onOpen: (item: PickerItem) => void;
 }>) {
     const t = useTranslations('editor');
-    const name = item.title ? `${item.label}: ${item.title}` : item.label;
+    if (item.kind === PickerItemKind.PutBack) {
+        const label = t('picker.putBack', { title: item.title });
+        return (
+            <CommandItem
+                className="scroll-mt-16 items-start py-2 ps-8 text-muted-foreground pointer-coarse:py-3 [&>svg]:mt-0.5"
+                disabled={!canStart}
+                onSelect={() => {
+                    onOpen(item);
+                }}
+                value={label}
+            >
+                <BookPlusIcon />
+                <span className="min-w-0 flex-1 wrap-anywhere">{label}</span>
+            </CommandItem>
+        );
+    }
+    const name = entryName(item);
+    const isBookOrder =
+        item.kind === PickerItemKind.File && item.file === MANIFEST_FILE;
     const value = `${name} ${
         item.kind === PickerItemKind.File ? item.file : t('picker.planned')
     }`;
     return (
         <CommandItem
+            className="scroll-mt-16 items-start py-2 pointer-coarse:py-3 [&>svg]:mt-0.5"
             disabled={item.kind === PickerItemKind.Planned && !canStart}
             onSelect={() => {
                 onOpen(item);
@@ -174,31 +267,46 @@ function PickerRow({
         >
             {item.kind === PickerItemKind.Planned ? (
                 <PlusIcon />
-            ) : item.file === MANIFEST_FILE ? (
+            ) : isBookOrder ? (
                 <SettingsIcon />
             ) : item.isNote ? (
                 <NotebookTextIcon />
             ) : (
                 <FilePenLineIcon />
             )}
-            <Persian className="min-w-0 flex-1 truncate text-start">
-                {name}
-            </Persian>
-            {item.kind === PickerItemKind.Planned ? (
-                <Badge
-                    className="font-normal text-muted-foreground"
-                    variant="outline"
-                >
-                    {t('picker.startWriting')}
-                </Badge>
-            ) : (
-                <span
-                    className="max-w-48 shrink-0 truncate font-mono text-[0.6875rem] text-muted-foreground sm:max-w-72"
-                    dir="ltr"
-                >
-                    {item.file.replace('content/book/', '')}
+            <span className="flex min-w-0 flex-1 flex-col items-start gap-x-4 gap-y-1.5 sm:flex-row sm:justify-between">
+                <span className="min-w-0 wrap-anywhere">
+                    {isBookOrder ? (
+                        name
+                    ) : (
+                        <bdi className="font-persian" lang="fa">
+                            {name}
+                        </bdi>
+                    )}
                 </span>
-            )}
+                {item.kind === PickerItemKind.Planned ? (
+                    <Badge
+                        className="font-normal text-muted-foreground"
+                        variant="outline"
+                    >
+                        {t('picker.startWriting')}
+                    </Badge>
+                ) : null}
+            </span>
         </CommandItem>
     );
+}
+
+function rowKey(item: PickerItem): string {
+    switch (item.kind) {
+        case PickerItemKind.File: {
+            return item.file;
+        }
+        case PickerItemKind.Planned: {
+            return `${item.ref.kind}-${String(item.ref.number)}`;
+        }
+        case PickerItemKind.PutBack: {
+            return `back-${item.file}`;
+        }
+    }
 }

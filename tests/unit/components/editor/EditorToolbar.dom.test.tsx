@@ -60,6 +60,8 @@ describe('EditorToolbar', () => {
     ): EditorToolbarProps {
         const props: EditorToolbarProps = {
             canSave: true,
+            hasFormatting: true,
+            isDirty: false,
             isLocked: false,
             isPdfOpen: false,
             onCommand: vi.fn(),
@@ -76,17 +78,20 @@ describe('EditorToolbar', () => {
         return props;
     }
 
-    it('formats, undoes, finds, shows the history and the PDF, and saves', () => {
+    it('formats, undoes, finds, shows the history and the PDF, and saves', async () => {
         const props = render();
 
-        click(button('Section heading'));
-        click(button('Half-space (ZWNJ)'));
+        press(button('Headings'), 'Enter');
+        await settle();
+        click(roleNamed('menuitem', 'Section heading'));
+        await settle();
+        click(button('Half-space'));
         for (const name of [
             'Undo',
             'Redo',
-            'Find in this file',
+            'Find in this text',
             'History',
-            'PDF beside the text',
+            'Book page beside the text',
             'Save',
         ]) {
             click(button(name));
@@ -105,36 +110,31 @@ describe('EditorToolbar', () => {
     });
 
     it('moves only the tools without room into the menu', async () => {
-        hideTools('blocks', 'insert');
+        hideTools('blocks', 'half-space');
         render();
 
         await openMenu();
 
         expect(menuItems()).toEqual([
+            'Half-space',
             'Quote',
             'Bulleted list',
             'Numbered list',
             'Table',
-            'Half-space (ZWNJ)',
         ]);
     });
 
     it('names the tools of the menu in Persian', async () => {
-        hideTools('headings', 'insert');
+        hideTools('headings', 'half-space');
         render({}, Locale.Persian);
 
         await openMenu('ابزارهای بیشتر');
 
-        expect(menuItems()).toEqual([
-            'عنوان بند',
-            'عنوان زیربند',
-            'جدول',
-            'نیم‌فاصله',
-        ]);
+        expect(menuItems()).toEqual(['عنوان بند', 'عنوان زیربند', 'نیم‌فاصله']);
     });
 
     it('runs a command once the menu is gone, so the text gets the focus', async () => {
-        hideTools('insert');
+        hideTools('blocks');
         const menusLeft: number[] = [];
         const props = render({
             onCommand: vi.fn(() => {
@@ -162,10 +162,34 @@ describe('EditorToolbar', () => {
         for (const name of ['Quote', 'Undo', 'Redo', 'Save']) {
             expect(button(name)?.disabled).toBe(true);
         }
-        expect(button('Find in this file')?.disabled).toBe(false);
+        expect(button('Find in this text')?.disabled).toBe(false);
         expect(button('History')?.disabled).toBe(false);
         await openMenu();
         expect(roleNamed('menuitem', 'Bold')?.dataset.disabled).toBe('');
+    });
+
+    it('shows no formatting for the order of the book', () => {
+        render({ hasFormatting: false });
+
+        for (const name of ['Headings', 'Bold', 'Half-space', 'Table']) {
+            expect(button(name)).toBeNull();
+        }
+        expect(button('Undo')).not.toBeNull();
+        expect(button('Save')).not.toBeNull();
+    });
+
+    it.each([
+        [SaveState.Idle, false, 'No changes'],
+        [SaveState.Idle, true, 'Not saved yet'],
+        [SaveState.Saving, true, 'Saving…'],
+        [SaveState.Saved, false, 'Saved'],
+        [SaveState.Failed, true, 'Not saved'],
+    ])('says beside the save button: %s, changed %s', (save, isDirty, text) => {
+        render({ isDirty, save });
+
+        expect(textOf(document.querySelector('[data-slot="save-state"]'))).toBe(
+            text,
+        );
     });
 
     it('does not save twice at once', () => {

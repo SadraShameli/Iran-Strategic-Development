@@ -1,9 +1,38 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { keepPage } from '~/lib/i18n/keptPage';
 import { Locale } from '~/lib/i18n/Locale';
-import { languageUrl } from '~/lib/i18n/switchLanguage';
+import { languageUrl, switchLanguage } from '~/lib/i18n/switchLanguage';
+
+vi.mock('~/lib/i18n/keptPage', () => ({ keepPage: vi.fn() }));
 
 describe('switching the language', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it.each([
+        [{ block: 1, passed: 0 }, '/nl/contact?q=1'],
+        [null, '/nl/contact?q=1#plan'],
+    ])(
+        'drops the old section link once the place is kept (%o)',
+        (place, address) => {
+            const assign = vi.fn();
+            vi.stubGlobal('location', {
+                assign,
+                hash: '#plan',
+                pathname: '/contact',
+                search: '?q=1',
+            });
+            vi.mocked(keepPage).mockReturnValue(place);
+
+            switchLanguage(Locale.Persian, Locale.Dutch);
+
+            expect(keepPage).toHaveBeenLastCalledWith('/nl/contact');
+            expect(assign).toHaveBeenCalledWith(address);
+        },
+    );
+
     it('stays on the same page, query and place', () => {
         const persian = { hash: '#top', pathname: '/book', search: '?page=3' };
         const english = { ...persian, pathname: '/en/book' };

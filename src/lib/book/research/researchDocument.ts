@@ -3,7 +3,6 @@ import { z } from 'zod';
 
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import { RESEARCH_FOLDERS } from '~/lib/book/corpus/researchArchive';
-import { hasResearchIdShape } from '~/lib/book/research/researchPaths';
 
 export interface ResearchDocument {
     readonly body: string;
@@ -11,15 +10,6 @@ export interface ResearchDocument {
     readonly id: string;
     readonly kind: DocumentKind;
     readonly source: null | string;
-    readonly title: string;
-}
-
-export interface ResearchText {
-    readonly bodyOffset: number;
-    readonly bodyStartLine: number;
-    readonly id: string;
-    readonly kind: DocumentKind;
-    readonly text: string;
     readonly title: string;
 }
 
@@ -35,6 +25,7 @@ const FENCE = '---';
 const OPENING_FENCE = `${FENCE}\n`;
 const CLOSING_FENCE = `\n${FENCE}\n`;
 const MARKDOWN_EXTENSION = '.md';
+const MAX_ID_LENGTH = 120;
 const RESEARCH_ID = new RegExp(
     String.raw`^(?:${RESEARCH_FOLDERS.join('|')})/[a-z\d]+(?:-[a-z\d]+)*$`,
     'u',
@@ -47,7 +38,7 @@ const frontMatterSchema = z.object({
 });
 
 export function isResearchId(id: string): boolean {
-    return hasResearchIdShape(id) && RESEARCH_ID.test(id);
+    return id.length <= MAX_ID_LENGTH && RESEARCH_ID.test(id);
 }
 
 export function parseResearchDocument(
@@ -75,18 +66,6 @@ export function researchIdOf(file: string): null | string {
     if (!file.endsWith(MARKDOWN_EXTENSION)) return null;
     const id = file.slice(0, -MARKDOWN_EXTENSION.length);
     return isResearchId(id) ? id : null;
-}
-
-export function researchTextOf(id: string, text: string): ResearchText {
-    const { bodyOffset, bodyStartLine, kind, title = id } = frontMatterOf(text);
-    return {
-        bodyOffset,
-        bodyStartLine,
-        id,
-        kind: kind ?? DocumentKind.Unclassified,
-        text,
-        title: title,
-    };
 }
 
 function fieldsOf(

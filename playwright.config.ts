@@ -8,7 +8,14 @@ const config = defineConfig({
     fullyParallel: false,
     globalSetup: './tests/e2e/global-setup.ts',
     outputDir: '.cache/playwright',
-    projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+    projects: [
+        { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+        {
+            name: 'webkit',
+            testMatch: 'tooltips.spec.ts',
+            use: { ...devices['Desktop Safari'] },
+        },
+    ],
     reporter: process.env.CI ? 'github' : 'list',
     retries: process.env.CI ? 2 : 0,
     testDir: './tests/e2e',

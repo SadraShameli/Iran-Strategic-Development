@@ -1,91 +1,97 @@
 import type { researchMessages } from '~/lib/i18n/messages/en/research';
 import type { Translated } from '~/lib/i18n/messages/Translated';
 
+import { isolated, leftToRight } from '~/lib/i18n/bidi';
+
 export const dutchResearchMessages: Translated<typeof researchMessages> = {
     archive: {
         failed: 'Het archief kon niet worden geladen',
-        failedHint: 'Controleer uw verbinding en probeer het opnieuw.',
         label: 'Onderzoeksarchief',
         loading: 'Het archief wordt geladen',
-        missing: 'Het archief is nog niet geïmporteerd',
-        missingHint: 'Vraag de beheerder om de documenten te importeren.',
-        tryAgain: 'Opnieuw proberen',
+        missing: 'Er zijn nog geen onderzoeksdocumenten',
+        missingHint: 'Vraag de beheerder om ze toe te voegen.',
     },
     citation: {
-        copied: 'Bronvermelding gekopieerd',
+        copied: 'Gekopieerd',
         copy: 'Bronvermelding kopiëren',
-        failed: 'De bronvermelding kon niet worden gekopieerd',
+        document: `“${isolated('{title}')}”, ${leftToRight('{link}')}`,
+        failed: 'De bronvermelding kon niet worden gekopieerd. Selecteer de tekst hier:',
+        section: `“${isolated('{title}')}”, paragraaf “${isolated('{section}')}”, ${leftToRight('{link}')}`,
+    },
+    content: {
+        code: 'Code',
+        picture: 'Afbeelding niet beschikbaar',
+        pictureOf: 'Afbeelding niet beschikbaar: <description></description>',
+        scrollTable: 'Schuif opzij om alle kolommen te zien',
+        table: 'Tabel',
     },
     documents: {
         allKinds: 'Alle soorten',
         kind: 'Soort',
+        partCount:
+            '{count, plural, one {{parts} onderdeel} other {{parts} onderdelen}}',
         parts: 'Onderdelen',
-        search: 'Zoeken op titel of id…',
+        search: 'Zoeken op titel of code…',
         title: 'Titel',
         words: 'Woorden',
     },
     kinds: {
         audit: 'Audits',
-        cluster: 'Clusters',
-        clusterAggregate: 'Clusteroverzichten',
-        comparative: 'Vergelijkende dossiers',
+        cluster: 'Genummerde clusters',
+        clusterAggregate: 'Overzichten van clusters',
+        comparative: 'Vergelijkende studies',
         country: 'Landenstudies',
         manuscript: 'Manuscripten',
-        protocol: 'Protocollen',
-        rc: 'RC-dossiers',
+        protocol: 'Handleidingen en werkregels',
+        rc: 'Onderzoeksclusters (RC)',
         topic: 'Themastudies',
         unclassified: 'Niet-ingedeelde documenten',
     },
     reader: {
-        choose: 'Kies een onderzoeksdocument',
-        chooseHint:
-            'Kies een document in het archief of zoek in alle documenten tegelijk.',
-        failed: 'Er is iets misgegaan',
-        failedHint: 'Het document kon niet worden geladen.',
+        back: 'Alle documenten',
+        backToResults: 'Zoekresultaten',
+        failed: 'Het document kon niet worden geopend',
         label: 'Document',
         loading: 'Het document wordt geladen',
+        next: 'Volgend document',
         notFound: 'Document niet gevonden',
         notFoundHint:
-            'Er is geen onderzoeksdocument <path>{id}</path>. Misschien heeft het bij de laatste import een andere naam gekregen.',
+            'Het adres klopt niet, of het document heeft nu een andere naam. Zoek het op in de lijst.',
+        otherDocuments: 'Vorig en volgend document',
+        previous: 'Vorig document',
         words: '{count, plural, one {{words} woord} other {{words} woorden}}',
     },
     search: {
+        again: 'Opnieuw zoeken',
         clear: 'Zoekopdracht wissen',
         failed: 'Het zoeken is mislukt',
         label: 'Zoeken in het onderzoeksarchief',
         line: 'Regel {line}',
-        more: 'Nog {count} in dit document',
-        noMatches: 'Geen resultaten',
-        noMatchesHint:
+        matches:
+            '{count, plural, one {{matches} resultaat} other {{matches} resultaten}}',
+        more: '{count, plural, one {Nog {lines} regel tonen} other {Nog {lines} regels tonen}}',
+        noMatchesHint: 'Probeer een andere spelling of minder woorden.',
+        noMatchesHintMode:
             'Probeer een andere spelling, minder woorden of de zoekwijze Bevat.',
+        partial:
+            'Het zoeken duurde te lang, daarom is maar een deel van de documenten doorzocht.',
         placeholder: 'Zoeken in alle documenten…',
         results: 'Zoekresultaten',
-        start: 'Zoeken in het onderzoeksarchief',
+        searching: 'De documenten worden doorzocht',
+        start: 'Zoeken in de teksten van alle documenten',
         startHint:
-            'Vind een woord of zinsdeel in alle geïmporteerde documenten, ongeacht de Perzische spelling.',
-        stoppedEarly:
-            '{summary} · voortijdig gestopt, maak de zoekopdracht specifieker',
+            'Vind een woord of zinsdeel in elk document, ongeacht de Perzische spelling.',
         summary:
-            '{matchCount, plural, one {{matches} resultaat} other {{matches} resultaten}} in {documentCount, plural, one {{documents} document} other {{documents} documenten}} · {elapsed} ms',
+            '{matchCount, plural, one {{matches} resultaat} other {{matches} resultaten}} in {documentCount, plural, one {{documents} document} other {{documents} documenten}}',
     },
     tabs: {
-        browse: 'Bladeren',
-        search: 'Zoeken',
+        documents: 'Documenten',
+        search: 'Zoeken in de teksten',
     },
     title: 'Onderzoek',
     toc: {
         headings: 'Koppen',
-        label: 'Inhoud',
-        title: 'Inhoud · {count}',
-    },
-    tree: {
-        clear: 'Filter wissen',
-        filter: 'Documenten filteren',
-        filtered: '{shown} van {total} documenten',
-        noMatches: 'Geen document gevonden',
-        noMatchesHint: 'Probeer een ander woord uit de titel.',
-        placeholder: 'Filteren op titel of id…',
-        summary:
-            '{documentCount, plural, one {{documents} document} other {{documents} documenten}} in {kindCount, plural, one {{kinds} soort} other {{kinds} soorten}}',
+        label: 'In dit document',
+        title: 'In dit document ({count})',
     },
 };

@@ -14,6 +14,7 @@ import { sampleSnapshot } from './fixtures';
 import { seededSnapshotClient, WithSnapshot } from './seededSnapshot';
 
 vi.mock('next/navigation', () => ({
+    usePathname: () => '/dashboard',
     useRouter: () => ({ push: vi.fn() }),
 }));
 

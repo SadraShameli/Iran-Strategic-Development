@@ -34,6 +34,8 @@ export const DUTCH_BOOK_TITLES: BookTitles = {
         'Gezin, school en de markt voor aanvullend onderwijs',
     'دانشگاه، حرفه دانشگاهی و نظام پژوهش':
         'De universiteit, het academische beroep en het onderzoeksstelsel',
+    'درس‌های کل‌نظامی مطالعات تطبیقی برای طراحی آموزش':
+        'Stelselbrede lessen uit vergelijkend onderzoek voor het ontwerp van onderwijs',
     'دوره متوسطه، مسیرها و گذار به آموزش عالی':
         'Voortgezet onderwijs, leerroutes en de overgang naar het hoger onderwijs',
     'روز نخست و تثبیت خدمات آموزشی':
@@ -58,6 +60,8 @@ export const DUTCH_BOOK_TITLES: BookTitles = {
         'Van het huidige stelsel naar het nieuwe',
     'مالیه، شبکه، زیرساخت و دسترسی مکانی':
         'Financiering, netwerk, infrastructuur en bereikbaarheid',
+    'مبانی اندیشه اصلاح نظام آموزشی ایران':
+        'De grondslagen van het denken over de hervorming van het Iraanse onderwijsstelsel',
     'مراحل تحصیل، دسترسی و پیوستگی آموزشی':
         'Onderwijsfasen, toegang en continuïteit',
     'مسئله‌شناسی نظام آموزشی ایران':

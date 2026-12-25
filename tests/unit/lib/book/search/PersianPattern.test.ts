@@ -126,6 +126,9 @@ describe('PersianPattern modes', () => {
         expect(found('كتاب', 'کتاب', MatchMode.Exact)).toEqual([]);
         expect(found('آموزش', 'اموزش', MatchMode.Exact)).toEqual([]);
         expect(found('PISA', 'pisa PISA', MatchMode.Exact)).toEqual(['PISA']);
+        expect(found('گل سرخ', 'گل\nسرخ', MatchMode.Exact)).toEqual([
+            'گل\nسرخ',
+        ]);
         expect(found('موز', 'آموزش', MatchMode.Exact)).toEqual(['موز']);
         expect(
             found('دانش آموز', `دانش${ZWNJ}آموز دانش  آموز`, MatchMode.Exact),

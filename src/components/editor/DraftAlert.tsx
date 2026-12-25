@@ -6,11 +6,20 @@ import { useTranslations } from 'next-intl';
 import type { EditorDraft } from '~/components/editor/EditorDrafts';
 
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from '~/components/ui/alert-dialog';
 import { Button } from '~/components/ui/button';
-import { useNow } from '~/hooks/useNow';
+import { EVERY_MINUTE, useNow } from '~/hooks/useNow';
 import { useFormat } from '~/lib/i18n/useFormat';
-
-const MINUTE_MS = 60_000;
 
 export interface DraftAlertProps {
     readonly draft: EditorDraft;
@@ -29,7 +38,7 @@ export function DraftAlert({
     onRestore,
     others,
 }: DraftAlertProps) {
-    const now = useNow(MINUTE_MS);
+    const now = useNow(EVERY_MINUTE);
     const format = useFormat();
     const t = useTranslations('editor');
     return (
@@ -39,8 +48,8 @@ export function DraftAlert({
         >
             <HistoryIcon />
             <AlertTitle>{t('draft.title')}</AlertTitle>
-            <AlertDescription className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <span className="flex flex-col gap-1">
+            <AlertDescription className="flex flex-col gap-2 pb-1">
+                <span className="flex max-w-prose flex-col gap-1">
                     <span>
                         {t(
                             isFileMissing
@@ -67,11 +76,43 @@ export function DraftAlert({
                     <Button onClick={onRestore} size="sm">
                         {t('draft.restore')}
                     </Button>
-                    <Button onClick={onDiscard} size="sm" variant="outline">
-                        {t('draft.discard')}
-                    </Button>
+                    <DiscardButton onDiscard={onDiscard} />
                 </span>
             </AlertDescription>
         </Alert>
+    );
+}
+
+function DiscardButton({ onDiscard }: Pick<DraftAlertProps, 'onDiscard'>) {
+    const t = useTranslations('editor.draft');
+    return (
+        <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button size="sm" variant="outline">
+                    {t('discard')}
+                </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>
+                        {t('discardQuestion.title')}
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                        {t('discardQuestion.description')}
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>
+                        {t('discardQuestion.keep')}
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                        onClick={onDiscard}
+                        variant="destructive"
+                    >
+                        {t('discardQuestion.submit')}
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     );
 }

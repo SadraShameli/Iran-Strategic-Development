@@ -37,6 +37,17 @@ export function adjacentPlacement(
     return null;
 }
 
+export function findNode(
+    structure: readonly BookNode[],
+    ref: EntryRef,
+): BookNode | undefined {
+    return structure
+        .flatMap((node) =>
+            node.kind === EntryKind.Part ? [node, ...node.children] : [node],
+        )
+        .find((node) => isSame(node, ref));
+}
+
 export function refOf(node: BookNode): EntryRef {
     return node.kind === EntryKind.Part
         ? { kind: EntryKind.Part, number: node.part.number }

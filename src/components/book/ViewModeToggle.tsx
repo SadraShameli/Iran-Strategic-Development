@@ -5,23 +5,21 @@ import { useTranslations } from 'next-intl';
 import type { ViewMode } from '~/components/book/viewer/types';
 
 import { isViewMode } from '~/components/book/viewer/viewMode';
-import { VIEW_MODE_OPTIONS, ViewerTool } from '~/components/book/viewerOptions';
-import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '~/components/ui/tooltip';
+    TOOL_PLACE,
+    VIEW_MODE_OPTIONS,
+    ViewerTool,
+} from '~/components/book/viewerOptions';
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
+import { IconTooltip } from '~/components/ui/tooltip';
 
 export interface ViewModeToggleProps {
-    readonly className?: string;
     readonly disabled: boolean;
     readonly mode: ViewMode;
     readonly onChange: (mode: ViewMode) => void;
 }
 
 export function ViewModeToggle({
-    className,
     disabled,
     mode,
     onChange,
@@ -30,7 +28,7 @@ export function ViewModeToggle({
     return (
         <ToggleGroup
             aria-label={t('layout.label')}
-            className={className}
+            className={TOOL_PLACE[ViewerTool.Layout]}
             data-tool={ViewerTool.Layout}
             disabled={disabled}
             onValueChange={(value) => {
@@ -42,18 +40,15 @@ export function ViewModeToggle({
             variant="outline"
         >
             {VIEW_MODE_OPTIONS.map(({ icon: Icon, label, mode: value }) => (
-                <Tooltip key={value}>
-                    <TooltipTrigger asChild>
-                        <ToggleGroupItem
-                            aria-label={t(label)}
-                            className="px-1.5 aria-checked:bg-accent aria-checked:text-accent-foreground dark:aria-checked:bg-accent"
-                            value={value}
-                        >
-                            <Icon className="size-4" />
-                        </ToggleGroupItem>
-                    </TooltipTrigger>
-                    <TooltipContent>{t(label)}</TooltipContent>
-                </Tooltip>
+                <IconTooltip key={value} label={t(label)}>
+                    <ToggleGroupItem
+                        aria-label={t(label)}
+                        className="px-1.5 aria-checked:bg-accent aria-checked:text-accent-foreground dark:aria-checked:bg-accent"
+                        value={value}
+                    >
+                        <Icon className="size-4" />
+                    </ToggleGroupItem>
+                </IconTooltip>
             ))}
         </ToggleGroup>
     );

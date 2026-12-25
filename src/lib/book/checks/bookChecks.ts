@@ -25,6 +25,7 @@ import {
     writtenEntries,
 } from '~/lib/book/manifest';
 import {
+    headingTitle,
     isContentBlock,
     parseMarkdownBlocks,
     plainText,
@@ -378,14 +379,6 @@ function describeReference(
 function hasChapterLabelFirst(text: string): boolean {
     const [first] = referencesIn(text);
     return first?.index === 0 && first.kind === EntryKind.Chapter;
-}
-
-function headingTitle(text: string): null | string {
-    const heading = parseMarkdownBlocks(text).find(
-        (block) =>
-            block.kind === BlockKind.Heading && block.level === CHAPTER_LEVEL,
-    );
-    return heading?.text ?? null;
 }
 
 function isPartLabel(line: string, reference: BookReference): boolean {

@@ -4,7 +4,7 @@ import {
     type FrontPlan,
     localizedTitle,
     planTotals,
-    shownParts,
+    shownPlan,
 } from '~/lib/front/frontPlan';
 import { Locale } from '~/lib/i18n/Locale';
 import { ENGLISH_BOOK_TITLES } from '~/lib/i18n/messages/en/bookTitles';
@@ -13,7 +13,7 @@ import { DUTCH_BOOK_TITLES } from '~/lib/i18n/messages/nl/bookTitles';
 const PLAN: FrontPlan = {
     countries: 2,
     documents: 5,
-    looseChapters: [{ isWritten: true, title: 'پیش از کاشت' }],
+    looseChapters: [{ isWritten: true, partsBefore: 1, title: 'پیش از کاشت' }],
     parts: [
         {
             chapters: [
@@ -83,16 +83,27 @@ describe('shownParts', () => {
             { chapters: [{ isWritten: true, title: 'خاک برگ' }], title },
         ];
 
-        expect(shownParts(parts, Locale.English)).toEqual([
-            {
-                chapters: [
-                    {
-                        isWritten: true,
-                        title: { locale: Locale.Persian, text: 'خاک برگ' },
-                    },
-                ],
-                title: { locale: Locale.English, text: english },
-            },
-        ]);
+        const looseChapters = [{ isWritten: false, partsBefore: 1, title }];
+
+        expect(shownPlan({ looseChapters, parts }, Locale.English)).toEqual({
+            looseChapters: [
+                {
+                    isWritten: false,
+                    partsBefore: 1,
+                    title: { locale: Locale.English, text: english },
+                },
+            ],
+            parts: [
+                {
+                    chapters: [
+                        {
+                            isWritten: true,
+                            title: { locale: Locale.Persian, text: 'خاک برگ' },
+                        },
+                    ],
+                    title: { locale: Locale.English, text: english },
+                },
+            ],
+        });
     });
 });

@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
 
+import { readingLine } from '~/lib/scroll/readingLine';
+
 import { LONG_RESEARCH_IDS } from '../stubs/sampleBook';
 import { SAMPLE_DOCUMENTS } from './sampleArchive';
 import { expect, test } from './support';
@@ -7,6 +9,10 @@ import { expect, test } from './support';
 const [LARGEST] = LONG_RESEARCH_IDS;
 const FIRST_RENDER = 'research:first-render';
 const RENDER_BUDGET_MS = 1000;
+const CITED_SECTIONS = [
+    { line: 17, section: '۲. باران و زهکشی' },
+    { line: 25, section: '۳. دوچرخه‌ای پر از گل' },
+];
 
 function documentTitle(page: Page) {
     return page
@@ -32,33 +38,56 @@ async function firstRenderMs(page: Page): Promise<number> {
     );
 }
 
+async function headingsNow(page: Page) {
+    const { headings, marked, ...scroll } = await reader(page).evaluate(
+        (box) => ({
+            clientHeight: box.clientHeight,
+            headings: [
+                ...box.querySelectorAll(
+                    ':scope [data-chunk] :is(h3, h4, h5, h6)',
+                ),
+            ].map((heading) => ({
+                text: heading.textContent.trim(),
+                top:
+                    heading.getBoundingClientRect().top -
+                    box.getBoundingClientRect().top,
+            })),
+            marked: document
+                .querySelector(
+                    'nav[aria-label="In this document"] [aria-current]',
+                )
+                ?.textContent.trim(),
+            scrollHeight: box.scrollHeight,
+            scrollTop: box.scrollTop,
+        }),
+    );
+    const line = readingLine(scroll);
+    const read = headings.findLast(({ top }) => top <= line) ?? headings[0];
+    return { marked, read: read?.text };
+}
+
 function reader(page: Page) {
     return page.locator('[data-slot="research-scroll"]');
 }
 
 test.describe('research browser', () => {
-    test('browses the archive by kind and opens a document', async ({
+    test('narrows the list to one kind and opens a document', async ({
         page,
     }) => {
         await page.goto('/en/research');
-        const archive = page.getByRole('complementary', {
-            name: 'Research archive',
-        });
+        const archive = page.getByRole('region', { name: 'Research archive' });
 
         await expect(
-            archive.getByText(
-                `${String(SAMPLE_DOCUMENTS)} documents in 8 kinds`,
-            ),
+            archive.getByText(`of ${String(SAMPLE_DOCUMENTS)}`),
         ).toBeVisible();
-        await archive
-            .getByRole('button', { name: /^Country studies/u })
-            .click();
+        await archive.getByLabel('Kind', { exact: true }).click();
+        await page.getByRole('option', { name: 'Country studies' }).click();
         await archive.getByRole('link', { name: /هلند/u }).first().click();
 
         await expect(page).toHaveURL(/doc=countries\/netherlands/u);
         await expect(documentTitle(page)).toHaveText('هلند');
         await expect(
-            page.getByRole('navigation', { name: 'Contents' }),
+            page.getByRole('navigation', { name: 'In this document' }),
         ).toBeVisible();
         await expect(reader(page).locator('p').first()).toBeVisible();
     });
@@ -88,7 +117,7 @@ test.describe('research browser', () => {
         page,
     }) => {
         await page.goto('/en/research');
-        await page.getByRole('tab', { name: 'Search' }).click();
+        await page.getByRole('tab', { name: 'Search in the texts' }).click();
         const box = page.getByRole('combobox', {
             name: 'Search the research archive',
         });
@@ -104,7 +133,7 @@ test.describe('research browser', () => {
         await expect(page).toHaveURL(/doc=[a-z]+\/[\da-z-]+&line=\d+&q=/u);
         await expect(reader(page).locator('mark').first()).toBeVisible();
         await expect(
-            reader(page).locator('[class*="ring-2"]').first(),
+            reader(page).locator('[data-opened]').first(),
         ).toBeInViewport();
     });
 
@@ -112,7 +141,7 @@ test.describe('research browser', () => {
         page,
     }) => {
         await page.goto('/en/research');
-        await page.getByRole('tab', { name: 'Search' }).click();
+        await page.getByRole('tab', { name: 'Search in the texts' }).click();
         const box = page.getByRole('combobox', {
             name: 'Search the research archive',
         });
@@ -154,35 +183,42 @@ test.describe('research browser', () => {
             `/en/research?doc=countries/netherlands&heading=${encodeURIComponent(title.trim())}`,
         );
 
-        await expect(
-            reader(page).locator('[class*="ring-2"]').first(),
-        ).toHaveText(title.trim());
+        await expect(reader(page).locator('[data-opened]').first()).toHaveText(
+            title.trim(),
+        );
     });
 
-    test('copies a citation of the file, line and section', async ({
+    test('copies a citation that names the section just clicked and links to it', async ({
         context,
         page,
     }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await page.goto('/en/research?doc=countries/netherlands');
         await expect(documentTitle(page)).toHaveText('هلند');
-        await page
-            .getByRole('navigation', { name: 'Contents' })
-            .getByRole('button')
-            .nth(2)
-            .click();
-        await expect(page).toHaveURL(/doc=countries\/netherlands&line=\d+/u);
+        const contents = page.getByRole('navigation', {
+            name: 'In this document',
+        });
+        for (const { line, section } of CITED_SECTIONS) {
+            await contents.getByRole('button', { name: section }).click();
+            const address = `/en/research?doc=countries/netherlands&line=${String(line)}`;
+            await expect(page).toHaveURL(address);
 
-        await page.getByRole('button', { name: 'Copy citation' }).click();
+            await page.getByRole('button', { name: 'Copy citation' }).click();
 
-        await expect(page.getByText('Citation copied')).toBeVisible();
-        expect(
-            await page.evaluate(() =>
-                globalThis.navigator.clipboard.readText(),
-            ),
-        ).toMatch(
-            /^`content\/research\/countries\/netherlands\.md:\d+`, section «.+»$/u,
-        );
+            await expect(
+                page.getByRole('button', { name: 'Copied' }),
+            ).toBeVisible();
+            expect(
+                await page.evaluate(() =>
+                    globalThis.navigator.clipboard.readText(),
+                ),
+            ).toBe(
+                `“هلند”, section “${section}”, ${new URL(address, page.url()).href}`,
+            );
+            await expect(
+                page.getByRole('button', { name: 'Copy citation' }),
+            ).toBeVisible();
+        }
     });
 
     test('keeps a deep link into the largest document in view while it settles', async ({
@@ -202,7 +238,7 @@ test.describe('research browser', () => {
         const middle = parts[Math.floor(parts.length / 2)]?.start ?? 1;
 
         await page.goto(`/en/research?doc=${LARGEST}&line=${String(middle)}`);
-        const target = reader(page).locator('[class*="ring-2"]').first();
+        const target = reader(page).locator('[data-opened]').first();
         await expect(target).toBeVisible({ timeout: 30_000 });
         await page.waitForTimeout(1000);
 
@@ -213,12 +249,18 @@ test.describe('research browser', () => {
         page,
     }) => {
         await page.goto(`/en/research?doc=${LARGEST}`);
-        const contents = page.getByRole('navigation', { name: 'Contents' });
+        const contents = page.getByRole('navigation', {
+            name: 'In this document',
+        });
         const headings = contents.getByRole('button');
         await expect(headings.first()).toBeVisible({ timeout: 30_000 });
         const total = Number(
             /\d[\d,]*/u
-                .exec((await contents.textContent()) ?? '')?.[0]
+                .exec(
+                    (await page
+                        .getByText(/^In this document \(/u)
+                        .textContent()) ?? '',
+                )?.[0]
                 ?.replaceAll(',', '') ?? '0',
         );
 
@@ -234,6 +276,75 @@ test.describe('research browser', () => {
             'data-row',
             '0',
         );
+    });
+
+    test('marks the heading that is read after every jump, without another scroll', async ({
+        page,
+    }) => {
+        await page.goto(`/en/research?doc=${LARGEST}`);
+        await expect(reader(page).locator('h3, h4').first()).toBeVisible({
+            timeout: 30_000,
+        });
+
+        for (const part of [0.8, 0.3, 1, 0.55, 0]) {
+            await reader(page).evaluate((box, share) => {
+                box.scrollTop = share * (box.scrollHeight - box.clientHeight);
+            }, part);
+            await expect(async () => {
+                const { marked, read } = await headingsNow(page);
+                expect(marked).toBeDefined();
+                expect(marked).toBe(read);
+            }).toPass({ timeout: 10_000 });
+        }
+    });
+
+    test('returns to the line that was read after the list beside it was searched', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ height: 900, width: 1600 });
+        await page.goto(`/en/research?doc=${LARGEST}`);
+        await expect(reader(page).locator('h3, h4').first()).toBeVisible({
+            timeout: 30_000,
+        });
+        await reader(page).evaluate((box) => {
+            box.scrollTop = 3000;
+        });
+        await expect
+            .poll(() =>
+                page.evaluate(() => JSON.stringify(globalThis.history.state)),
+            )
+            .toContain('"reader"');
+
+        const archive = page.getByRole('region', { name: 'Research archive' });
+        await archive
+            .getByRole('textbox', { name: 'Search by title or code…' })
+            .fill('هلند');
+        await expect(page).toHaveURL(/documents-q=/u);
+        await archive.getByRole('link', { name: /هلند/u }).first().click();
+        await expect(documentTitle(page)).toHaveText('هلند');
+        await page.goBack();
+
+        await expect(page).toHaveURL(new RegExp(`doc=${LARGEST}`, 'u'));
+        await expect
+            .poll(() => reader(page).evaluate((box) => box.scrollTop), {
+                timeout: 30_000,
+            })
+            .toBeGreaterThan(2000);
+    });
+
+    test('fits both Dutch tabs in their frame on the smallest phone', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ height: 700, width: 320 });
+        await page.goto('/nl/research');
+        const frame = await page.getByRole('tablist').boundingBox();
+        for (const name of ['Documenten', 'Zoeken in de teksten']) {
+            const tab = await page.getByRole('tab', { name }).boundingBox();
+            expect(tab?.x).toBeGreaterThanOrEqual(frame?.x ?? Infinity);
+            expect(
+                (tab?.x ?? Infinity) + (tab?.width ?? 0),
+            ).toBeLessThanOrEqual((frame?.x ?? 0) + (frame?.width ?? 0));
+        }
     });
 
     test('opens archive links in a new tab without a referrer', async ({

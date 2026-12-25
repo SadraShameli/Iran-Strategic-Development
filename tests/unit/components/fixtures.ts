@@ -1,8 +1,10 @@
 import { Severity } from '~/lib/book/checks/Check';
+import { ManifestIssueCode } from '~/lib/book/checks/manifestIssueCodes';
 import {
     BlockKind,
     type BookSnapshot,
     BuildState,
+    emptySnapshot,
     EntryKind,
     SNAPSHOT_SCHEMA_VERSION,
 } from '~/lib/book/snapshot';
@@ -32,6 +34,25 @@ export function failedSnapshot(): BookSnapshot {
             state: BuildState.Failed,
         },
     });
+}
+
+export function newInstallation(): BookSnapshot {
+    return emptySnapshot(
+        { title: '' },
+        {
+            diagnostics: [
+                {
+                    detail: { values: {}, variant: ManifestIssueCode.Missing },
+                    file: 'content/book/book.yml',
+                    message: 'The book manifest is missing',
+                    severity: Severity.Error,
+                },
+            ],
+            durationMs: 1,
+            finishedAt: '2026-10-10T08:00:00.000Z',
+            state: BuildState.Failed,
+        },
+    );
 }
 
 export function sampleSnapshot(

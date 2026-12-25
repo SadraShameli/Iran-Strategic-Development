@@ -10,7 +10,7 @@ import { Button } from '~/components/ui/button';
 export function Hero({ hasPlan }: Readonly<{ hasPlan: boolean }>) {
     const t = useTranslations('front.hero');
     return (
-        <section className="front-gutter relative min-h-[max(45rem,100svh)] overflow-clip pt-[calc(4rem+clamp(2.75rem,9vh,5.75rem))] text-center">
+        <section className="front-gutter front-hero relative overflow-clip">
             <GridCells
                 className="front-grid absolute inset-0 -z-10 size-full"
                 columns={34}
@@ -20,35 +20,39 @@ export function Hero({ hasPlan }: Readonly<{ hasPlan: boolean }>) {
                 seed={3}
                 size={48}
             />
-            <h1 className="text-[clamp(2.3rem,6vw,5.5rem)] leading-[1.32] font-medium text-muted-foreground ltr:text-[clamp(1.8rem,6vw,5.5rem)]">
-                <span className="front-rise block">{t('lineOne')}</span>
-                <span className="front-rise block [--order:1]">
-                    {t.rich('lineTwo', { mark: underlined })}
-                </span>
-            </h1>
-            <p className="front-rise mx-auto mt-5 max-w-140 text-lg/loose text-pretty text-muted-foreground [--order:3]">
-                {t('lead')}
-            </p>
-            <div
-                className="front-rise mt-7 flex flex-wrap justify-center gap-3 [--order:4]"
-                data-story="hero-end"
-            >
-                <Button asChild className="h-11 rounded-full px-7" size="lg">
-                    <a href={`#${FrontSection.Problem}`}>
-                        {t('why')}
-                        <ArrowDownIcon />
-                    </a>
-                </Button>
-                {hasPlan ? (
+            <div data-edge={16} data-story="calm">
+                <h1 className="front-hero-title leading-[1.32] font-medium text-balance text-muted-foreground">
+                    <span className="front-rise block">{t('lineOne')}</span>
+                    <span className="front-rise block [--order:1]">
+                        {t.rich('lineTwo', { mark: underlined })}
+                    </span>
+                </h1>
+                <p className="front-hero-lead front-rise mt-5 max-w-140 text-lg/loose text-pretty text-muted-foreground [--order:3] max-[24rem]:mt-3 max-[24rem]:text-base/7 rtl:mt-7 short:mt-3 short:text-base/7">
+                    {t('lead')}
+                </p>
+                <div className="front-hero-actions front-rise mt-7 flex flex-wrap gap-3 [--order:4] max-[24rem]:mt-4 max-[24rem]:gap-2 short:mt-4">
                     <Button
                         asChild
-                        className="h-11 rounded-full bg-signal px-7 text-white hover:bg-[color-mix(in_oklab,var(--signal)_85%,black)]"
-                        size="lg"
+                        className="max-[24rem]:flex-auto max-[24rem]:px-5"
+                        size="pill"
                     >
-                        <a href={`#${FrontSection.Plan}`}>{t('plan')}</a>
+                        <a href={`#${FrontSection.Problem}`}>
+                            {t('why')}
+                            <ArrowDownIcon />
+                        </a>
                     </Button>
-                ) : null}
+                    {hasPlan ? (
+                        <Button
+                            asChild
+                            className="bg-signal text-white hover:bg-[color-mix(in_oklab,var(--signal)_85%,black)] max-[24rem]:flex-auto max-[24rem]:px-5"
+                            size="pill"
+                        >
+                            <a href={`#${FrontSection.Plan}`}>{t('plan')}</a>
+                        </Button>
+                    ) : null}
+                </div>
             </div>
+            <div className="size-full min-h-0" data-story="hero-stage" />
         </section>
     );
 }
@@ -59,7 +63,7 @@ function underlined(chunks: ReactNode) {
             {chunks}
             <svg
                 aria-hidden
-                className="front-scribble absolute -inset-x-1 bottom-[-0.12em] h-[0.3em] w-[calc(100%+0.5rem)] overflow-visible fill-none stroke-current ltr:-scale-x-100"
+                className="front-scribble absolute -inset-x-1 bottom-[-0.12em] h-[0.3em] w-[calc(100%+0.5rem)] overflow-visible fill-none stroke-current ltr:-scale-x-100 rtl:bottom-[-0.3em]"
                 preserveAspectRatio="none"
                 strokeLinecap="round"
                 strokeWidth={3.4}

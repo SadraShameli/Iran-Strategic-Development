@@ -1,0 +1,68 @@
+'use client';
+
+import '~/styles/front.css';
+
+import { useTranslations } from 'next-intl';
+
+import { Membership } from '~/components/access/MembershipCheck';
+import { useMembership } from '~/components/access/useMembership';
+import { LogoDrawing } from '~/components/brand/Logo';
+import { PublicHeading, PublicLead } from '~/components/front/PublicHeading';
+import { PublicPage } from '~/components/front/PublicPage';
+import { Button } from '~/components/ui/button';
+import { HOME_PATH } from '~/lib/access/privateRoutes';
+import { Link } from '~/lib/i18n/navigation';
+
+const CONTENT_ID = 'problem-text';
+
+export function PublicProblem({
+    hasPlan,
+    hint,
+    onRetry,
+    title,
+}: Readonly<{
+    hasPlan?: boolean;
+    hint: string;
+    onRetry?: () => void;
+    title: string;
+}>) {
+    const t = useTranslations('common.problem');
+    const account = useTranslations('access.menu');
+    const isMember = useMembership(true) === Membership.Member;
+    return (
+        <div data-surface="front">
+            <PublicPage
+                aside={
+                    <LogoDrawing className="mx-auto my-10 w-full max-w-96" />
+                }
+                asideClassName="hidden lg:block"
+                contentId={CONTENT_ID}
+                hasPlan={hasPlan}
+            >
+                <PublicHeading>
+                    <span className="text-foreground">{title}</span>
+                </PublicHeading>
+                <PublicLead>{hint}</PublicLead>
+                <div className="mt-9 flex flex-wrap gap-3">
+                    {onRetry ? (
+                        <Button onClick={onRetry} size="pill">
+                            {t('retry')}
+                        </Button>
+                    ) : null}
+                    <Button
+                        asChild
+                        size="pill"
+                        variant={onRetry ? 'outline' : 'default'}
+                    >
+                        <Link href="/">{t('home')}</Link>
+                    </Button>
+                    {isMember ? (
+                        <Button asChild size="pill" variant="outline">
+                            <Link href={HOME_PATH}>{account('workspace')}</Link>
+                        </Button>
+                    ) : null}
+                </div>
+            </PublicPage>
+        </div>
+    );
+}

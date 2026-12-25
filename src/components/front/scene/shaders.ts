@@ -1,6 +1,22 @@
+export const MAX_CALM_PLACES = 8;
+
 const INK = `
 uniform float uLight;
-vec4 ink(vec3 glow) {
+uniform vec2 uScreen;
+uniform vec4 uCalm[${String(MAX_CALM_PLACES)}];
+uniform float uCalmEdge[${String(MAX_CALM_PLACES)}];
+float clearance() {
+    vec2 here = gl_FragCoord.xy * uScreen;
+    float open = 1.0;
+    for (int index = 0; index < ${String(MAX_CALM_PLACES)}; index++) {
+        vec4 calm = uCalm[index];
+        vec2 away = max(abs(here - calm.xy) - calm.zw, 0.0);
+        open *= smoothstep(0.0, uCalmEdge[index], length(away));
+    }
+    return open;
+}
+vec4 ink(vec3 light) {
+    vec3 glow = light * clearance();
     if (uLight < 0.5) return vec4(glow, 1.0);
     float strength = clamp(max(glow.r, max(glow.g, glow.b)), 0.0, 1.0);
     vec3 hue = glow / max(strength, 1e-4);
@@ -31,7 +47,10 @@ uniform vec3 uToKind;
 uniform vec3 uPointer;
 uniform float uAspect;
 uniform float uBlend;
+uniform float uFromShare;
+uniform float uToShare;
 uniform float uLayer;
+uniform float uLayerLight;
 uniform float uPixel;
 uniform float uSide;
 uniform float uTime;
@@ -47,7 +66,7 @@ vec4 placed(vec4 particle, mat4 pose, vec3 kind) {
         light *= 0.75 + height * 11.0;
     }
     if (kind.z > 0.5) {
-        float open = 1.0 - smoothstep(0.0, 1.0, abs(layer - uLayer));
+        float open = uLayerLight * (1.0 - smoothstep(0.0, 1.0, abs(layer - uLayer)));
         light *= 0.62 + open * 0.6;
         p.x += open * 0.16 * uSide;
         light += open * 0.35 * step(0.6, open) * step(0.01, particle.w);
@@ -74,7 +93,8 @@ void main() {
     float near = exp(-dot(away, away) * 26.0) * uPointer.z;
     clip.xy += normalize(away + 1e-4) / vec2(uAspect, 1.0) * near * 0.035 * clip.w;
     gl_Position = clip;
-    float light = mix(start.w, finish.w, amount);
+    float light = mix(start.w, finish.w, amount)
+        * step(chance.y, mix(uFromShare, uToShare, amount));
     vLight = min(light, 1.15) + near * 0.5 * step(0.05, light);
     vAccent = smoothstep(1.25, 1.45, mix(fromShape.w, toShape.w, amount));
     gl_PointSize = uPixel * (18.6 / -view.z) * (0.75 + vLight * 0.5 + vAccent * 0.7);
@@ -130,6 +150,7 @@ attribute float reach;
 uniform mat4 uPose;
 uniform float uGrowth;
 uniform float uPixel;
+uniform float uSize;
 uniform float uTime;
 varying float vOn;
 ${WAVE}
@@ -139,7 +160,7 @@ void main() {
     p.z += wave(p.xy, uTime) + 0.006;
     vec4 view = viewMatrix * uPose * vec4(p, 1.0);
     gl_Position = projectionMatrix * view;
-    gl_PointSize = uPixel * (18.6 / -view.z) * (4.6 + vOn * 4.0);
+    gl_PointSize = uPixel * uSize * (18.6 / -view.z) * (4.6 + vOn * 4.0);
 }
 `;
 
@@ -179,7 +200,7 @@ void main() {
     float beat = abs(fract(vAlong - uTime * 0.5) - 0.5) * 6.0;
     float pulse = pow(max(0.0, 1.0 - beat), 2.0);
     vec3 glow = vec3(0.4, 0.45, 1.0) * (0.35 + uHeat * 0.9) + vec3(pulse * uHeat);
-    gl_FragColor = ink(glow * on * uOpacity * smoothstep(-0.25, 0.2, vFacing));
+    gl_FragColor = ink(glow * on * uOpacity * smoothstep(-0.02, 0.3, vFacing));
 }
 `;
 
@@ -188,6 +209,7 @@ attribute float place;
 uniform mat4 uPose;
 uniform float uPixel;
 uniform float uPlace;
+uniform float uSize;
 varying float vFacing;
 varying float vOn;
 void main() {
@@ -195,7 +217,7 @@ void main() {
     vFacing = normalize(mat3(uPose) * position).z;
     vec4 view = viewMatrix * uPose * vec4(position, 1.0);
     gl_Position = projectionMatrix * view;
-    gl_PointSize = uPixel * (18.6 / -view.z) * 22.0;
+    gl_PointSize = uPixel * uSize * (18.6 / -view.z) * 22.0;
 }
 `;
 

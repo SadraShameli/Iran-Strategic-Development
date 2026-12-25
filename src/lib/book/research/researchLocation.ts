@@ -1,5 +1,5 @@
-import { hasResearchIdShape } from '~/lib/book/research/researchPaths';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
+import { isMatchMode, LONGEST_QUERY } from '~/lib/book/search/searchQuery';
 
 export interface ResearchLocation {
     readonly doc: null | string;
@@ -14,28 +14,26 @@ interface Parameters {
 }
 
 const RESEARCH_PATH = '/research';
-const MAX_RESEARCH_QUERY = 200;
 
 const LINE_NUMBER = /^[1-9]\d{0,8}$/u;
-const MODES: ReadonlySet<string> = new Set(Object.values(MatchMode));
 const ENCODED_SLASH = /%2F/giu;
 
-export function isMatchMode(value: string): value is MatchMode {
-    return MODES.has(value);
+export function lineAnchor(line: number): string {
+    return `line-${String(line)}`;
 }
 
 export function parseResearchLocation(params: Parameters): ResearchLocation {
-    const doc = params.get('doc');
+    const doc = params.get('doc')?.trim() ?? '';
     const line = params.get('line');
     const heading = params.get('heading')?.trim() ?? '';
-    const mode = params.get('mode') ?? '';
+    const mode = params.get('mode');
     return {
-        doc: doc !== null && hasResearchIdShape(doc) ? doc : null,
+        doc: doc === '' ? null : doc,
         heading: heading === '' ? null : heading,
         line: line !== null && LINE_NUMBER.test(line) ? Number(line) : null,
         mode: isMatchMode(mode) ? mode : MatchMode.Substring,
         query: Array.from((params.get('q') ?? '').trim())
-            .slice(0, MAX_RESEARCH_QUERY)
+            .slice(0, LONGEST_QUERY)
             .join(''),
     };
 }

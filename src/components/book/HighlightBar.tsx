@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from 'cn';
 import {
     ChevronDownIcon,
     ChevronUpIcon,
@@ -11,8 +12,8 @@ import { useTranslations } from 'next-intl';
 import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import type { Translator } from '~/lib/i18n/Translator';
 
-import { ControlButton } from '~/components/book/ControlButton';
 import { Persian } from '~/components/book/Persian';
+import { ControlButton } from '~/components/toolbar/ControlButton';
 import { ButtonGroup, ButtonGroupText } from '~/components/ui/button-group';
 import { Spinner } from '~/components/ui/spinner';
 import { HighlightStatus } from '~/hooks/useHighlight';
@@ -43,41 +44,51 @@ export function HighlightBar({
     return (
         <ButtonGroup
             aria-label={t('highlight.label')}
-            className="max-w-full rounded-md bg-background shadow-lg"
+            className="min-w-0"
             role="toolbar"
         >
-            <ButtonGroupText className="h-7 min-w-0 gap-2 bg-background px-3 font-normal">
+            <ButtonGroupText className="min-w-0 gap-2 px-3 py-1 font-normal pointer-coarse:px-2">
                 {status === HighlightStatus.Loading ? (
-                    <Spinner className="size-3.5 text-muted-foreground" />
+                    <Spinner className="size-3.5 shrink-0 text-muted-foreground" />
                 ) : (
                     <HighlighterIcon
                         aria-hidden
-                        className="size-3.5 text-muted-foreground"
+                        className="size-3.5 shrink-0 text-muted-foreground max-sm:hidden"
                     />
                 )}
-                <Persian className="max-w-40 truncate rounded-sm bg-highlight px-1.5 font-medium text-highlight-foreground">
+                <Persian className="max-w-40 truncate rounded-sm bg-highlight px-1.5 font-medium text-highlight-foreground pointer-coarse:min-w-min pointer-coarse:whitespace-normal">
                     {query}
                 </Persian>
                 <span
                     aria-live="polite"
-                    className="whitespace-nowrap text-muted-foreground tabular-nums"
+                    className={cn(
+                        'text-muted-foreground tabular-nums',
+                        isStepping && 'whitespace-nowrap',
+                    )}
                 >
                     {progressLabel(status, count, index, t, format)}
                 </span>
             </ButtonGroupText>
+            {isStepping ? (
+                <>
+                    <ControlButton
+                        className="h-auto"
+                        disabled={false}
+                        icon={ChevronUpIcon}
+                        label={t('highlight.previous')}
+                        onClick={onPrevious}
+                    />
+                    <ControlButton
+                        className="h-auto"
+                        disabled={false}
+                        icon={ChevronDownIcon}
+                        label={t('highlight.next')}
+                        onClick={onNext}
+                    />
+                </>
+            ) : null}
             <ControlButton
-                disabled={!isStepping}
-                icon={ChevronUpIcon}
-                label={t('highlight.previous')}
-                onClick={onPrevious}
-            />
-            <ControlButton
-                disabled={!isStepping}
-                icon={ChevronDownIcon}
-                label={t('highlight.next')}
-                onClick={onNext}
-            />
-            <ControlButton
+                className="h-auto"
                 disabled={false}
                 icon={XIcon}
                 label={t('highlight.clear')}

@@ -4,25 +4,29 @@ import { Toaster } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AddEntryButton } from '~/components/editor/AddEntryButton';
-import { VersionKind } from '~/components/editor/BookApi';
 import { CodeEditor } from '~/components/editor/CodeEditor';
+import { EditorContent } from '~/components/editor/codemirror';
 import { ConflictDialog } from '~/components/editor/ConflictDialog';
 import { DiffView } from '~/components/editor/DiffView';
 import { DraftAlert } from '~/components/editor/DraftAlert';
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { EditorSearchBar } from '~/components/editor/EditorSearchBar';
 import { SaveState } from '~/components/editor/EditorSession';
-import { EditorStatusBar } from '~/components/editor/EditorStatusBar';
+import {
+    EditorPane,
+    EditorStatusBar,
+} from '~/components/editor/EditorStatusBar';
 import { EditorToolbar } from '~/components/editor/EditorToolbar';
 import { EntryActions } from '~/components/editor/EntryActions';
 import { FilePicker } from '~/components/editor/FilePicker';
 import { HistorySheet } from '~/components/editor/HistorySheet';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { Button } from '~/components/ui/button';
+import { Severity } from '~/lib/book/checks/Check';
 import { type BookNode, bookStructure } from '~/lib/book/editing/bookStructure';
 import { EditRefusalCode } from '~/lib/book/editing/editRefusals';
+import { RevisionKind } from '~/lib/book/revisionKind';
 import { EntryKind } from '~/lib/book/snapshot';
-import { leftToRight } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 
@@ -36,10 +40,17 @@ vi.mock('next/navigation', () => ({
 }));
 
 const FILE = 'content/book/part-2/vision.md';
+const PROBLEM = {
+    code: 'emoji',
+    file: FILE,
+    line: 1,
+    message: '',
+    severity: Severity.Warning,
+};
 const VERSION = {
     author: 'Reader',
     date: '2026-10-09T08:30:00.000Z',
-    kind: VersionKind.Saved,
+    kind: RevisionKind.Saved,
     revision: '12',
 };
 const structure = bookStructure(sampleSnapshot());
@@ -78,11 +89,18 @@ function nodeOf(kind: EntryKind, number: number): BookNode {
 function searchBar(query: string): ReactElement {
     return (
         <EditorSearchBar
-            onClose={vi.fn()}
-            onNext={vi.fn()}
-            onPrevious={vi.fn()}
-            onQueryChange={vi.fn()}
-            query={query}
+            canReplace
+            search={{
+                close: vi.fn(),
+                find: vi.fn(),
+                matches: { count: 12, current: 3 },
+                next: vi.fn(),
+                previous: vi.fn(),
+                query: { replacement: null, words: query },
+                replace: vi.fn(),
+                replaceAll: vi.fn(),
+                replaceWith: vi.fn(),
+            }}
         />
     );
 }
@@ -114,7 +132,7 @@ describe('the editor in Persian', () => {
         const client = await seededSnapshotClient(sampleSnapshot());
         return persian(
             <WithSnapshot client={client}>
-                <EditingProvider api={server.api} isEnabled>
+                <EditingProvider api={server.api}>
                     <StructureDialogsProvider>
                         {element}
                     </StructureDialogsProvider>
@@ -134,20 +152,22 @@ describe('the editor in Persian', () => {
         press(document.body.querySelector('[aria-label="menu"]'), 'Enter');
     }
 
-    it('shows the position, the words and the save state with Persian digits', () => {
+    it('counts the words and the warnings with Persian digits', () => {
         const { container } = persian(
             <EditorStatusBar
-                column={5}
-                isDirty={false}
+                areProblemsOpen={false}
                 isKept
-                line={12}
-                save={SaveState.Saved}
+                onPaneChange={vi.fn()}
+                onProblemsChange={vi.fn()}
+                pane={EditorPane.Text}
+                problems={Array.from({ length: 2 }, () => PROBLEM)}
+                problemsId="problems"
                 words={1234}
             />,
         );
 
-        expect(textOf(container)).toContain('ذخیره شد');
-        expect(textOf(container)).toContain('سطر ۱۲، ستون ۵');
+        expect(textOf(container)).toContain('۲ هشدار');
+        expect(textOf(container)).toContain('صفحه کتاب');
         expect(
             textOf(container.querySelector('[data-slot="word-count"]')),
         ).toBe('۱٬۲۳۴ واژه');
@@ -157,6 +177,8 @@ describe('the editor in Persian', () => {
         const { container } = persian(
             <EditorToolbar
                 canSave
+                hasFormatting
+                isDirty={false}
                 isLocked={false}
                 isPdfOpen
                 onCommand={vi.fn()}
@@ -175,11 +197,11 @@ describe('the editor in Persian', () => {
                 ?.getAttribute('class');
 
         expect(
-            container.querySelector('[aria-label="نیم‌فاصله"]'),
-        ).not.toBeNull();
-        expect(icon('واگرد')).toContain('lucide-redo');
+            container.querySelector('[data-tool="half-space"]')?.textContent,
+        ).toBe('نیم‌فاصله');
+        expect(icon('لغو تغییر')).toContain('lucide-redo');
         expect(icon('انجام دوباره')).toContain('lucide-undo');
-        expect(icon('PDF کنار متن')).toContain('lucide-panel-left');
+        expect(icon('صفحه کتاب کنار متن')).toContain('lucide-panel-left');
         expect(container.querySelector('kbd')?.getAttribute('dir')).toBe('ltr');
     });
 
@@ -190,6 +212,8 @@ describe('the editor in Persian', () => {
                 failure={null}
                 isBusy={false}
                 mine="من"
+                onBack={vi.fn()}
+                onClosed={vi.fn()}
                 onKeepMine={vi.fn()}
                 onTakeTheirs={vi.fn()}
             />,
@@ -197,10 +221,10 @@ describe('the editor in Persian', () => {
 
         const dialog = document.body.querySelector('[role="dialog"]');
         expect(textOf(dialog)).toContain(
-            'تغییرهای ذخیره‌نشده شما از بین می‌رود',
+            'تغییرهایی که ذخیره نکرده‌اید از بین می‌رود',
         );
         expect(byText('button', 'نگه داشتن نسخه من')).not.toBeNull();
-        expect(byText('button', 'برداشتن نسخه ذخیره‌شده')).not.toBeNull();
+        expect(byText('button', 'استفاده از نسخه ذخیره‌شده')).not.toBeNull();
     });
 
     it('says when the draft was kept and that discarding it is final', () => {
@@ -220,7 +244,10 @@ describe('the editor in Persian', () => {
         );
 
         expect(textOf(container)).toContain('۵ دقیقه پیش');
-        expect(textOf(container)).toContain('برای همیشه پاک می‌شوند');
+        click(byText('button', 'دور ریختن'));
+        expect(
+            textOf(document.body.querySelector('[role="alertdialog"]')),
+        ).toContain('دیگر برنمی‌گردند');
     });
 
     it('counts hidden lines and keeps the older text on the right', () => {
@@ -242,18 +269,24 @@ describe('the editor in Persian', () => {
 
         expect(textOf(table)).toContain('۹ سطر بدون تغییر');
         expect(table?.getAttribute('dir')).toBe('rtl');
-        expect(textOf(table?.firstElementChild)).toBe('نسخه ذخیره‌شده');
-        expect(table?.firstElementChild?.getAttribute('dir')).toBe('rtl');
-        expect(textOf(container)).toContain('+۱');
+        const name = table?.querySelector(':scope [data-slot="diff-name"]');
+        expect(textOf(name)).toBe('−نسخه ذخیره‌شده');
+        expect(name?.getAttribute('dir')).toBe('rtl');
+        expect(textOf(container)).toContain('۱ سطر افزوده و ۱ سطر برداشته شد');
     });
 
     it('starts the empty search field on the right and then follows the query', () => {
         const mounted = persian(searchBar(''));
         const input = mounted.container.querySelector('input');
 
-        expect(input?.placeholder).toBe('جست‌وجو در این پرونده…');
+        expect(input?.placeholder).toBe('جست‌وجو در این متن…');
         expect(input?.hasAttribute('dir')).toBe(false);
         mounted.rerender(searchBar('vision'));
+        expect(
+            textOf(
+                mounted.container.querySelector('[data-slot="match-count"]'),
+            ),
+        ).toBe('۳ از ۱۲');
         expect(input?.getAttribute('dir')).toBe('auto');
     });
 
@@ -261,21 +294,23 @@ describe('the editor in Persian', () => {
         const views: (EditorView | null)[] = [];
         const { container } = persian(
             <CodeEditor
+                content={EditorContent.Chapter}
                 initialLine={null}
                 onChange={vi.fn()}
                 onCursor={vi.fn()}
+                onGoToLine={vi.fn()}
+                onMatches={vi.fn()}
                 onReady={(ready) => {
                     views.push(ready);
                 }}
                 onSave={vi.fn()}
                 onSearch={vi.fn()}
-                onSearchChange={vi.fn()}
+                onSearchClose={vi.fn()}
                 text="# پشت‌بام"
             />,
         );
         const state = views[0]?.state;
 
-        expect(state?.phrase('Go to line')).toBe('رفتن به سطر');
         expect(state?.phrase('replaced $ matches', 3)).toBe(
             '3 مورد جایگزین شد',
         );
@@ -295,8 +330,8 @@ describe('the editor in Persian', () => {
         click(byText('[role="menuitem"]', 'برداشتن از کتاب'));
 
         const dialog = document.body.querySelector('[role="alertdialog"]');
-        expect(textOf(dialog)).toContain('متن شما پاک نمی‌شود');
-        expect(textOf(dialog)).toContain(leftToRight(FILE));
+        expect(textOf(dialog)).toContain('متن آن پاک نمی‌شود');
+        expect(textOf(dialog)).not.toContain(FILE);
     });
 
     it('counts the chapters that leave with a part', async () => {
@@ -352,7 +387,7 @@ describe('the editor in Persian', () => {
         }
     });
 
-    it('lists files with Persian sections and left-to-right paths', async () => {
+    it('lists the chapters by title and keeps the order of the book apart', async () => {
         await withBook(
             <FilePicker />,
             fakeBookServer(() =>
@@ -361,8 +396,13 @@ describe('the editor in Persian', () => {
         );
         await settle();
 
-        expect(textOf(document.body)).toContain('تنظیمات کتاب');
-        expect(byText('[dir="ltr"]', 'part-2/vision.md')).not.toBeNull();
+        const rows = [...document.body.querySelectorAll('[role="option"]')].map(
+            (row) => textOf(row),
+        );
+        expect(rows.at(-1)).toBe('ترتیب کتاب');
+        expect(textOf(document.body)).toContain('برای مدیر وب‌سایت');
+        expect(textOf(document.body)).not.toContain('vision.md');
+        expect(textOf(document.body)).not.toContain('book.yml');
         expect(byText('[role="option"]', 'شروع نوشتن')).not.toBeNull();
     });
 
@@ -375,7 +415,7 @@ describe('the editor in Persian', () => {
         );
         await settle();
 
-        expect(textOf(document.body)).toContain('ارتباط با برنامه برقرار نشد');
+        expect(textOf(document.body)).toContain('ارتباط با وب‌سایت برقرار نشد');
         expect(textOf(document.body)).not.toContain('Failed to fetch');
     });
 
@@ -392,7 +432,17 @@ describe('the editor in Persian', () => {
             fakeBookServer(({ url }) =>
                 Response.json(
                     url.includes('/history')
-                        ? { versions: [VERSION] }
+                        ? {
+                              versions: [
+                                  {
+                                      author: 'مینا',
+                                      date: VERSION.date,
+                                      kind: 'saved',
+                                      revision: 'newest',
+                                  },
+                                  VERSION,
+                              ],
+                          }
                         : { after: 'ب', before: 'الف' },
                 ),
             ),
@@ -403,7 +453,7 @@ describe('the editor in Persian', () => {
         click(byText('button', 'برگرداندن این نسخه'));
 
         const dialog = document.body.querySelector('[role="alertdialog"]');
-        expect(textOf(dialog)).toContain('جای متن کنونی این پرونده را می‌گیرد');
+        expect(textOf(dialog)).toContain('جای متن کنونی را می‌گیرد');
         expect(textOf(dialog)).toContain('متن کنونی در تاریخچه می‌ماند');
     });
 });

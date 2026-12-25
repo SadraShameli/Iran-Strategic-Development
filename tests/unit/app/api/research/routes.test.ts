@@ -21,7 +21,6 @@ const DOCUMENT = {
 const INDEX = { kinds: [] };
 const RESULT = {
     documents: [],
-    elapsedMs: 1,
     isComplete: true,
     matchCount: 0,
 };
@@ -33,16 +32,16 @@ const library = {
     search: vi.spyOn(researchLibrary, 'search'),
 };
 
-function document(query: string): Promise<Response> {
-    return getDocument(new Request(`${BASE}/document${query}`));
+function document(query: string, init?: RequestInit): Promise<Response> {
+    return getDocument(new Request(`${BASE}/document${query}`, init));
 }
 
 function index(): Promise<Response> {
     return getIndex(new Request(`${BASE}/index`));
 }
 
-function search(query: string): Promise<Response> {
-    return getSearch(new Request(`${BASE}/search${query}`));
+function search(query: string, init?: RequestInit): Promise<Response> {
+    return getSearch(new Request(`${BASE}/search${query}`, init));
 }
 
 async function status(answer: Promise<Response>): Promise<number> {
@@ -123,18 +122,15 @@ describe('research API routes', () => {
     });
 
     it('check the id of a document', async () => {
-        for (const query of [
-            '',
-            '?id=',
-            '?id=../secret',
-            '?id=book/one',
-            '?id=rc/p16-rc02.md',
-        ]) {
+        for (const query of ['', '?id=']) {
             await expect(status(document(query))).resolves.toBe(400);
         }
         expect(library.document).not.toHaveBeenCalled();
 
         library.document.mockResolvedValue(null);
+        for (const id of ['../secret', 'no/such', 'rc/p16-rc02.md']) {
+            await expect(status(document(`?id=${id}`))).resolves.toBe(404);
+        }
         const missing = await document('?id=countries/missing');
         expect(missing.status).toBe(404);
         expect(await missing.json()).toEqual({
@@ -144,12 +140,15 @@ describe('research API routes', () => {
 
     it('pass a search on, with its defaults', async () => {
         await search('?q=%20گلدان%20');
-        await search('?q=گلدان&mode=whole-word&limit=1&kind=country');
+        await search(
+            '?q=گلدان&mode=whole-word&limit=1&id=countries/finland&after=12',
+        );
 
         expect(library.search.mock.calls.map(([request]) => request)).toEqual([
-            { limit: 200, mode: MatchMode.Substring, query: 'گلدان' },
+            { limit: 3, mode: MatchMode.Substring, query: 'گلدان' },
             {
-                kind: DocumentKind.Country,
+                after: 12,
+                id: 'countries/finland',
                 limit: 1,
                 mode: MatchMode.WholeWord,
                 query: 'گلدان',
@@ -165,18 +164,29 @@ describe('research API routes', () => {
             `?q=${'آ'.repeat(201)}`,
             '?q=x&mode=fuzzy',
             '?q=x&limit=0',
-            '?q=x&limit=1001',
+            '?q=x&limit=201',
             '?q=x&limit=many',
-            '?q=x&kind=book',
+            '?q=x&id=book/one',
+            '?q=x&after=-1',
         ]) {
             await expect(status(search(query))).resolves.toBe(400);
         }
         expect(library.search).not.toHaveBeenCalled();
     });
 
+    it('give many lines only of one document', async () => {
+        await search('?q=گلدان&limit=200');
+        await search('?q=گلدان&limit=200&id=countries/finland');
+
+        expect(
+            library.search.mock.calls.map(([request]) => request.limit),
+        ).toEqual([10, 200]);
+    });
+
     it('answer 499 when the visitor left and 500 when the database fails', async () => {
         const log = vi.spyOn(console, 'error').mockReturnValue();
-        const left = new DOMException('gone', 'AbortError');
+        const left = new DOMException('gone', 'ResponseAborted');
+        const leaving = { signal: AbortSignal.abort(left) };
         library.document.mockRejectedValue(left);
         library.search.mockRejectedValue(left);
         library.index.mockRejectedValue(new Error('connection refused'));
@@ -185,8 +195,8 @@ describe('research API routes', () => {
             Promise.all(
                 [
                     index(),
-                    document('?id=countries/finland'),
-                    search('?q=گلدان'),
+                    document('?id=countries/finland', leaving),
+                    search('?q=گلدان', leaving),
                 ].map(status),
             ),
         ).resolves.toEqual([500, 499, 499]);

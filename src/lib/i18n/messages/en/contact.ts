@@ -2,7 +2,7 @@ export const contactMessages = {
     description:
         'Contact Iran Strategic Development with a question, a criticism or a suggestion about the plan to reform Iran’s education system.',
     direct: {
-        copied: 'Email address copied',
+        copied: 'Copied',
         copy: 'Copy the email address',
         copyFailed: 'The address could not be copied. Select it and copy it.',
         email: 'Email',
@@ -15,9 +15,13 @@ export const contactMessages = {
         emailProblem: 'Enter a valid email address, such as name@example.com.',
         failed: 'Your message was not sent. Try again, or write to <address></address>.',
         message: 'Message',
-        messageProblem: 'Write a message of up to {limit} characters.',
+        messageProblem: 'Write your message.',
+        messageTooLong:
+            'Your message is {count, plural, one {{excess} character} other {{excess} characters}} too long. There is room for {limit}.',
         name: 'Name',
-        nameProblem: 'Enter your name, up to {limit} characters.',
+        nameProblem: 'Enter your name.',
+        nameTooLong:
+            'The name is {count, plural, one {{excess} character} other {{excess} characters}} too long. There is room for {limit}.',
         send: 'Send message',
         sending: 'Sending…',
         tooMany:
@@ -31,7 +35,7 @@ export const contactMessages = {
     sent: {
         again: 'Write another message',
         heading: 'Your message was sent',
-        text: 'Thank you for writing. We will reply to {email}.',
+        text: 'Thank you for writing. We will reply to this address:',
     },
     title: 'Contact',
 };

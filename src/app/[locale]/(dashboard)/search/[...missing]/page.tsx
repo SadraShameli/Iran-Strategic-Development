@@ -1,0 +1,10 @@
+import { notFound } from 'next/navigation';
+
+import { requireMember } from '~/server/access/requireMember';
+
+export { missingMetadata as generateMetadata } from '~/app/[locale]/missingMetadata';
+
+export default async function UnknownSearchAddress(): Promise<never> {
+    await requireMember();
+    notFound();
+}

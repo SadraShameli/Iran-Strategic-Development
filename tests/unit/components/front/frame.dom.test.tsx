@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { Closing } from '~/components/front/Closing';
 import { FrontFooter } from '~/components/front/FrontFooter';
 import { FrontHeader } from '~/components/front/FrontHeader';
 import { LightTrail } from '~/components/front/LightTrail';
@@ -9,14 +10,19 @@ import { StoryProvider, useStory } from '~/components/front/StoryProvider';
 import { type StoryState } from '~/components/front/StoryState';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
-import { CONTACT_EMAIL, CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
+import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
 
 import { mount, type Mounted, press, roleNamed, settle, textOf } from '../dom';
 
+const address = vi.hoisted(() => ({ pathname: '/' }));
+
+vi.mock('next/navigation', () => ({ usePathname: () => address.pathname }));
+const session = vi.hoisted(() => ({ data: null as null | object }));
 vi.mock('~/lib/access/authClient', () => ({
-    authClient: { getSession: () => Promise.resolve({ data: null }) },
+    authClient: { getSession: () => Promise.resolve(session) },
 }));
 
+const LAST_WORD_TIED = /\u{A0}\S+$/u;
 const SECTIONS = new Set<string | undefined>(Object.values(FrontSection));
 
 function links(page: HTMLElement): HTMLAnchorElement[] {
@@ -35,6 +41,8 @@ describe('the frame of the public pages', () => {
         view?.unmount();
         view = undefined;
         story.current = null;
+        address.pathname = '/';
+        session.data = null;
         document.body.replaceChildren();
     });
 
@@ -49,13 +57,10 @@ describe('the frame of the public pages', () => {
         );
     }
 
-    function header(locale: Locale, isContactPage = false): HTMLElement {
+    function header(locale: Locale): HTMLElement {
         view = mount(
             <StoryProvider>
-                <FrontHeader
-                    contentId={isContactPage ? 'write' : 'problem'}
-                    isContactPage={isContactPage}
-                />
+                <FrontHeader contentId="problem" hasStory />
                 <HoldStory />
             </StoryProvider>,
             locale,
@@ -63,22 +68,28 @@ describe('the frame of the public pages', () => {
         return view.container;
     }
 
+    function plainHeader(locale: Locale, pathname: string): HTMLElement {
+        address.pathname = pathname;
+        view = mount(<FrontHeader contentId="write" />, locale);
+        return view.container;
+    }
+
     describe('the header', () => {
         it.each([
             [
                 Locale.English,
-                'Site sections',
+                'Sections of the website',
                 [
-                    'The problem',
-                    'The future school',
-                    'Lessons from abroad',
-                    'The plan',
+                    'Problem',
+                    'Future school',
+                    'Other countries',
+                    'Plan',
                     'Horizon 2071',
                 ],
             ],
             [
                 Locale.Persian,
-                'بخش‌های سایت',
+                'بخش‌های وب‌سایت',
                 [
                     'مسئله',
                     'مدرسه آینده',
@@ -132,10 +143,7 @@ describe('the frame of the public pages', () => {
         it('offers the same sections in a menu where the bar is narrow', async () => {
             const page = header(Locale.Persian);
 
-            press(
-                page.querySelector('button[aria-label="باز کردن فهرست"]'),
-                'Enter',
-            );
+            press(page.querySelector('button[aria-label="منو"]'), 'Enter');
             await settle();
 
             expect(
@@ -155,7 +163,7 @@ describe('the frame of the public pages', () => {
             const home = page.querySelector('a[href="/"]');
 
             expect(textOf(home)).toContain(
-                textIn(Locale.English, 'common.site')('nameLead'),
+                textIn(Locale.English, 'common.site')('name'),
             );
             expect(textOf(page.querySelector('a'))).toBe('Skip to content');
             expect(page.querySelector('a')?.getAttribute('href')).toBe(
@@ -177,7 +185,7 @@ describe('the frame of the public pages', () => {
                 story.current?.update({ section: FrontSection.Plan });
             });
 
-            expect(current()).toEqual(['The plan']);
+            expect(current()).toEqual(['Plan']);
         });
 
         it('lights the way with one silent milestone under each section', () => {
@@ -196,8 +204,34 @@ describe('the frame of the public pages', () => {
             );
         });
 
+        it('marks the section being read in the menu too', async () => {
+            const page = header(Locale.English);
+            act(() => {
+                story.current?.update({ section: FrontSection.Lands });
+            });
+
+            press(page.querySelector('button[aria-label="Menu"]'), 'Enter');
+            await settle();
+
+            expect(
+                [...document.querySelectorAll('[role="menuitem"]')]
+                    .filter((item) => item.hasAttribute('aria-current'))
+                    .map((item) => textOf(item)),
+            ).toEqual(['Other countries']);
+        });
+
+        it('stands without a story on a page that is not in it', () => {
+            const page = plainHeader(Locale.English, '/login');
+
+            expect(
+                links(page).map((link) => link.getAttribute('href')),
+            ).toContain('/#plan');
+            expect(page.querySelector('[aria-current="page"]')).toBeNull();
+            expect(page.querySelector('[data-story]')).toBeNull();
+        });
+
         it('leads back into the story from the contact page', () => {
-            const page = header(Locale.Persian, true);
+            const page = plainHeader(Locale.Persian, CONTACT_PATH);
 
             expect(
                 links(page).map((link) => link.getAttribute('href')),
@@ -238,20 +272,19 @@ describe('the frame of the public pages', () => {
                 Locale.English,
                 'Contact',
                 'Member login',
-                'Send an email',
                 'Instagram page, opens in a new tab',
             ],
             [
                 Locale.Persian,
                 'تماس',
                 'ورود اعضا',
-                'ارسال ایمیل',
                 'صفحه اینستاگرام، در زبانه تازه باز می‌شود',
             ],
         ])(
             'leads home, to contact and to the login in %s',
-            (locale, contact, members, email, instagram) => {
+            async (locale, contact, members, instagram) => {
                 view = mount(<FrontFooter />, locale);
+                await settle();
                 const targets = [
                     ...view.container.querySelectorAll(':scope footer a'),
                 ].map((link) => [
@@ -262,18 +295,60 @@ describe('the frame of the public pages', () => {
                 expect(targets).toEqual([
                     [textIn(locale, 'common.site')('name'), '/'],
                     [contact, CONTACT_PATH],
-                    [email, `mailto:${CONTACT_EMAIL}`],
                     [instagram, INSTAGRAM_URL],
                     [members, '/login'],
                 ]);
             },
         );
 
+        it('offers the workspace to a member', async () => {
+            session.data = { user: {} };
+            view = mount(<FrontFooter />);
+            await settle();
+
+            const links = [...view.container.querySelectorAll('a')];
+            expect(
+                links
+                    .filter(
+                        (link) => link.getAttribute('href') === '/dashboard',
+                    )
+                    .map((link) => textOf(link)),
+            ).toEqual(['Workspace']);
+            expect(
+                links.some((link) => link.getAttribute('href') === '/login'),
+            ).toBe(false);
+        });
+
+        it.each([Locale.English, Locale.Dutch])(
+            'stands under a sentence whose last word is not alone in %s',
+            async (locale) => {
+                view = mount(<Closing />, locale);
+                await settle();
+
+                expect(
+                    view.container.querySelector('blockquote')?.textContent,
+                ).toMatch(LAST_WORD_TIED);
+            },
+        );
+
+        it('marks the page the reader is on', async () => {
+            address.pathname = CONTACT_PATH;
+            view = mount(<FrontFooter />);
+            await settle();
+
+            expect(
+                [
+                    ...view.container.querySelectorAll('[aria-current="page"]'),
+                ].map((link) => textOf(link)),
+            ).toEqual(['Contact']);
+        });
+
         it.each([Locale.English, Locale.Persian])(
             'says in %s who is behind the book and who owns it',
-            (locale) => {
+            async (locale) => {
                 const closing = textIn(locale, 'front.closing');
                 view = mount(<FrontFooter />, locale);
+                await settle();
                 const text = textOf(view.container);
 
                 for (const line of [

@@ -8,6 +8,7 @@ import {
     type PdfStage,
     ViewerStatus,
 } from '~/components/book/viewer/types';
+import { FailureKind } from '~/lib/request/requestFailure';
 
 import { click, mount, type Mounted, textOf } from '../dom';
 
@@ -20,6 +21,7 @@ function engine(broken: ReadonlySet<string>): PdfEngine {
             destroy: vi.fn(),
             goTo: vi.fn(),
             location: () => ({ page: 1 }),
+            mark: vi.fn(),
             onPageChange: vi.fn(),
             onScaleChange: vi.fn(),
             open: (source) =>
@@ -53,9 +55,9 @@ describe('a PDF that could not be updated', () => {
         );
         await controller.load('old.pdf', { page: 1 });
         await controller.reloadKeepingPosition('new.pdf');
-        const { error, reloading, source, status } = controller.getState();
-        expect({ error, reloading, source, status }).toEqual({
-            error: 'lost',
+        const { failure, reloading, source, status } = controller.getState();
+        expect({ failure, reloading, source, status }).toEqual({
+            failure: { detail: 'lost', kind: FailureKind.Broken },
             reloading: false,
             source: 'old.pdf',
             status: ViewerStatus.Ready,
@@ -87,6 +89,6 @@ describe('a PDF that could not be updated', () => {
 
         await controller.reloadKeepingPosition('old.pdf');
 
-        expect(controller.getState().error).toBeNull();
+        expect(controller.getState().failure).toBeNull();
     });
 });

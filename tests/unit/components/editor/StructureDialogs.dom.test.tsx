@@ -40,7 +40,7 @@ function removeButton(): HTMLButtonElement | null {
             ...document.body.querySelectorAll<HTMLButtonElement>(
                 ':scope [role="alertdialog"] button',
             ),
-        ].find((button) => textOf(button) === 'Remove') ?? null
+        ].find((button) => textOf(button) === 'Take out of the book') ?? null
     );
 }
 
@@ -128,7 +128,7 @@ describe('StructureDialogs', () => {
         client = controlled.client;
         view = mount(
             <WithSnapshot client={controlled.client}>
-                <EditingProvider api={server.api} isEnabled>
+                <EditingProvider api={server.api}>
                     <StructureDialogsProvider>
                         <VisionActions />
                     </StructureDialogsProvider>
@@ -144,7 +144,7 @@ describe('StructureDialogs', () => {
                 ...document.body.querySelectorAll<HTMLElement>(
                     ':scope [role="menuitem"]',
                 ),
-            ].find((item) => textOf(item).startsWith('Remove from the book')) ??
+            ].find((item) => textOf(item).startsWith('Take out of the book')) ??
                 null,
         );
         return { publish: controlled.publish, sent: server.sent };

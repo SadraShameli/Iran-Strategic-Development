@@ -59,6 +59,7 @@ const IGNORABLE_RANGES: readonly (readonly [number, number])[] = [
 
 const IGNORABLE = new RegExp(ignorableClass(JAVASCRIPT), 'u');
 const SEPARATOR = /[\s\u{200C}]/u;
+const LITERAL_SPACE: readonly string[] = [' ', '\n'];
 const LITERAL_SAFE = /[\p{L}\p{N}]/u;
 const WORD_CHARACTER = String.raw`[\p{L}\p{M}\p{N}]`;
 const MARKS = String.raw`\p{M}*`;
@@ -184,6 +185,6 @@ function literal(character: string, dialect: RegexDialect): string {
 function literalUnits(query: string): Unit[] {
     return Array.from(query.trim().replaceAll(/\s+/gu, ' '), (character) => ({
         kind: UnitKind.Characters,
-        members: [character],
+        members: character === ' ' ? LITERAL_SPACE : [character],
     }));
 }

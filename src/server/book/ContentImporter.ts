@@ -11,6 +11,7 @@ import {
 } from '~/lib/book/editing/contentPath';
 import { parseResearchIndex } from '~/lib/book/research/researchIndex';
 import { type ResearchRecord } from '~/lib/book/research/researchRecord';
+import { RevisionKind } from '~/lib/book/revisionKind';
 import { mapWithConcurrency } from '~/lib/mapWithConcurrency';
 import { sha256Of } from '~/server/book/atomicFiles';
 import { ContentStore, SaveStatus } from '~/server/book/ContentStore';
@@ -20,7 +21,6 @@ import {
     ResearchArchive,
 } from '~/server/book/ResearchArchive';
 import { db, type Queries } from '~/server/db';
-import { RevisionKind } from '~/server/db/schema';
 
 export interface ContentImportRequest {
     readonly canOverwrite: boolean;

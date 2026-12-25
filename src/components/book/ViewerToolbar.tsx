@@ -1,13 +1,12 @@
 'use client';
 
+import { cn } from 'cn';
 import {
-    ArrowDownToLineIcon,
-    ArrowUpToLineIcon,
     FilePenLineIcon,
-    KeyboardIcon,
+    LayoutGridIcon,
     MaximizeIcon,
     MinimizeIcon,
-    PanelLeftIcon,
+    SectionIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -17,32 +16,34 @@ import type { FullscreenHandle } from '~/hooks/useFullscreen';
 import type { SectionSteps } from '~/lib/book/outlineTree';
 import type { PageScope } from '~/lib/book/pageScope';
 
-import { ControlButton } from '~/components/book/ControlButton';
 import {
     DownloadMenu,
+    type DownloadMenuProps,
     type ExportLink,
     type PageRangeChoice,
 } from '~/components/book/DownloadMenu';
 import { PageControls } from '~/components/book/PageControls';
 import { PageScopeToggle } from '~/components/book/PageScopeToggle';
 import { printPdf } from '~/components/book/printPdf';
+import { usePageSteps } from '~/components/book/usePageSteps';
 import {
     type ViewerState,
     ViewerStatus,
     type ViewMode,
 } from '~/components/book/viewer/types';
 import { ViewerMoreMenu } from '~/components/book/ViewerMoreMenu';
-import { ViewerTool } from '~/components/book/viewerOptions';
+import {
+    TOOL_PLACE,
+    ViewerTool,
+    ZOOM_PLACE,
+} from '~/components/book/viewerOptions';
 import { ViewModeToggle } from '~/components/book/ViewModeToggle';
 import { ZoomControl } from '~/components/book/ZoomControl';
+import { ControlButton } from '~/components/toolbar/ControlButton';
 import { Button } from '~/components/ui/button';
-import { ButtonGroup } from '~/components/ui/button-group';
+import { ButtonGroup, ButtonGroupText } from '~/components/ui/button-group';
 import { Toggle } from '~/components/ui/toggle';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '~/components/ui/tooltip';
+import { IconTooltip } from '~/components/ui/tooltip';
 import { Link } from '~/lib/i18n/navigation';
 
 export interface ViewerToolbarProps {
@@ -54,6 +55,7 @@ export interface ViewerToolbarProps {
     readonly onPageScopeChange: (scope: PageScope) => void;
     readonly onRailChange: (isOpen: boolean) => void;
     readonly onShowShortcuts: () => void;
+    readonly page: number;
     readonly pageCount: number;
     readonly pageScope: null | PageScope;
     readonly sections: null | SectionSteps;
@@ -77,6 +79,7 @@ export function ViewerToolbar({
     onPageScopeChange,
     onRailChange,
     onShowShortcuts,
+    page,
     pageCount,
     pageScope,
     sections,
@@ -101,81 +104,65 @@ export function ViewerToolbar({
     const onPreviousChapter = goTo(steps?.previous ?? null);
     const onNextSection = goToSection(sections?.next ?? null);
     const onPreviousSection = goToSection(sections?.previous ?? null);
+    const canStepSection =
+        isReady && (onNextSection !== null || onPreviousSection !== null);
     const onModeChange = (mode: ViewMode) => {
         controller?.setMode(mode);
     };
+    const { icons, startsWithNext } = usePageSteps(state.mode);
+    const downloadProps: DownloadMenuProps = {
+        exports: download?.exports ?? [],
+        fileName: download?.fileName ?? '',
+        href: download?.href ?? null,
+        onPrint: (href) => {
+            printPdf(href, t('download.printFrame'));
+        },
+        range: download?.range ?? null,
+    };
+    const nextSection = (
+        <ControlButton
+            disabled={!isReady}
+            icon={icons.next}
+            label={t('toolbar.nextSection')}
+            onClick={onNextSection}
+        />
+    );
+    const previousSection = (
+        <ControlButton
+            disabled={!isReady}
+            icon={icons.previous}
+            label={t('toolbar.previousSection')}
+            onClick={onPreviousSection}
+        />
+    );
     return (
         <div
             aria-label={t('toolbar.label')}
-            className="@container h-12 shrink-0 border-b bg-background"
+            className="@container no-scrollbar h-12 shrink-0 overflow-x-auto overflow-y-hidden border-b bg-background"
             role="toolbar"
         >
-            <div className="flex h-full items-center gap-1 px-2 @min-[22rem]:gap-2 @md:px-3">
-                <div className="hidden flex-1 items-center gap-2 @xl:flex">
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Toggle
-                                aria-keyshortcuts="T"
-                                aria-label={t('thumbnails.label')}
-                                className="w-7 px-0 aria-pressed:bg-accent aria-pressed:text-accent-foreground dark:aria-pressed:bg-accent"
-                                data-tool={ViewerTool.Thumbnails}
-                                onPressedChange={onRailChange}
-                                pressed={isRailOpen}
-                                size="sm"
-                                variant="outline"
-                            >
-                                <PanelLeftIcon className="size-4 rtl:rotate-180" />
-                            </Toggle>
-                        </TooltipTrigger>
-                        <TooltipContent>{t('thumbnails.label')}</TooltipContent>
-                    </Tooltip>
-                    <ViewModeToggle
-                        className="hidden @3xl:flex"
-                        disabled={!isReady}
-                        mode={state.mode}
-                        onChange={onModeChange}
-                    />
-                    {pageScope === null ? null : (
-                        <PageScopeToggle
-                            className="hidden @min-[60rem]:flex"
-                            onChange={onPageScopeChange}
-                            scope={pageScope}
-                        />
-                    )}
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                    <ButtonGroup
-                        aria-label={t('toolbar.sections')}
-                        className="hidden @min-[60rem]:flex"
-                        data-tool={ViewerTool.Sections}
-                    >
-                        <ControlButton
-                            disabled={!isReady}
-                            icon={ArrowUpToLineIcon}
-                            label={t('toolbar.previousSection')}
-                            onClick={onPreviousSection}
-                        />
-                        <ControlButton
-                            disabled={!isReady}
-                            icon={ArrowDownToLineIcon}
-                            label={t('toolbar.nextSection')}
-                            onClick={onNextSection}
-                        />
-                    </ButtonGroup>
-                    <PageControls
-                        disabled={!isReady}
-                        onGoTo={(page) => {
-                            controller?.goTo({ page });
-                        }}
-                        onNext={() => controller?.next()}
-                        onNextChapter={onNextChapter}
-                        onPrevious={() => controller?.previous()}
-                        onPreviousChapter={onPreviousChapter}
-                        page={state.page}
-                        pageCount={pageCount}
-                    />
-                </div>
-                <div className="flex flex-1 items-center justify-end gap-1 @min-[22rem]:gap-2">
+            <div className="grid h-full w-max min-w-full grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 px-2 @md:toolbar-inset">
+                <div className="flex items-center gap-2">
+                    <IconTooltip label={t('thumbnails.label')} shortcut="T">
+                        <Toggle
+                            aria-keyshortcuts="T"
+                            aria-label={t('thumbnails.label')}
+                            className={cn(
+                                'w-7 px-0 aria-pressed:bg-accent aria-pressed:text-accent-foreground dark:aria-pressed:bg-accent',
+                                TOOL_PLACE[ViewerTool.Thumbnails],
+                            )}
+                            data-tool={ViewerTool.Thumbnails}
+                            onClick={({ currentTarget }) => {
+                                currentTarget.focus({ focusVisible: false });
+                            }}
+                            onPressedChange={onRailChange}
+                            pressed={isRailOpen}
+                            size="sm"
+                            variant="outline"
+                        >
+                            <LayoutGridIcon className="size-4" />
+                        </Toggle>
+                    </IconTooltip>
                     <ZoomControl
                         disabled={!isReady}
                         onZoom={(zoom) => {
@@ -183,12 +170,55 @@ export function ViewerToolbar({
                         }}
                         onZoomIn={() => controller?.zoomIn()}
                         onZoomOut={() => controller?.zoomOut()}
+                        place={ZOOM_PLACE}
                         scale={state.scale}
                         zoom={state.zoom}
                     />
+                    <ViewModeToggle
+                        disabled={!isReady}
+                        mode={state.mode}
+                        onChange={onModeChange}
+                    />
+                </div>
+                <PageControls
+                    disabled={!isReady}
+                    mode={state.mode}
+                    onGoTo={(page) => {
+                        controller?.goTo({ page });
+                    }}
+                    onNext={() => controller?.next()}
+                    onNextChapter={onNextChapter}
+                    onPrevious={() => controller?.previous()}
+                    onPreviousChapter={onPreviousChapter}
+                    page={page}
+                    pageCount={pageCount}
+                />
+                <div className="flex items-center justify-end gap-2">
+                    {pageScope === null ? null : (
+                        <PageScopeToggle
+                            onChange={onPageScopeChange}
+                            scope={pageScope}
+                        />
+                    )}
+                    <ButtonGroup
+                        aria-label={t('toolbar.sections')}
+                        className={TOOL_PLACE[ViewerTool.Sections]}
+                        data-tool={ViewerTool.Sections}
+                    >
+                        <ButtonGroupText
+                            className={cn(
+                                'px-1.5 text-muted-foreground',
+                                !canStepSection && 'opacity-50',
+                            )}
+                        >
+                            <SectionIcon aria-hidden className="size-3.5" />
+                        </ButtonGroupText>
+                        {startsWithNext ? nextSection : previousSection}
+                        {startsWithNext ? previousSection : nextSection}
+                    </ButtonGroup>
                     {fullscreen.isSupported ? (
                         <ControlButton
-                            className="hidden @xl:inline-flex"
+                            className={TOOL_PLACE[ViewerTool.Fullscreen]}
                             disabled={false}
                             icon={
                                 fullscreen.isFullscreen
@@ -205,54 +235,22 @@ export function ViewerToolbar({
                             tool={ViewerTool.Fullscreen}
                         />
                     ) : null}
-                    {editHref ? (
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button
-                                    asChild
-                                    className="hidden @3xl:inline-flex"
-                                    size="icon-sm"
-                                    variant="outline"
-                                >
-                                    <Link
-                                        aria-label={t('toolbar.editPage')}
-                                        data-tool={ViewerTool.EditPage}
-                                        href={editHref}
-                                    >
-                                        <FilePenLineIcon />
-                                    </Link>
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                {t('toolbar.editPage')}
-                            </TooltipContent>
-                        </Tooltip>
-                    ) : null}
+                    <EditButton href={editHref} />
                     <DownloadMenu
-                        exports={download?.exports ?? []}
-                        fileName={download?.fileName ?? ''}
-                        href={download?.href ?? null}
-                        onPrint={(href) => {
-                            printPdf(href, t('download.printFrame'));
-                        }}
-                        range={download?.range ?? null}
-                    />
-                    <ControlButton
-                        className="hidden @min-[60rem]:inline-flex"
-                        disabled={false}
-                        icon={KeyboardIcon}
-                        label={t('shortcuts.title')}
-                        onClick={onShowShortcuts}
-                        shortcut="?"
-                        tool={ViewerTool.Shortcuts}
+                        {...downloadProps}
+                        className={TOOL_PLACE[ViewerTool.Download]}
                     />
                     <ViewerMoreMenu
-                        className="@min-[60rem]:hidden"
+                        download={downloadProps}
                         editHref={editHref}
                         fullscreen={fullscreen}
+                        isDimmed={state.dimmed}
                         isRailOpen={isRailOpen}
                         isReady={isReady}
                         mode={state.mode}
+                        onDimmedChange={(isDimmed) => {
+                            controller?.setDimmed(isDimmed);
+                        }}
                         onModeChange={onModeChange}
                         onNextChapter={onNextChapter}
                         onNextSection={onNextSection}
@@ -266,5 +264,35 @@ export function ViewerToolbar({
                 </div>
             </div>
         </div>
+    );
+}
+
+function EditButton({ href }: Readonly<{ href: null | string }>) {
+    const t = useTranslations('book.toolbar');
+    const place = TOOL_PLACE[ViewerTool.EditPage];
+    if (href === null) {
+        return (
+            <ControlButton
+                className={place}
+                disabled
+                icon={FilePenLineIcon}
+                label={t('editPage')}
+                onClick={null}
+                tool={ViewerTool.EditPage}
+            />
+        );
+    }
+    return (
+        <IconTooltip label={t('editPage')}>
+            <Button asChild className={place} size="icon-sm" variant="outline">
+                <Link
+                    aria-label={t('editPage')}
+                    data-tool={ViewerTool.EditPage}
+                    href={href}
+                >
+                    <FilePenLineIcon />
+                </Link>
+            </Button>
+        </IconTooltip>
     );
 }

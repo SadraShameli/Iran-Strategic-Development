@@ -1,6 +1,6 @@
-import { PdfLoadError } from '~/components/book/viewer/PdfLoadError';
 import {
     type ClientPoint,
+    type HitMark,
     type OpenedDocument,
     type PageWindows,
     type PdfEngine,
@@ -20,15 +20,17 @@ import {
     limitScale,
     stepZoom,
 } from '~/components/book/viewer/zoom';
+import { failureOf } from '~/lib/request/requestFailure';
 
 export const DEFAULT_VIEW_SETTINGS: ViewSettings = {
+    dimmed: false,
     mode: ViewMode.Continuous,
     zoom: DEFAULT_ZOOM,
 };
 
 export const INITIAL_VIEWER_STATE: ViewerState = {
-    error: null,
-    errorStatus: null,
+    dimmed: DEFAULT_VIEW_SETTINGS.dimmed,
+    failure: null,
     firstPage: 1,
     mode: DEFAULT_VIEW_SETTINGS.mode,
     page: 1,
@@ -59,6 +61,8 @@ interface OpenedStage {
 }
 
 export class PdfViewerController {
+    readonly #askListeners = new Set<(page: number) => void>();
+
     readonly #engine: PdfEngine;
 
     #front: null | PdfStage = null;
@@ -83,6 +87,13 @@ export class PdfViewerController {
 
     getState = (): ViewerState => this.#state;
 
+    onAskAgain = (listener: (page: number) => void): (() => void) => {
+        this.#askListeners.add(listener);
+        return () => {
+            this.#askListeners.delete(listener);
+        };
+    };
+
     onJump = (listener: (from: ViewerTarget) => void): (() => void) => {
         this.#jumpListeners.add(listener);
         return () => {
@@ -106,8 +117,7 @@ export class PdfViewerController {
         this.#engine = engine;
         this.#state = {
             ...INITIAL_VIEWER_STATE,
-            mode: settings.mode,
-            zoom: settings.zoom,
+            ...settings,
         };
     }
 
@@ -116,7 +126,8 @@ export class PdfViewerController {
     }
 
     get #settings(): ViewSettings {
-        return { mode: this.#state.mode, zoom: this.#state.zoom };
+        const { dimmed, mode, zoom } = this.#state;
+        return { dimmed, mode, zoom };
     }
 
     #closeOpening(): void {
@@ -139,7 +150,7 @@ export class PdfViewerController {
             last === this.#windowLast
         ) {
             this.#generation += 1;
-            this.#update({ error: null, errorStatus: null, reloading: false });
+            this.#update({ failure: null, reloading: false });
             if (target) this.show(target);
             return;
         }
@@ -148,11 +159,10 @@ export class PdfViewerController {
         const previous = this.#front;
         const destination = target ?? previous?.location() ?? { page: first };
         this.#update({
-            error: null,
-            errorStatus: null,
+            failure: null,
             ...(previous
                 ? { reloading: true }
-                : { status: ViewerStatus.Loading }),
+                : { page: destination.page, status: ViewerStatus.Loading }),
         });
         const stage = new WindowedStage(
             this.#engine.createStage(this.#host),
@@ -185,8 +195,7 @@ export class PdfViewerController {
             if (this.#opening === stage) this.#opening = null;
             if (generation !== this.#generation) return;
             this.#update({
-                error: messageOf(error),
-                errorStatus: statusOf(error),
+                failure: failureOf(error),
                 ...(previous
                     ? { reloading: false }
                     : { status: ViewerStatus.Failed }),
@@ -219,8 +228,7 @@ export class PdfViewerController {
         this.#front = stage;
         previous?.destroy();
         this.#update({
-            error: null,
-            errorStatus: null,
+            failure: null,
             firstPage: first,
             page,
             pageAspect: document.pageAspect,
@@ -276,12 +284,22 @@ export class PdfViewerController {
         for (const listener of this.#listeners) listener();
     }
 
+    #wait(target: ViewerTarget): void {
+        this.#pendingTarget = target;
+        this.#update({ page: target.page });
+    }
+
+    askAgain(page: number): void {
+        for (const listener of this.#askListeners) listener(page);
+    }
+
     destroy(): void {
         this.#isDestroyed = true;
         this.#generation += 1;
         this.#closeOpening();
         this.#front?.destroy();
         this.#front = null;
+        this.#askListeners.clear();
         this.#jumpListeners.clear();
         this.#listeners.clear();
     }
@@ -289,7 +307,7 @@ export class PdfViewerController {
     goTo(target: ViewerTarget): void {
         const front = this.#front;
         if (!front) {
-            this.#pendingTarget = target;
+            this.#wait(target);
             return;
         }
         const here = front.location();
@@ -301,7 +319,7 @@ export class PdfViewerController {
     show(target: ViewerTarget): void {
         const front = this.#front;
         if (!front) {
-            this.#pendingTarget = target;
+            this.#wait(target);
             return;
         }
         this.#travel(front, target);
@@ -318,6 +336,10 @@ export class PdfViewerController {
 
     location(): ViewerTarget {
         return this.#front?.location() ?? { page: this.#state.page };
+    }
+
+    mark(hit: HitMark | null): void {
+        this.#front?.mark(hit);
     }
 
     next(): void {
@@ -365,6 +387,11 @@ export class PdfViewerController {
         this.setZoom(DEFAULT_ZOOM);
     }
 
+    setDimmed(isDimmed: boolean): void {
+        this.#update({ dimmed: isDimmed });
+        this.#front?.apply(this.#settings);
+    }
+
     setWindows(windows: null | PageWindows): void {
         this.#windows = windows;
     }
@@ -401,8 +428,8 @@ function ignore(): void {
 
 function isSameState(a: ViewerState, b: ViewerState): boolean {
     return (
-        a.error === b.error &&
-        a.errorStatus === b.errorStatus &&
+        a.dimmed === b.dimmed &&
+        a.failure === b.failure &&
         a.firstPage === b.firstPage &&
         a.mode === b.mode &&
         a.page === b.page &&
@@ -418,12 +445,4 @@ function isSameState(a: ViewerState, b: ViewerState): boolean {
 
 function isSameTarget(a: ViewerTarget, b: ViewerTarget): boolean {
     return a.page === b.page && a.top === b.top;
-}
-
-function messageOf(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
-function statusOf(error: unknown): null | number {
-    return error instanceof PdfLoadError ? error.status : null;
 }

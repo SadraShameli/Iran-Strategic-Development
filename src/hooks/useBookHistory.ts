@@ -6,7 +6,7 @@ import type { PdfViewerController } from '~/components/book/viewer/PdfViewerCont
 
 import { BookParam, pageHref } from '~/components/book/bookLocation';
 import { parseWholeNumber } from '~/lib/book/editing/wholeNumber';
-import { historyState, historyTarget } from '~/lib/book/historyTarget';
+import { historyState, historyTarget } from '~/lib/history/historyEntry';
 
 export type BookHistoryViewer = Pick<
     PdfViewerController,

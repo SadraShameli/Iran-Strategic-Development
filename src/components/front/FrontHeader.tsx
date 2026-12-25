@@ -5,7 +5,9 @@ import { useTranslations } from 'next-intl';
 import { type ComponentProps } from 'react';
 
 import { AccountMenu } from '~/components/access/AccountMenu';
+import { MENU_PANEL, MENU_ROW } from '~/components/access/menuLook';
 import { Wordmark } from '~/components/brand/Wordmark';
+import { HeaderButton, PLAIN } from '~/components/front/HeaderButton';
 import { LightTrail } from '~/components/front/LightTrail';
 import { FrontSection } from '~/components/front/sections';
 import { useStoryValue } from '~/components/front/StoryProvider';
@@ -16,12 +18,14 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
-import { Link } from '~/lib/i18n/navigation';
+import { useIsScreen } from '~/hooks/useIsScreen';
+import { Link, usePathname } from '~/lib/i18n/navigation';
 import { CONTACT_PATH } from '~/lib/site/contact';
 
-const PLAIN =
-    'bg-transparent! text-muted-foreground hover:text-foreground aria-expanded:text-foreground';
-const NAV_LINK = `${PLAIN} relative h-8 px-3 text-sm aria-current:text-foreground lg:max-xl:ltr:px-1.5`;
+const NAV_LINK = `${PLAIN} relative h-8 px-3 text-sm aria-current:text-foreground lg:max-xl:px-2`;
+const TOUCH = '(pointer: coarse)';
+const UNDER_THE_LINE = { alignOffset: 10, sideOffset: 22 };
+const UNDER_THE_LINE_ON_TOUCH = { alignOffset: 14, sideOffset: 18 };
 
 const LINKS: readonly {
     readonly id: string;
@@ -36,33 +40,48 @@ const LINKS: readonly {
 
 type FrontSectionName = 'horizons' | 'lands' | 'plan' | 'problem' | 'school';
 
+interface HeaderProps {
+    readonly contentId: string;
+    readonly hasPlan?: boolean;
+}
+
 export function FrontHeader({
+    hasStory = false,
+    ...props
+}: HeaderProps & { readonly hasStory?: boolean }) {
+    return hasStory ? <StoryHeader {...props} /> : <Header {...props} />;
+}
+
+function Header({
     contentId,
     hasPlan = true,
-    isContactPage = false,
-}: Readonly<{
-    contentId: string;
-    hasPlan?: boolean;
-    isContactPage?: boolean;
-}>) {
+    section,
+}: HeaderProps & { readonly section?: string }) {
     const t = useTranslations('front.nav');
     const account = useTranslations('access.menu');
-    const section = useStoryValue((snapshot) => snapshot.section);
+    const pathname = usePathname();
+    const placement = useIsScreen(TOUCH)
+        ? UNDER_THE_LINE_ON_TOUCH
+        : UNDER_THE_LINE;
+    const hasStory = section !== undefined;
     const links = LINKS.filter(({ label }) => hasPlan || label !== 'plan');
     return (
-        <header className="fixed inset-x-0 top-0 z-20 border-b bg-background/70 backdrop-blur-md">
-            {isContactPage ? null : (
-                <LightTrail className="top-full z-1" story="read" />
-            )}
+        <header className="fixed inset-x-0 top-0 z-20 border-b bg-background">
+            {hasStory ? (
+                <LightTrail
+                    className="top-full z-1 [--room-after:var(--front-gutter)]"
+                    story="read"
+                />
+            ) : null}
             <Button
                 asChild
-                className="absolute inset-s-4 -top-20 z-10 focus-visible:top-3"
+                className="absolute inset-s-(--front-gutter) -top-20 z-10 focus-visible:top-[calc(100%+0.75rem)]"
             >
                 <a href={`#${contentId}`}>{t('skip')}</a>
             </Button>
-            <div className="front-gutter flex h-16 items-center gap-1 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+            <div className="front-gutter flex h-16 items-center gap-1 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
                 <Link
-                    className="front-mark me-auto min-w-0 lg:me-0 lg:justify-self-start"
+                    className="me-auto flex min-w-0 items-center lg:me-0 lg:justify-self-start pointer-coarse:min-h-11"
                     href="/"
                 >
                     <Wordmark />
@@ -77,41 +96,50 @@ export function FrontHeader({
                             variant="ghost"
                         >
                             <SectionLink
-                                aria-current={!isContactPage && section === id}
+                                aria-current={section === id}
+                                hasStory={hasStory}
                                 id={id}
-                                isContactPage={isContactPage}
                             >
                                 {t(label)}
-                                {isContactPage ? null : (
+                                {hasStory ? (
                                     <span
                                         aria-hidden
                                         className="front-milestone"
                                         data-for={id}
                                         data-story="milestone"
                                     />
-                                )}
+                                ) : null}
                             </SectionLink>
                         </Button>
                     ))}
                 </nav>
-                <div className="-me-2.5 flex items-center lg:justify-self-end">
+                <div className="-me-2.5 flex items-center lg:justify-self-end pointer-coarse:-me-3.5">
                     <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>
-                            <Button
-                                aria-label={t('menu')}
-                                className={`${PLAIN} size-9 lg:hidden`}
-                                size="icon"
-                                variant="ghost"
+                            <HeaderButton
+                                className="lg:hidden"
+                                label={t('menu')}
                             >
                                 <MenuIcon />
-                            </Button>
+                            </HeaderButton>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
+                        <DropdownMenuContent
+                            align="end"
+                            className={MENU_PANEL}
+                            {...placement}
+                        >
                             {links.map(({ id, label }) => (
-                                <DropdownMenuItem asChild key={id}>
+                                <DropdownMenuItem
+                                    asChild
+                                    className={MENU_ROW}
+                                    key={id}
+                                >
                                     <SectionLink
+                                        aria-current={
+                                            section === id ? true : undefined
+                                        }
+                                        hasStory={hasStory}
                                         id={id}
-                                        isContactPage={isContactPage}
                                     >
                                         {t(label)}
                                     </SectionLink>
@@ -119,30 +147,24 @@ export function FrontHeader({
                             ))}
                         </DropdownMenuContent>
                     </DropdownMenu>
-                    <Button
+                    <HeaderButton
                         asChild
-                        className={`${PLAIN} size-9 aria-[current=page]:text-foreground`}
-                        size="icon"
-                        variant="ghost"
+                        className="aria-[current=page]:text-foreground"
+                        label={t('contact')}
                     >
                         <Link
-                            aria-current={isContactPage ? 'page' : undefined}
-                            aria-label={t('contact')}
+                            aria-current={
+                                pathname === CONTACT_PATH ? 'page' : undefined
+                            }
                             href={CONTACT_PATH}
-                            title={t('contact')}
                         >
                             <MailIcon />
                         </Link>
-                    </Button>
-                    <AccountMenu alignOffset={10}>
-                        <Button
-                            aria-label={account('label')}
-                            className={`${PLAIN} size-9`}
-                            size="icon"
-                            variant="ghost"
-                        >
+                    </HeaderButton>
+                    <AccountMenu {...placement}>
+                        <HeaderButton label={account('label')}>
                             <UserRoundIcon />
-                        </Button>
+                        </HeaderButton>
                     </AccountMenu>
                 </div>
             </div>
@@ -152,20 +174,25 @@ export function FrontHeader({
 
 function SectionLink({
     children,
+    hasStory,
     id,
-    isContactPage,
     ...anchor
 }: Omit<ComponentProps<'a'>, 'href' | 'id'> & {
+    readonly hasStory: boolean;
     readonly id: string;
-    readonly isContactPage: boolean;
 }) {
-    return isContactPage ? (
-        <Link {...anchor} href={{ hash: id, pathname: '/' }}>
-            {children}
-        </Link>
-    ) : (
+    return hasStory ? (
         <a {...anchor} href={`#${id}`}>
             {children}
         </a>
+    ) : (
+        <Link {...anchor} href={{ hash: id, pathname: '/' }}>
+            {children}
+        </Link>
     );
+}
+
+function StoryHeader(props: HeaderProps) {
+    const section = useStoryValue((snapshot) => snapshot.section);
+    return <Header {...props} section={section} />;
 }

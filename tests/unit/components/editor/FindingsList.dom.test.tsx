@@ -4,6 +4,7 @@ import type { CheckProblem } from '~/components/editor/BookApi';
 
 import { FindingsList } from '~/components/editor/FindingsList';
 import { Severity } from '~/lib/book/checks/Check';
+import { isolated } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 
 import { click, mount, type Mounted, textOf } from '../dom';
@@ -16,7 +17,7 @@ const ARABIC_LETTERS: CheckProblem = {
     severity: Severity.Warning,
 };
 
-const FIX = 'Use Persian ی and ک';
+const FIX = `Use Persian ${isolated('ی')} and ${isolated('ک')}`;
 
 function fixButton(view: Mounted): HTMLButtonElement | null {
     return (
@@ -39,6 +40,7 @@ describe('FindingsList', () => {
         view = mount(
             <FindingsList
                 canFixLetters
+                id="problems"
                 onFixLetters={onFixLetters}
                 onGoTo={vi.fn()}
                 problems={[ARABIC_LETTERS]}
@@ -50,10 +52,30 @@ describe('FindingsList', () => {
         expect(onFixLetters).toHaveBeenCalledOnce();
     });
 
+    it.each([
+        [Locale.English, Severity.Error, 'Error'],
+        [Locale.Dutch, Severity.Warning, 'Waarschuwing'],
+        [Locale.Persian, Severity.Warning, 'هشدار'],
+    ])('writes in %s how serious a finding is', (locale, severity, name) => {
+        view = mount(
+            <FindingsList
+                canFixLetters={false}
+                id="problems"
+                onFixLetters={vi.fn()}
+                onGoTo={vi.fn()}
+                problems={[{ ...ARABIC_LETTERS, severity }]}
+            />,
+            locale,
+        );
+
+        expect(textOf(view.container.querySelector('li'))).toContain(name);
+    });
+
     it('explains the finding and its line in Persian', () => {
         view = mount(
             <FindingsList
                 canFixLetters
+                id="problems"
                 onFixLetters={vi.fn()}
                 onGoTo={vi.fn()}
                 problems={[ARABIC_LETTERS]}
@@ -61,7 +83,7 @@ describe('FindingsList', () => {
             Locale.Persian,
         );
 
-        expect(textOf(view.container)).toContain('ی یا ک عربی دارد');
+        expect(textOf(view.container)).toContain('ی یا ک عربی هست');
         expect(textOf(view.container)).toContain('سطر ۳');
         expect(textOf(view.container)).toContain('رفتن به سطر');
     });
@@ -70,13 +92,14 @@ describe('FindingsList', () => {
         view = mount(
             <FindingsList
                 canFixLetters={false}
+                id="problems"
                 onFixLetters={vi.fn()}
                 onGoTo={vi.fn()}
                 problems={[ARABIC_LETTERS]}
             />,
         );
 
-        expect(textOf(view.container)).toContain(ARABIC_LETTERS.message);
+        expect(textOf(view.container)).toContain('Write the Persian');
         expect(fixButton(view)).toBeNull();
     });
 });

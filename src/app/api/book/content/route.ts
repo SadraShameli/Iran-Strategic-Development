@@ -13,13 +13,10 @@ import {
 } from '~/app/api/book/_editing/schemas';
 import { errorResponse } from '~/app/api/book/http';
 import { memberOnly, memberOnlyAs } from '~/app/api/memberOnly';
+import { RevisionKind } from '~/lib/book/revisionKind';
 import { buildInBackground } from '~/server/book/bookBuilds';
 import { BookHistory } from '~/server/book/BookHistory';
-import {
-    ContentStore,
-    RevisionKind,
-    SaveStatus,
-} from '~/server/book/ContentStore';
+import { ContentStore, SaveStatus } from '~/server/book/ContentStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,11 +36,16 @@ async function handleGet(request: Request): Promise<Response> {
     try {
         const store = new ContentStore();
         if (query.value.file === undefined) {
+            const history = new BookHistory();
             const [files, removed] = await Promise.all([
                 store.list(),
-                new BookHistory().removedFiles(),
+                history.removedFiles(),
             ]);
-            return json({ files, removed });
+            return json({
+                files,
+                removed,
+                ...(await history.looseTexts(files, removed)),
+            });
         }
         const found = await store.read(query.value.file);
         return found === null

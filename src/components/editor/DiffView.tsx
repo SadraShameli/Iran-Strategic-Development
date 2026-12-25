@@ -2,11 +2,12 @@
 
 import { cn } from 'cn';
 import { useLocale, useTranslations } from 'next-intl';
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, type HTMLAttributes, useMemo, useState } from 'react';
 
-import { Badge } from '~/components/ui/badge';
+import { changeText } from '~/components/editor/changeText';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
+import { useIsScreen } from '~/hooks/useIsScreen';
 import {
     collapseUnchanged,
     type DiffLine,
@@ -25,20 +26,42 @@ enum DiffLayout {
     SideBySide = 'side-by-side',
 }
 
-export interface DiffViewProps {
+export interface DiffViewProps extends Omit<Compared, 'reading'> {
+    readonly className?: string;
+    readonly isBookOrder?: boolean;
+}
+
+interface Compared {
     readonly after: string;
     readonly afterLabel: string;
     readonly before: string;
     readonly beforeLabel: string;
-    readonly className?: string;
+    readonly reading: Reading;
 }
 
+type Reading = Pick<HTMLAttributes<HTMLElement>, 'dir' | 'lang'>;
+
+const PERSIAN_TEXT: Reading = { dir: 'rtl', lang: 'fa' };
+const BOOK_ORDER: Reading = { dir: 'ltr' };
 const CONTEXT_LINES = 3;
+const NARROW = '(width < 48rem)';
 const LAYOUTS = new Set<string>(Object.values(DiffLayout));
 
 const KIND_TONE: Record<DiffLineKind, string> = {
     [DiffLineKind.Added]: 'bg-success/10',
     [DiffLineKind.Removed]: 'bg-destructive/10',
+    [DiffLineKind.Same]: '',
+};
+
+const KIND_SIGN: Record<DiffLineKind, string> = {
+    [DiffLineKind.Added]: '+',
+    [DiffLineKind.Removed]: '−',
+    [DiffLineKind.Same]: '',
+};
+
+const MARK_TONE: Record<DiffLineKind, string> = {
+    [DiffLineKind.Added]: 'bg-success/25',
+    [DiffLineKind.Removed]: 'bg-destructive/25',
     [DiffLineKind.Same]: '',
 };
 
@@ -48,19 +71,24 @@ export function DiffView({
     before,
     beforeLabel,
     className,
+    isBookOrder = false,
 }: DiffViewProps) {
+    const reading = isBookOrder ? BOOK_ORDER : PERSIAN_TEXT;
     const format = useFormat();
     const t = useTranslations('editor.diff');
-    const [layout, setLayout] = useState(DiffLayout.SideBySide);
+    const [chosen, setChosen] = useState<DiffLayout | null>(null);
+    const isNarrow = useIsScreen(NARROW);
+    const layout =
+        chosen ?? (isNarrow ? DiffLayout.Inline : DiffLayout.SideBySide);
     const stats = useMemo(() => diffStats(before, after), [after, before]);
-    const isSame = stats.added === 0 && stats.removed === 0;
+    const isSame = before.trimEnd() === after.trimEnd();
     return (
         <div className={cn('flex min-h-0 flex-col gap-3', className)}>
             <div className="flex flex-wrap items-center gap-2">
                 <ToggleGroup
                     aria-label={t('layout')}
                     onValueChange={(value) => {
-                        if (isDiffLayout(value)) setLayout(value);
+                        if (isDiffLayout(value)) setChosen(value);
                     }}
                     size="sm"
                     type="single"
@@ -82,20 +110,11 @@ export function DiffView({
                         {t('inline')}
                     </ToggleGroupItem>
                 </ToggleGroup>
-                <Badge
-                    className="text-success tabular-nums"
-                    dir="ltr"
-                    variant="outline"
-                >
-                    +{format.count(stats.added)}
-                </Badge>
-                <Badge
-                    className="text-destructive tabular-nums"
-                    dir="ltr"
-                    variant="outline"
-                >
-                    −{format.count(stats.removed)}
-                </Badge>
+                {isSame ? null : (
+                    <span className="text-sm text-muted-foreground">
+                        {changeText(stats, t, format)}
+                    </span>
+                )}
             </div>
             {isSame ? (
                 <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
@@ -109,13 +128,47 @@ export function DiffView({
                             afterLabel={afterLabel}
                             before={before}
                             beforeLabel={beforeLabel}
+                            reading={reading}
                         />
                     ) : (
-                        <Inline after={after} before={before} />
+                        <Inline
+                            after={after}
+                            afterLabel={afterLabel}
+                            before={before}
+                            beforeLabel={beforeLabel}
+                            reading={reading}
+                        />
                     )}
                 </ScrollArea>
             )}
         </div>
+    );
+}
+
+function ColumnName({
+    kind,
+    label,
+}: Readonly<{ kind: DiffLineKind; label: string }>) {
+    const direction = useDirection();
+    const locale = useLocale();
+    return (
+        <span
+            className="flex min-w-0 items-start gap-2 px-3 py-1.5 font-sans text-xs/5 font-medium text-muted-foreground"
+            data-slot="diff-name"
+            dir={direction}
+            lang={locale}
+        >
+            <span
+                aria-hidden
+                className={cn(
+                    'inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-foreground',
+                    MARK_TONE[kind],
+                )}
+            >
+                {KIND_SIGN[kind]}
+            </span>
+            {label}
+        </span>
     );
 }
 
@@ -135,16 +188,17 @@ function Hidden({ count }: Readonly<{ count: number }>) {
     );
 }
 
-function Inline({
-    after,
-    before,
-}: Readonly<{ after: string; before: string }>) {
+function Inline({ after, afterLabel, before, beforeLabel, reading }: Compared) {
     const rows = useMemo(
         () => collapseUnchanged(inlineDiff(before, after), CONTEXT_LINES),
         [after, before],
     );
     return (
-        <div data-slot="diff-table" dir="rtl" lang="fa">
+        <div data-slot="diff-table" {...reading}>
+            <span className="sticky top-0 z-10 flex flex-col border-b bg-background py-0.5">
+                <ColumnName kind={DiffLineKind.Removed} label={beforeLabel} />
+                <ColumnName kind={DiffLineKind.Added} label={afterLabel} />
+            </span>
             {rows.map((row, index) =>
                 isHidden(row) ? (
                     <Hidden
@@ -180,7 +234,7 @@ function LineCell({
     return (
         <span
             className={cn(
-                'flex min-w-0 gap-3 px-3 py-0.5 font-persian text-sm/7',
+                'flex min-w-0 gap-2 px-3 py-0.5 font-persian text-sm/7',
                 KIND_TONE[line.kind],
             )}
             data-kind={line.kind}
@@ -193,6 +247,12 @@ function LineCell({
                 {format.number(line.number)}
             </span>
             <span
+                aria-hidden
+                className="w-2 shrink-0 font-sans text-muted-foreground"
+            >
+                {KIND_SIGN[line.kind]}
+            </span>
+            <span
                 className="min-w-0 flex-1 wrap-break-word whitespace-pre-wrap"
                 data-slot="diff-text"
             >
@@ -201,9 +261,7 @@ function LineCell({
                         <mark
                             className={cn(
                                 'rounded-sm text-foreground',
-                                line.kind === DiffLineKind.Added
-                                    ? 'bg-success/25'
-                                    : 'bg-destructive/25',
+                                MARK_TONE[line.kind],
                             )}
                             key={`${String(index)}-changed`}
                         >
@@ -225,14 +283,8 @@ function SideBySide({
     afterLabel,
     before,
     beforeLabel,
-}: Readonly<{
-    after: string;
-    afterLabel: string;
-    before: string;
-    beforeLabel: string;
-}>) {
-    const direction = useDirection();
-    const locale = useLocale();
+    reading,
+}: Compared) {
     const rows = useMemo(
         () => collapseUnchanged(sideBySideDiff(before, after), CONTEXT_LINES),
         [after, before],
@@ -241,22 +293,13 @@ function SideBySide({
         <div
             className="grid grid-cols-2 divide-x divide-x-reverse"
             data-slot="diff-table"
-            dir="rtl"
-            lang="fa"
+            {...reading}
         >
-            <span
-                className="sticky top-0 z-10 border-b bg-background px-3 py-1.5 font-sans text-xs font-medium text-muted-foreground"
-                dir={direction}
-                lang={locale}
-            >
-                {beforeLabel}
+            <span className="sticky top-0 z-10 border-b bg-background">
+                <ColumnName kind={DiffLineKind.Removed} label={beforeLabel} />
             </span>
-            <span
-                className="sticky top-0 z-10 border-b bg-background px-3 py-1.5 font-sans text-xs font-medium text-muted-foreground"
-                dir={direction}
-                lang={locale}
-            >
-                {afterLabel}
+            <span className="sticky top-0 z-10 border-b bg-background">
+                <ColumnName kind={DiffLineKind.Added} label={afterLabel} />
             </span>
             {rows.map((row, index) =>
                 isHidden(row) ? (

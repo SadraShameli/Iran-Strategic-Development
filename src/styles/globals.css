@@ -9,6 +9,18 @@
     }
 }
 
+@custom-variant low {
+    @media (height < 35rem) {
+        @slot;
+    }
+}
+
+@custom-variant compact {
+    @media (width < 64rem), (height < 30rem) {
+        @slot;
+    }
+}
+
 @custom-variant data-active {
     &:where([data-state='active']),
     &:where([data-active]:not([data-active='false'])) {
@@ -56,6 +68,22 @@
     }
 }
 
+@utility page-inset {
+    padding: --spacing(4);
+
+    @variant lg {
+        padding: --spacing(6);
+    }
+}
+
+@utility toolbar-inset {
+    padding-inline: --spacing(3);
+}
+
+@theme static {
+    --container-text: 45rem;
+}
+
 @theme inline {
     --color-accent: var(--accent);
     --color-accent-foreground: var(--accent-foreground);
@@ -65,6 +93,7 @@
     --color-card-foreground: var(--card-foreground);
     --color-destructive: var(--destructive);
     --color-faint: var(--faint);
+    --color-focus: var(--focus);
     --color-foreground: var(--foreground);
     --color-highlight: var(--highlight);
     --color-highlight-foreground: var(--highlight-foreground);
@@ -83,12 +112,14 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar-ring: var(--sidebar-ring);
     --color-signal: var(--signal);
     --color-subtle-foreground: var(--subtle-foreground);
     --color-success: var(--success);
     --color-success-foreground: var(--success-foreground);
     --color-warning: var(--warning);
+    --font-mono:
+        ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        var(--font-vazirmatn), 'Liberation Mono', 'Courier New', monospace;
     --font-persian: var(--font-vazirmatn), ui-sans-serif, system-ui, sans-serif;
     --font-sans:
         var(--font-geist-sans), var(--font-vazirmatn), ui-sans-serif, system-ui,
@@ -109,6 +140,7 @@
     --card-foreground: #09090b;
     --destructive: #b91c1c;
     --faint: #8c8c96;
+    --focus: #5965f2bf;
     --foreground: #09090b;
     --highlight: oklch(0.905 0.182 98.111);
     --highlight-foreground: oklch(0.205 0 0);
@@ -123,12 +155,12 @@
     --ring: #5965f2;
     --secondary: #f4f4f5;
     --secondary-foreground: #18181b;
+    --selection: #5965f240;
     --sidebar: #fafafa;
     --sidebar-accent: #0000000d;
     --sidebar-accent-foreground: #09090b;
     --sidebar-border: #e4e4e7;
     --sidebar-foreground: #09090b;
-    --sidebar-ring: #5965f2;
     --signal: #5965f2;
     --strike: #5965f2;
     --subtle-foreground: #71717a;
@@ -146,25 +178,26 @@
     --card-foreground: #fafafa;
     --destructive: #f87171;
     --faint: #64646e;
+    --focus: #7c86ffbf;
     --foreground: #fafafa;
     --highlight: oklch(0.795 0.162 86.047 / 45%);
     --highlight-foreground: oklch(0.985 0 0);
     --input: #64646e;
-    --muted: #18181b;
+    --muted: #ffffff17;
     --muted-foreground: #a1a1aa;
     --popover: #09090b;
     --popover-foreground: #fafafa;
     --primary: #fafafa;
     --primary-foreground: #18181b;
-    --ring: #d4d4d8;
-    --secondary: #27272a;
+    --ring: #7c86ff;
+    --secondary: #ffffff17;
     --secondary-foreground: #fafafa;
+    --selection: #7c86ff66;
     --sidebar: #09090b;
     --sidebar-accent: #ffffff17;
     --sidebar-accent-foreground: #fafafa;
     --sidebar-border: #27272a;
     --sidebar-foreground: #fafafa;
-    --sidebar-ring: #d4d4d8;
     --signal: #5965f2;
     --strike: #7c86ff;
     --subtle-foreground: #8c8c96;
@@ -176,22 +209,50 @@
 @layer base {
     * {
         border-color: var(--color-border);
-        outline-color: color-mix(in oklab, var(--color-ring) 50%, transparent);
+        outline-color: var(--color-focus);
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+
+    a:focus-visible {
+        border-radius: var(--radius-sm);
+    }
+
+    ::selection {
+        background-color: var(--selection);
     }
 
     body {
         background-color: var(--color-background);
         color: var(--color-foreground);
     }
+}
 
-    :lang(fa) {
-        --font-geist-sans: var(--font-vazirmatn);
-    }
+:is(input, textarea, select):autofill {
+    background-clip: text;
+    caret-color: var(--foreground);
+    -webkit-text-fill-color: var(--foreground);
+}
+
+:root:lang(fa) {
+    --font-geist-sans: var(--font-vazirmatn);
+}
+
+:lang(fa) {
+    font-variant-numeric: normal;
+}
+
+[data-radix-popper-content-wrapper]:has(> [data-slot='tooltip-content']) {
+    pointer-events: none;
 }
 
 [data-slot='pdf-stage'] {
     --page-border: 0 solid transparent;
     --page-margin: 0 auto 1.25rem;
+    --spreadHorizontalWrapped-margin-LR: 0;
 }
 
 [data-slot='pdf-stage'] .page {

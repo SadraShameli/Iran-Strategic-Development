@@ -49,7 +49,5 @@ export function exportLinks(
 }
 
 export function pageRangeHref(first: number, last: number): string {
-    const start = Math.min(first, last);
-    const end = Math.max(first, last);
-    return `${EXPORT_PATH}?pages=${String(start)}-${String(end)}`;
+    return `${EXPORT_PATH}?pages=${String(first)}-${String(last)}`;
 }

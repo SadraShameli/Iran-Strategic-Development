@@ -17,50 +17,55 @@ export const persianChecksMessages: Translated<typeof checksMessages> = {
         title: 'یافته‌های بررسی',
     },
     findings: {
-        anchorMissing: `به ${isolated('{target}')} پیوند می‌دهد، اما این فصل چنین عنوانی ندارد`,
-        arabicLetters: 'ی یا ک عربی دارد؛ ی و ک فارسی بنویسید',
-        emoji: 'شکلک دارد؛ در این کتاب به‌جای شکلک، واژه می‌آید',
-        fileMissing: `در فهرست کتاب ${isolated('{entry}')} آمده، اما پرونده ${isolated('{file}')} وجود ندارد`,
-        imageLeftOut: 'تصویر دارد؛ در کتاب فقط توضیح تصویر می‌آید، نه خود آن',
+        anchorMissing: `این پیوند به ${isolated('{target}')} می‌رود، اما این متن چنین عنوانی ندارد. پیوند را درست کنید یا آن را پاک کنید.`,
+        arabicLetters:
+            'در این سطر ی یا ک عربی هست. به‌جای آن ی و ک فارسی بنویسید.',
+        emoji: 'در این سطر شکلک هست. در این کتاب شکلک نمی‌آید؛ به‌جای آن واژه بنویسید.',
+        fileMissing: `در ترتیب کتاب نام ${isolated('{entry}')} آمده، اما چنین متنی وجود ندارد. نام را درست کنید یا آن را بردارید.`,
+        imageLeftOut:
+            'در این سطر تصویر هست. در کتاب فقط توضیح تصویر می‌آید، نه خود آن. توضیح را کامل کنید یا تصویر را پاک کنید.',
         leftoverNotes:
-            'هنوز {notes, plural, other {# یادداشت جامانده}} در متن هست؛ آن را پاک کنید',
+            'هنوز {notes, plural, one {# یادداشت جامانده در متن هست. آن را پاک کنید.} other {# یادداشت جامانده در متن هست. آن‌ها را پاک کنید.}}',
         leftoverPasted:
-            'هنوز {pasted, plural, other {# تکه متن چسبانده‌شده}} در متن هست؛ آن را پاک کنید',
+            'هنوز {pasted, plural, one {# تکه متن چسبانده‌شده در متن هست. آن را پاک کنید.} other {# تکه متن چسبانده‌شده در متن هست. آن‌ها را پاک کنید.}}',
         leftoverPastedAndNotes:
-            'هنوز {pasted, plural, other {# تکه متن چسبانده‌شده}} و {notes, plural, other {# یادداشت جامانده}} در متن هست؛ آن‌ها را پاک کنید',
-        linkEmpty: 'پیوندی بدون نشانی دارد',
-        manifest: `فهرست کتاب مشکلی دارد: ${isolated('{message}')}`,
+            'هنوز {pasted, plural, other {# تکه متن چسبانده‌شده}} و {notes, plural, other {# یادداشت جامانده}} در متن هست. آن‌ها را پاک کنید.',
+        linkEmpty:
+            'در این سطر پیوندی بدون نشانی هست. نشانی را بنویسید یا پیوند را پاک کنید.',
+        manifest:
+            'ترتیب کتاب اشکالی دارد. آن را درست کنید یا نسخه‌ای پیشین را از تاریخچه برگردانید.',
         manualChapterLabel:
-            'با برچسب فصل شروع می‌شود؛ برچسب‌هایی مانند «فصل ششم» خودکار افزوده می‌شوند، پس فقط عنوان را بنویسید',
-        orphanChapterFile: `در فهرست کتاب (${isolated('book.yml')}) نیامده است، پس بخشی از کتاب نیست`,
-        rawHtml: 'کد HTML دارد؛ به‌جای آن از Markdown استفاده کنید',
-        referenceNow: 'به «{reference}» اشاره می‌کند که اکنون «{now}» است',
-        referenceToNoChapter:
-            'به «{reference}» اشاره می‌کند، اما کتاب فصل {number, number, ::group-off} ندارد',
-        referenceToNoPart:
-            'به «{reference}» اشاره می‌کند، اما کتاب بخش {number, number, ::group-off} ندارد',
+            'عنوان با شماره فصل شروع می‌شود. برچسبی مانند «فصل ششم» خودکار افزوده می‌شود، پس فقط عنوان را بنویسید.',
+        orphanChapterFile:
+            'این متن در ترتیب کتاب نیست، پس در کتاب دیده نمی‌شود. اگر از کتاب است، آن را به ترتیب کتاب بیفزایید.',
+        rawHtml:
+            'در این سطر کد صفحه وب هست. کد را پاک کنید و به‌جای آن از دکمه‌های ویرایشگر استفاده کنید.',
+        referenceNow: `متن به «${isolated('{reference}')}» اشاره می‌کند که اکنون «${isolated('{now}')}» است. اگر منظور فصل یا بخش دیگری است، شماره را درست کنید؛ وگرنه نیازی به تغییر نیست.`,
+        referenceToNoChapter: `متن به «${isolated('{reference}')}» اشاره می‌کند، اما کتاب فصل {number, number, ::group-off} ندارد. شماره را درست کنید.`,
+        referenceToNoPart: `متن به «${isolated('{reference}')}» اشاره می‌کند، اما کتاب بخش {number, number, ::group-off} ندارد. شماره را درست کنید.`,
         titleMissing:
-            'باید با یک عنوان شروع شود: یک سطر با یک نشانه # که عنوان فصل را دارد',
+            'سطر نخست باید عنوان فصل باشد. در آغاز آن # و یک فاصله بگذارید و سپس عنوان را بنویسید.',
         titleRepeated:
-            'عنوان دومی با یک نشانه # دارد؛ برای بندها از ## استفاده کنید',
+            'متن عنوان فصل دیگری هم دارد. این سطر را با دکمه عنوان بند در ویرایشگر به عنوان بند تبدیل کنید.',
     },
     manifestIssues: {
-        chapterFile: `نام پرونده فصل در اینجا باید با ${leftToRight('.md')} تمام شود و در پوشه کتاب باشد`,
-        chapterForm: `هر فصل در یک بخش یا نام پرونده فصل است یا ${leftToRight('planned:')} همراه با عنوان آن`,
-        contentsEmpty: `زیر ${leftToRight('contents:')} دست‌کم یک مورد لازم است`,
-        entryForm: `هر مورد یا نام پرونده فصل است، یا با ${leftToRight('planned:')} نوشته می‌شود، یا با ${leftToRight('part:')} و ${leftToRight('chapters:')}، یا با ${leftToRight('note:')} و یکی از ${leftToRight('planned:')} و ${leftToRight('file:')}`,
-        fieldEmpty: `مقدار ${leftToRight('{field}:')} خالی است`,
-        fieldMissing: `${leftToRight('{field}:')} نوشته نشده است`,
-        fieldUnknown: `${leftToRight('{field}:')} در اینجا جایی ندارد`,
-        fieldWrong: `مقدار ${leftToRight('{field}:')} در اینجا درست نیست`,
-        fileRepeated: `پرونده ${isolated('{file}')} بیش از یک بار در فهرست آمده است`,
-        missing: `فهرست کتاب (${isolated('book.yml')}) وجود ندارد`,
-        noteChoice: `یادداشت باید یکی از ${leftToRight('planned:')} و ${leftToRight('file:')} را داشته باشد، نه هر دو را`,
-        noteFile: `نام پرونده یادداشت باید با ${leftToRight('.md')} تمام شود و در پوشه کتاب باشد`,
-        other: `فهرست کتاب در اینجا اشکالی دارد (${leftToRight('{message}')})`,
-        plannedTitle: `پس از ${leftToRight('planned:')} باید عنوان برنامه‌ریزی‌شده یا ${leftToRight('true')} بیاید`,
-        syntax: `فهرست کتاب از اینجا به بعد خوانده نمی‌شود؛ فاصله‌ها، خط تیره‌ها، دونقطه‌ها و گیومه‌ها را بررسی کنید (${leftToRight('{message}')})`,
-        withoutFields: `فهرست کتاب خالی است یا ${leftToRight('title:')} و ${leftToRight('contents:')} ندارد`,
+        chapterFile: `نام متن فصل باید با ${leftToRight('.md')} تمام شود. نام را درست کنید.`,
+        chapterForm: `هر فصل در یک بخش یا نام متن آن است یا ${leftToRight('planned:')} همراه با عنوان. این سطر را درست کنید.`,
+        contentsEmpty: `کتاب خالی است. زیر ${leftToRight('contents:')} دست‌کم یک مورد بنویسید.`,
+        entryForm: `این مورد روشن نیست. نام یک متن را بنویسید، یا با ${leftToRight('planned:')} آغاز کنید، یا با ${leftToRight('part:')} و ${leftToRight('chapters:')}، یا با ${leftToRight('note:')} و یکی از ${leftToRight('planned:')} و ${leftToRight('file:')}.`,
+        fieldEmpty: `پس از ${leftToRight('{field}:')} چیزی نوشته نشده است. مقدار آن را بنویسید.`,
+        fieldMissing: `سطر ${leftToRight('{field}:')} نوشته نشده است. آن را بیفزایید.`,
+        fieldUnknown: `جای ${leftToRight('{field}:')} اینجا نیست. آن را پاک کنید.`,
+        fieldWrong: `مقدار ${leftToRight('{field}:')} در اینجا درست نیست. آن را اصلاح کنید.`,
+        fileRepeated: `نام ${isolated('{file}')} بیش از یک بار در ترتیب کتاب آمده است. سطرهای اضافه را پاک کنید.`,
+        missing:
+            'ترتیب کتاب وجود ندارد. نسخه‌ای پیشین را از تاریخچه برگردانید.',
+        noteChoice: `یادداشت باید یکی از ${leftToRight('planned:')} و ${leftToRight('file:')} را داشته باشد، نه هر دو را. یکی را نگه دارید.`,
+        noteFile: `نام متن یادداشت باید با ${leftToRight('.md')} تمام شود. نام را درست کنید.`,
+        other: 'ترتیب کتاب در اینجا اشکالی دارد. این سطر را با سطرهای کنار آن مقایسه کنید.',
+        plannedTitle: `پس از ${leftToRight('planned:')} عنوان برنامه‌ریزی‌شده یا ${leftToRight('true')} را بنویسید.`,
+        syntax: 'ترتیب کتاب از اینجا به بعد خوانده نمی‌شود. فاصله‌ها، خط تیره‌ها، دونقطه‌ها و گیومه‌ها را بررسی کنید.',
+        withoutFields: `ترتیب کتاب خالی است یا ${leftToRight('title:')} و ${leftToRight('contents:')} ندارد. آن‌ها را بیفزایید.`,
     },
     names: {
         arabicLetters: 'حروف عربی',
@@ -68,37 +73,54 @@ export const persianChecksMessages: Translated<typeof checksMessages> = {
         emoji: 'شکلک',
         leftoverText: 'متن جامانده',
         lostLink: 'پیوند یا تصویر',
-        manifest: 'فهرست کتاب',
-        manifestFilesExist: 'پرونده ناموجود',
+        manifest: 'ترتیب کتاب',
+        manifestFilesExist: 'متن ناموجود',
         manualChapterLabel: 'برچسب دستی فصل',
-        orphanChapterFile: 'پرونده بیرون از کتاب',
-        rawHtml: 'کد HTML',
+        orphanChapterFile: 'متن بیرون از کتاب',
+        rawHtml: 'کد صفحه وب',
         singleChapterHeading: 'عنوان فصل',
     },
+    place: {
+        chapter: 'فصل {number}',
+        chapterTitle: `${isolated('{place}')}: ${isolated('{title}')}`,
+        line: '{place}، سطر {line}',
+        note: `یادداشت «${isolated('{title}')}»`,
+        text: `متن «${isolated('{name}')}»`,
+    },
     refusals: {
-        alreadyWritten: `{kind, select, note {یادداشت} part {بخش} other {فصل}} {number, number, ::group-off} از پیش در ${isolated('{file}')} نوشته شده است.`,
+        alreadyListed: 'این متن همین حالا در کتاب هست.',
+        alreadyWritten:
+            '{kind, select, note {یادداشت} part {بخش} other {فصل}} {number, number, ::group-off} از پیش متن دارد.',
         cannotRename:
             'نام {kind, select, note {یادداشت} part {بخش} other {فصل}} {number, number, ::group-off} را از اینجا نمی‌توان تغییر داد.',
         entryGone:
             'کتاب دیگر {kind, select, note {یادداشت} part {بخش} other {فصل}} {number, number, ::group-off} ندارد. صفحه را تازه کنید.',
-        fileAppeared: `در این فاصله پرونده ${isolated('{file}')} ساخته شده است. صفحه را تازه کنید و دوباره امتحان کنید.`,
-        fileChanged: `در این فاصله پرونده ${isolated('{file}')} تغییر کرده است. صفحه را تازه کنید و دوباره امتحان کنید.`,
-        fileMissing: `پرونده ${isolated('{file}')} وجود ندارد.`,
+        fileAppeared:
+            'در این فاصله این متن ساخته شده است. صفحه را تازه کنید و دوباره امتحان کنید.',
+        fileChanged:
+            'در این فاصله این متن تغییر کرده است. صفحه را تازه کنید و دوباره امتحان کنید.',
+        fileMissing: 'این متن دیگر وجود ندارد. صفحه را تازه کنید.',
         manifestChanged:
-            'فهرست کتاب پس از باز شدن این صفحه تغییر کرده است. صفحه را تازه کنید و دوباره امتحان کنید.',
-        manifestInvalid: `فهرست کتاب (${isolated('book.yml')}){line, plural, =0 {} other { در سطر {line, number, ::group-off}}} اشکالی دارد. نخست آن را درست کنید.`,
-        manifestMissing: `فهرست کتاب (${isolated('book.yml')}) وجود ندارد.`,
-        manifestWouldBreak: `این تغییر فهرست کتاب را خراب می‌کرد، پس انجام نشد (${leftToRight('{message}')}).`,
+            'ترتیب کتاب پس از باز شدن این صفحه تغییر کرده است. صفحه را تازه کنید و دوباره امتحان کنید.',
+        manifestInvalid:
+            'ترتیب کتاب{line, plural, =0 {} other { در سطر {line, number, ::group-off}}} اشکالی دارد. نخست آن را درست کنید.',
+        manifestMissing: 'ترتیب کتاب وجود ندارد.',
+        manifestWouldBreak:
+            'این تغییر ترتیب کتاب را خراب می‌کرد، پس انجام نشد.',
         nextToItself: 'هیچ موردی را نمی‌توان کنار خودش گذاشت.',
-        noChapterList: `بخش {number, number, ::group-off} در ${isolated('book.yml')} فهرست ${leftToRight('chapters:')} ندارد.`,
-        noContents: `فهرست کتاب (${isolated('book.yml')})، ${leftToRight('contents:')} ندارد.`,
+        noChapterList:
+            'بخش {number, number, ::group-off} در ترتیب کتاب فهرست فصل ندارد.',
+        noContents: 'ترتیب کتاب فهرست فصل ندارد.',
         notWritten: 'فقط فصل‌ها و یادداشت‌ها متن جداگانه دارند.',
         titleNeeded:
             '{kind, select, note {یادداشت} part {بخش} other {فصل}} {number, number, ::group-off} هنوز عنوان ندارد. نخست به آن عنوان بدهید.',
         topLevelOnly:
             '{kind, select, note {یادداشت} other {بخش}} درون بخش دیگری جا نمی‌گیرد. آن را پیش یا پس از یک بخش، یک فصل جداگانه یا یک یادداشت بگذارید.',
-        unknown: `پیام برنامه: ${isolated('{message}')}`,
-        writtenInFile: `عنوان {kind, select, note {یادداشت} part {بخش} other {فصل}} {number, number, ::group-off} همان عنوان # در پرونده ${isolated('{file}')} است. آن را در همان‌جا تغییر دهید.`,
+        undoTooLate:
+            'پس از این کار، کتاب دوباره تغییر کرده است، پس دیگر از اینجا نمی‌توان آن را برگرداند.',
+        unknown: `این تغییر انجام نشد. پیام وب‌سایت: ${isolated('{message}')}`,
+        writtenInFile:
+            'عنوان {kind, select, note {یادداشت} part {بخش} other {فصل}} {number, number, ::group-off} همان سطر نخست متن آن است. آن را در همان‌جا تغییر دهید.',
     },
     severity: {
         error: 'خطا',
@@ -106,7 +128,7 @@ export const persianChecksMessages: Translated<typeof checksMessages> = {
         warning: 'هشدار',
     },
     table: {
-        allFiles: 'همه پرونده‌ها',
+        allFiles: 'همه جاها',
         allNames: 'همه بررسی‌ها',
         allSeverities: 'همه درجه‌ها',
         file: 'جا',

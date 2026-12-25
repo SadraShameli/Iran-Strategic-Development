@@ -11,11 +11,11 @@ export function StalePdfNotice({
     state,
 }: Readonly<{
     onRetry: () => void;
-    state: Pick<ViewerState, 'error' | 'reloading' | 'status'>;
+    state: Pick<ViewerState, 'failure' | 'reloading' | 'status'>;
 }>) {
     const t = useTranslations('book.viewer');
     if (
-        state.error === null ||
+        state.failure === null ||
         state.reloading ||
         state.status !== ViewerStatus.Ready
     ) {

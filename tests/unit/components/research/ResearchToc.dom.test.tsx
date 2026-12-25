@@ -8,6 +8,7 @@ import { ResearchToc } from '~/components/research/ResearchToc';
 import { click, focus, mount, type Mounted, press, textOf } from '../dom';
 
 const VIEWPORT_HEIGHT = 300;
+const ROW_HEIGHT = 32;
 
 const HEADINGS: ResearchHeading[] = Array.from(
     { length: 2000 },
@@ -22,7 +23,7 @@ const HEADINGS: ResearchHeading[] = Array.from(
 function rows(): HTMLElement[] {
     return [
         ...document.querySelectorAll<HTMLElement>(
-            'nav[aria-label="Contents"] li button',
+            'nav[aria-label="In this document"] li button',
         ),
     ];
 }
@@ -37,14 +38,18 @@ describe('ResearchToc', () => {
 
     beforeEach(() => {
         scrollTo.mockReset();
-        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(
-            VIEWPORT_HEIGHT,
-        );
+        vi.spyOn(
+            HTMLElement.prototype,
+            'offsetHeight',
+            'get',
+        ).mockImplementation(function (this: HTMLElement) {
+            return this.tagName === 'LI' ? ROW_HEIGHT : VIEWPORT_HEIGHT;
+        });
         vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(
             280,
         );
         vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(
-            HEADINGS.length * 30,
+            HEADINGS.length * ROW_HEIGHT,
         );
         vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(
             VIEWPORT_HEIGHT,
@@ -71,13 +76,12 @@ describe('ResearchToc', () => {
     it('renders only the headings around the viewport of a long document', () => {
         view = mount(
             <ResearchToc
-                activeIndex={null}
+                activeIndex={0}
                 headings={HEADINGS}
                 onSelect={vi.fn()}
             />,
         );
 
-        expect(textOf(document.body)).toContain('Contents · 2,000');
         expect(rows().length).toBeGreaterThan(5);
         expect(rows().length).toBeLessThan(60);
         expect(textOf(rows()[0])).toBe('بخش 0');
@@ -87,7 +91,7 @@ describe('ResearchToc', () => {
         const onSelect = vi.fn();
         view = mount(
             <ResearchToc
-                activeIndex={null}
+                activeIndex={0}
                 headings={HEADINGS}
                 onSelect={onSelect}
             />,
@@ -126,7 +130,7 @@ describe('ResearchToc', () => {
     it('is a single tab stop that the arrow, Home and End keys move through', async () => {
         view = mount(
             <ResearchToc
-                activeIndex={null}
+                activeIndex={0}
                 headings={HEADINGS}
                 onSelect={vi.fn()}
             />,
@@ -151,11 +155,66 @@ describe('ResearchToc', () => {
         expect(textOf(document.activeElement)).toBe('بخش 0');
     });
 
+    it('keeps the focus with Page Down, and when the list is scrolled away', async () => {
+        view = mount(
+            <ResearchToc
+                activeIndex={0}
+                headings={HEADINGS}
+                onSelect={vi.fn()}
+            />,
+        );
+        focus(stops()[0]);
+        press(document.activeElement, 'PageDown');
+        await settleFrames();
+        const row = Number(textOf(document.activeElement).slice(4));
+        expect(row).toBeGreaterThan(5);
+
+        act(() => {
+            document.querySelector('nav')?.scrollTo({
+                top: HEADINGS.length * ROW_HEIGHT - VIEWPORT_HEIGHT,
+            });
+        });
+        await settleFrames();
+        expect(textOf(rows().at(-1))).toBe('بخش 1999');
+        expect(textOf(document.activeElement)).toBe(`بخش ${String(row)}`);
+
+        press(document.activeElement, 'ArrowDown');
+        await settleFrames();
+        expect(textOf(document.activeElement)).toBe(`بخش ${String(row + 1)}`);
+    });
+
+    it('returns to the active heading unless the reader moved the list', async () => {
+        const list = (
+            <ResearchToc
+                activeIndex={0}
+                headings={HEADINGS}
+                onSelect={vi.fn()}
+            />
+        );
+        view = mount(list);
+        const nav = document.querySelector('nav');
+        const moveAway = async (): Promise<void> => {
+            act(() => {
+                nav?.scrollTo({ top: 9000 });
+            });
+            await settleFrames(400);
+        };
+
+        await moveAway();
+        expect(nav?.scrollTop).toBe(0);
+
+        act(() => {
+            nav?.dispatchEvent(new WheelEvent('wheel'));
+        });
+        await moveAway();
+        expect(nav?.scrollTop).toBe(9000);
+    });
+
     it('opens the focused heading with Enter', () => {
         const onSelect = vi.fn();
         view = mount(
             <ResearchToc
-                activeIndex={null}
+                activeIndex={0}
                 headings={HEADINGS}
                 onSelect={onSelect}
             />,
@@ -167,10 +226,10 @@ describe('ResearchToc', () => {
     });
 });
 
-async function settleFrames(): Promise<void> {
+async function settleFrames(ms = 50): Promise<void> {
     await act(async () => {
         await new Promise((resolve) => {
-            setTimeout(resolve, 50);
+            setTimeout(resolve, ms);
         });
     });
 }

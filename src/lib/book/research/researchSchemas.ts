@@ -6,10 +6,6 @@ import type { ResearchSearchResult } from '~/lib/book/research/researchSearch';
 
 import { DocumentKind } from '~/lib/book/corpus/enums';
 
-export interface TimedSearchResult extends ResearchSearchResult {
-    readonly elapsedMs: number;
-}
-
 const lineSchema = z.number().int().positive();
 const countSchema = z.number().int().nonnegative();
 const kindSchema = z.enum(DocumentKind);
@@ -57,13 +53,13 @@ const matchesSchema = z.object({
     hits: z.array(hitSchema),
     id: z.string(),
     kind: kindSchema,
+    lineCount: countSchema,
     matchCount: countSchema,
     title: z.string(),
 });
 
 const searchSchema = z.object({
     documents: z.array(matchesSchema),
-    elapsedMs: z.number().nonnegative(),
     isComplete: z.boolean(),
     matchCount: countSchema,
 });
@@ -78,7 +74,9 @@ export function parseIndexResponse(body: unknown): null | ResearchIndex {
     return result.success ? result.data : null;
 }
 
-export function parseSearchResponse(body: unknown): null | TimedSearchResult {
+export function parseSearchResponse(
+    body: unknown,
+): null | ResearchSearchResult {
     const result = searchSchema.safeParse(body);
     return result.success ? result.data : null;
 }

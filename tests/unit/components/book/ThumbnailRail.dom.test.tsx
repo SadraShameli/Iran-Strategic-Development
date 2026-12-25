@@ -145,6 +145,7 @@ describe('ThumbnailRail', () => {
         );
         const renderer: ThumbnailRenderer = { renderThumbnail };
         const props: ThumbnailRailProps = {
+            isDimmed: false,
             onSelect: vi.fn(),
             page: 2,
             pageAspect: 1.5,
@@ -170,6 +171,23 @@ describe('ThumbnailRail', () => {
         ]);
         expect(items[1]?.getAttribute('aria-current')).toBe('page');
         expect(items[0]?.hasAttribute('aria-current')).toBe(false);
+    });
+
+    it('scrolls to the row of the current page, also when the pages arrive later', () => {
+        const scrolled: (string | undefined)[] = [];
+        Element.prototype.scrollIntoView = function (this: Element) {
+            scrolled.push(
+                this instanceof HTMLElement ? this.dataset.page : undefined,
+            );
+        };
+        const { mounted, props } = render();
+        mounted.rerender(
+            <ThumbnailRail {...props} pages={{ end: 0, start: 1 }} />,
+        );
+        scrolled.length = 0;
+        mounted.rerender(<ThumbnailRail {...props} />);
+
+        expect(scrolled).toEqual(['2']);
     });
 
     it('numbers the pages in Persian and still draws the right ones', () => {
@@ -259,6 +277,7 @@ describe('ThumbnailRail', () => {
 
         mounted.rerender(
             <ThumbnailRail
+                isDimmed={false}
                 onSelect={vi.fn()}
                 page={2}
                 pageAspect={1.5}

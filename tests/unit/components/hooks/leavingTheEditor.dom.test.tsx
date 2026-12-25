@@ -11,7 +11,10 @@ import { click, mount, type Mounted, press, roleNamed, settle } from '../dom';
 const auth = vi.hoisted(() => ({ signOut: vi.fn() }));
 
 vi.mock('~/lib/access/authClient', () => ({ authClient: auth }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+    usePathname: () => '/edit',
+    useRouter: () => ({ push: vi.fn() }),
+}));
 vi.mock('next-themes', () => ({
     useTheme: () => ({ setTheme: vi.fn(), theme: 'system' }),
 }));
@@ -128,6 +131,7 @@ describe('leaving the editor', () => {
         expect(assign).not.toHaveBeenCalled();
         expect(toast.error).toHaveBeenCalledWith(
             expect.stringContaining('still logged in'),
+            { duration: Infinity },
         );
         expect(isHeldBackByBrowser()).toBe(true);
     });

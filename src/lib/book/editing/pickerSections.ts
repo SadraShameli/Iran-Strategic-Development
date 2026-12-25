@@ -3,16 +3,24 @@ import type { Translator } from '~/lib/i18n/Translator';
 import {
     bookGroups,
     type BookNode,
+    type BookScope,
     leafEntry,
     leafScope,
 } from '~/lib/book/editing/bookStructure';
-import { MANIFEST_FILE } from '~/lib/book/editing/editTargets';
-import { type EntryRef } from '~/lib/book/editing/structureEdits';
+import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
+import { entryName } from '~/lib/book/labels';
 import { EntryKind } from '~/lib/book/snapshot';
 
 export enum PickerItemKind {
     File = 'file',
     Planned = 'planned',
+    PutBack = 'put-back',
+}
+
+export interface PickerFiles {
+    readonly files: readonly string[];
+    readonly removed?: readonly string[];
+    readonly titles?: Titles;
 }
 
 export type PickerItem =
@@ -25,27 +33,32 @@ export type PickerItem =
           readonly title: string;
       }
     | {
+          readonly file: string;
+          readonly kind: PickerItemKind.PutBack;
+          readonly title: string;
+      }
+    | {
           readonly kind: PickerItemKind.Planned;
           readonly label: string;
-          readonly ref: EntryRef;
+          readonly ref: BookScope;
           readonly title: string;
       };
 
 export interface PickerSection {
+    readonly hint?: string;
     readonly items: readonly PickerItem[];
     readonly key: string;
     readonly title: null | string;
 }
 
-const MANIFEST_TITLE = 'book.yml';
+type Titles = Readonly<Record<string, string>>;
 
 export function pickerSections(
-    files: readonly string[],
+    { files, removed = [], titles = {} }: PickerFiles,
     structure: readonly BookNode[],
     t: Translator<'editor'>,
-    removed: readonly string[] = [],
 ): PickerSection[] {
-    const listed = new Set<string>();
+    const listed = writtenFiles(structure);
     const sections: PickerSection[] = bookGroups(structure).map((group) => ({
         items: group.leaves.map((leaf): PickerItem => {
             const entry = leafEntry(leaf);
@@ -57,7 +70,6 @@ export function pickerSections(
                     title: entry.title,
                 };
             }
-            listed.add(entry.file);
             const isNote = leaf.kind === EntryKind.Note;
             return {
                 file: entry.file,
@@ -69,30 +81,21 @@ export function pickerSections(
             };
         }),
         key: group.key,
-        title: group.part ? `${group.part.label}: ${group.part.title}` : null,
+        title: group.part ? entryName(group.part) : null,
     }));
-    if (files.includes(MANIFEST_FILE)) {
-        sections.push({
-            items: [
-                {
-                    file: MANIFEST_FILE,
-                    isNote: false,
-                    kind: PickerItemKind.File,
-                    label: t('picker.manifest'),
-                    number: null,
-                    title: MANIFEST_TITLE,
-                },
-            ],
-            key: 'settings',
-            title: t('picker.settings'),
-        });
-    }
     const strays = files.filter(
         (file) => file !== MANIFEST_FILE && !listed.has(file),
     );
     if (strays.length > 0) {
         sections.push({
-            items: strays.map(looseFile),
+            items: strays.flatMap((file) => [
+                looseFile(file, titles),
+                {
+                    file,
+                    kind: PickerItemKind.PutBack,
+                    title: looseTitle(file, titles),
+                } as const,
+            ]),
             key: 'strays',
             title: t('picker.strays'),
         });
@@ -100,21 +103,53 @@ export function pickerSections(
     const gone = removed.filter((file) => !listed.has(file));
     if (gone.length > 0) {
         sections.push({
-            items: gone.map(looseFile),
+            items: gone.map((file) => looseFile(file, titles)),
             key: 'removed',
             title: t('picker.removed'),
+        });
+    }
+    if (files.includes(MANIFEST_FILE)) {
+        sections.push({
+            hint: t('picker.manifestHint'),
+            items: [
+                {
+                    file: MANIFEST_FILE,
+                    isNote: false,
+                    kind: PickerItemKind.File,
+                    label: t('picker.manifest'),
+                    number: null,
+                    title: '',
+                },
+            ],
+            key: 'settings',
+            title: t('picker.maintainer'),
         });
     }
     return sections;
 }
 
-function looseFile(file: string): PickerItem {
+function looseFile(file: string, titles: Titles): PickerItem {
     return {
         file,
         isNote: false,
         kind: PickerItemKind.File,
-        label: file.split('/').at(-1) ?? file,
+        label: looseTitle(file, titles),
         number: null,
         title: '',
     };
+}
+
+function looseTitle(file: string, titles: Titles): string {
+    return titles[file] ?? file.split('/').at(-1) ?? file;
+}
+
+function writtenFiles(structure: readonly BookNode[]): Set<string> {
+    const files = new Set<string>();
+    for (const { leaves } of bookGroups(structure)) {
+        for (const leaf of leaves) {
+            const { file, planned } = leafEntry(leaf);
+            if (file !== undefined && !planned) files.add(file);
+        }
+    }
+    return files;
 }

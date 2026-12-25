@@ -27,7 +27,7 @@ describe('research locations', () => {
 
     it('ignores what it cannot use', () => {
         expect(
-            parse('doc=../secret&line=-3&heading=%20&q=%20%20&mode=fuzzy'),
+            parse('doc=%20&line=-3&heading=%20&q=%20%20&mode=fuzzy'),
         ).toEqual({
             doc: null,
             heading: null,
@@ -36,6 +36,7 @@ describe('research locations', () => {
             query: '',
         });
         expect(parse('line=4.5').line).toBeNull();
+        expect(parse('doc=no/Such').doc).toBe('no/Such');
         expect(parse(`q=${'آ'.repeat(300)}`).query).toHaveLength(200);
     });
 

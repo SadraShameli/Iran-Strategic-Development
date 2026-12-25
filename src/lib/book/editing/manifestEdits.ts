@@ -1,5 +1,5 @@
 import {
-    type Document,
+    Document,
     isMap,
     isScalar,
     isSeq,
@@ -8,12 +8,12 @@ import {
     type YAMLSeq,
 } from 'yaml';
 
+import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import {
     alreadyWritten,
     cannotRename,
     type EditRefusal,
     entryGone,
-    type EntryRef,
     manifestInvalid,
     manifestWouldBreak,
     nextToItself,
@@ -23,22 +23,19 @@ import {
     topLevelOnly,
     writtenInFile,
 } from '~/lib/book/editing/editRefusals';
+import {
+    type EntryRef,
+    type Placement,
+    PlacementPosition,
+} from '~/lib/book/editing/structureEdits';
 import { type BookManifest, parseManifest } from '~/lib/book/manifest';
 import { EntryKind } from '~/lib/book/snapshot';
-
-export { type EntryRef } from '~/lib/book/editing/editRefusals';
-
-export enum Position {
-    Before = 'before',
-    After = 'after',
-    End = 'end',
-}
 
 export type EditResult =
     | (EditRefusal & { readonly ok: false })
     | { readonly ok: true; readonly text: string };
 
-export type NewEntry =
+export type ListedEntry =
     | {
           readonly file?: string;
           readonly kind: EntryKind.Chapter;
@@ -51,13 +48,6 @@ export type NewEntry =
           readonly title: string;
       }
     | { readonly kind: EntryKind.Part; readonly title: string };
-
-export type Placement =
-    | { readonly part?: number; readonly position: Position.End }
-    | {
-          readonly position: Position.After | Position.Before;
-          readonly target: EntryRef;
-      };
 
 type Change = (book: EditableBook) => EditRefusal | null;
 
@@ -72,7 +62,7 @@ interface Located {
     readonly sequence: YAMLSeq;
 }
 
-const MANIFEST_FILE = 'content/book/book.yml';
+const FIRST_CHAPTER = 0;
 const STRINGIFY_OPTIONS = { indent: 4, lineWidth: 0 };
 
 class EditableBook {
@@ -90,7 +80,7 @@ class EditableBook {
         kind: EntryKind,
         placement: Placement,
     ): Destination | EditRefusal {
-        if (placement.position === Position.End) {
+        if (placement.position === PlacementPosition.End) {
             if (placement.part === undefined) {
                 const contents = this.sequenceAt(['contents']);
                 return contents === null
@@ -116,7 +106,7 @@ class EditableBook {
         }
         return {
             anchor: target.node,
-            isAfter: placement.position === Position.After,
+            isAfter: placement.position === PlacementPosition.After,
             sequence: target.sequence,
         };
     }
@@ -177,7 +167,7 @@ export function attachFile(
 
 export function insertEntry(
     text: string,
-    entry: NewEntry,
+    entry: ListedEntry,
     placement: Placement,
 ): EditResult {
     return edit(text, (book) => {
@@ -206,6 +196,16 @@ export function moveEntry(
         insertAt(destination, source.node);
         return null;
     });
+}
+
+export function newManifest(title: string, firstFile: string): string {
+    const document = new Document();
+    document.contents = orderedMap(document, [
+        ['title', title],
+        ['firstChapter', FIRST_CHAPTER],
+        ['contents', [firstFile]],
+    ]);
+    return document.toString(STRINGIFY_OPTIONS);
 }
 
 export function removeEntry(text: string, ref: EntryRef): EditResult {
@@ -269,7 +269,7 @@ function insertAt(destination: Destination, node: unknown): void {
     sequence.items.splice(index, 0, node);
 }
 
-function nodeOf(document: Document, entry: NewEntry): unknown {
+function nodeOf(document: Document, entry: ListedEntry): unknown {
     switch (entry.kind) {
         case EntryKind.Chapter: {
             return document.createNode(entry.file ?? { planned: entry.title });

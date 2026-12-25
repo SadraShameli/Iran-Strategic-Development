@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { LOCAL_AUTHOR } from '~/lib/access/localAuthor';
 import { describeError } from '~/server/describeError';
 
 export enum Access {
@@ -18,8 +19,6 @@ interface Member {
     readonly email: string;
     readonly name: string;
 }
-
-const LOCAL_AUTHOR = 'local';
 
 export function authorOf(entry: AdmittedEntry): string {
     if (entry.access === Access.Local) return LOCAL_AUTHOR;

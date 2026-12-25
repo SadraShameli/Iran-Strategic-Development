@@ -13,11 +13,13 @@ import {
     Points,
     ShaderMaterial,
     Scene as ThreeScene,
+    Vector2,
     Vector3,
+    Vector4,
     WebGLRenderer,
 } from 'three';
 
-import { approach, mix, smooth } from '~/components/front/scene/easing';
+import { approach, clamp, mix, smooth } from '~/components/front/scene/easing';
 import {
     IRAN_CENTRE,
     onGlobe,
@@ -36,6 +38,7 @@ import {
     ARCS_VERTEX,
     LINKS_FRAGMENT,
     LINKS_VERTEX,
+    MAX_CALM_PLACES,
     NODES_FRAGMENT,
     NODES_VERTEX,
     PARTICLES_FRAGMENT,
@@ -51,9 +54,19 @@ import {
 } from '~/components/front/scene/shapes';
 import { type Moment, Scene } from '~/components/front/scene/timeline';
 
+export interface CalmPlace {
+    readonly bottom: number;
+    readonly edge: number;
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+}
+
 export interface FieldFrame extends SceneFrame {
+    readonly calm: readonly CalmPlace[];
     readonly isReduced: boolean;
     readonly layer: number;
+    readonly layerLight: number;
     readonly moment: Moment;
     readonly place: number;
     readonly pointerStrength: number;
@@ -68,12 +81,19 @@ const MAX_PIXEL_RATIO = 2;
 const SEED = 23;
 const LINK_SEGMENTS = 10;
 const ARC_SEGMENTS = 70;
-const ARC_LIFT = 0.34;
+const ARC_LIFT = 0.1;
+const ARC_STEEPNESS = 0.16;
 const SURFACE = 1.004;
 const HOME_PLACE = -1;
+const FAR_AWAY = -10_000;
 const ARC_RATE = 3.394;
 const HEAT_RATE = 6.322;
 const FULL_ARC = 1.01;
+const EARLY = 0.5;
+const FLIGHT_SOFTNESS = 2;
+const FULL_SIZE = 200;
+const SMALLEST_SIZE = 0.4;
+const SMALLEST_SHARE = 0.08;
 const WHITE = 0xff_ff_ff;
 const BLACK = 0;
 
@@ -87,9 +107,15 @@ export class PointField {
     readonly #renderer: WebGLRenderer;
     readonly #scene = new ThreeScene();
     readonly #shapes: Readonly<Record<Shape, BufferAttribute>>;
+    #height = 1;
     readonly #shared = {
+        uCalm: {
+            value: Array.from({ length: MAX_CALM_PLACES }, () => new Vector4()),
+        },
+        uCalmEdge: { value: Array.from({ length: MAX_CALM_PLACES }, () => 1) },
         uLight: { value: 0 },
         uPixel: { value: 1 },
+        uScreen: { value: new Vector2(1, 1) },
         uTime: { value: 0 },
     };
 
@@ -120,11 +146,14 @@ export class PointField {
                 uBlend: { value: 0 },
                 uFrom: { value: new Matrix4() },
                 uFromKind: { value: new Vector3() },
+                uFromShare: { value: 1 },
                 uLayer: { value: 0 },
+                uLayerLight: { value: 1 },
                 uPointer: { value: new Vector3() },
                 uSide: { value: 1 },
                 uTo: { value: new Matrix4() },
                 uToKind: { value: new Vector3() },
+                uToShare: { value: 1 },
             }),
         );
         const network = createNetwork();
@@ -169,11 +198,33 @@ export class PointField {
         ];
     }
 
+    #calm(places: readonly CalmPlace[], blend: number): void {
+        const { uCalm, uCalmEdge } = this.#shared;
+        const softness = 1 + FLIGHT_SOFTNESS * Math.sin(blend * Math.PI);
+        for (const [index, box] of uCalm.value.entries()) {
+            const place = places[index];
+            uCalmEdge.value[index] = (place?.edge ?? 1) * softness;
+            if (place) {
+                box.set(
+                    (place.left + place.right) / 2,
+                    this.#height - (place.top + place.bottom) / 2,
+                    (place.right - place.left) / 2,
+                    (place.bottom - place.top) / 2,
+                );
+            } else {
+                box.set(FAR_AWAY, FAR_AWAY, 0, 0);
+            }
+        }
+    }
+
     #drawGlobe(frame: FieldFrame, strength: number, pose: Matrix4): void {
         this.#pins.visible = strength > 0;
         if (strength > 0) {
-            const { uOpacity, uPlace, uPose } = uniformsOf(this.#pins.material);
+            const { uOpacity, uPlace, uPose, uSize } = uniformsOf(
+                this.#pins.material,
+            );
             assign(uPose, pose);
+            assign(uSize, this.#sizeOf(pose));
             assign(uOpacity, strength);
             assign(uPlace, frame.place);
         }
@@ -185,10 +236,10 @@ export class PointField {
             const { uGrowth, uHeat, uOpacity, uPose } = uniformsOf(
                 arc.material,
             );
-            const isReached = strength > 0 && index <= frame.place;
+            const isShown = strength > 0 && index === frame.place;
             const growth = follow(
                 uGrowth?.value,
-                isReached ? FULL_ARC : 0,
+                isShown ? FULL_ARC : 0,
                 ARC_RATE,
             );
             assign(uGrowth, growth);
@@ -218,8 +269,11 @@ export class PointField {
             [this.#links, strength],
             [this.#nodes, strength * nodes],
         ] as const) {
-            const { uGrowth, uOpacity, uPose } = uniformsOf(object.material);
+            const { uGrowth, uOpacity, uPose, uSize } = uniformsOf(
+                object.material,
+            );
             assign(uPose, pose);
+            assign(uSize, this.#sizeOf(pose));
             assign(uGrowth, growth);
             assign(uOpacity, opacity);
         }
@@ -270,10 +324,24 @@ export class PointField {
         return geometry;
     }
 
+    #pixelsOf(pose: Matrix4): number {
+        return (pose.getMaxScaleOnAxis() * this.#height) / (2 * HALF_HEIGHT);
+    }
+
+    #shareOf({ crowdedBelow }: SceneLook, pose: Matrix4): number {
+        return crowdedBelow === 0
+            ? 1
+            : clamp((this.#pixelsOf(pose) / crowdedBelow) ** 2, SMALLEST_SHARE);
+    }
+
     #show(from: Shape, to: Shape): void {
         const { geometry } = this.#particles;
         geometry.setAttribute('fromShape', this.#shapes[from]);
         geometry.setAttribute('toShape', this.#shapes[to]);
+    }
+
+    #sizeOf(pose: Matrix4): number {
+        return clamp(this.#pixelsOf(pose) / FULL_SIZE, SMALLEST_SIZE);
     }
 
     dispose(): void {
@@ -306,20 +374,24 @@ export class PointField {
             : null;
         this.#show(start.shape, finish.shape);
         this.#shared.uTime.value = frame.time;
+        this.#calm(frame.calm, blend);
         const uniforms = uniformsOf(this.#particles.material);
         assign(uniforms.uFrom, shared ?? startPose);
         assign(uniforms.uTo, shared ?? finishPose);
         assign(uniforms.uFromKind, new Vector3(...start.kind));
         assign(uniforms.uToKind, new Vector3(...finish.kind));
+        assign(uniforms.uFromShare, this.#shareOf(start, startPose));
+        assign(uniforms.uToShare, this.#shareOf(finish, finishPose));
         assign(uniforms.uBlend, blend);
         assign(uniforms.uLayer, frame.layer);
+        assign(uniforms.uLayerLight, frame.layerLight);
         assign(uniforms.uSide, -frame.side);
         assign(
             uniforms.uOpacity,
             mix(
                 start.opacity(frame),
                 finish.opacity(frame),
-                smooth(0, 1, blend),
+                smooth(0, to === Scene.Closing ? EARLY : 1, blend),
             ),
         );
         assign(
@@ -338,15 +410,16 @@ export class PointField {
         );
         const lands = LOOKS[Scene.Lands];
         this.#drawNetwork(
-            (isOneMap ? 1 : mapLook ? presence(mapLook) : 0) *
-                closingFade(frame),
+            mapLook && mapLook.opacity(frame) > 0
+                ? (isOneMap ? 1 : presence(mapLook)) * closingFade(frame)
+                : 0,
             mapLook?.growth(frame) ?? 0,
             mapLook?.nodes ?? 0,
             shared ?? (mapLook === finish ? finishPose : startPose),
         );
         this.#drawGlobe(
             frame,
-            presence(lands),
+            presence(lands) * lands.opacity(frame),
             lands === finish ? finishPose : startPose,
         );
         this.#renderer.render(this.#scene, this.#camera);
@@ -354,6 +427,8 @@ export class PointField {
 
     resize(width: number, height: number, pixelRatio: number): void {
         const ratio = Math.min(pixelRatio, MAX_PIXEL_RATIO);
+        this.#height = height;
+        this.#shared.uScreen.value.set(1 / ratio, 1 / ratio);
         this.#renderer.setPixelRatio(ratio);
         this.#renderer.setSize(width, height, false);
         this.#camera.aspect = width / height;
@@ -380,7 +455,7 @@ function arcGeometry(place: Place): BufferGeometry {
     const start = new Vector3(...onGlobe(place));
     const end = new Vector3(...onGlobe(IRAN_CENTRE));
     const angle = start.angleTo(end);
-    const lift = Math.min(ARC_LIFT, angle * 0.24);
+    const lift = Math.min(ARC_LIFT, angle * ARC_STEEPNESS);
     const steps = Array.from(
         { length: ARC_SEGMENTS + 1 },
         (_, index) => index / ARC_SEGMENTS,
@@ -405,7 +480,7 @@ function closingFade({ isLight, moment }: FieldFrame): number {
     const faded = isLight ? 0.16 : 0.42;
     if (moment.from === Scene.Closing) return faded;
     return moment.to === Scene.Closing
-        ? mix(1, faded, smooth(0, 1, moment.blend))
+        ? mix(1, faded, smooth(0, EARLY, moment.blend))
         : 1;
 }
 
@@ -470,7 +545,11 @@ function pinGeometry(places: readonly Place[]): BufferGeometry {
 }
 
 function posed(): Uniforms {
-    return { uGrowth: { value: 0 }, uPose: { value: new Matrix4() } };
+    return {
+        uGrowth: { value: 0 },
+        uPose: { value: new Matrix4() },
+        uSize: { value: 1 },
+    };
 }
 
 function uniformsOf(material: ShaderMaterial): Partial<Uniforms> {
