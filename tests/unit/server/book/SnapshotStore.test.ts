@@ -104,6 +104,23 @@ describe('SnapshotStore.write and read', () => {
     });
 });
 
+describe('SnapshotStore.read', () => {
+    it('reads the text once and again only after a new build', async () => {
+        const { store: snapshots } = await store();
+        await snapshots.write(goodSnapshot());
+
+        const first = await snapshots.read();
+        const again = await snapshots.read();
+        await snapshots.writeBuild(FAILED, { title: 'کتاب' });
+        const failed = await snapshots.read();
+
+        expect(again).toBe(first);
+        expect(failed).not.toBe(first);
+        expect(first?.build.state).toBe(BuildState.Succeeded);
+        expect(failed?.build.state).toBe(BuildState.Failed);
+    });
+});
+
 describe('SnapshotStore.readRaw', () => {
     it('serves the file with an ETag that changes only when the file changes', async () => {
         const { store: snapshots } = await store();
@@ -181,6 +198,18 @@ describe('SnapshotStore.writeBuild', () => {
         ).resolves.toEqual(
             emptySnapshot({ subtitle: 'زیرعنوان', title: 'کتاب' }, FAILED),
         );
+    });
+});
+
+describe('SnapshotStore.writeBuild before the first good book', () => {
+    it('takes the title of the book from the newest attempt', async () => {
+        const { store: snapshots } = await store();
+        await snapshots.writeBuild(FAILED, { title: '' });
+
+        const written = await snapshots.writeBuild(FAILED, { title: 'باغ' });
+
+        expect(written).toEqual(emptySnapshot({ title: 'باغ' }, FAILED));
+        await expect(snapshots.read()).resolves.toEqual(written);
     });
 });
 

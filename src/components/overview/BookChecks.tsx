@@ -12,16 +12,17 @@ import {
     CardTitle,
 } from '~/components/ui/card';
 import { type SnapshotCheck } from '~/lib/book/snapshot';
+import { type PlacedBook } from '~/lib/i18n/placeText';
 
 export function BookChecks({
+    book,
     checks,
-}: Readonly<{ checks: readonly SnapshotCheck[] }>) {
+}: Readonly<{ book: PlacedBook; checks: readonly SnapshotCheck[] }>) {
     const t = useTranslations('checks');
     return (
         <Card
-            className="scroll-mt-20 overflow-hidden has-data-[slot=data-table]:gap-3 has-data-[slot=data-table]:pb-0"
+            className="scroll-mt-20 overflow-clip has-data-[slot=data-table]:gap-0 has-data-[slot=data-table]:pb-0"
             id="checks"
-            size="sm"
         >
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -46,7 +47,7 @@ export function BookChecks({
             </CardHeader>
             {checks.length === 0 ? null : (
                 <CardContent className="px-0">
-                    <FindingsTable findings={checks} />
+                    <FindingsTable book={book} findings={checks} />
                 </CardContent>
             )}
         </Card>

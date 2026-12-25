@@ -10,7 +10,16 @@ export const dutchSnapshotMessages: Translated<typeof snapshotMessages> = {
         signedOutHint: 'Log opnieuw in, dan gaat deze pagina vanzelf verder.',
         unreachable: 'Geen verbinding',
         unreachableHint:
-            'De site reageert niet. Deze pagina maakt vanzelf opnieuw verbinding.',
+            'De website reageert niet. Deze pagina maakt vanzelf opnieuw verbinding.',
     },
-    title: 'Boek',
+    newBook: {
+        bookTitle: 'Titel van het boek',
+        chapterTitle: 'Titel van het eerste hoofdstuk',
+        dialogHint: 'U kunt beide titels later wijzigen.',
+        dialogTitle: 'Het boek beginnen',
+        hint: 'Geef het boek en het eerste hoofdstuk een titel. Daarna kunt u meteen beginnen met schrijven.',
+        start: 'Eerste hoofdstuk beginnen',
+        submit: 'Aanmaken en beginnen met schrijven',
+        title: 'Er is nog geen boek',
+    },
 };

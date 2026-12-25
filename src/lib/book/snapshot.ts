@@ -23,6 +23,8 @@ export enum EntryKind {
 }
 
 export const SNAPSHOT_SCHEMA_VERSION = 2;
+export const BUILDING_HEADER = 'X-Book-Building';
+export const ORDER_HEADER = 'X-Book-Order';
 
 const pageNumber = z.number().int().positive();
 const count = z.number().int().nonnegative();
@@ -133,7 +135,7 @@ const bookInfoSchema = z.object({
     pageCount: count,
     pageLabels: z.array(z.string()),
     subtitle: z.string().min(1).optional(),
-    title: z.string().min(1),
+    title: z.string(),
     volume: z.string().min(1).optional(),
 });
 

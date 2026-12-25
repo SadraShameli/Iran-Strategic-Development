@@ -8,7 +8,7 @@ import {
     INSTAGRAM_URL,
 } from '~/lib/site/contact';
 
-import { click, mount, type Mounted, settle, textOf } from '../dom';
+import { click, focus, mount, type Mounted, settle, textOf } from '../dom';
 
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 
@@ -50,6 +50,32 @@ describe('DirectWays', () => {
         expect(instagram?.getAttribute('dir')).toBe('ltr');
     });
 
+    it.each(['a[href^="mailto:"]', 'a[aria-label]'])(
+        'breaks %s only after a dot or an at sign',
+        (selector) => {
+            view = mount(<DirectWays />);
+            const link = view.container.querySelector(selector);
+            const lines = [...(link?.querySelectorAll('wbr') ?? [])].map(
+                (gap) => gap.previousSibling?.textContent?.at(-1),
+            );
+
+            expect(lines.length).toBeGreaterThan(0);
+            expect(lines.every((sign) => sign === '.' || sign === '@')).toBe(
+                true,
+            );
+        },
+    );
+
+    it('explains both icons under the mouse', () => {
+        view = mount(<DirectWays />);
+
+        expect(
+            view.container.querySelectorAll(
+                ':scope li [data-slot="tooltip-trigger"]',
+            ),
+        ).toHaveLength(2);
+    });
+
     it('offers Instagram once to a keyboard or a screen reader', () => {
         view = mount(<DirectWays />);
 
@@ -70,13 +96,13 @@ describe('DirectWays', () => {
         [
             Locale.English,
             'Copy the email address',
-            'Email address copied',
+            'Copied',
             'The address could not be copied. Select it and copy it.',
         ],
         [
             Locale.Persian,
             'کپی نشانی ایمیل',
-            'نشانی ایمیل کپی شد',
+            'کپی شد',
             'نشانی کپی نشد. آن را انتخاب و دستی کپی کنید.',
         ],
     ])(
@@ -90,10 +116,16 @@ describe('DirectWays', () => {
                     ?.getAttribute('aria-label'),
             ).toBe(label);
             expect(writeText).toHaveBeenCalledWith(CONTACT_EMAIL);
-            expect(toasts.success).toHaveBeenCalledWith(
-                copied,
-                expect.anything(),
-            );
+            const status = () =>
+                textOf(view?.container.querySelector('[role="status"]'));
+            expect(status()).toBe(copied);
+            focus(view?.container.querySelector('button'));
+            expect(
+                textOf(document.querySelector('[data-slot="tooltip-content"]')),
+            ).toContain(copied);
+            expect(
+                view?.container.querySelector(':scope button .lucide-check'),
+            ).not.toBeNull();
             view?.unmount();
 
             await copy(locale, () => Promise.reject(new Error('denied')));
@@ -101,7 +133,7 @@ describe('DirectWays', () => {
                 failed,
                 expect.anything(),
             );
-            expect(toasts.success).toHaveBeenCalledTimes(1);
+            expect(status()).toBe('');
         },
     );
 });

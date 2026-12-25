@@ -133,6 +133,20 @@ export function chapterLabel(number: number): string {
     return `فصل ${persianOrdinal(number)}`;
 }
 
+export function entryName({
+    label,
+    title,
+}: Readonly<{ label: string; title: string }>): string {
+    return label && title ? `${label}: ${title}` : title || label;
+}
+
+export function entryTitle({
+    label,
+    title,
+}: Readonly<{ label: string; title: string }>): string {
+    return title || label;
+}
+
 export function parsePersianOrdinal(word: string): null | number {
     return ORDINAL_VALUES.get(word) ?? null;
 }

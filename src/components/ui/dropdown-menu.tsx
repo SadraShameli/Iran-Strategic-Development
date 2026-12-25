@@ -5,10 +5,23 @@ import { cn } from 'cn';
 import { CheckIcon, ChevronRightIcon } from 'lucide-react';
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 
+import { ScrollHint } from '~/components/ui/scroll-hint';
+
+const IsModalMenu = React.createContext(true);
+
 function DropdownMenu({
+    modal = true,
     ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-    return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
+    return (
+        <IsModalMenu value={modal}>
+            <DropdownMenuPrimitive.Root
+                data-slot="dropdown-menu"
+                modal={modal}
+                {...props}
+            />
+        </IsModalMenu>
+    );
 }
 
 function DropdownMenuPortal({
@@ -35,22 +48,64 @@ function DropdownMenuTrigger({
 
 function DropdownMenuContent({
     className,
+    children,
+    collisionPadding = 8,
     sideOffset = 4,
+    onCloseAutoFocus,
+    onKeyDownCapture,
+    onPointerDownOutside,
+    onPointerUpCapture,
     ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+    const isModal = React.use(IsModalMenu);
+    const isByPointer = React.useRef(false);
     return (
         <DropdownMenuPrimitive.Portal>
             <DropdownMenuPrimitive.Content
                 data-slot="dropdown-menu-content"
+                onCloseAutoFocus={(event) => {
+                    const hasUsedPointer = isByPointer.current;
+                    isByPointer.current = false;
+                    onCloseAutoFocus?.(event);
+                    if (hasUsedPointer && !event.defaultPrevented) {
+                        focusTriggerWithoutRing(event);
+                    }
+                }}
+                onKeyDownCapture={(event) => {
+                    isByPointer.current = false;
+                    onKeyDownCapture?.(event);
+                }}
+                onPointerDownOutside={(event) => {
+                    const { button, ctrlKey } = event.detail.originalEvent;
+                    isByPointer.current = isModal && button === 0 && !ctrlKey;
+                    onPointerDownOutside?.(event);
+                }}
+                onPointerUpCapture={(event) => {
+                    isByPointer.current = true;
+                    onPointerUpCapture?.(event);
+                }}
+                collisionPadding={collisionPadding}
                 sideOffset={sideOffset}
                 className={cn(
                     'z-50 max-h-(--radix-dropdown-menu-content-available-height) w-max max-w-[min(24rem,calc(100vw-1rem))] min-w-[max(8rem,var(--radix-dropdown-menu-trigger-width))] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-md duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
                     className,
                 )}
                 {...props}
-            />
+            >
+                <ScrollHint>{children}</ScrollHint>
+            </DropdownMenuPrimitive.Content>
         </DropdownMenuPrimitive.Portal>
     );
+}
+
+function focusTriggerWithoutRing(event: Event) {
+    const menu = event.target instanceof Element ? event.target : null;
+    const trigger = document.getElementById(
+        menu?.getAttribute('aria-labelledby') ?? '',
+    );
+    if (trigger === null) return;
+    event.preventDefault();
+    trigger.focus({ focusVisible: false });
 }
 
 function DropdownMenuGroup({
@@ -79,7 +134,7 @@ function DropdownMenuItem({
             data-inset={inset}
             data-variant={variant}
             className={cn(
-                "group/dropdown-menu-item relative flex min-h-8 cursor-default items-center gap-2 rounded-md px-2.5 py-1 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:ps-8.5 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!",
+                "group/dropdown-menu-item relative flex min-h-8 cursor-default items-center gap-2 rounded-md px-2.5 py-1 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:ps-8.5 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 pointer-coarse:min-h-11 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='_text-'])]:text-muted-foreground [&_svg:not([class*='size-'])]:size-4 data-[variant=destructive]:*:[svg]:text-destructive!",
                 className,
             )}
             {...props}
@@ -97,7 +152,7 @@ function DropdownMenuCheckboxItem({
         <DropdownMenuPrimitive.CheckboxItem
             data-slot="dropdown-menu-checkbox-item"
             className={cn(
-                "relative flex min-h-8 cursor-default items-center gap-2 rounded-md py-1 ps-2.5 pe-8 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+                "relative flex min-h-8 cursor-default items-center gap-2 rounded-md py-1 ps-2.5 pe-8 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground pointer-coarse:min-h-11 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
                 className,
             )}
             checked={checked}
@@ -133,7 +188,7 @@ function DropdownMenuRadioItem({
         <DropdownMenuPrimitive.RadioItem
             data-slot="dropdown-menu-radio-item"
             className={cn(
-                "relative flex min-h-8 cursor-default items-center gap-2 rounded-md py-1 ps-2.5 pe-8 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+                "relative flex min-h-8 cursor-default items-center gap-2 rounded-md py-1 ps-2.5 pe-8 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground pointer-coarse:min-h-11 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
                 className,
             )}
             {...props}
@@ -189,7 +244,7 @@ function DropdownMenuShortcut({
         <span
             data-slot="dropdown-menu-shortcut"
             className={cn(
-                'ms-auto text-xs tracking-widest text-muted-foreground',
+                'ms-auto text-xs tracking-widest text-muted-foreground pointer-coarse:hidden',
                 className,
             )}
             {...props}
@@ -218,7 +273,7 @@ function DropdownMenuSubTrigger({
             data-slot="dropdown-menu-sub-trigger"
             data-inset={inset}
             className={cn(
-                "flex min-h-8 cursor-default items-center gap-2 rounded-md px-2.5 py-1 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:ps-8.5 data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
+                "flex min-h-8 cursor-default items-center gap-2 rounded-md px-2.5 py-1 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:ps-8.5 pointer-coarse:min-h-11 data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='_text-'])]:text-muted-foreground [&_svg:not([class*='size-'])]:size-4",
                 className,
             )}
             {...props}
@@ -231,17 +286,22 @@ function DropdownMenuSubTrigger({
 
 function DropdownMenuSubContent({
     className,
+    children,
+    collisionPadding = 8,
     ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
     return (
         <DropdownMenuPrimitive.SubContent
             data-slot="dropdown-menu-sub-content"
+            collisionPadding={collisionPadding}
             className={cn(
-                'z-50 min-w-32 origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-xl border bg-popover p-1 text-popover-foreground shadow-md duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
+                'z-50 max-h-(--radix-dropdown-menu-content-available-height) max-w-[min(24rem,calc(100vw-1rem))] min-w-32 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-md duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
                 className,
             )}
             {...props}
-        />
+        >
+            <ScrollHint>{children}</ScrollHint>
+        </DropdownMenuPrimitive.SubContent>
     );
 }
 

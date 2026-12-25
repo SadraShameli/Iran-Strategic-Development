@@ -3,46 +3,50 @@
 import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { useEditing } from '~/components/editor/EditingProvider';
 import { EVERY_KIND } from '~/components/editor/entryKinds';
+import { freeze } from '~/components/editor/frozenTarget';
 import {
     StructureDialogKind,
     useStructureDialogs,
 } from '~/components/editor/StructureDialogs';
 import { Button } from '~/components/ui/button';
-import { REBUILD_FIRST, useBookEdits } from '~/hooks/useBookEdits';
+import { ReasonTooltip } from '~/components/ui/tooltip';
+import { useBookEdits } from '~/hooks/useBookEdits';
+import { useSnapshot } from '~/hooks/useSnapshot';
+import { bookStructure } from '~/lib/book/editing/bookStructure';
 import { PlacementPosition } from '~/lib/book/editing/structureEdits';
 
 export function AddEntryButton() {
-    const { isEnabled } = useEditing();
     const edits = useBookEdits();
+    const { snapshot } = useSnapshot();
     const openDialog = useStructureDialogs();
     const t = useTranslations('editor');
-    if (!isEnabled) return null;
     const { manifestSha } = edits;
     return (
-        <Button
-            disabled={!edits.isReady}
-            onClick={() => {
-                if (manifestSha === null) return;
-                openDialog({
-                    frozen: {
-                        expectation: null,
-                        identity: null,
-                        manifestSha,
-                    },
-                    kind: StructureDialogKind.Insert,
-                    kinds: EVERY_KIND,
-                    placement: { position: PlacementPosition.End },
-                    where: t('addEntry.atEndOfBook'),
-                });
-            }}
-            size="sm"
-            title={edits.isReady ? undefined : t(REBUILD_FIRST)}
-            variant="outline"
-        >
-            <PlusIcon />
-            {t('addEntry.action')}
-        </Button>
+        <ReasonTooltip reason={edits.isReady ? null : edits.waiting}>
+            <Button
+                disabled={!edits.isReady}
+                onClick={({ currentTarget }) => {
+                    if (manifestSha === null) return;
+                    openDialog(
+                        {
+                            frozen: freeze(
+                                null,
+                                snapshot ? bookStructure(snapshot) : [],
+                                manifestSha,
+                            ),
+                            kind: StructureDialogKind.Insert,
+                            kinds: EVERY_KIND,
+                            position: PlacementPosition.End,
+                        },
+                        currentTarget,
+                    );
+                }}
+                variant="outline"
+            >
+                <PlusIcon />
+                {t('addEntry.action')}
+            </Button>
+        </ReasonTooltip>
     );
 }

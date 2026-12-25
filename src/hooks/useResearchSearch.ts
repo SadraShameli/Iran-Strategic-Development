@@ -2,17 +2,18 @@
 
 import { useMemo } from 'react';
 
-import type { TimedSearchResult } from '~/lib/book/research/researchSchemas';
+import type { ResearchSearchResult } from '~/lib/book/research/researchSearch';
 import type { MatchMode } from '~/lib/book/search/PersianPattern';
 
 import { useDebouncedValue } from '~/hooks/useDebouncedValue';
-import { type Loaded, useResearchJson } from '~/hooks/useResearchJson';
+import { type Reloadable, useLoaded } from '~/hooks/useLoaded';
 import { parseSearchResponse } from '~/lib/book/research/researchSchemas';
+import { readJson } from '~/lib/request/readJson';
 
-export interface ResearchSearchState extends Loaded<TimedSearchResult> {
+export type ResearchSearchState = Reloadable<ResearchSearchResult> & {
     readonly isPending: boolean;
     readonly settled: SettledSearch;
-}
+};
 
 export interface SettledSearch {
     readonly mode: MatchMode;
@@ -21,7 +22,19 @@ export interface SettledSearch {
 
 const SEARCH_URL = '/api/research/search';
 const DEBOUNCE_MS = 200;
-const RESULT_LIMIT = 200;
+
+export function searchArchive(
+    { mode, query }: SettledSearch,
+    signal: AbortSignal,
+    more: Readonly<Record<string, string>> = {},
+): Promise<null | ResearchSearchResult> {
+    const params = new URLSearchParams({ ...more, mode, q: query });
+    return readJson(
+        `${SEARCH_URL}?${params.toString()}`,
+        parseSearchResponse,
+        signal,
+    );
+}
 
 export function useResearchSearch(
     query: string,
@@ -30,20 +43,16 @@ export function useResearchSearch(
     const trimmed = query.trim();
     const wanted = useMemo(() => ({ mode, query: trimmed }), [mode, trimmed]);
     const settled = useDebouncedValue(wanted, DEBOUNCE_MS);
-    const loaded = useResearchJson(searchUrl(settled), parseSearchResponse);
+    const load = useMemo(
+        () =>
+            settled.query === ''
+                ? null
+                : (signal: AbortSignal) => searchArchive(settled, signal),
+        [settled],
+    );
     return {
-        ...loaded,
+        ...useLoaded(load),
         isPending: settled.query !== trimmed || settled.mode !== mode,
         settled,
     };
-}
-
-function searchUrl({ mode, query }: SettledSearch): null | string {
-    if (query === '') return null;
-    const params = new URLSearchParams({
-        limit: String(RESULT_LIMIT),
-        mode,
-        q: query,
-    });
-    return `${SEARCH_URL}?${params.toString()}`;
 }

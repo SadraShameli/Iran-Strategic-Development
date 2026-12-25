@@ -70,7 +70,6 @@
         "eslint-plugin-unicorn": "^81.0.2",
         "globals": "^17.15.1",
         "happy-dom": "^21.0.4",
-        "husky": "^9.1.7",
         "knip": "^6.58.0",
         "postcss": "^8.5.35",
         "prettier": "^3.10.3",
@@ -1324,8 +1323,6 @@
     "html5parser": ["html5parser@3.0.1", "", {}, "sha512-gAJoP7SAQ+xPITgjLCb0hLB+1A7y1i3Hil8bETj0ojNUwRPIOuLlv3biVsN0AERYdYnZtf96T+z2ylx963vmaQ=="],
 
     "htmlparser2": ["htmlparser2@10.1.0", "", { "dependencies": { "domelementtype": "^2.3.0", "domhandler": "^5.0.3", "domutils": "^3.2.2", "entities": "^7.0.1" } }, "sha512-VTZkM9GWRAtEpveh7MSF6SjjrpNVNNVJfFup7xTY3UpFtm67foy9HDVXneLtFVt4pMz5kZtgNcvCniNFb1hlEQ=="],
-
-    "husky": ["husky@9.1.7", "", { "bin": { "husky": "bin.js" } }, "sha512-5gs5ytaNjBrh5Ow3zrvdUUY+0VxIuWVL4i9irt6friV+BqdCfmV11CQTWMiBYWHbXhco+J1kHfTOUkePhCDvMA=="],
 
     "identifier-regex": ["identifier-regex@1.1.0", "", { "dependencies": { "reserved-identifiers": "^1.0.0" } }, "sha512-SLX4H/vtcYlYnL7XqnuJKHU7Z8517TgsW9nmQiGOgMCjQ8V/deLYu6bEmbGoXe7WMMhc9+EUGyFFneHja8KabA=="],
 

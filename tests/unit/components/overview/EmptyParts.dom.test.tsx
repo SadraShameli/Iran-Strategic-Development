@@ -37,7 +37,7 @@ describe('ChapterTable of a book with only parts', () => {
         const { api } = fakeBookServer();
         const client = await seededSnapshotClient(snapshot);
         view = mount(
-            <EditingProvider api={api} isEnabled>
+            <EditingProvider api={api}>
                 <WithSnapshot client={client}>
                     <StructureDialogsProvider>
                         <ChapterTable now={NOW} snapshot={snapshot} />
@@ -67,8 +67,8 @@ describe('ChapterTable of a book with only parts', () => {
         goTo('?chapters-q=tomato');
         const page = await render();
 
-        expect(page.querySelectorAll(':scope tbody tr')).toHaveLength(1);
-        expect(textOf(page.querySelector('tbody'))).toContain('No');
+        expect(page.querySelector('table')).toBeNull();
+        expect(textOf(page)).toContain('Nothing found');
     });
 
     it('still says that a book without parts is empty', async () => {
@@ -78,5 +78,6 @@ describe('ChapterTable of a book with only parts', () => {
 
         expect(page.querySelector('table')).toBeNull();
         expect(textOf(page)).toContain('No chapters yet');
+        expect(textOf(page.querySelector('button'))).toBe('Add');
     });
 });

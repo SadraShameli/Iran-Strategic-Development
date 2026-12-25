@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { Dialog as SheetPrimitive } from 'radix-ui';
 
 import { Button } from '~/components/ui/button';
+import { keepOpenForToasts } from '~/components/ui/keepOpenForToasts';
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
     return <SheetPrimitive.Root data-slot="sheet" {...props} />;
@@ -50,6 +51,7 @@ function SheetContent({
     className,
     children,
     side = 'right',
+    onInteractOutside,
     showCloseButton = true,
     ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
@@ -63,6 +65,10 @@ function SheetContent({
             <SheetOverlay />
             <SheetPrimitive.Content
                 data-slot="sheet-content"
+                onInteractOutside={(event) => {
+                    keepOpenForToasts(event);
+                    onInteractOutside?.(event);
+                }}
                 className={cn(
                     'fixed z-50 flex flex-col gap-4 bg-popover text-sm text-popover-foreground shadow-lg transition ease-in-out data-closed:animate-out data-closed:duration-200 data-open:animate-in data-open:duration-200',
                     side === 'right' &&
@@ -82,7 +88,7 @@ function SheetContent({
                     <SheetPrimitive.Close data-slot="sheet-close" asChild>
                         <Button
                             variant="ghost"
-                            className="absolute inset-e-3 top-3"
+                            className="absolute inset-e-3 top-3 pointer-coarse:inset-e-1.5 pointer-coarse:top-1.5"
                             size="icon-sm"
                         >
                             <XIcon />
@@ -99,7 +105,10 @@ function SheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
     return (
         <div
             data-slot="sheet-header"
-            className={cn('flex flex-col gap-1 p-4', className)}
+            className={cn(
+                'flex flex-col gap-1 p-4 pe-12 pointer-coarse:pe-14',
+                className,
+            )}
             {...props}
         />
     );

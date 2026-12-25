@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
     firstHitIndex,
+    hitMark,
     hitTarget,
     parseHighlightResponse,
     planHitJump,
+    steppedHitIndex,
 } from '~/components/book/highlights';
 
 const HITS = [
@@ -65,6 +67,18 @@ describe('firstHitIndex', () => {
     });
 });
 
+describe('hitMark', () => {
+    it('counts the match among the matches of its page', () => {
+        expect(hitMark(HITS, 2)).toEqual({
+            lines: [90, 300],
+            order: 1,
+            page: 12,
+        });
+        expect(hitMark(HITS, 9)).toBeNull();
+        expect(hitMark(HITS, null)).toBeNull();
+    });
+});
+
 describe('hitTarget', () => {
     it('leaves some context above the hit without going past the page top', () => {
         expect(hitTarget({ page: 12, y: 300 })).toEqual({ page: 12, top: 228 });
@@ -97,5 +111,19 @@ describe('planHitJump', () => {
 
     it('does nothing without hits', () => {
         expect(planHitJump([], 5)).toEqual({ index: null, target: null });
+    });
+});
+
+describe('steppedHitIndex', () => {
+    it.each([
+        ['the next match', 1, 12, 1, 2],
+        ['the first after the last', 3, 40, 1, 0],
+        ['the last before the first', 0, 3, -1, 3],
+        ['the match after the page, without a current one', null, 20, 1, 3],
+        ['the match before the page, without a current one', null, 20, -1, 2],
+        ['the first match, past the last one', null, 41, 1, 0],
+        ['the last match, past the last one', null, 41, -1, 3],
+    ] as const)('goes to %s', (_, current, page, direction, index) => {
+        expect(steppedHitIndex(HITS, current, page, direction)).toBe(index);
     });
 });

@@ -1,23 +1,23 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import type { BookSnapshot } from '~/lib/book/snapshot';
-
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
-import { Position } from '~/lib/book/editing/manifestEdits';
+import {
+    type Expectation,
+    PlacementPosition,
+    StructureOp,
+    type StructureOperation,
+} from '~/lib/book/editing/structureEdits';
 import { toPersianDigits } from '~/lib/book/persian';
-import { EntryKind } from '~/lib/book/snapshot';
+import { RevisionKind } from '~/lib/book/revisionKind';
+import { type BookSnapshot, EntryKind } from '~/lib/book/snapshot';
 import {
     BookEditor,
     type EditOutcome,
     EditStatus,
-    type EntryExpectation,
-    StructureOp,
-    type StructureOperation,
 } from '~/server/book/BookEditor';
 import { BookHistory } from '~/server/book/BookHistory';
 import { ExportStatus } from '~/server/book/Exporter';
 import { PdfReader } from '~/server/book/PdfReader';
-import { RevisionKind } from '~/server/db/schema';
 
 import {
     type BookProject,
@@ -55,7 +55,7 @@ describe.skipIf(!(await canBuildBooks()))(
 
         const apply = async (
             operation: StructureOperation,
-            expect: EntryExpectation = {},
+            expect: Expectation = {},
         ): Promise<EditOutcome> =>
             editor.apply(
                 operation,
@@ -151,7 +151,7 @@ describe.skipIf(!(await canBuildBooks()))(
                     entry: { kind: EntryKind.Chapter, number: 5 },
                     op: StructureOp.Move,
                     placement: {
-                        position: Position.Before,
+                        position: PlacementPosition.Before,
                         target: { kind: EntryKind.Chapter, number: 1 },
                     },
                 },
@@ -214,6 +214,75 @@ describe.skipIf(!(await canBuildBooks()))(
             expect(chapters[3]).toMatchObject({ file, planned: false });
         });
 
+        it('puts a chapter back in the book without losing a later change', async () => {
+            const file = 'content/book/part-2/companion-plants.md';
+            const before = await buildSuccessfully(project);
+            const number = before.chapters.findIndex(
+                (chapter) => chapter.file === file,
+            );
+            await apply(
+                {
+                    entry: { kind: EntryKind.Chapter, number },
+                    op: StructureOp.Remove,
+                },
+                { file },
+            );
+            await apply({
+                entry: { kind: EntryKind.Chapter, title: 'باغ شب' },
+                op: StructureOp.Insert,
+                placement: { position: PlacementPosition.End },
+            });
+            const without = await buildSuccessfully(project);
+            expect(
+                without.chapters.map((chapter) => chapter.file),
+            ).not.toContain(file);
+
+            const back = await apply({
+                entry: { file, kind: EntryKind.Chapter },
+                op: StructureOp.PutBack,
+                placement: { position: PlacementPosition.End },
+            });
+
+            expect(back.status).toBe(EditStatus.Saved);
+            const { chapters } = await buildSuccessfully(project);
+            expect(chapters.at(-1)).toMatchObject({ file, planned: false });
+            expect(chapters.at(-2)?.title).toBe('باغ شب');
+        });
+
+        it('gives a renamed chapter its old title back in the book', async () => {
+            const file = 'content/book/part-2/companion-plants.md';
+            const before = await buildSuccessfully(project);
+            const number = before.chapters.findIndex(
+                (chapter) => chapter.file === file,
+            );
+            const titleNow = async () => {
+                const { chapters } = await buildSuccessfully(project);
+                return chapters[number]?.title;
+            };
+
+            const renamed = await apply(
+                {
+                    entry: { kind: EntryKind.Chapter, number },
+                    op: StructureOp.Rename,
+                    title: 'همسایه‌های خوب',
+                },
+                { file },
+            );
+            if (renamed.status !== EditStatus.Saved) {
+                throw new Error(renamed.error);
+            }
+            await expect(titleNow()).resolves.toBe('همسایه‌های خوب');
+
+            await apply({
+                op: StructureOp.Undo,
+                text: renamed.text,
+                to: renamed.manifestSha,
+            });
+            await expect(titleNow()).resolves.toBe(
+                before.chapters[number]?.title,
+            );
+        });
+
         it('refuses an edit based on an old manifest and writes nothing', async () => {
             const current = await project.content.read(MANIFEST_FILE);
             const outcome = await editor.apply(
@@ -224,7 +293,7 @@ describe.skipIf(!(await canBuildBooks()))(
                         write: true,
                     },
                     op: StructureOp.Insert,
-                    placement: { position: Position.End },
+                    placement: { position: PlacementPosition.End },
                 },
                 { expect: {}, manifestSha: '0'.repeat(64) },
                 AUTHOR,

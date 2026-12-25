@@ -187,6 +187,13 @@ describe('parseMarkdownBlocks', () => {
         ]);
     });
 
+    it('reads code between three signs on one line as text, not as a fence', () => {
+        expect(kinds('```کد``` باغ\n\nخاک')).toEqual([
+            [BlockKind.Paragraph, 'کد باغ'],
+            [BlockKind.Paragraph, 'خاک'],
+        ]);
+    });
+
     it('runs a fence that is never closed to the end of the document', () => {
         expect(parseMarkdownBlocks('متن\n\n~~~\nکد\n')).toEqual([
             {

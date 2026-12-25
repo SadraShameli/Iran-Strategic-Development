@@ -8,7 +8,6 @@ import {
 } from '~/lib/book/snapshot';
 
 export const EDIT_PATH = '/edit';
-export const MANIFEST_FILE = 'content/book/book.yml';
 
 enum EditParam {
     File = 'file',

@@ -1,4 +1,9 @@
-import { type BookSnapshot, bookSnapshotSchema } from '~/lib/book/snapshot';
+import {
+    type BookSnapshot,
+    bookSnapshotSchema,
+    BUILDING_HEADER,
+    ORDER_HEADER,
+} from '~/lib/book/snapshot';
 
 export enum SnapshotStatus {
     Loading = 'loading',
@@ -17,8 +22,10 @@ export interface SnapshotClientOptions {
 
 export interface SnapshotState {
     readonly etag: null | string;
+    readonly isBuilding: boolean;
     readonly snapshot: BookSnapshot | null;
     readonly status: SnapshotStatus;
+    readonly storedOrder: null | string;
 }
 
 export interface VisibilitySource {
@@ -30,10 +37,17 @@ const HTTP_NOT_MODIFIED = 304;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_NOT_FOUND = 404;
 
+const UNREACHABLE: Partial<SnapshotState> = {
+    isBuilding: false,
+    status: SnapshotStatus.Unreachable,
+};
+
 export const INITIAL_SNAPSHOT_STATE: SnapshotState = {
     etag: null,
+    isBuilding: false,
     snapshot: null,
     status: SnapshotStatus.Loading,
+    storedOrder: null,
 };
 
 export class SnapshotClient {
@@ -64,6 +78,8 @@ export class SnapshotClient {
         if (
             next.status === this.#state.status &&
             next.etag === this.#state.etag &&
+            next.isBuilding === this.#state.isBuilding &&
+            next.storedOrder === this.#state.storedOrder &&
             next.snapshot === this.#state.snapshot
         ) {
             return;
@@ -79,26 +95,32 @@ export class SnapshotClient {
             headers: etag ? { 'If-None-Match': etag } : {},
             signal,
         });
+        const isBuilding = response.headers.get(BUILDING_HEADER) === 'true';
+        const storedOrder = response.headers.get(ORDER_HEADER);
         if (response.status === HTTP_NOT_MODIFIED) {
-            return { status: SnapshotStatus.Ready };
+            return { isBuilding, status: SnapshotStatus.Ready, storedOrder };
         }
         if (response.status === HTTP_NOT_FOUND) {
             return {
                 etag: null,
+                isBuilding,
                 snapshot: null,
                 status: SnapshotStatus.Missing,
+                storedOrder,
             };
         }
         if (response.status === HTTP_UNAUTHORIZED) {
-            return { status: SnapshotStatus.SignedOut };
+            return { isBuilding: false, status: SnapshotStatus.SignedOut };
         }
-        if (!response.ok) return { status: SnapshotStatus.Unreachable };
+        if (!response.ok) return UNREACHABLE;
         const parsed = bookSnapshotSchema.safeParse(await response.json());
-        if (!parsed.success) return { status: SnapshotStatus.Unreachable };
+        if (!parsed.success) return UNREACHABLE;
         return {
             etag: response.headers.get('etag'),
+            isBuilding,
             snapshot: parsed.data,
             status: SnapshotStatus.Ready,
+            storedOrder,
         };
     }
 
@@ -118,21 +140,35 @@ export class SnapshotClient {
         }, this.#options.intervalMs);
     }
 
+    async orderSaved(storedOrder: string): Promise<void> {
+        this.#apply({ storedOrder });
+        await this.reload();
+    }
+
     async refresh(): Promise<void> {
         if (this.#inFlight) return;
         clearTimeout(this.#timer);
         const request = new AbortController();
         this.#inFlight = request;
         try {
-            this.#apply(await this.#fetch(request.signal));
+            const change = await this.#fetch(request.signal);
+            if (!request.signal.aborted) this.#apply(change);
         } catch {
             if (!request.signal.aborted) {
-                this.#apply({ status: SnapshotStatus.Unreachable });
+                this.#apply(UNREACHABLE);
             }
         } finally {
-            if (this.#inFlight === request) this.#inFlight = null;
-            this.#schedule();
+            if (this.#inFlight === request) {
+                this.#inFlight = null;
+                this.#schedule();
+            }
         }
+    }
+
+    async reload(): Promise<void> {
+        this.#inFlight?.abort();
+        this.#inFlight = null;
+        await this.refresh();
     }
 
     start(): void {
@@ -152,4 +188,12 @@ export class SnapshotClient {
         this.#inFlight?.abort();
         this.#inFlight = null;
     }
+}
+
+export function orderToEdit({
+    snapshot,
+    storedOrder,
+}: SnapshotState): null | string {
+    const shown = snapshot?.manifestSha ?? null;
+    return shown === storedOrder ? shown : null;
 }

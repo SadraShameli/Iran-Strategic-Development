@@ -33,12 +33,13 @@ The book treats education as one connected system whose parts cause each other's
 - Chapter and part numbers come from positions in `book.yml`; never write them by hand.
 - Most chapters are still planned. Any public statement about progress must come from the manifest.
 - The licence is proprietary. The front page may quote short statements but must not expose chapters or research documents.
+- A new installation has no book: the author starts one in the dashboard, and until then the front page leaves out the numbers and the plan.
 - Nobody can sign up; the maintainer creates accounts with the CLI.
 
 ## Brand Commitments
 
-- Name: «منشور اندیشه توسعه ایرانی», with volume «جلد نخست» and subtitle «طرح ملی اصلاح نظام آموزشی ایران».
-- The public pages carry the center's name and logo and name the author as its founder and director.
+- Name of the book: «منشور اندیشه توسعه ایرانی», with volume «جلد نخست» and subtitle «طرح ملی اصلاح نظام آموزشی ایران».
+- Name of the site, on every page and in every language: the center, «مرکز مطالعات راهبردی توسعه ایران» or "Iran Strategic Development", with its logo and the reform under it. The public pages name the author as its founder and director.
 - The author's wording is quoted verbatim and never rewritten.
 
 ## Evidence on Hand

@@ -1,7 +1,7 @@
 export interface StorySnapshot {
     readonly horizon: number;
     readonly isHeld: boolean;
-    readonly layer: number;
+    readonly layer: null | number;
     readonly place: number;
     readonly section: string;
     readonly turn: number;

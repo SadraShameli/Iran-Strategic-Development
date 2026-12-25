@@ -2,11 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import {
-    keyLabel,
-    PINCH_KEY,
-    SHORTCUT_GROUPS,
-} from '~/components/book/viewer/shortcuts';
+import { PINCH_KEY, SHORTCUT_GROUPS } from '~/components/book/viewer/shortcuts';
 import {
     Dialog,
     DialogContent,
@@ -17,6 +13,8 @@ import {
 import { Kbd, KbdGroup } from '~/components/ui/kbd';
 import { Separator } from '~/components/ui/separator';
 import { useIsApplePlatform } from '~/hooks/useIsApplePlatform';
+import { useReturnFocus } from '~/hooks/useReturnFocus';
+import { keyLabel } from '~/lib/i18n/keyPress';
 
 export interface ShortcutsDialogProps {
     readonly isOpen: boolean;
@@ -27,11 +25,12 @@ export function ShortcutsDialog({
     isOpen,
     onOpenChange,
 }: ShortcutsDialogProps) {
+    const { handlers } = useReturnFocus();
     const isApple = useIsApplePlatform();
     const t = useTranslations('book');
     return (
         <Dialog onOpenChange={onOpenChange} open={isOpen}>
-            <DialogContent className="sm:max-w-2xl">
+            <DialogContent className="sm:max-w-2xl" {...handlers}>
                 <DialogHeader>
                     <DialogTitle>{t('shortcuts.title')}</DialogTitle>
                     <DialogDescription>
@@ -55,10 +54,7 @@ export function ShortcutsDialog({
                                         key={shortcut.label}
                                     >
                                         {t(shortcut.label)}
-                                        <KbdGroup
-                                            className="shrink-0"
-                                            dir="ltr"
-                                        >
+                                        <KbdGroup className="pointer-coarse:inline-flex">
                                             {shortcut.keys.map((key) => (
                                                 <Kbd key={key}>
                                                     {key === PINCH_KEY

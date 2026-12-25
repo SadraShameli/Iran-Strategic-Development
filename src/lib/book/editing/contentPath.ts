@@ -1,6 +1,3 @@
-import { parseMarkdownBlocks } from '~/lib/book/markdown';
-import { BlockKind } from '~/lib/book/snapshot';
-
 export const CONTENT_DIRECTORY = 'content/book';
 const MANIFEST_NAME = 'book.yml';
 export const MANIFEST_FILE = `${CONTENT_DIRECTORY}/${MANIFEST_NAME}`;
@@ -9,7 +6,6 @@ const MARKDOWN_EXTENSION = '.md';
 const LONGEST_PATH = 240;
 const FIRST_PRINTABLE = 0x20;
 const DELETE = 0x7f;
-const TITLE_LEVEL = 1;
 
 export function contentPathOf(file: string): null | string {
     if (
@@ -32,21 +28,6 @@ export function contentPathOf(file: string): null | string {
         normalized.endsWith(MARKDOWN_EXTENSION) &&
         (inside.at(-1)?.length ?? 0) > MARKDOWN_EXTENSION.length;
     return isManifest || isMarkdown ? normalized : null;
-}
-
-export function retitled(markdown: string, title: string): string {
-    const heading = parseMarkdownBlocks(markdown).find(
-        (block) =>
-            block.kind === BlockKind.Heading && block.level === TITLE_LEVEL,
-    );
-    const lines = markdown.split('\n');
-    if (heading === undefined) return `# ${title}\n\n${markdown}`;
-    lines.splice(
-        heading.line - 1,
-        heading.endLine - heading.line + 1,
-        `# ${title}`,
-    );
-    return lines.join('\n');
 }
 
 function hasUnsafeCharacter(file: string): boolean {

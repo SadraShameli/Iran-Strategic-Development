@@ -15,7 +15,10 @@ export function SearcherProvider({
 }: Readonly<{ children: ReactNode }>) {
     const { snapshot } = useSnapshot();
     const searcher = useMemo(
-        () => (snapshot ? createSearcher(snapshot) : null),
+        () =>
+            snapshot && snapshot.blocks.length > 0
+                ? createSearcher(snapshot)
+                : null,
         [snapshot],
     );
     return <SearcherContext value={searcher}>{children}</SearcherContext>;

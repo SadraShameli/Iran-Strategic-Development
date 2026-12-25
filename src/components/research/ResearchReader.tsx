@@ -1,65 +1,62 @@
 'use client';
 
-import {
-    FileQuestionIcon,
-    FileTextIcon,
-    RefreshCwIcon,
-    TriangleAlertIcon,
-} from 'lucide-react';
+import { FileQuestionIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useMemo } from 'react';
+import { useMemo } from 'react';
 
-import { EndedLogin } from '~/components/access/EndedLogin';
+import type { Neighbours } from '~/lib/book/research/researchBrowse';
+import type { ResearchIndexEntry } from '~/lib/book/research/researchIndex';
+
+import {
+    BackButton,
+    type BackLink,
+    ReaderBar,
+} from '~/components/research/ReaderBar';
 import {
     type ReaderTarget,
     ResearchDocumentView,
 } from '~/components/research/ResearchDocumentView';
-import { Button } from '~/components/ui/button';
+import { RESEARCH_KIND_LABELS } from '~/components/research/researchKindLabels';
 import {
-    Empty,
-    EmptyContent,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '~/components/ui/empty';
-import { Skeleton } from '~/components/ui/skeleton';
+    ResearchFailure,
+    ResearchMessage,
+} from '~/components/research/ResearchMessage';
+import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
+import { LoadState } from '~/hooks/useLoaded';
 import { useResearchDocument } from '~/hooks/useResearchDocument';
-import { LoadStatus } from '~/hooks/useResearchJson';
 import {
     type MatchMode,
     PersianPattern,
 } from '~/lib/book/search/PersianPattern';
 
 export interface ResearchReaderProps {
+    readonly back: BackLink;
+    readonly entry: null | ResearchIndexEntry;
     readonly highlight: null | {
         readonly mode: MatchMode;
         readonly query: string;
     };
-    readonly id: null | string;
-    readonly kindLabel: null | string;
+    readonly id: string;
+    readonly isTocBeside: boolean;
+    readonly neighbours: Neighbours | null;
     readonly onNavigate: (line: number) => void;
+    readonly onSearchClear: () => void;
     readonly target: ReaderTarget;
-    readonly words: null | number;
 }
 
-const SKELETON_LINES = [
-    'w-2/3',
-    'w-full',
-    'w-11/12',
-    'w-full',
-    'w-4/5',
-    'w-full',
-    'w-3/4',
-];
+const TEXT_LINES = 10;
+const CONTENTS_LINES = ['w-4/5', 'w-3/5', 'w-2/3', 'w-4/5', 'w-1/2', 'w-3/5'];
 
 export function ResearchReader({
+    back,
+    entry,
     highlight,
     id,
-    kindLabel,
+    isTocBeside,
+    neighbours,
     onNavigate,
+    onSearchClear,
     target,
-    words,
 }: ResearchReaderProps) {
     const t = useTranslations('research');
     const loaded = useResearchDocument(id);
@@ -73,95 +70,100 @@ export function ResearchReader({
                   )?.toRegExp() ?? null),
         [highlight],
     );
-    if (id === null) {
-        return (
-            <ReaderMessage
-                description={t('reader.chooseHint')}
-                icon={<FileTextIcon />}
-                title={t('reader.choose')}
-            />
-        );
-    }
-    const research = loaded.data?.id === id ? loaded.data : null;
-    if (research !== null) {
+    if (loaded.state === LoadState.Ready) {
+        const { kind } = loaded.value;
         return (
             <ResearchDocumentView
-                document={research}
-                highlight={expression}
-                key={research.id}
-                kindLabel={kindLabel}
+                back={back}
+                document={loaded.value}
+                isTocBeside={isTocBeside}
+                key={id}
+                kindLabel={t(RESEARCH_KIND_LABELS[kind])}
+                neighbours={neighbours}
                 onNavigate={onNavigate}
+                search={
+                    highlight && expression
+                        ? {
+                              expression,
+                              onClear: onSearchClear,
+                              query: highlight.query,
+                          }
+                        : null
+                }
                 target={target}
-                words={words}
+                words={entry?.words ?? null}
             />
         );
     }
-    if (loaded.status === LoadStatus.Missing) {
+    if (loaded.state === LoadState.Missing) {
         return (
-            <ReaderMessage
-                description={t.rich('reader.notFoundHint', {
-                    id,
-                    path: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
-                })}
+            <ResearchMessage
+                action={<BackButton back={back} />}
+                description={t('reader.notFoundHint')}
                 icon={<FileQuestionIcon />}
                 title={t('reader.notFound')}
             />
         );
     }
-    if (loaded.status === LoadStatus.Failed) {
+    if (loaded.state === LoadState.Failed) {
         return (
-            <ReaderMessage
-                action={
-                    <Button onClick={loaded.reload} size="sm" variant="outline">
-                        <RefreshCwIcon />
-                        {t('archive.tryAgain')}
-                    </Button>
-                }
-                description={
-                    loaded.isSignedOut ? <EndedLogin /> : t('reader.failedHint')
-                }
-                icon={<TriangleAlertIcon />}
+            <ResearchFailure
+                action={<BackButton back={back} />}
+                failure={loaded.failure}
+                onRetry={loaded.reload}
                 title={t('reader.failed')}
             />
         );
     }
+    return <LoadingDocument back={back} isTocBeside={isTocBeside} />;
+}
+
+function LoadingDocument({
+    back,
+    isTocBeside,
+}: Readonly<{ back: BackLink; isTocBeside: boolean }>) {
+    const t = useTranslations('research.reader');
     return (
         <div
             aria-busy="true"
-            aria-label={t('reader.loading')}
-            className="flex flex-1 flex-col gap-3 p-6"
+            aria-label={t('loading')}
+            className="flex min-h-0 flex-1"
             role="status"
         >
-            <Skeleton className="h-7 w-1/2" />
-            {SKELETON_LINES.map((width, index) => (
-                <Skeleton
-                    className={`h-4 ${width}`}
-                    key={`${String(index)}-${width}`}
-                />
-            ))}
+            <div className="flex min-w-0 flex-1 flex-col">
+                <ReaderBar back={back}>
+                    <Skeleton className="h-8 w-28" />
+                </ReaderBar>
+                <div
+                    className="@container min-h-0 flex-1 overflow-hidden"
+                    dir="rtl"
+                >
+                    <div className="px-4 pt-6 @2xl:px-6">
+                        <div className="mx-auto flex max-w-text flex-col gap-4">
+                            <Skeleton className="h-10 w-2/3" />
+                            <Skeleton className="h-5 w-48" />
+                            <div className="mb-2 border-b" />
+                            <Skeleton className="h-4 w-1/2" />
+                            <SkeletonText lines={TEXT_LINES} />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {isTocBeside ? (
+                <div className="w-72 shrink-0 border-s" dir="rtl">
+                    <div className="flex h-12 items-center border-b px-4">
+                        <Skeleton className="h-4 w-32" />
+                    </div>
+                    <div className="flex flex-col gap-5 px-4 py-5">
+                        {CONTENTS_LINES.map((width, line) => (
+                            <Skeleton
+                                className={`h-4 ${width}`}
+                                key={String(line)}
+                            />
+                        ))}
+                    </div>
+                </div>
+            ) : null}
         </div>
-    );
-}
-
-function ReaderMessage({
-    action,
-    description,
-    icon,
-    title,
-}: Readonly<{
-    action?: ReactNode;
-    description: ReactNode;
-    icon: ReactNode;
-    title: string;
-}>) {
-    return (
-        <Empty className="flex-1">
-            <EmptyHeader>
-                <EmptyMedia variant="icon">{icon}</EmptyMedia>
-                <EmptyTitle>{title}</EmptyTitle>
-                <EmptyDescription>{description}</EmptyDescription>
-            </EmptyHeader>
-            {action ? <EmptyContent>{action}</EmptyContent> : null}
-        </Empty>
     );
 }

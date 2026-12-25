@@ -1,3 +1,5 @@
+import { LONGEST_QUERY } from '~/lib/book/search/searchQuery';
+
 export interface TableSort {
     readonly columnId: string;
     readonly isDescending: boolean;
@@ -13,8 +15,8 @@ export interface TableView {
 
 export const PAGE_SIZES: readonly number[] = [10, 25, 50, 100];
 
-const MAX_QUERY = 200;
 const PAGER_LENGTH = 5;
+const SHORT_PAGER_LENGTH = 3;
 const DESCENDING = '-';
 const WHOLE_NUMBER = /^[1-9]\d{0,5}$/u;
 
@@ -39,18 +41,28 @@ export function isNarrowed(view: TableView): boolean {
 export function nextSort(
     sort: null | TableSort,
     columnId: string,
+    isLargestFirst: boolean,
 ): null | TableSort {
-    if (sort?.columnId !== columnId) return { columnId, isDescending: false };
-    return sort.isDescending ? null : { columnId, isDescending: true };
+    if (sort?.columnId !== columnId) {
+        return { columnId, isDescending: isLargestFirst };
+    }
+    return sort.isDescending === isLargestFirst
+        ? { columnId, isDescending: !isLargestFirst }
+        : null;
 }
 
 export function pageCount(total: number, size: number): number {
     return Math.max(1, Math.ceil(total / size));
 }
 
-export function pagerNumbers(page: number, pages: number): number[] {
-    const length = Math.min(PAGER_LENGTH, pages);
-    const centred = page - Math.floor(PAGER_LENGTH / 2);
+export function pagerNumbers(
+    page: number,
+    pages: number,
+    isShort: boolean,
+): number[] {
+    const longest = isShort ? SHORT_PAGER_LENGTH : PAGER_LENGTH;
+    const length = Math.min(longest, pages);
+    const centred = page - Math.floor(longest / 2);
     const first = Math.max(1, Math.min(centred, pages - length + 1));
     return Array.from({ length }, (_, index) => first + index);
 }
@@ -73,8 +85,8 @@ export function parseTableView(
             ),
         ),
         page: wholeNumber(params.get(names.page)) ?? 1,
-        query: Array.from(params.get(names.query) ?? '')
-            .slice(0, MAX_QUERY)
+        query: Array.from(params.get(names.query)?.trim() ?? '')
+            .slice(0, LONGEST_QUERY)
             .join(''),
         size: size !== null && PAGE_SIZES.includes(size) ? size : defaultSize,
         sort:

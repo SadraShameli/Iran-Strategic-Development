@@ -1,53 +1,67 @@
 'use client';
 
-import { createContext, type ReactNode, use, useMemo, useState } from 'react';
+import {
+    createContext,
+    type ReactNode,
+    use,
+    useCallback,
+    useMemo,
+    useState,
+} from 'react';
+
+import type { EntryDialogProps } from '~/components/editor/EntryWindow';
 
 import {
-    type FrozenTarget,
     InsertEntryDialog,
     RemoveEntryDialog,
     RenameEntryDialog,
+    StartWritingDialog,
 } from '~/components/editor/EntryDialogs';
-import { useSnapshot } from '~/hooks/useSnapshot';
-import { type BookNode, bookStructure } from '~/lib/book/editing/bookStructure';
-import { identityOf } from '~/lib/book/editing/entryIdentity';
+import { freeze, type FrozenTarget } from '~/components/editor/frozenTarget';
 import {
-    type EntryRef,
-    type Placement,
-} from '~/lib/book/editing/structureEdits';
-import { EntryKind } from '~/lib/book/snapshot';
+    type LooseEntry,
+    MoveEntryDialog,
+    PutBackDialog,
+} from '~/components/editor/PlaceDialogs';
+import { useBookEdits } from '~/hooks/useBookEdits';
+import { useReturnFocus } from '~/hooks/useReturnFocus';
+import { useSnapshot } from '~/hooks/useSnapshot';
+import { bookStructure } from '~/lib/book/editing/bookStructure';
+import { type PlacementPosition } from '~/lib/book/editing/structureEdits';
+import { BookPlaces } from '~/lib/book/editing/structurePlaces';
+import { type EntryKind } from '~/lib/book/snapshot';
 
 export enum StructureDialogKind {
     Insert = 'insert',
+    Move = 'move',
+    PutBack = 'put-back',
     Remove = 'remove',
     Rename = 'rename',
+    Start = 'start',
 }
 
-export type StructureDialogRequest =
+export type StructureDialogRequest = {
+    readonly frozen: FrozenTarget;
+} & (
     | {
-          readonly consequence: string;
-          readonly entry: EntryRef;
-          readonly frozen: FrozenTarget;
-          readonly kind: StructureDialogKind.Remove;
-          readonly name: string;
-      }
-    | {
-          readonly entry: EntryRef;
-          readonly frozen: FrozenTarget;
-          readonly kind: StructureDialogKind.Rename;
-          readonly label: null | string;
-          readonly title: string;
-          readonly writesHeading: boolean;
-      }
-    | {
-          readonly frozen: FrozenTarget;
           readonly kind: StructureDialogKind.Insert;
           readonly kinds: readonly EntryKind[];
-          readonly placement: Placement;
-          readonly where: string;
-      };
+          readonly position: PlacementPosition;
+      }
+    | {
+          readonly kind: StructureDialogKind.PutBack;
+          readonly text: LooseEntry;
+      }
+    | {
+          readonly kind:
+              | StructureDialogKind.Move
+              | StructureDialogKind.Remove
+              | StructureDialogKind.Rename
+              | StructureDialogKind.Start;
+      }
+);
 
-type OpenDialog = (request: StructureDialogRequest) => void;
+type OpenDialog = (request: StructureDialogRequest, opener?: Element) => void;
 
 const StructureDialogsContext = createContext<null | OpenDialog>(null);
 
@@ -56,26 +70,61 @@ export function StructureDialogsProvider({
 }: Readonly<{ children: ReactNode }>) {
     const [request, setRequest] = useState<null | StructureDialogRequest>(null);
     const { snapshot } = useSnapshot();
-    const present = useMemo(
-        () =>
-            new Set(
-                snapshot
-                    ? everyNode(bookStructure(snapshot)).map((node) =>
-                          identityOf(node),
-                      )
-                    : [],
-            ),
+    const { manifestSha } = useBookEdits();
+    const { remember, restore } = useReturnFocus();
+    const places = useMemo(
+        () => new BookPlaces(snapshot ? bookStructure(snapshot) : []),
         [snapshot],
     );
+    const open = useCallback<OpenDialog>(
+        (next, opener) => {
+            remember(opener);
+            setRequest(next);
+        },
+        [remember],
+    );
     const identity = request?.frozen.identity ?? null;
-    const isGone = identity !== null && !present.has(identity);
-    const close = () => {
-        setRequest(null);
-    };
+    const node = places.find(identity);
+    const isNewer =
+        manifestSha !== null && manifestSha !== request?.frozen.manifestSha;
     return (
-        <StructureDialogsContext value={setRequest}>
+        <StructureDialogsContext value={open}>
             {children}
-            {request ? dialogFor(request, isGone, close) : null}
+            {request
+                ? dialogFor(request, {
+                      frozen: request.frozen,
+                      isGone: identity !== null && node === null,
+                      onAddAtEnd:
+                          manifestSha === null
+                              ? null
+                              : () => {
+                                    setRequest({
+                                        ...request,
+                                        frozen: freeze(
+                                            null,
+                                            places.structure,
+                                            manifestSha,
+                                        ),
+                                    });
+                                },
+                      onClose: () => {
+                          setRequest(null);
+                      },
+                      onCloseAutoFocus: restore,
+                      onGoOn: isNewer
+                          ? () => {
+                                setRequest({
+                                    ...request,
+                                    frozen: freeze(
+                                        node,
+                                        places.structure,
+                                        manifestSha,
+                                    ),
+                                });
+                            }
+                          : null,
+                  })
+                : null}
         </StructureDialogsContext>
     );
 }
@@ -92,52 +141,38 @@ export function useStructureDialogs(): OpenDialog {
 
 function dialogFor(
     request: StructureDialogRequest,
-    isGone: boolean,
-    onClose: () => void,
+    {
+        onAddAtEnd,
+        ...dialog
+    }: EntryDialogProps & { readonly onAddAtEnd: (() => void) | null },
 ): ReactNode {
+    if (request.kind === StructureDialogKind.Insert) {
+        return (
+            <InsertEntryDialog
+                {...dialog}
+                kinds={request.kinds}
+                onAddAtEnd={onAddAtEnd}
+                position={request.position}
+            />
+        );
+    }
+    if (request.kind === StructureDialogKind.PutBack) {
+        return <PutBackDialog {...dialog} text={request.text} />;
+    }
+    const { node } = request.frozen;
+    if (node === null) return null;
     switch (request.kind) {
-        case StructureDialogKind.Insert: {
-            return (
-                <InsertEntryDialog
-                    frozen={request.frozen}
-                    isGone={isGone}
-                    kinds={request.kinds}
-                    onClose={onClose}
-                    placement={request.placement}
-                    where={request.where}
-                />
-            );
+        case StructureDialogKind.Move: {
+            return <MoveEntryDialog {...dialog} node={node} />;
         }
         case StructureDialogKind.Remove: {
-            return (
-                <RemoveEntryDialog
-                    consequence={request.consequence}
-                    entry={request.entry}
-                    frozen={request.frozen}
-                    isGone={isGone}
-                    name={request.name}
-                    onClose={onClose}
-                />
-            );
+            return <RemoveEntryDialog {...dialog} node={node} />;
         }
         case StructureDialogKind.Rename: {
-            return (
-                <RenameEntryDialog
-                    entry={request.entry}
-                    frozen={request.frozen}
-                    isGone={isGone}
-                    label={request.label}
-                    onClose={onClose}
-                    title={request.title}
-                    writesHeading={request.writesHeading}
-                />
-            );
+            return <RenameEntryDialog {...dialog} node={node} />;
+        }
+        case StructureDialogKind.Start: {
+            return <StartWritingDialog {...dialog} node={node} />;
         }
     }
-}
-
-function everyNode(nodes: readonly BookNode[]): BookNode[] {
-    return nodes.flatMap((node) =>
-        node.kind === EntryKind.Part ? [node, ...node.children] : [node],
-    );
 }

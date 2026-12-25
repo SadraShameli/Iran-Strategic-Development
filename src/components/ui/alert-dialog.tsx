@@ -64,7 +64,7 @@ function AlertDialogContent({
                 data-slot="alert-dialog-content"
                 data-size={size}
                 className={cn(
-                    'group/alert-dialog-content fixed inset-s-1/2 top-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-1/2 gap-4 rounded-xl border bg-popover p-5 text-sm text-popover-foreground shadow-lg duration-100 outline-none data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md rtl:translate-x-1/2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
+                    'group/alert-dialog-content fixed inset-s-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-1/2 gap-4 overflow-y-auto rounded-xl border bg-popover p-5 text-sm text-popover-foreground shadow-lg duration-100 outline-none data-[size=sm]:max-w-xs max-sm:in-[body:has([data-sonner-toast])]:top-auto max-sm:in-[body:has([data-sonner-toast])]:bottom-2 max-sm:in-[body:has([data-sonner-toast])]:translate-y-0 data-[size=default]:sm:max-w-md rtl:translate-x-1/2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
                     className,
                 )}
                 {...props}
@@ -81,7 +81,7 @@ function AlertDialogHeader({
         <div
             data-slot="alert-dialog-header"
             className={cn(
-                'grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-6 sm:group-data-[size=default]/alert-dialog-content:place-items-start sm:group-data-[size=default]/alert-dialog-content:text-start sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]',
+                'grid grid-rows-[auto_1fr] place-items-start gap-1.5 text-start has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-6 sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]',
                 className,
             )}
             {...props}
@@ -97,7 +97,7 @@ function AlertDialogFooter({
         <div
             data-slot="alert-dialog-footer"
             className={cn(
-                'mt-1 flex flex-col-reverse gap-2 border-t pt-4 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end',
+                'mt-1 flex flex-col-reverse gap-2 border-t pt-4 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end pointer-coarse:gap-3',
                 className,
             )}
             {...props}
@@ -142,7 +142,7 @@ function AlertDialogMedia({
         <div
             data-slot="alert-dialog-media"
             className={cn(
-                "mb-2 inline-flex size-10 items-center justify-center rounded-md bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-5",
+                "mb-2 inline-flex size-10 items-center justify-center rounded-md border bg-card sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-5",
                 className,
             )}
             {...props}
@@ -158,10 +158,9 @@ function AlertDialogAction({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action> &
     Pick<React.ComponentProps<typeof Button>, 'variant' | 'size'>) {
     return (
-        <Button variant={variant} size={size} asChild>
+        <Button variant={variant} size={size} className={className} asChild>
             <AlertDialogPrimitive.Action
                 data-slot="alert-dialog-action"
-                className={cn(className)}
                 {...props}
             />
         </Button>
@@ -176,10 +175,9 @@ function AlertDialogCancel({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel> &
     Pick<React.ComponentProps<typeof Button>, 'variant' | 'size'>) {
     return (
-        <Button variant={variant} size={size} asChild>
+        <Button variant={variant} size={size} className={className} asChild>
             <AlertDialogPrimitive.Cancel
                 data-slot="alert-dialog-cancel"
-                className={cn(className)}
                 {...props}
             />
         </Button>

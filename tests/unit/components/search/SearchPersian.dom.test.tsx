@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { SearchHit } from '~/lib/book/search/BookSearch';
+import type { SearchFilters } from '~/components/search/searchLocation';
 
 import { SearchPaletteDialog } from '~/components/search/SearchPalette';
 import {
@@ -9,7 +9,9 @@ import {
     type SearchResultsProps,
 } from '~/components/search/SearchResults';
 import { SearchView } from '~/components/search/SearchView';
+import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { bookStructure } from '~/lib/book/editing/bookStructure';
+import { type SearchHit, SearchOrder } from '~/lib/book/search/BookSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { BlockKind, EntryKind } from '~/lib/book/snapshot';
 import { Locale } from '~/lib/i18n/Locale';
@@ -37,6 +39,16 @@ const HIT: SearchHit = {
     pages: { end: 13, start: 12 },
     score: 0.5,
     snippet: [{ match: true, text: 'آینده' }],
+};
+
+const FILTERS: SearchFilters = {
+    kind: null,
+    mode: MatchMode.Substring,
+    order: SearchOrder.BestMatch,
+    page: 1,
+    query: 'آینده',
+    scope: null,
+    size: 25,
 };
 
 const structure = bookStructure(sampleSnapshot());
@@ -80,7 +92,8 @@ describe('the book search in Persian', () => {
                 onNavigate={onNavigate}
                 onOpenChange={vi.fn()}
                 pageCount={60}
-                searcher={{ search: () => ({ hits, total }) }}
+                searcher={{ search: () => ({ hits, page: 1, total }) }}
+                status={SnapshotStatus.Ready}
                 structure={structure}
             />,
             Locale.Persian,
@@ -91,18 +104,14 @@ describe('the book search in Persian', () => {
     function results(overrides: Partial<SearchResultsProps> = {}): void {
         view = mount(
             <SearchResults
-                filters={{
-                    kind: null,
-                    mode: MatchMode.Substring,
-                    query: 'آینده',
-                    scope: null,
-                }}
+                filters={FILTERS}
+                isLoading={false}
                 isPending={false}
                 isReady
                 onFiltersChange={vi.fn()}
                 onOpen={vi.fn()}
-                onShowMore={vi.fn()}
-                outcome={{ hits: [HIT], total: 1 }}
+                outcome={{ hits: [HIT], page: 1, total: 1 }}
+                pageSize={25}
                 structure={structure}
                 {...overrides}
             />,
@@ -129,19 +138,19 @@ describe('the book search in Persian', () => {
 
         expect(items()[0]).toContain('پشت‌بام سبز شهر');
         expect(items()[0]).toContain('۶');
-        expect(items().at(-1)).toBe('دیدن همه ۱۲۳۴ نتیجه');
+        expect(items().at(-1)).toBe('دیدن همه ۱٬۲۳۴ نتیجه');
         press(paletteInput(), 'Enter');
         expect(onNavigate).toHaveBeenCalledWith('/book?chapter=6');
     });
 
-    it('keeps an unmatched query in its own direction', async () => {
+    it('says how many pages the book has for a number that is too high', async () => {
         palette();
 
-        type(paletteInput(), 'zzz');
+        type(paletteInput(), '۹۹۹۹');
         await settle();
 
-        expect(textOf(document.body)).toContain('برای «zzz» چیزی پیدا نشد.');
-        expect(document.body.querySelector('bdi')?.textContent).toBe('zzz');
+        expect(textOf(document.body)).toContain('موردی پیدا نشد');
+        expect(textOf(document.body)).toContain('کتاب ۶۰ صفحه دارد.');
     });
 
     it('labels the match modes, the kind of text and the count', () => {
@@ -156,20 +165,20 @@ describe('the book search in Persian', () => {
         ).toContain('نقل‌قول');
     });
 
-    it('formats a partial count and an unknown scope', () => {
+    it('formats a long count and an unknown scope', () => {
         results({
             filters: {
-                kind: null,
-                mode: MatchMode.Substring,
-                query: 'آینده',
+                ...FILTERS,
                 scope: { kind: EntryKind.Chapter, number: 42 },
             },
-            outcome: { hits: [HIT], total: 1234 },
+            outcome: { hits: [HIT], page: 1, total: 1234 },
         });
 
-        expect(textOf(document.body)).toContain('نمایش ۱ نتیجه از ۱٬۲۳۴ نتیجه');
+        expect(textOf(document.body)).toContain('۱٬۲۳۴ نتیجه');
         expect(
-            textOf(document.body.querySelector('button[aria-label="محدوده"]')),
+            textOf(
+                document.body.querySelector('button[aria-label="جست‌وجو در"]'),
+            ),
         ).toBe('فصل ۴۲');
     });
 
@@ -179,12 +188,7 @@ describe('the book search in Persian', () => {
         view?.unmount();
 
         results({
-            filters: {
-                kind: null,
-                mode: MatchMode.Substring,
-                query: '',
-                scope: null,
-            },
+            filters: { ...FILTERS, query: '' },
             outcome: null,
         });
         expect(box()?.hasAttribute('dir')).toBe(false);

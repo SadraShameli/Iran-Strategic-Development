@@ -2,15 +2,16 @@
 
 import { useTranslations } from 'next-intl';
 
-import { ProblemPage } from '~/components/ProblemPage';
-import { Button } from '~/components/ui/button';
+import { PublicProblem } from '~/components/front/PublicProblem';
+import { useTabTitle } from '~/hooks/useTabTitle';
 
-export default function BrokenPage({ reset }: Readonly<{ reset: () => void }>) {
+export default function BrokenPage({ retry }: Readonly<{ retry: () => void }>) {
     const t = useTranslations('common.problem');
+    useTabTitle(t('errorTitle'));
     return (
-        <ProblemPage
-            action={<Button onClick={reset}>{t('retry')}</Button>}
+        <PublicProblem
             hint={t('errorHint')}
+            onRetry={retry}
             title={t('errorTitle')}
         />
     );

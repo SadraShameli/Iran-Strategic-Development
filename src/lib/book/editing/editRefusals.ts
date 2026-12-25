@@ -1,7 +1,9 @@
 import type { FindingDetail } from '~/lib/book/checks/Check';
+import type { EntryRef } from '~/lib/book/editing/structureEdits';
 import type { Diagnostic, EntryKind } from '~/lib/book/snapshot';
 
 export enum EditRefusalCode {
+    AlreadyListed = 'already-listed',
     AlreadyWritten = 'already-written',
     CannotRename = 'cannot-rename',
     EntryGone = 'entry-gone',
@@ -18,6 +20,7 @@ export enum EditRefusalCode {
     NotWritten = 'not-written',
     TitleNeeded = 'title-needed',
     TopLevelOnly = 'top-level-only',
+    UndoTooLate = 'undo-too-late',
     WrittenInFile = 'written-in-file',
 }
 
@@ -26,12 +29,15 @@ export interface EditRefusal {
     readonly error: string;
 }
 
-export interface EntryRef {
-    readonly kind: EntryKind;
-    readonly number: number;
-}
-
 const NOT_VALID = 'it is not valid';
+
+export function alreadyListed(file: string): EditRefusal {
+    return refusal(
+        EditRefusalCode.AlreadyListed,
+        `${file} is already in the book.`,
+        { file },
+    );
+}
 
 export function alreadyWritten(ref: EntryRef, file: string): EditRefusal {
     return refusal(
@@ -146,6 +152,13 @@ export function topLevelOnly(kind: EntryKind): EditRefusal {
         EditRefusalCode.TopLevelOnly,
         `A ${kind} stands at the top level of the book; place it before or after a part, a standalone chapter or a note.`,
         { kind },
+    );
+}
+
+export function undoTooLate(): EditRefusal {
+    return refusal(
+        EditRefusalCode.UndoTooLate,
+        'book.yml changed after this edit, so the edit can no longer be undone.',
     );
 }
 

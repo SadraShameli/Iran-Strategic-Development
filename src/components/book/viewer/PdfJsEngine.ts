@@ -3,11 +3,16 @@ import type * as PdfJsViewer from 'pdfjs-dist/web/pdf_viewer.mjs';
 
 import type { PageSpan } from '~/lib/book/snapshot';
 
+import {
+    markedRect,
+    type MarkRect,
+    markRects,
+} from '~/components/book/viewer/markedRects';
 import { orderTextLayer } from '~/components/book/viewer/orderTextLayer';
-import { PdfLoadError } from '~/components/book/viewer/PdfLoadError';
 import { DEFAULT_VIEW_SETTINGS } from '~/components/book/viewer/PdfViewerController';
 import {
     type ClientPoint,
+    type HitMark,
     type OpenedDocument,
     type PdfEngine,
     type PdfStage,
@@ -17,6 +22,7 @@ import {
     type ViewSettings,
     type Zoom,
 } from '~/components/book/viewer/types';
+import { reach, RequestError } from '~/lib/request/requestFailure';
 
 type PageLabel = (page: number) => string;
 
@@ -46,6 +52,7 @@ interface ViewArea {
 const TEXT_LAYER_ENABLED = 1;
 const FIRST_PAINT_TIMEOUT_MS = 1500;
 const ZOOM_DRAWING_DELAY_MS = 300;
+const PAGE_GAP = 20;
 const SCALE_TOLERANCE = 0.005;
 const IDLE_THUMBNAIL: ThumbnailTask = {
     cancel: ignoreClosedStage,
@@ -53,7 +60,9 @@ const IDLE_THUMBNAIL: ThumbnailTask = {
 };
 const TRANSPORT_GRACE_MS = 1000;
 const STAGE_CLASS =
-    '[&_.textLayer_span]:font-(family-name:--font-persian)! absolute inset-0 overflow-auto overscroll-contain bg-muted/50 outline-none data-[state=hidden]:pointer-events-none data-[state=hidden]:invisible dark:bg-background';
+    '[&_.textLayer_span]:font-(family-name:--font-persian)! absolute inset-0 overflow-auto overscroll-contain bg-muted/50 outline-none data-[state=hidden]:pointer-events-none data-[state=hidden]:invisible dark:bg-background dark:data-[dimmed=true]:[&_.page]:brightness-75';
+const MARK_CLASS =
+    'pointer-events-none absolute z-10 rounded-xs outline-2 outline-offset-1 outline-signal';
 
 class PdfJsRuntimeLoader {
     #pending: Promise<PdfJsRuntime> | undefined;
@@ -89,6 +98,9 @@ class PdfJsStage implements PdfStage {
     #isDestroyed = false;
     #linkService: null | PdfJsViewer.PDFLinkService = null;
     #location: null | ViewerTarget = null;
+    readonly #mark: HTMLDivElement;
+    #markedPage: null | number = null;
+    #markRequest = 0;
     readonly #pageLabel: PageLabel;
     #pageListener: ((page: number) => void) | null = null;
     readonly #pages: HTMLDivElement;
@@ -109,8 +121,11 @@ class PdfJsStage implements PdfStage {
         this.#element.className = STAGE_CLASS;
         this.#element.dir = 'ltr';
         this.#element.tabIndex = -1;
+        this.#mark = host.ownerDocument.createElement('div');
+        this.#mark.className = MARK_CLASS;
+        this.#mark.dataset.slot = 'current-match';
         this.#pages = host.ownerDocument.createElement('div');
-        this.#pages.className = 'pdfViewer';
+        this.#pages.className = 'pdfViewer pt-5';
         this.#element.append(this.#pages);
         host.append(this.#element);
     }
@@ -170,6 +185,13 @@ class PdfJsStage implements PdfStage {
             { signal },
         );
         eventBus.on(
+            'pagerendered',
+            ({ pageNumber }: { pageNumber: number }) => {
+                if (pageNumber === this.#markedPage) this.#attachMark();
+            },
+            { signal },
+        );
+        eventBus.on(
             'pagechanging',
             (event: { pageNumber: number }) => {
                 this.#pageListener?.(event.pageNumber);
@@ -189,6 +211,41 @@ class PdfJsStage implements PdfStage {
             },
             { signal },
         );
+    }
+
+    #attachMark(): void {
+        if (this.#markedPage === null) return;
+        const view: unknown = this.#viewer?.getPageView(this.#markedPage - 1);
+        if (isPageView(view)) view.div.append(this.#mark);
+    }
+
+    async #findMark({ lines, order, page }: HitMark): Promise<void> {
+        const document = this.#document;
+        const runtime = this.#runtime;
+        if (!document || !runtime) return;
+        const request = this.#markRequest;
+        const source = await document.getPage(page);
+        const drawings = await source.getOperatorList();
+        if (request !== this.#markRequest) return;
+        const { height, width } = source.getViewport({ scale: 1 });
+        const rect = markedRect(
+            markRects(drawings, runtime.lib.OPS, height),
+            lines,
+            order,
+        );
+        if (!rect) return;
+        this.#placeMark(rect, width, height);
+        this.#markedPage = page;
+        this.#attachMark();
+    }
+
+    #placeMark(rect: MarkRect, width: number, height: number): void {
+        Object.assign(this.#mark.style, {
+            height: share(rect.height, height),
+            left: share(rect.left, width),
+            top: share(rect.top, height),
+            width: share(rect.width, width),
+        });
     }
 
     #observeSize(): void {
@@ -238,9 +295,29 @@ class PdfJsStage implements PdfStage {
         ];
     }
 
+    #scrollTo(viewer: PdfJsViewer.PDFViewer, target: ViewerTarget): void {
+        if (!target.top) {
+            viewer.scrollPageIntoView({ pageNumber: target.page });
+            this.#element.scrollTop -= PAGE_GAP;
+            return;
+        }
+        viewer.scrollPageIntoView({
+            allowNegativeOffset: true,
+            destArray: [
+                null,
+                { name: 'XYZ' },
+                null,
+                this.#pageTop(target.page) - target.top,
+                null,
+            ],
+            pageNumber: target.page,
+        });
+    }
+
     apply(settings: ViewSettings): void {
         const previous = this.#settings;
         this.#settings = settings;
+        this.#element.dataset.dimmed = String(settings.dimmed);
         if (!this.#document) return;
         if (previous.mode !== settings.mode) this.#applyLayout(settings.mode);
         if (
@@ -276,25 +353,31 @@ class PdfJsStage implements PdfStage {
         const viewer = this.#viewer;
         if (!viewer) return;
         this.#location = target;
-        if (target.top === undefined) {
-            viewer.scrollPageIntoView({ pageNumber: target.page });
-            return;
+        const { scrollLeft } = this.#element;
+        this.#scrollTo(viewer, target);
+        if (
+            target.left !== undefined ||
+            this.#settings.mode !== ViewMode.Spread
+        ) {
+            this.#element.scrollLeft = target.left ?? scrollLeft;
         }
-        viewer.scrollPageIntoView({
-            allowNegativeOffset: true,
-            destArray: [
-                null,
-                { name: 'XYZ' },
-                null,
-                this.#pageTop(target.page) - target.top,
-                null,
-            ],
-            pageNumber: target.page,
-        });
     }
 
     location(): ViewerTarget {
-        return this.#location ?? { page: this.#viewer?.currentPageNumber ?? 1 };
+        const { scrollLeft } = this.#element;
+        return {
+            ...(this.#location ?? {
+                page: this.#viewer?.currentPageNumber ?? 1,
+            }),
+            ...(scrollLeft > 0 && { left: scrollLeft }),
+        };
+    }
+
+    mark(hit: HitMark | null): void {
+        this.#markRequest += 1;
+        this.#markedPage = null;
+        this.#mark.remove();
+        if (hit) void this.#findMark(hit).catch(ignoreClosedStage);
     }
 
     onPageChange(listener: (page: number) => void): void {
@@ -344,6 +427,7 @@ class PdfJsStage implements PdfStage {
         this.#labelPages(document.numPages, pages?.start ?? 1);
         this.#document = document;
         this.#settings = settings;
+        this.#element.dataset.dimmed = String(settings.dimmed);
         this.#applyLayout(settings.mode);
         this.#applyZoom(settings.zoom);
         this.#listen(eventBus, signal);
@@ -443,9 +527,9 @@ async function fetchPdf(
     source: string,
     signal: AbortSignal,
 ): Promise<Uint8Array> {
-    const response = await fetch(source, { signal });
+    const response = await reach(source, { signal });
     if (!response.ok) {
-        throw new PdfLoadError(response.status);
+        throw RequestError.answered(response.status);
     }
     return new Uint8Array(await response.arrayBuffer());
 }
@@ -528,6 +612,10 @@ function nextEvent<T>(
     });
     void promise.catch(ignoreClosedStage);
     return promise;
+}
+
+function share(part: number, whole: number): string {
+    return `${String((part / whole) * 100)}%`;
 }
 
 function windowedDocument(

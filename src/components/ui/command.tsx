@@ -61,23 +61,31 @@ function CommandDialog({
 }
 
 function CommandInput({
+    children,
     className,
+    wrapperClassName,
     ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<typeof CommandPrimitive.Input> & {
+    wrapperClassName?: string;
+}) {
     return (
         <div
             data-slot="command-input-wrapper"
-            className="flex h-9 items-center gap-2 border-b px-3"
+            className={cn(
+                'm-2 flex h-8 shrink-0 items-center gap-2 rounded-lg border border-input px-2.5 transition-colors has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-focus pointer-coarse:min-h-11',
+                wrapperClassName,
+            )}
         >
-            <SearchIcon className="size-4 shrink-0 opacity-50" />
+            <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
             <CommandPrimitive.Input
                 data-slot="command-input"
                 className={cn(
-                    'flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
+                    'flex size-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
                     className,
                 )}
                 {...props}
             />
+            {children}
         </div>
     );
 }
@@ -147,7 +155,7 @@ function CommandItem({
         <CommandPrimitive.Item
             data-slot="command-item"
             className={cn(
-                "group/command-item relative flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
+                "group/command-item relative flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground pointer-coarse:min-h-11 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='_text-'])]:text-muted-foreground [&_svg:not([class*='size-'])]:size-4",
                 className,
             )}
             {...props}
@@ -163,7 +171,7 @@ function CommandShortcut({
         <span
             data-slot="command-shortcut"
             className={cn(
-                'ms-auto text-xs tracking-widest text-muted-foreground',
+                'ms-auto text-xs tracking-widest text-muted-foreground pointer-coarse:hidden',
                 className,
             )}
             {...props}

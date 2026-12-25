@@ -10,12 +10,15 @@ import { mount, type Mounted } from '../dom';
 function drag(view: Mounted, clientX: number): void {
     const handle = handleOf(view);
     handle.setPointerCapture = vi.fn();
-    handle.releasePointerCapture = vi.fn();
     vi.spyOn(wrapperOf(view), 'getBoundingClientRect').mockReturnValue(
         new DOMRect(0, 0, 1200, 800),
     );
     act(() => {
-        for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
+        for (const type of [
+            'pointerdown',
+            'pointermove',
+            'lostpointercapture',
+        ]) {
             handle.dispatchEvent(
                 new PointerEvent(type, { bubbles: true, clientX }),
             );
@@ -113,6 +116,27 @@ describe('SidebarResizeHandle', () => {
             expect(document.cookie).toContain('sidebar-width=400');
         },
     );
+
+    it('keeps the browser from dragging a link away during a quick pull', async () => {
+        view = await mountHandle();
+        const press = new MouseEvent('mousedown', {
+            bubbles: true,
+            cancelable: true,
+        });
+
+        handleOf(view).dispatchEvent(press);
+
+        expect(press.defaultPrevented).toBe(true);
+    });
+
+    it('ends the pull however the browser takes the pointer away', async () => {
+        view = await mountHandle();
+
+        drag(view, 400);
+
+        expect(wrapperOf(view).dataset.resizing).toBeUndefined();
+        expect(document.cookie).toContain('sidebar-width=400');
+    });
 
     it('never goes below the minimum width', async () => {
         view = await mountHandle();

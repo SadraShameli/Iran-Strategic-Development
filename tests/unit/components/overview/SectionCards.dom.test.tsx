@@ -30,12 +30,28 @@ describe('SectionCards', () => {
         expect(textOf(card(view, 'Words'))).toContain('70,000 characters');
         expect(textOf(card(view, 'Chapters'))).toContain('4');
         expect(textOf(card(view, 'Chapters'))).toContain(
-            '2 written · 2 planned · 1 note',
+            '2 written · 2 planned',
         );
-        expect(textOf(card(view, 'Last updated'))).toContain('2m ago');
+        expect(textOf(card(view, 'Last updated'))).toContain('2 min ago');
         expect(textOf(card(view, 'Last updated'))).toContain(
-            'After every save',
+            'Saving renews the PDF',
         );
+    });
+
+    it.each([
+        [Locale.English, 'Chapters', '1 written'],
+        [Locale.Persian, 'فصل‌ها', '۱ نوشته‌شده'],
+        [Locale.Dutch, 'Hoofdstukken', '1 geschreven'],
+    ])('leaves out a count of zero in %s', (locale, title, text) => {
+        const snapshot = sampleSnapshot();
+        const stats = { ...snapshot.stats, chapters: 1, plannedChapters: 0 };
+        view = mount(
+            <SectionCards now={NOW} snapshot={{ ...snapshot, stats }} />,
+            locale,
+        );
+
+        expect(textOf(card(view, title))).toContain(text);
+        expect(textOf(card(view, title))).not.toContain('·');
     });
 
     it('counts in Persian', () => {
@@ -45,7 +61,7 @@ describe('SectionCards', () => {
         );
 
         expect(textOf(card(view, 'فصل‌ها'))).toContain(
-            '۲ نوشته‌شده · ۲ در برنامه · ۱ یادداشت',
+            '۲ نوشته‌شده · ۲ در برنامه',
         );
         expect(textOf(card(view, 'آخرین به‌روزرسانی'))).toContain(
             '۲ دقیقه پیش',
@@ -58,9 +74,30 @@ describe('SectionCards', () => {
         expect(textOf(card(view, 'Last updated'))).toContain(
             'The last update failed',
         );
-        expect(textOf(card(view, 'Last updated'))).toContain('2m ago');
+        expect(textOf(card(view, 'Last updated'))).toContain('2 min ago');
         expect(card(view, 'Last updated')?.dataset.state).toBe('failed');
     });
+
+    it.each([
+        [Locale.English, 'Last updated', 'Being updated now'],
+        [Locale.Persian, 'آخرین به‌روزرسانی', 'در حال به‌روزرسانی'],
+        [Locale.Dutch, 'Laatst bijgewerkt', 'Wordt nu bijgewerkt'],
+    ])(
+        'says in %s that the PDF is being updated, also after a failure',
+        (locale, title, text) => {
+            view = mount(
+                <SectionCards
+                    isBuilding
+                    now={NOW}
+                    snapshot={failedSnapshot()}
+                />,
+                locale,
+            );
+
+            expect(textOf(card(view, title))).toContain(text);
+            expect(card(view, title)?.dataset.state).toBeUndefined();
+        },
+    );
 
     it('says that a book was never updated', () => {
         view = mount(

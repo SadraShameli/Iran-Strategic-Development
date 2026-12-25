@@ -1,5 +1,10 @@
 import { type BookNode, leafEntry } from '~/lib/book/editing/bookStructure';
+import { entryTitle } from '~/lib/book/labels';
 import { EntryKind } from '~/lib/book/snapshot';
+
+export function fileIdentity(file: string): string {
+    return `file:${file}`;
+}
 
 export function identityKeys(
     nodes: readonly BookNode[],
@@ -22,9 +27,20 @@ export function identityKeys(
 }
 
 export function identityOf(node: BookNode): string {
-    if (node.kind === EntryKind.Part) return `part:${node.part.title}`;
+    if (node.kind === EntryKind.Part) return partIdentity(node.part.title);
     const entry = leafEntry(node);
     return entry.planned || entry.file === undefined
-        ? `${node.kind}:planned:${entry.title || entry.label}`
-        : `file:${entry.file}`;
+        ? plannedIdentity(node.kind, entryTitle(entry))
+        : fileIdentity(entry.file);
+}
+
+export function partIdentity(title: string): string {
+    return `part:${title}`;
+}
+
+export function plannedIdentity(
+    kind: EntryKind.Chapter | EntryKind.Note,
+    title: string,
+): string {
+    return `${kind}:planned:${title}`;
 }

@@ -37,7 +37,7 @@ describe('exportLinks', () => {
             {
                 fileName: '',
                 href: '/api/book/export?chapter=6',
-                label: 'This chapter (pp. 12–39)',
+                label: 'This chapter (pp. 12 to 39)',
             },
             {
                 fileName: '',
@@ -54,8 +54,7 @@ describe('exportLinks', () => {
 });
 
 describe('pageRangeHref', () => {
-    it('keeps the book page numbers and orders the range', () => {
+    it('keeps the book page numbers', () => {
         expect(pageRangeHref(37, 58)).toBe('/api/book/export?pages=37-58');
-        expect(pageRangeHref(58, 37)).toBe('/api/book/export?pages=37-58');
     });
 });

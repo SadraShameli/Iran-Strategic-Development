@@ -1,17 +1,34 @@
 import { cn } from 'cn';
-import { Fragment, type ReactNode, useCallback } from 'react';
+import {
+    type CSSProperties,
+    Fragment,
+    type ReactNode,
+    useCallback,
+} from 'react';
 
+import { MissingPicture } from '~/components/research/MissingPicture';
+import { ResearchTable } from '~/components/research/ResearchTable';
+import { ContentLabel, SideScroller } from '~/components/research/SideScroller';
+import { FoundWord } from '~/components/search/FoundWord';
 import {
     InlineKind,
+    inlineLines,
     type InlineToken,
-    inlineTokens,
+    pictureName,
 } from '~/lib/book/research/researchInline';
 import {
-    type CellAlignment,
     GroupKind,
     type ResearchGroup,
 } from '~/lib/book/research/researchLayout';
+import { lineAnchor } from '~/lib/book/research/researchLocation';
 import { matchRanges } from '~/lib/book/search/snippets';
+import { textDirection } from '~/lib/book/textDirection';
+import { TextDirection } from '~/lib/i18n/Locale';
+
+export interface LineAnchor {
+    readonly 'data-opened': true | undefined;
+    readonly id: string;
+}
 
 export interface ResearchGroupsProps {
     readonly groups: readonly ResearchGroup[];
@@ -31,11 +48,12 @@ const HEADING_STYLES: Readonly<Record<HeadingTag, string>> = {
     h6: 'mt-5 mb-2 text-base font-semibold',
 };
 
-const TARGET = 'rounded-md bg-highlight/25 ring-2 ring-highlight';
-
-export function lineAnchor(line: number): string {
-    return `line-${String(line)}`;
-}
+const COLUMN = 'mx-auto max-w-text wrap-anywhere';
+const OPENED =
+    'data-opened:relative data-opened:isolate data-opened:before:pointer-events-none data-opened:before:absolute data-opened:before:-inset-y-1.5 data-opened:before:-end-2 data-opened:before:start-(--band-start,-0.5rem) data-opened:before:-z-10 data-opened:before:rounded-lg data-opened:before:border-2 data-opened:before:border-highlight data-opened:before:bg-highlight/25';
+const BAND_REM = 0.25;
+const MARKER_REM = 1;
+const REM_PER_DIGIT = 0.65;
 
 export function ResearchGroups({
     groups,
@@ -54,10 +72,6 @@ export function ResearchGroups({
     ));
 }
 
-function alignmentStyle(alignment: CellAlignment | undefined) {
-    return alignment ? { textAlign: alignment } : undefined;
-}
-
 function GroupView({
     group,
     highlight,
@@ -69,33 +83,49 @@ function GroupView({
     onHeading?: (heading: number, element: HTMLElement | null) => void;
     target: null | number;
 }>) {
-    const marked = (line: number) => (line === target ? TARGET : undefined);
+    const anchor = (line: number) => ({
+        'data-opened': line === target || undefined,
+        id: lineAnchor(line),
+    });
+    const { direction } = group;
     switch (group.kind) {
         case GroupKind.Break: {
-            return <hr className="my-8" id={lineAnchor(group.line)} />;
+            return (
+                <hr
+                    className={cn(COLUMN, 'my-8 overflow-visible', OPENED)}
+                    {...anchor(group.line)}
+                />
+            );
         }
         case GroupKind.Code: {
             return (
-                <pre
-                    className={cn(
-                        'my-4 overflow-x-auto rounded-md bg-muted p-3 font-mono text-sm/6',
-                        marked(group.line),
-                    )}
-                    dir="ltr"
-                    id={lineAnchor(group.line)}
+                <SideScroller
+                    className={cn(COLUMN, 'my-4 rounded-md', OPENED)}
+                    direction={TextDirection.LeftToRight}
+                    label={ContentLabel.Code}
+                    {...anchor(group.line)}
                 >
-                    <code>{group.source}</code>
-                </pre>
+                    <pre className="w-max min-w-full bg-muted p-3 font-mono text-sm/6">
+                        <code>
+                            {group.source.split('\n').map((line, index) => (
+                                <Fragment key={String(index)}>
+                                    {index > 0 ? '\n' : null}
+                                    <Marked highlight={highlight} text={line} />
+                                </Fragment>
+                            ))}
+                        </code>
+                    </pre>
+                </SideScroller>
             );
         }
         case GroupKind.Heading: {
             return (
                 <HeadingView
-                    className={marked(group.line)}
+                    anchor={anchor(group.line)}
+                    direction={direction}
                     heading={group.heading}
                     highlight={highlight}
                     level={group.level}
-                    line={group.line}
                     onHeading={onHeading}
                     source={group.source}
                 />
@@ -106,14 +136,17 @@ function GroupView({
             return (
                 <List
                     className={cn(
-                        'my-4 flex flex-col gap-1.5 ps-6',
-                        group.ordered ? 'list-decimal' : 'list-disc',
+                        COLUMN,
+                        'my-4 flex flex-col gap-1.5',
+                        markerStyle(group.ordered, direction),
                     )}
+                    dir={direction}
+                    style={markerSpace(group.items)}
                 >
                     {group.items.map((item) => (
                         <li
-                            className={cn('leading-8', marked(item.line))}
-                            id={lineAnchor(item.line)}
+                            className={cn('leading-8', OPENED)}
+                            {...anchor(item.line)}
                             key={item.line}
                             style={
                                 item.depth > 0
@@ -122,8 +155,10 @@ function GroupView({
                                       }
                                     : undefined
                             }
+                            value={item.number ?? undefined}
                         >
                             <Inline
+                                direction={direction}
                                 highlight={highlight}
                                 source={item.source}
                             />
@@ -135,23 +170,35 @@ function GroupView({
         case GroupKind.Paragraph: {
             return (
                 <p
-                    className={cn('my-4 leading-8', marked(group.line))}
-                    id={lineAnchor(group.line)}
+                    className={cn(COLUMN, 'my-4 leading-8', OPENED)}
+                    dir={direction}
+                    {...anchor(group.line)}
                 >
-                    <Inline highlight={highlight} source={group.source} />
+                    <Inline
+                        direction={direction}
+                        highlight={highlight}
+                        source={group.source}
+                    />
                 </p>
             );
         }
         case GroupKind.Quote: {
             return (
-                <blockquote className="my-5 flex flex-col gap-3 border-s-4 border-primary/30 ps-4 text-foreground/85">
+                <blockquote
+                    className={cn(
+                        COLUMN,
+                        'my-5 flex flex-col gap-3 border-s-4 border-primary/30 ps-4 text-foreground/85',
+                    )}
+                    dir={direction}
+                >
                     {group.paragraphs.map((paragraph) => (
                         <p
-                            className={cn('leading-8', marked(paragraph.line))}
-                            id={lineAnchor(paragraph.line)}
+                            className={cn('leading-8', OPENED)}
+                            {...anchor(paragraph.line)}
                             key={paragraph.line}
                         >
                             <Inline
+                                direction={direction}
                                 highlight={highlight}
                                 source={paragraph.source}
                             />
@@ -162,83 +209,42 @@ function GroupView({
         }
         case GroupKind.Table: {
             return (
-                <div className="my-5 overflow-x-auto rounded-md border">
-                    <table
-                        className="w-full border-collapse text-sm"
-                        id={lineAnchor(group.line)}
-                    >
-                        <thead className="bg-muted/60">
-                            <tr className={marked(group.line)}>
-                                {group.header.map((cell, index) => (
-                                    <th
-                                        className="border-b px-3 py-2 text-start font-semibold"
-                                        key={`${String(index)}-${cell}`}
-                                        style={alignmentStyle(
-                                            group.alignments[index],
-                                        )}
-                                    >
-                                        <Inline
-                                            highlight={highlight}
-                                            source={cell}
-                                        />
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {group.rows.map((row) => (
-                                <tr
-                                    className={cn(
-                                        'border-b last:border-b-0',
-                                        marked(row.line),
-                                    )}
-                                    id={lineAnchor(row.line)}
-                                    key={row.line}
-                                >
-                                    {row.cells.map((cell, index) => (
-                                        <td
-                                            className="px-3 py-2 align-top leading-7"
-                                            key={`${String(index)}-${cell}`}
-                                            style={alignmentStyle(
-                                                group.alignments[index],
-                                            )}
-                                        >
-                                            <Inline
-                                                highlight={highlight}
-                                                source={cell}
-                                            />
-                                        </td>
-                                    ))}
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <ResearchTable
+                    anchor={anchor}
+                    renderCell={(source) => (
+                        <Inline
+                            direction={direction}
+                            highlight={highlight}
+                            source={source}
+                        />
+                    )}
+                    table={group}
+                />
             );
         }
     }
 }
 
 function HeadingView({
-    className,
+    anchor,
+    direction,
     heading,
     highlight,
     level,
-    line,
     onHeading,
     source,
 }: Readonly<{
-    className: string | undefined;
-    heading: number;
+    anchor: LineAnchor;
+    direction: TextDirection;
+    heading: null | number;
     highlight: null | RegExp;
     level: number;
-    line: number;
     onHeading?: (heading: number, element: HTMLElement | null) => void;
     source: string;
 }>) {
     const register = useCallback(
         (element: HTMLElement | null) => {
-            onHeading?.(heading, element);
+            if (heading !== null) onHeading?.(heading, element);
         },
         [heading, onHeading],
     );
@@ -246,23 +252,43 @@ function HeadingView({
     return (
         <Tag
             className={cn(
+                COLUMN,
                 'scroll-mt-6 leading-normal',
                 HEADING_STYLES[Tag],
-                className,
+                OPENED,
             )}
-            id={lineAnchor(line)}
+            dir={direction}
+            {...anchor}
             ref={register}
         >
-            <Inline highlight={highlight} source={source} />
+            <Inline
+                direction={direction}
+                highlight={highlight}
+                source={source}
+            />
         </Tag>
     );
 }
 
 function Inline({
+    direction,
     highlight,
     source,
-}: Readonly<{ highlight: null | RegExp; source: string }>) {
-    return <Tokens highlight={highlight} tokens={inlineTokens(source)} />;
+}: Readonly<{
+    direction: TextDirection;
+    highlight: null | RegExp;
+    source: string;
+}>) {
+    return inlineLines(source).map((line, index) => {
+        const own = textDirection(line.text) ?? direction;
+        const tokens = <Tokens highlight={highlight} tokens={line.tokens} />;
+        return (
+            <Fragment key={String(index)}>
+                {index > 0 ? <br /> : null}
+                {own === direction ? tokens : <bdi dir={own}>{tokens}</bdi>}
+            </Fragment>
+        );
+    });
 }
 
 function Marked({
@@ -276,18 +302,36 @@ function Marked({
         if (range.start === range.end) continue;
         if (range.start > cursor) parts.push(text.slice(cursor, range.start));
         parts.push(
-            <mark
-                className="rounded-[3px] bg-highlight box-decoration-clone text-highlight-foreground"
-                key={range.start}
-            >
+            <FoundWord key={`${String(highlight)}:${String(range.start)}`}>
                 {text.slice(range.start, range.end)}
-            </mark>,
+            </FoundWord>,
         );
         cursor = range.end;
     }
     if (cursor === 0) return text;
     if (cursor < text.length) parts.push(text.slice(cursor));
     return parts;
+}
+
+function markerSpace(
+    items: readonly { readonly number: null | number }[],
+): CSSProperties & Record<`--${string}`, string> {
+    const digits = Math.max(
+        1,
+        ...items.map((item) => String(item.number ?? '').length),
+    );
+    const space = MARKER_REM + digits * REM_PER_DIGIT;
+    return {
+        '--band-start': `${String(-space - BAND_REM)}rem`,
+        paddingInlineStart: `${String(space)}rem`,
+    };
+}
+
+function markerStyle(isOrdered: boolean, direction: TextDirection): string {
+    if (!isOrdered) return 'list-disc';
+    return direction === TextDirection.RightToLeft
+        ? 'list-[persian]'
+        : 'list-decimal';
 }
 
 function Tokens({
@@ -307,7 +351,7 @@ function Tokens({
                         dir="auto"
                         key={key}
                     >
-                        {token.text}
+                        <Marked highlight={highlight} text={token.text} />
                     </code>
                 );
             }
@@ -319,10 +363,13 @@ function Tokens({
                 );
             }
             case InlineKind.Image: {
+                const name = pictureName(token.alt);
                 return (
-                    <span className="text-muted-foreground" key={key}>
-                        [{token.alt || '…'}]
-                    </span>
+                    <MissingPicture key={key}>
+                        {name === null ? null : (
+                            <Marked highlight={highlight} text={name} />
+                        )}
+                    </MissingPicture>
                 );
             }
             case InlineKind.Link: {

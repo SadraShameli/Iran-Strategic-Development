@@ -7,8 +7,9 @@ import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { Button } from '~/components/ui/button';
 import { type BookNode, bookStructure } from '~/lib/book/editing/bookStructure';
 import { EntryKind } from '~/lib/book/snapshot';
+import { isolated } from '~/lib/i18n/bidi';
 
-import { click, mount, type Mounted, press, textOf, type } from '../dom';
+import { click, focus, mount, type Mounted, press, textOf, type } from '../dom';
 import { MANIFEST_SHA, sampleSnapshot } from '../fixtures';
 import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 import { fakeBookServer, type SentRequest } from './fakeBookServer';
@@ -82,7 +83,7 @@ describe('EntryActions', () => {
         const client = await seededSnapshotClient(snapshot);
         view = mount(
             <WithSnapshot client={client}>
-                <EditingProvider api={server.api} isEnabled>
+                <EditingProvider api={server.api}>
                     <StructureDialogsProvider>
                         <EntryActions node={nodeOf(key)} structure={structure}>
                             <Button aria-label="More actions">⋯</Button>
@@ -98,6 +99,32 @@ describe('EntryActions', () => {
         return server;
     }
 
+    it('explains its three dots with the tooltip of the site', async () => {
+        const client = await seededSnapshotClient(sampleSnapshot());
+        view = mount(
+            <WithSnapshot client={client}>
+                <EditingProvider api={fakeBookServer().api}>
+                    <StructureDialogsProvider>
+                        <EntryActions
+                            node={nodeOf('chapter-6')}
+                            structure={structure}
+                        >
+                            <Button aria-label="More actions">⋯</Button>
+                        </EntryActions>
+                    </StructureDialogsProvider>
+                </EditingProvider>
+            </WithSnapshot>,
+        );
+
+        focus(view.container.querySelector('button'));
+
+        expect(
+            textOf(
+                document.body.querySelector('[data-slot="tooltip-content"]'),
+            ),
+        ).toContain('More actions');
+    });
+
     it('opens a written chapter in the editor', async () => {
         await render('chapter-6');
 
@@ -111,6 +138,12 @@ describe('EntryActions', () => {
         const { sent } = await render('chapter-0');
 
         click(menuItem('Start writing'));
+        await settle();
+        expect(posted(sent)).toBeUndefined();
+        expect(
+            textOf(document.body.querySelector('[role="alertdialog"]')),
+        ).toContain('پیش از کاشت');
+        click(document.body.querySelector('[data-slot="alert-dialog-action"]'));
         await settle();
 
         expect(posted(sent)).toEqual({
@@ -200,16 +233,16 @@ describe('EntryActions', () => {
         });
     });
 
-    it('removes an entry from book.yml after saying its file stays', async () => {
+    it('removes an entry from book.yml after saying its text is kept', async () => {
         const { sent } = await render('chapter-6');
 
-        click(menuItem('Remove from the book'));
+        click(menuItem('Take out of the book'));
         const confirmation = document.body.querySelector(
             '[role="alertdialog"]',
         );
-        expect(textOf(confirmation)).toContain('content/book/part-2/vision.md');
-        expect(textOf(confirmation)).toContain('stays');
-        click(dialogButton('Remove'));
+        expect(textOf(confirmation)).toContain('Its text is kept');
+        expect(textOf(confirmation)).not.toContain('.md');
+        click(dialogButton('Take out of the book'));
         await settle();
 
         expect(posted(sent)?.body).toEqual({
@@ -218,6 +251,21 @@ describe('EntryActions', () => {
             manifestSha: MANIFEST_SHA,
             op: 'remove',
         });
+    });
+
+    it('says that a part and its planned chapters keep no name', async () => {
+        await render('part-2');
+
+        click(menuItem('Take out of the book'));
+
+        const confirmation = textOf(
+            document.body.querySelector('[role="alertdialog"]'),
+        );
+        expect(confirmation).toContain(
+            'The name of the part and its planned chapter are not kept',
+        );
+        expect(confirmation).toContain(`choose “${isolated('Undo')}”`);
+        expect(confirmation).not.toContain('No text is deleted');
     });
 
     it('waits for an update when the page does not know its book.yml', async () => {
@@ -230,7 +278,7 @@ describe('EntryActions', () => {
             'The book is being updated',
         );
         expect(menuItem('Rename')?.dataset.disabled).toBe('');
-        expect(menuItem('Remove from the book')?.dataset.disabled).toBe('');
+        expect(menuItem('Take out of the book')?.dataset.disabled).toBe('');
         expect(menuItem('Edit')?.dataset.disabled).toBeUndefined();
         expect(sent).toEqual([]);
     });

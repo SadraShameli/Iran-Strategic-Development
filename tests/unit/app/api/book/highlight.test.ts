@@ -166,7 +166,7 @@ describe('GET /api/book/highlight', () => {
             (_, signal: AbortSignal) =>
                 new Promise((_resolve, reject) => {
                     signal.addEventListener('abort', () => {
-                        reject(new DOMException('gone', 'AbortError'));
+                        reject(new DOMException('gone', 'ResponseAborted'));
                     });
                 }),
         );

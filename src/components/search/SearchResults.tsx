@@ -1,12 +1,7 @@
 'use client';
 
-import {
-    NotebookTextIcon,
-    SearchIcon,
-    SearchXIcon,
-    SparklesIcon,
-    XIcon,
-} from 'lucide-react';
+import { cn } from 'cn';
+import { SearchIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
     type KeyboardEvent,
@@ -17,104 +12,83 @@ import {
     useState,
 } from 'react';
 
-import type { SearchResult } from '~/lib/book/search/BookSearch';
-import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
-import type { MessageKey, Translator } from '~/lib/i18n/Translator';
+import type { MessageKey } from '~/lib/i18n/Translator';
 
-import { Persian } from '~/components/book/Persian';
-import { HighlightedSnippet } from '~/components/search/HighlightedSnippet';
 import { MATCH_MODE_OPTIONS } from '~/components/search/matchModes';
+import { ResultCard } from '~/components/search/ResultCard';
+import { ScopeSelect } from '~/components/search/ScopeSelect';
+import {
+    BLOCK_KIND_LABELS,
+    EVERYWHERE,
+} from '~/components/search/searchChoices';
 import {
     hitScope,
     isBlockKind,
-    isMatchMode,
-    parseScopeValue,
+    isSearchOrder,
     resultHref,
-    scopeValue,
     type SearchFilters,
 } from '~/components/search/searchLocation';
+import { SearchState } from '~/components/search/SearchState';
 import { typedDirection } from '~/components/search/typedDirection';
-import { Badge } from '~/components/ui/badge';
-import { Button } from '~/components/ui/button';
-import {
-    Empty,
-    EmptyContent,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '~/components/ui/empty';
+import { TablePager } from '~/components/table/TablePager';
 import {
     InputGroup,
     InputGroupAddon,
     InputGroupButton,
     InputGroupInput,
 } from '~/components/ui/input-group';
-import { Item, ItemContent, ItemHeader } from '~/components/ui/item';
 import {
     Select,
     SelectContent,
-    SelectGroup,
     SelectItem,
-    SelectLabel,
     SelectSeparator,
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
 import { Spinner } from '~/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
+import { IconTooltip } from '~/components/ui/tooltip';
+import { useIsScreen } from '~/hooks/useIsScreen';
 import {
-    bookGroups,
-    type BookLeaf,
     bookLeaves,
     type BookNode,
-    type BookScope,
-    leafEntry,
     leafKey,
-    leafScope,
     scopeKey,
 } from '~/lib/book/editing/bookStructure';
+import { SearchOrder, type SearchResult } from '~/lib/book/search/BookSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
-import { BlockKind, EntryKind } from '~/lib/book/snapshot';
-import { Link } from '~/lib/i18n/navigation';
+import { isMatchMode, LONGEST_QUERY } from '~/lib/book/search/searchQuery';
+import { BlockKind } from '~/lib/book/snapshot';
 import { useFormat } from '~/lib/i18n/useFormat';
 
-const BLOCK_KIND_LABELS: Readonly<Record<BlockKind, MessageKey<'search'>>> = {
-    [BlockKind.Code]: 'blockKinds.code',
-    [BlockKind.Heading]: 'blockKinds.heading',
-    [BlockKind.ListItem]: 'blockKinds.listItem',
-    [BlockKind.Paragraph]: 'blockKinds.paragraph',
-    [BlockKind.Quote]: 'blockKinds.quote',
-    [BlockKind.TableRow]: 'blockKinds.tableRow',
+const ORDER_LABELS: Readonly<Record<SearchOrder, MessageKey<'search'>>> = {
+    [SearchOrder.BestMatch]: 'order.bestMatch',
+    [SearchOrder.Book]: 'order.book',
 };
 
-const SCOPE_LABELS: Readonly<Record<BookScope['kind'], MessageKey<'search'>>> =
-    {
-        [EntryKind.Chapter]: 'scope.chapter',
-        [EntryKind.Note]: 'scope.note',
-    };
-
-const EVERYWHERE = 'all';
+const UNDER_HEADER = 'scroll-mt-[calc(var(--header-height)+0.5rem)]';
 
 export interface SearchResultsProps {
     readonly filters: SearchFilters;
+    readonly isLoading: boolean;
     readonly isPending: boolean;
     readonly isReady: boolean;
     readonly onFiltersChange: (filters: SearchFilters) => void;
     readonly onOpen: (href: string) => void;
-    readonly onShowMore: () => void;
     readonly outcome: null | SearchResult;
+    readonly pageSize: number;
     readonly structure: readonly BookNode[];
 }
 
 export function SearchResults({
     filters,
+    isLoading,
     isPending,
     isReady,
     onFiltersChange,
     onOpen,
-    onShowMore,
     outcome,
+    pageSize,
     structure,
 }: SearchResultsProps) {
     const t = useTranslations('search');
@@ -122,6 +96,9 @@ export function SearchResults({
     const listId = useId();
     const inputRef = useRef<HTMLInputElement>(null);
     const listRef = useRef<HTMLUListElement>(null);
+    const summaryRef = useRef<HTMLDivElement>(null);
+    const seenPage = useRef<null | string>(null);
+    const isCompact = useIsScreen('(width < 40rem)');
     const [activeId, setActiveId] = useState<null | string>(null);
     const hits = useMemo(() => outcome?.hits ?? [], [outcome]);
     const leafByKey = useMemo(
@@ -141,14 +118,23 @@ export function SearchResults({
         filters.mode !== MatchMode.Substring;
 
     useEffect(() => {
-        inputRef.current?.focus();
+        inputRef.current?.focus({ preventScroll: true });
     }, []);
 
+    const shownPage = outcome
+        ? `${String(pageSize)}/${String(outcome.page)}`
+        : null;
     useEffect(() => {
-        listRef.current?.children
-            .item(activeIndex)
-            ?.scrollIntoView({ block: 'nearest' });
-    }, [activeIndex]);
+        const isTurned = seenPage.current !== null && shownPage !== null;
+        if (isTurned && seenPage.current !== shownPage) {
+            showTop(summaryRef.current);
+        }
+        seenPage.current = shownPage;
+    }, [shownPage]);
+
+    const change = (patch: Partial<SearchFilters>) => {
+        onFiltersChange({ ...filters, page: 1, ...patch });
+    };
 
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
         if (hits.length === 0) return;
@@ -160,16 +146,20 @@ export function SearchResults({
                 hits.length - 1,
             );
             setActiveId(hits[next]?.blockId ?? null);
+            listRef.current?.children
+                .item(next)
+                ?.scrollIntoView({ block: 'nearest' });
         } else if (event.key === 'Enter') {
             const hit = hits[activeIndex];
             if (!hit) return;
             event.preventDefault();
+            if (isPending) return;
             onOpen(resultHref(hit, filters.query, filters.mode));
         }
     };
 
     return (
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 lg:p-6">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 page-inset">
             <div className="flex flex-col gap-3">
                 <InputGroup className="h-10">
                     <InputGroupInput
@@ -181,11 +171,9 @@ export function SearchResults({
                         className="text-base"
                         dir={typedDirection(filters.query)}
                         enterKeyHint="search"
+                        maxLength={LONGEST_QUERY}
                         onChange={(event) => {
-                            onFiltersChange({
-                                ...filters,
-                                query: event.target.value,
-                            });
+                            change({ query: event.target.value });
                         }}
                         onKeyDown={onKeyDown}
                         placeholder={t('placeholder')}
@@ -200,28 +188,28 @@ export function SearchResults({
                     <InputGroupAddon align="inline-end">
                         {isPending ? <Spinner /> : null}
                         {filters.query ? (
-                            <InputGroupButton
-                                aria-label={t('results.clear')}
-                                onClick={() => {
-                                    onFiltersChange({ ...filters, query: '' });
-                                    inputRef.current?.focus();
-                                }}
-                                size="icon-xs"
-                            >
-                                <XIcon />
-                            </InputGroupButton>
+                            <IconTooltip label={t('results.clear')}>
+                                <InputGroupButton
+                                    aria-label={t('results.clear')}
+                                    onClick={() => {
+                                        change({ query: '' });
+                                        inputRef.current?.focus();
+                                    }}
+                                    size="icon-xs"
+                                >
+                                    <XIcon />
+                                </InputGroupButton>
+                            </IconTooltip>
                         ) : null}
                     </InputGroupAddon>
                 </InputGroup>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-stretch gap-2">
                     <ToggleGroup
                         aria-label={t('modes.label')}
-                        className="max-sm:w-full"
+                        className="items-stretch max-sm:w-full"
                         onValueChange={(value) => {
-                            if (isMatchMode(value))
-                                onFiltersChange({ ...filters, mode: value });
+                            if (isMatchMode(value)) change({ mode: value });
                         }}
-                        size="sm"
                         type="single"
                         value={filters.mode}
                         variant="outline"
@@ -229,7 +217,7 @@ export function SearchResults({
                         {MATCH_MODE_OPTIONS.map(({ label, value }) => (
                             <ToggleGroupItem
                                 aria-label={t(label)}
-                                className="px-3 max-sm:flex-1 dark:data-[state=on]:bg-accent"
+                                className="h-auto min-h-8 px-3 max-sm:flex-1 dark:data-[state=on]:bg-accent"
                                 key={value}
                                 value={value}
                             >
@@ -240,24 +228,21 @@ export function SearchResults({
                     <ScopeSelect
                         leafByKey={leafByKey}
                         onChange={(scope) => {
-                            onFiltersChange({ ...filters, scope });
+                            change({ scope });
                         }}
                         scope={filters.scope}
                         structure={structure}
                     />
                     <Select
                         onValueChange={(value) => {
-                            onFiltersChange({
-                                ...filters,
-                                kind: isBlockKind(value) ? value : null,
-                            });
+                            change({ kind: isBlockKind(value) ? value : null });
                         }}
                         value={filters.kind ?? EVERYWHERE}
                     >
                         <SelectTrigger
                             aria-label={t('blockKinds.label')}
-                            className="w-36"
-                            size="sm"
+                            className="max-sm:min-w-36 max-sm:flex-1 sm:w-36"
+                            isWrapping
                         >
                             <SelectValue />
                         </SelectTrigger>
@@ -273,36 +258,76 @@ export function SearchResults({
                             ))}
                         </SelectContent>
                     </Select>
-                    <span
-                        aria-live="polite"
-                        className="ms-auto text-sm text-muted-foreground tabular-nums"
-                    >
-                        {summaryOf(outcome, hits.length, t, format)}
-                    </span>
                 </div>
             </div>
-            {stateOf(filters.query, isReady, outcome, isNarrowed, t, () => {
-                onFiltersChange({
-                    ...filters,
-                    kind: null,
-                    mode: MatchMode.Substring,
-                    scope: null,
-                });
-            })}
+            <div
+                className={cn(
+                    'flex flex-wrap items-center justify-between gap-2',
+                    UNDER_HEADER,
+                    hits.length === 0 && '-mb-4',
+                )}
+                ref={summaryRef}
+            >
+                <span
+                    aria-live="polite"
+                    className="text-sm text-muted-foreground tabular-nums"
+                >
+                    {outcome && outcome.total > 0
+                        ? t('results.total', {
+                              count: outcome.total,
+                              total: format.count(outcome.total),
+                          })
+                        : null}
+                </span>
+                {hits.length > 0 ? (
+                    <Select
+                        onValueChange={(value) => {
+                            if (isSearchOrder(value)) change({ order: value });
+                        }}
+                        value={filters.order}
+                    >
+                        <SelectTrigger aria-label={t('order.label')}>
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent align="end" position="popper">
+                            {Object.values(SearchOrder).map((order) => (
+                                <SelectItem key={order} value={order}>
+                                    {t(ORDER_LABELS[order])}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                ) : null}
+            </div>
+            <SearchState
+                isLoading={isLoading}
+                isNarrowed={isNarrowed}
+                isReady={isReady}
+                onReset={({ detail }) => {
+                    change({
+                        kind: null,
+                        mode: MatchMode.Substring,
+                        scope: null,
+                    });
+                    if (detail === 0) inputRef.current?.focus();
+                }}
+                query={filters.query}
+                total={outcome?.total ?? null}
+            />
             <ul
                 aria-label={t('results.label')}
-                className="flex flex-col gap-2"
+                className="flex flex-col gap-2 empty:hidden"
                 id={listId}
                 ref={listRef}
                 role="listbox"
             >
                 {hits.map((hit, index) => {
                     const scope = hitScope(hit);
-                    const leaf = scope ? leafByKey.get(scopeKey(scope)) : null;
                     return (
                         <li
                             aria-selected={index === activeIndex}
-                            className="group [contain-intrinsic-block-size:auto_6rem] [content-visibility:auto]"
+                            className={cn('group scroll-mb-4', UNDER_HEADER)}
+                            data-hit={hit.blockId}
                             id={optionId(index)}
                             key={hit.blockId}
                             onMouseMove={() => {
@@ -311,233 +336,42 @@ export function SearchResults({
                             }}
                             role="option"
                         >
-                            <Item
-                                asChild
-                                className="gap-1.5 bg-card group-aria-selected:border-ring/60 group-aria-selected:bg-accent/40"
-                                size="sm"
-                                variant="outline"
-                            >
-                                <Link
-                                    href={resultHref(
-                                        hit,
-                                        filters.query,
-                                        filters.mode,
-                                    )}
-                                    tabIndex={-1}
-                                >
-                                    <ItemHeader className="text-xs text-muted-foreground">
-                                        <span className="flex min-w-0 items-center gap-2">
-                                            {leaf ? (
-                                                <Persian className="truncate font-medium text-foreground">
-                                                    {leafEntry(leaf).label}
-                                                </Persian>
-                                            ) : null}
-                                        </span>
-                                        <Badge variant="secondary">
-                                            {t(BLOCK_KIND_LABELS[hit.kind])}
-                                        </Badge>
-                                    </ItemHeader>
-                                    <ItemContent>
-                                        <HighlightedSnippet
-                                            className="text-[0.9375rem]"
-                                            segments={hit.snippet}
-                                        />
-                                    </ItemContent>
-                                </Link>
-                            </Item>
+                            <ResultCard
+                                hit={hit}
+                                href={resultHref(
+                                    hit,
+                                    filters.query,
+                                    filters.mode,
+                                )}
+                                leaf={
+                                    scope
+                                        ? leafByKey.get(scopeKey(scope))
+                                        : undefined
+                                }
+                            />
                         </li>
                     );
                 })}
             </ul>
-            {outcome && hits.length < outcome.total ? (
-                <Button
-                    className="self-center"
-                    onClick={onShowMore}
-                    variant="outline"
-                >
-                    {t('results.showMore')}
-                </Button>
+            {outcome && hits.length > 0 ? (
+                <TablePager
+                    isCompact={isCompact}
+                    label={t('results.label')}
+                    onChange={({ page, size }) => {
+                        change({
+                            ...(page !== undefined && { page }),
+                            ...(size !== undefined && { size }),
+                        });
+                    }}
+                    page={outcome.page}
+                    size={pageSize}
+                    total={outcome.total}
+                />
             ) : null}
         </div>
     );
 }
 
-function LeafLabel({ leaf }: Readonly<{ leaf: BookLeaf }>) {
-    const t = useTranslations('search');
-    const format = useFormat();
-    const entry = leafEntry(leaf);
-    return (
-        <>
-            {leaf.kind === EntryKind.Note ? (
-                <NotebookTextIcon aria-label={t('note')} />
-            ) : (
-                <span className="min-w-4 shrink-0 text-muted-foreground tabular-nums">
-                    {format.number(entry.number)}
-                </span>
-            )}
-            <Persian className="min-w-0 truncate">
-                {entry.title || entry.label}
-            </Persian>
-        </>
-    );
-}
-
-function ScopeSelect({
-    leafByKey,
-    onChange,
-    scope,
-    structure,
-}: Readonly<{
-    leafByKey: ReadonlyMap<string, BookLeaf>;
-    onChange: (scope: SearchFilters['scope']) => void;
-    scope: SearchFilters['scope'];
-    structure: readonly BookNode[];
-}>) {
-    const t = useTranslations('search');
-    const format = useFormat();
-    const current = scope ? leafByKey.get(scopeKey(scope)) : undefined;
-    return (
-        <Select
-            onValueChange={(value) => {
-                onChange(parseScopeValue(value));
-            }}
-            value={scope ? scopeValue(scope) : EVERYWHERE}
-        >
-            <SelectTrigger
-                aria-label={t('scope.label')}
-                className="w-60 *:data-[slot=select-value]:min-w-0 max-sm:min-w-0 max-sm:flex-1"
-                size="sm"
-            >
-                <SelectValue>
-                    {current ? (
-                        <LeafLabel leaf={current} />
-                    ) : scope ? (
-                        t(SCOPE_LABELS[scope.kind], {
-                            number: format.number(scope.number),
-                        })
-                    ) : (
-                        t('scope.everywhere')
-                    )}
-                </SelectValue>
-            </SelectTrigger>
-            <SelectContent
-                align="start"
-                className="max-h-[min(24rem,var(--radix-select-content-available-height))] w-80"
-                position="popper"
-            >
-                <SelectItem value={EVERYWHERE}>
-                    {t('scope.everywhere')}
-                </SelectItem>
-                {bookGroups(structure).map((group) => {
-                    const written = group.leaves.filter(
-                        (leaf) => !leafEntry(leaf).planned,
-                    );
-                    return written.length > 0 ? (
-                        <SelectGroup key={group.key}>
-                            <SelectSeparator />
-                            {group.part ? (
-                                <SelectLabel>
-                                    <Persian>
-                                        {group.part.label}: {group.part.title}
-                                    </Persian>
-                                </SelectLabel>
-                            ) : null}
-                            {written.map((leaf) => (
-                                <SelectItem
-                                    className="[&>span:last-child]:min-w-0"
-                                    key={leafKey(leaf)}
-                                    value={scopeValue(leafScope(leaf))}
-                                >
-                                    <LeafLabel leaf={leaf} />
-                                </SelectItem>
-                            ))}
-                        </SelectGroup>
-                    ) : null;
-                })}
-            </SelectContent>
-        </Select>
-    );
-}
-
-function stateOf(
-    query: string,
-    isReady: boolean,
-    outcome: null | SearchResult,
-    isNarrowed: boolean,
-    t: Translator<'search'>,
-    onReset: () => void,
-) {
-    if (!isReady) {
-        return (
-            <Empty className="border border-dashed">
-                <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                        <SearchXIcon />
-                    </EmptyMedia>
-                    <EmptyTitle>{t('results.unavailable')}</EmptyTitle>
-                    <EmptyDescription>{t('unavailableHint')}</EmptyDescription>
-                </EmptyHeader>
-            </Empty>
-        );
-    }
-    if (query.trim() === '') {
-        return (
-            <Empty className="border border-dashed">
-                <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                        <SparklesIcon />
-                    </EmptyMedia>
-                    <EmptyTitle>{t('results.start')}</EmptyTitle>
-                    <EmptyDescription>
-                        {t('results.startHint')}
-                    </EmptyDescription>
-                </EmptyHeader>
-            </Empty>
-        );
-    }
-    if (outcome?.total === 0) {
-        return (
-            <Empty className="border border-dashed">
-                <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                        <SearchXIcon />
-                    </EmptyMedia>
-                    <EmptyTitle>
-                        {t.rich('noMatches', {
-                            query: (chunks) => <bdi>{chunks}</bdi>,
-                            text: query.trim(),
-                        })}
-                    </EmptyTitle>
-                    <EmptyDescription>
-                        {t(
-                            isNarrowed
-                                ? 'results.noMatchesNarrowed'
-                                : 'results.noMatchesHint',
-                        )}
-                    </EmptyDescription>
-                </EmptyHeader>
-                {isNarrowed ? (
-                    <EmptyContent>
-                        <Button onClick={onReset} size="sm" variant="outline">
-                            {t('results.reset')}
-                        </Button>
-                    </EmptyContent>
-                ) : null}
-            </Empty>
-        );
-    }
-    return null;
-}
-
-function summaryOf(
-    outcome: null | SearchResult,
-    shown: number,
-    t: Translator<'search'>,
-    format: LocaleFormat,
-): string {
-    if (!outcome || outcome.total === 0) return '';
-    const total = format.count(outcome.total);
-    return shown < outcome.total
-        ? t('results.showing', { shown: format.count(shown), total })
-        : t('results.total', { count: outcome.total, total });
+function showTop(summary: HTMLElement | null): void {
+    summary?.scrollIntoView({ behavior: 'instant', block: 'nearest' });
 }

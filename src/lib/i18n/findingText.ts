@@ -71,6 +71,7 @@ const TEXT_BY_VARIANT: ReadonlyMap<string, ChecksKey> = new Map(
 
 const TEXT_BY_REFUSAL: ReadonlyMap<string, ChecksKey> = new Map(
     Object.entries({
+        [EditRefusalCode.AlreadyListed]: 'refusals.alreadyListed',
         [EditRefusalCode.AlreadyWritten]: 'refusals.alreadyWritten',
         [EditRefusalCode.CannotRename]: 'refusals.cannotRename',
         [EditRefusalCode.EntryGone]: 'refusals.entryGone',
@@ -87,6 +88,7 @@ const TEXT_BY_REFUSAL: ReadonlyMap<string, ChecksKey> = new Map(
         [EditRefusalCode.NotWritten]: 'refusals.notWritten',
         [EditRefusalCode.TitleNeeded]: 'refusals.titleNeeded',
         [EditRefusalCode.TopLevelOnly]: 'refusals.topLevelOnly',
+        [EditRefusalCode.UndoTooLate]: 'refusals.undoTooLate',
         [EditRefusalCode.WrittenInFile]: 'refusals.writtenInFile',
     } satisfies Record<EditRefusalCode, ChecksKey>),
 );
@@ -112,15 +114,6 @@ export const SEVERITY_NAME: Readonly<Record<Severity, ChecksKey>> = {
     [Severity.Info]: 'severity.info',
     [Severity.Warning]: 'severity.warning',
 };
-
-export function diagnosticText(
-    { detail, message }: Pick<ReportedFinding, 'detail' | 'message'>,
-    t: Translator<'checks'>,
-): string {
-    return detail === undefined
-        ? message
-        : findingText({ code: MANIFEST_CODE, detail, message }, t);
-}
 
 export function findingName(code: string, t: Translator<'checks'>): string {
     const key = NAME_BY_CODE.get(code);

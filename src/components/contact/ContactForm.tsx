@@ -1,17 +1,19 @@
 'use client';
 
-import { CircleAlertIcon, SendIcon } from 'lucide-react';
+import { SendIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 
-import { ContactField } from '~/components/contact/ContactField';
 import { EmailLink } from '~/components/contact/EmailLink';
 import { MessageSent } from '~/components/contact/MessageSent';
 import {
     sendMessage,
     type SendProblem,
 } from '~/components/contact/sendMessage';
-import { Alert, AlertDescription } from '~/components/ui/alert';
+import { FormProblem } from '~/components/front/FormProblem';
+import { PUBLIC_INPUT, PublicField } from '~/components/front/PublicField';
+import { focusField, formText } from '~/components/front/publicForm';
+import { PublicLead } from '~/components/front/PublicHeading';
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
@@ -24,16 +26,23 @@ import {
     NAME_LIMIT,
 } from '~/lib/site/contactMessage';
 
+type Excesses = ReadonlyMap<FieldName, number>;
 type FieldName = 'email' | 'message' | 'name';
 
 const FIELDS: readonly FieldName[] = ['name', 'email', 'message'];
-const NONE: ReadonlySet<FieldName> = new Set();
+const LIMITS: ReadonlyMap<FieldName, number> = new Map([
+    ['message', MESSAGE_LIMIT],
+    ['name', NAME_LIMIT],
+]);
+const NOTHING_WRONG: Excesses = new Map();
+const WRITTEN = 'ltr:[unicode-bidi:plaintext]';
 
 export function ContactForm() {
     const t = useTranslations('contact.form');
+    const lead = useTranslations('contact')('lead');
     const format = useFormat();
     const websiteId = useId();
-    const [invalid, setInvalid] = useState(NONE);
+    const [wrong, setWrong] = useState(NOTHING_WRONG);
     const [problem, setProblem] = useState<null | SendProblem>(null);
     const [isBusy, setIsBusy] = useState(false);
     const [sentFrom, setSentFrom] = useState<null | string>(null);
@@ -66,113 +75,159 @@ export function ContactForm() {
             const paths = new Set(
                 parsed.error.issues.map(({ path }) => path[0]),
             );
-            const wrong = FIELDS.filter((name) => paths.has(name));
-            setInvalid(new Set(wrong));
-            filled
-                .querySelector<HTMLElement>(
-                    `[name="${CSS.escape(wrong[0] ?? '')}"]`,
-                )
-                ?.focus();
+            const found = FIELDS.filter((name) => paths.has(name));
+            setWrong(
+                new Map(
+                    found.map((name) => [
+                        name,
+                        excessOf(name, formText(data, name)),
+                    ]),
+                ),
+            );
+            focusField(filled, found[0] ?? '');
             return;
         }
-        setInvalid(NONE);
+        setWrong(NOTHING_WRONG);
         setIsBusy(true);
-        const website = data.get('website');
         const found = await sendMessage({
             ...parsed.data,
-            website: typeof website === 'string' ? website : '',
+            website: formText(data, 'website'),
         });
         setIsBusy(false);
         setProblem(found);
-        if (found !== null) {
-            return;
-        }
-
+        if (found !== null) return;
         setIsWritingAgain(false);
         setSentFrom(parsed.data.email);
     };
 
-    const clear = (name: FieldName) => () => {
-        if (!invalid.has(name)) return;
-        setInvalid(new Set([...invalid].filter((other) => other !== name)));
+    const change = (name: FieldName, text: string) => {
+        setProblem(null);
+        const before = wrong.get(name);
+        if (before === undefined) return;
+        const others = [...wrong].filter(([other]) => other !== name);
+        const excess = before > 0 ? excessOf(name, text) : 0;
+        setWrong(new Map(excess > 0 ? [...others, [name, excess]] : others));
+    };
+
+    const lengths = (name: FieldName) => {
+        const excess = wrong.get(name) ?? 0;
+        return {
+            count: excess,
+            excess: format.count(excess),
+            limit: format.count(LIMITS.get(name) ?? 0),
+        };
+    };
+    const problemOf = (name: FieldName, missing: string, tooLong = missing) => {
+        const excess = wrong.get(name);
+        if (excess === undefined) return null;
+        return excess === 0 ? missing : tooLong;
     };
 
     return (
-        <form
-            className="grid gap-5"
-            method="post"
-            noValidate
-            onSubmit={(event) => {
-                event.preventDefault();
-                void submit(event.currentTarget);
-            }}
-        >
-            <div className="grid items-start gap-5 sm:grid-cols-2">
-                <ContactField
-                    isInvalid={invalid.has('name')}
-                    label={t('name')}
-                    problem={t('nameProblem', {
-                        limit: format.count(NAME_LIMIT),
-                    })}
-                >
-                    {(field) => (
-                        <Input
-                            {...field}
-                            autoComplete="name"
-                            className="h-11 [unicode-bidi:plaintext]"
-                            name="name"
-                            onChange={clear('name')}
-                            ref={nameField}
-                        />
-                    )}
-                </ContactField>
-                <ContactField
-                    isInvalid={invalid.has('email')}
-                    label={t('email')}
-                    problem={t('emailProblem')}
-                >
-                    {(field) => (
-                        <Input
-                            {...field}
-                            autoComplete="email"
-                            className="h-11"
-                            dir="ltr"
-                            name="email"
-                            onChange={clear('email')}
-                            type="email"
-                        />
-                    )}
-                </ContactField>
-            </div>
-            <ContactField
-                isInvalid={invalid.has('message')}
-                label={t('message')}
-                problem={t('messageProblem', {
-                    limit: format.count(MESSAGE_LIMIT),
-                })}
+        <>
+            <PublicLead>{lead}</PublicLead>
+            <form
+                className="mt-9 grid gap-5"
+                method="post"
+                noValidate
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    void submit(event.currentTarget);
+                }}
             >
-                {(field) => (
-                    <Textarea
-                        {...field}
-                        className="max-h-96 min-h-44 py-3 leading-relaxed [unicode-bidi:plaintext]"
-                        name="message"
-                        onChange={clear('message')}
+                <div className="grid items-start gap-5 sm:grid-cols-2">
+                    <PublicField
+                        isInvalid={wrong.has('name')}
+                        label={t('name')}
+                        problem={problemOf(
+                            'name',
+                            t('nameProblem'),
+                            t('nameTooLong', lengths('name')),
+                        )}
+                    >
+                        {(field) => (
+                            <Input
+                                {...field}
+                                autoComplete="name"
+                                className={`${PUBLIC_INPUT} ${WRITTEN}`}
+                                data-kept
+                                name="name"
+                                onChange={(event) => {
+                                    change('name', event.target.value);
+                                }}
+                                readOnly={isBusy}
+                                ref={nameField}
+                            />
+                        )}
+                    </PublicField>
+                    <PublicField
+                        isInvalid={wrong.has('email')}
+                        label={t('email')}
+                        problem={problemOf('email', t('emailProblem'))}
+                    >
+                        {(field) => (
+                            <Input
+                                {...field}
+                                autoComplete="email"
+                                className={PUBLIC_INPUT}
+                                data-kept
+                                dir="ltr"
+                                name="email"
+                                onChange={(event) => {
+                                    change('email', event.target.value);
+                                }}
+                                readOnly={isBusy}
+                                type="email"
+                            />
+                        )}
+                    </PublicField>
+                </div>
+                <PublicField
+                    isInvalid={wrong.has('message')}
+                    label={t('message')}
+                    problem={problemOf(
+                        'message',
+                        t('messageProblem'),
+                        t('messageTooLong', lengths('message')),
+                    )}
+                >
+                    {(field) => (
+                        <Textarea
+                            {...field}
+                            className={`max-h-96 min-h-44 scroll-mt-12 rounded-md p-3 leading-relaxed ${WRITTEN}`}
+                            data-kept
+                            name="message"
+                            onChange={(event) => {
+                                change('message', event.target.value);
+                            }}
+                            readOnly={isBusy}
+                        />
+                    )}
+                </PublicField>
+                <div aria-hidden className="sr-only">
+                    <Label htmlFor={websiteId}>{t('website')}</Label>
+                    <Input
+                        autoComplete="off"
+                        id={websiteId}
+                        name="website"
+                        tabIndex={-1}
                     />
-                )}
-            </ContactField>
-            <div aria-hidden className="sr-only">
-                <Label htmlFor={websiteId}>{t('website')}</Label>
-                <Input
-                    autoComplete="off"
-                    id={websiteId}
-                    name="website"
-                    tabIndex={-1}
-                />
-            </div>
-            {problem === null ? null : (
-                <Alert variant="destructive">
-                    <CircleAlertIcon className="size-4" />
-                    <AlertDescription>
+                </div>
+                <Button
+                    aria-disabled={isBusy}
+                    className="aria-disabled:opacity-60 sm:justify-self-start"
+                    size="pill"
+                    type="submit"
+                >
+                    {isBusy ? (
+                        <Spinner />
+                    ) : (
+                        <SendIcon className="rtl:-scale-x-100" />
+                    )}
+                    {t(isBusy ? 'sending' : 'send')}
+                </Button>
+                {problem === null ? null : (
+                    <FormProblem>
                         <p>
                             {t.rich(problem, {
                                 address: () => (
@@ -180,22 +235,13 @@ export function ContactForm() {
                                 ),
                             })}
                         </p>
-                    </AlertDescription>
-                </Alert>
-            )}
-            <Button
-                aria-disabled={isBusy}
-                className="h-11 rounded-full px-7 aria-disabled:opacity-60 sm:justify-self-start"
-                size="lg"
-                type="submit"
-            >
-                {isBusy ? (
-                    <Spinner />
-                ) : (
-                    <SendIcon className="rtl:-scale-x-100" />
+                    </FormProblem>
                 )}
-                {t(isBusy ? 'sending' : 'send')}
-            </Button>
-        </form>
+            </form>
+        </>
     );
+}
+
+function excessOf(name: FieldName, text: string): number {
+    return Math.max(0, text.trim().length - (LIMITS.get(name) ?? Infinity));
 }

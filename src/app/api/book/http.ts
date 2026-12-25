@@ -3,6 +3,7 @@ import 'server-only';
 import { PerBookRoot } from '~/app/api/book/PerBookRoot';
 import { SnapshotStore } from '~/server/book/SnapshotStore';
 
+const CLIENT_CLOSED_REQUEST = 499;
 const WEAK_PREFIX = /^W\//u;
 
 const stores = new PerBookRoot(() => SnapshotStore.open());
@@ -33,6 +34,10 @@ export function isEtagMatch(request: Request, etag: string): boolean {
     if (header.trim() === '*') return true;
     const wanted = withoutWeakPrefix(etag);
     return header.split(',').some((tag) => withoutWeakPrefix(tag) === wanted);
+}
+
+export function leftResponse(): Response {
+    return new Response(null, { status: CLIENT_CLOSED_REQUEST });
 }
 
 function withoutWeakPrefix(tag: string): string {

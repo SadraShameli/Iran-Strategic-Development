@@ -1,16 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { EditingProvider } from '~/components/editor/EditingProvider';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { OverviewCharts } from '~/components/overview/OverviewCharts';
 import { OverviewView } from '~/components/overview/OverviewView';
 import { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 import { SnapshotContext } from '~/components/snapshot/SnapshotProvider';
 import { type BookSnapshot } from '~/lib/book/snapshot';
+import { leftToRight } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 
 import { goTo } from '../../../stubs/addressBar';
 import { mount, type Mounted, textOf } from '../dom';
-import { failedSnapshot, sampleSnapshot } from '../fixtures';
+import { failedSnapshot, newInstallation, sampleSnapshot } from '../fixtures';
 import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 vi.mock('next/navigation', async () => ({
@@ -20,6 +22,13 @@ vi.mock('next/navigation', async () => ({
 
 const LENGTHS = { en: 'Words per chapter', fa: 'تعداد واژه‌ها در هر فصل' };
 const PROGRESS = { en: 'Progress per part', fa: 'پیشرفت هر بخش' };
+
+function wordsOf(row: HTMLElement | undefined): string[] {
+    return [
+        textOf(row?.firstElementChild),
+        textOf(row?.querySelector('.sr-only')),
+    ];
+}
 
 describe('the overview', () => {
     let view: Mounted | undefined;
@@ -45,8 +54,9 @@ describe('the overview', () => {
         it('lists every written chapter with its words, and links it', () => {
             view = mount(<OverviewCharts snapshot={sampleSnapshot()} />);
 
-            expect(rows(LENGTHS.en).map((row) => textOf(row))).toEqual([
-                '6پشت‌بام سبز شهر12,000 words',
+            expect(rows(LENGTHS.en)).toHaveLength(1);
+            expect(rows(LENGTHS.en).map((row) => wordsOf(row))).toEqual([
+                ['6پشت‌بام سبز شهر', '12,000 words'],
             ]);
             expect(rows(LENGTHS.en)[0]?.getAttribute('href')).toBe(
                 '/book?chapter=6',
@@ -93,9 +103,10 @@ describe('the overview', () => {
                 Locale.Persian,
             );
 
-            expect(textOf(rows(LENGTHS.fa)[0])).toBe(
-                '۶پشت‌بام سبز شهر۱۲٬۰۰۰ واژه',
-            );
+            expect(wordsOf(rows(LENGTHS.fa)[0])).toEqual([
+                '۶پشت‌بام سبز شهر',
+                '۱۲٬۰۰۰ واژه',
+            ]);
             expect(textOf(rows(PROGRESS.fa)[0])).toContain('۰ از ۱');
             expect(textOf(view.container)).toContain(
                 '۱ فصل از ۴ فصل نوشته شده است.',
@@ -130,11 +141,13 @@ describe('the overview', () => {
         ): Promise<HTMLElement> {
             const client = await seededSnapshotClient(snapshot);
             view = mount(
-                <WithSnapshot client={client}>
-                    <StructureDialogsProvider>
-                        <OverviewView />
-                    </StructureDialogsProvider>
-                </WithSnapshot>,
+                <EditingProvider>
+                    <WithSnapshot client={client}>
+                        <StructureDialogsProvider>
+                            <OverviewView />
+                        </StructureDialogsProvider>
+                    </WithSnapshot>
+                </EditingProvider>,
                 locale,
             );
             return view.container;
@@ -158,7 +171,7 @@ describe('the overview', () => {
 
         it.each([
             [Locale.English, 'The PDF could not be updated'],
-            [Locale.Persian, 'PDF به‌روز نشد'],
+            [Locale.Persian, `${leftToRight('PDF')} به‌روز نشد`],
         ])(
             'puts a failed update above the charts in %s',
             async (locale, text) => {
@@ -173,6 +186,22 @@ describe('the overview', () => {
                         : (problem?.compareDocumentPosition(chart) ?? 0) &
                               Node.DOCUMENT_POSITION_FOLLOWING,
                 ).not.toBe(0);
+            },
+        );
+
+        it.each([
+            [Locale.English, 'There is no book yet', 'Start the first chapter'],
+            [Locale.Persian, 'هنوز کتابی نیست', 'آغاز نخستین فصل'],
+            [Locale.Dutch, 'Er is nog geen boek', 'Eerste hoofdstuk beginnen'],
+        ])(
+            'shows a new installation in %s as a beginning and not as a fault',
+            async (locale, title, action) => {
+                const page = await render(newInstallation(), locale);
+
+                expect(textOf(page)).toContain(title);
+                expect(textOf(page.querySelector('button'))).toBe(action);
+                expect(page.querySelector('#build')).toBeNull();
+                expect(page.querySelector('[data-slot="card"]')).toBeNull();
             },
         );
 

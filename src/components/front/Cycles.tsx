@@ -1,14 +1,15 @@
 'use client';
 
+import { PauseIcon, PlayIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { MARKS } from '~/components/front/marks';
 import { SectionHeading } from '~/components/front/SectionHeading';
 import { useStory, useStoryValue } from '~/components/front/StoryProvider';
-import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import { useFormat } from '~/lib/i18n/useFormat';
 
 const CYCLES = [
     {
@@ -55,36 +56,45 @@ const CYCLES = [
         ],
     },
 ] as const;
+const EDGE = 8;
 
 export function Cycles() {
     const t = useTranslations('front.cycles');
+    const format = useFormat();
     const story = useStory();
     const turn = useStoryValue((snapshot) => snapshot.turn);
     const isHeld = useStoryValue((snapshot) => snapshot.isHeld);
     const [chosen, setChosen] = useState<{ name: string; since: number }>(
         () => ({ name: CYCLES[0].name, since: story.current.turn }),
     );
+    const cycle = CYCLES.find(({ name }) => name === chosen.name) ?? CYCLES[0];
+    const step = (turn - chosen.since) % cycle.steps.length;
+    const current = cycle.steps.at(step) ?? cycle.steps[0];
     return (
-        <div
-            className="front-gutter min-h-[max(46rem,100svh)] pt-20 pb-6 text-center lg:pt-24"
+        <Tabs
+            className="front-gutter front-cycles"
             data-story="cycle"
+            onValueChange={(name) => {
+                story.update({ turn: turn + 1 });
+                setChosen({ name, since: turn + 1 });
+            }}
+            value={chosen.name}
         >
-            <Tabs
-                className="grid min-h-[max(36rem,calc(100svh-11.5rem))] grid-rows-[auto_auto_1fr] justify-items-center gap-5"
-                onValueChange={(name) => {
-                    story.update({ turn: turn + 1 });
-                    setChosen({ name, since: turn + 1 });
-                }}
-                value={chosen.name}
+            <div
+                className="front-cycles-head"
+                data-edge={EDGE}
+                data-story="calm"
             >
-                <SectionHeading>{t.rich('heading', MARKS)}</SectionHeading>
+                <SectionHeading className="max-[24rem]:text-2xl short:text-2xl">
+                    {t.rich('heading', MARKS)}
+                </SectionHeading>
                 <TabsList
                     aria-label={t('label')}
-                    className="max-w-full flex-wrap rounded-3xl border bg-card p-1 group-data-[orientation=horizontal]/tabs:h-auto lg:rounded-full"
+                    className="front-cycles-tabs mt-3 grid w-full rounded-2xl p-1 group-data-[orientation=horizontal]/tabs:h-auto lg:mt-5 short:mt-2"
                 >
                     {CYCLES.map(({ name }) => (
                         <TabsTrigger
-                            className="h-9 rounded-full px-4 data-[state=active]:bg-accent max-lg:flex-none max-lg:px-3 dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-accent"
+                            className="min-h-9 rounded-xl px-1.5 text-center leading-tight text-balance whitespace-normal sm:px-3"
                             key={name}
                             value={name}
                         >
@@ -92,56 +102,78 @@ export function Cycles() {
                         </TabsTrigger>
                     ))}
                 </TabsList>
-                {CYCLES.map(({ name, steps }) => {
-                    const step = (turn - chosen.since) % steps.length;
-                    const current = steps.at(step) ?? steps[0];
-                    return (
+            </div>
+            <div className="front-ring" data-story="cycle-stage">
+                <div aria-hidden data-edge={EDGE} data-story="calm">
+                    <p
+                        className="front-ring-text front-turn font-medium text-balance"
+                        key={current}
+                    >
+                        {t(current)}
+                    </p>
+                </div>
+            </div>
+            <div
+                className="front-cycles-steps"
+                data-edge={EDGE}
+                data-story="calm"
+            >
+                <div className="grid">
+                    {CYCLES.map(({ name, steps }) => (
                         <TabsContent
-                            className="grid w-full grid-rows-[1fr_auto] gap-6"
+                            className="[grid-area:1/1] data-[state=inactive]:invisible"
+                            forceMount
                             key={name}
+                            tabIndex={-1}
                             value={name}
                         >
-                            <div
-                                className="grid min-h-64 place-items-center"
-                                data-story="cycle-stage"
-                            >
-                                <p
-                                    className="front-turn max-w-[7.5em] text-2xl/normal font-medium text-balance lg:text-[2.7rem]"
-                                    key={current}
-                                >
-                                    {t(current)}
-                                </p>
-                            </div>
-                            <ol className="flex flex-wrap justify-center gap-2">
+                            <ol className="front-steps">
                                 {steps.map((key, index) => (
                                     <li key={key}>
-                                        <Badge
-                                            className="h-auto rounded-2xl px-3 py-1 text-center text-sm font-normal whitespace-normal text-muted-foreground transition-colors duration-500 data-active:border-signal data-active:bg-signal/20 data-active:text-foreground"
-                                            data-active={
-                                                index === step ? '' : undefined
+                                        <Button
+                                            aria-current={
+                                                key === current
+                                                    ? 'step'
+                                                    : undefined
                                             }
-                                            variant="outline"
+                                            className="front-step group rounded-full p-1 text-start font-normal text-muted-foreground aria-[current]:text-foreground pointer-coarse:min-w-11"
+                                            onClick={() => {
+                                                const ahead =
+                                                    (index -
+                                                        step +
+                                                        steps.length) %
+                                                    steps.length;
+                                                story.update({
+                                                    isHeld: true,
+                                                    turn: turn + ahead,
+                                                });
+                                            }}
+                                            variant="ghost"
                                         >
-                                            {t(key)}
-                                        </Badge>
+                                            <span className="grid size-8 shrink-0 place-items-center rounded-full border transition-colors duration-500 group-aria-[current]:border-signal group-aria-[current]:bg-signal/20">
+                                                {format.number(index + 1)}
+                                            </span>
+                                            <span className="front-step-text">
+                                                {t(key)}
+                                            </span>
+                                        </Button>
                                     </li>
                                 ))}
                             </ol>
                         </TabsContent>
-                    );
-                })}
-            </Tabs>
-            <Button
-                aria-pressed={isHeld}
-                className="mt-5 h-8 gap-1.5 rounded-full px-3 text-sm shadow-xs"
-                onClick={() => {
-                    story.update({ isHeld: !isHeld });
-                }}
-                size="sm"
-                variant="outline"
-            >
-                {t(isHeld ? 'resume' : 'stop')}
-            </Button>
-        </div>
+                    ))}
+                </div>
+                <Button
+                    className="mt-2 rounded-full px-4 lg:mt-5 short:mt-2"
+                    onClick={() => {
+                        story.update({ isHeld: !isHeld });
+                    }}
+                    variant="outline"
+                >
+                    {isHeld ? <PlayIcon /> : <PauseIcon />}
+                    {t(isHeld ? 'resume' : 'stop')}
+                </Button>
+            </div>
+        </Tabs>
     );
 }

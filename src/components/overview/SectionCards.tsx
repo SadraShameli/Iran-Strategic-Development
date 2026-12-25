@@ -7,7 +7,7 @@ import {
     BookTextIcon,
     ClockIcon,
     FileTextIcon,
-    LibraryIcon,
+    ListTreeIcon,
     type LucideIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -30,13 +30,14 @@ interface StatCardProps {
 }
 
 export function SectionCards({
+    isBuilding = false,
     now,
     snapshot,
-}: Readonly<{ now: number; snapshot: BookSnapshot }>) {
+}: Readonly<{ isBuilding?: boolean; now: number; snapshot: BookSnapshot }>) {
     const t = useTranslations('overview.cards');
     const format = useFormat();
     const { book, build, builtAt, stats } = snapshot;
-    const isFailed = build.state === BuildState.Failed;
+    const isFailed = build.state === BuildState.Failed && !isBuilding;
     const written = stats.chapters - stats.plannedChapters;
 
     return (
@@ -56,20 +57,32 @@ export function SectionCards({
                 value={format.count(stats.words)}
             />
             <StatCard
-                footer={t('chaptersDetail', {
-                    noteCount: stats.notes,
-                    notes: format.count(stats.notes),
-                    planned: format.count(stats.plannedChapters),
-                    written: format.count(written),
-                })}
-                icon={LibraryIcon}
+                footer={[
+                    written > 0 &&
+                        t('chaptersWritten', {
+                            written: format.count(written),
+                        }),
+                    stats.plannedChapters > 0 &&
+                        t('chaptersPlanned', {
+                            planned: format.count(stats.plannedChapters),
+                        }),
+                ]
+                    .filter((part) => part !== false)
+                    .join(' · ')}
+                icon={ListTreeIcon}
                 title={t('chapters')}
                 value={format.count(stats.chapters)}
             />
             <StatCard
-                footer={t(isFailed ? 'updateFailed' : 'updatedDetail')}
+                footer={t(
+                    isBuilding
+                        ? 'updating'
+                        : isFailed
+                          ? 'updateFailed'
+                          : 'updatedDetail',
+                )}
                 icon={ClockIcon}
-                state={build.state}
+                state={isBuilding ? undefined : build.state}
                 title={t('updated')}
                 value={
                     builtAt === null
@@ -83,24 +96,23 @@ export function SectionCards({
 
 function StatCard({ footer, icon: Icon, state, title, value }: StatCardProps) {
     return (
-        <Card
-            className="@container/stat min-w-0 gap-1 py-3"
-            data-state={state}
-            size="sm"
-        >
+        <Card className="@container/stat min-w-0 gap-1" data-state={state}>
             <CardHeader className="gap-0">
                 <CardDescription className="flex items-center gap-1.5 text-xs">
-                    <Icon aria-hidden className="size-3.5 shrink-0" />
+                    <Icon
+                        aria-hidden
+                        className="size-3.5 shrink-0 @max-[9rem]/stat:hidden"
+                    />
                     {title}
                 </CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                <span className="text-base font-semibold whitespace-nowrap @min-[15rem]/stat:text-xl">
+            <CardContent className="flex flex-col gap-0.5">
+                <span className="text-base font-semibold @min-[11rem]/stat:text-xl">
                     {value}
                 </span>
                 <span
                     className={cn(
-                        'w-full text-xs text-subtle-foreground @min-[15rem]/stat:w-auto',
+                        'text-xs text-subtle-foreground',
                         state === BuildState.Failed && 'text-destructive',
                     )}
                 >

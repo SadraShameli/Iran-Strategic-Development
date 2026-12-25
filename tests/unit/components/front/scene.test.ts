@@ -15,12 +15,15 @@ import {
     Shape,
 } from '~/components/front/scene/shapes';
 import {
-    horizonSteps,
+    growthAfter,
+    horizonsReached,
     momentAt,
     Scene,
     sceneSpans,
     stageProgress,
     type StoryLayout,
+    valueAfter,
+    wholeYearsAt,
     yearDigits,
 } from '~/components/front/scene/timeline';
 
@@ -122,6 +125,15 @@ describe('the scroll timeline', () => {
         expect(momentAt(spans, 1e6).to).toBe(Scene.Closing);
     });
 
+    it('keeps the map while a hero taller than the screen is read', () => {
+        const [welcome] = sceneSpans({
+            ...LAYOUT,
+            claim: { height: 2700, top: 1400 },
+        });
+        expect(welcome?.end).toBe(520);
+        expect(spans[0]?.end).toBe(120);
+    });
+
     it('measures progress through a pinned stage', () => {
         const box = { height: 3000, top: 1000 };
         expect(stageProgress(box, 1000, 0)).toBe(0);
@@ -130,12 +142,31 @@ describe('the scroll timeline', () => {
     });
 
     it('moves the years through the three horizons', () => {
-        expect(
-            [0, 0.3, 0.6, 1].map((progress) =>
-                Math.round(horizonSteps(progress).years),
-            ),
-        ).toEqual([0, 10, 25, 45]);
-        expect(horizonSteps(1).growth).toBeGreaterThan(1);
+        expect([0, 0.3, 0.6, 1].map(wholeYearsAt)).toEqual([0, 10, 25, 45]);
+    });
+
+    it('names a whole year at every place of the scroll', () => {
+        const years = Array.from({ length: 1001 }, (_, step) =>
+            wholeYearsAt(step / 1000),
+        );
+        expect(years.every(Number.isInteger)).toBe(true);
+        expect(years).toEqual(years.toSorted((a, b) => a - b));
+    });
+
+    it('reaches a horizon in its own year, not before', () => {
+        expect([0, 9, 10, 24, 25, 44, 45].map(horizonsReached)).toEqual([
+            0, 0, 1, 1, 2, 2, 3,
+        ]);
+    });
+
+    it('puts a value at its stop in the year of the stop', () => {
+        const stops = [0.1, 0.2, 0.4, 0.8];
+        expect([0, 10, 25, 45].map((year) => valueAfter(year, stops))).toEqual(
+            stops,
+        );
+        expect(valueAfter(35, stops)).toBeCloseTo(0.6);
+        expect(growthAfter(0)).toBe(0);
+        expect(growthAfter(45)).toBeGreaterThan(1);
     });
 
     it('rolls the digits of both calendars', () => {

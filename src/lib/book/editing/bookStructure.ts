@@ -103,10 +103,7 @@ export function findLeaf(
     leaves: readonly BookLeaf[],
     scope: BookScope,
 ): BookLeaf | undefined {
-    return leaves.find(
-        (leaf) =>
-            leaf.kind === scope.kind && leafEntry(leaf).number === scope.number,
-    );
+    return leaves.find((leaf) => scopeKey(leafScope(leaf)) === scopeKey(scope));
 }
 
 export function leafEntry(leaf: BookLeaf): SnapshotChapter | SnapshotNote {

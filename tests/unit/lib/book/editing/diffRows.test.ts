@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    changeSummary,
     collapseUnchanged,
     DiffLineKind,
     diffStats,
@@ -25,6 +26,21 @@ describe('inlineDiff', () => {
             'added 4 پنج',
             'same 5 چهار',
         ]);
+    });
+
+    it('marks the changed words of a changed line', () => {
+        const marked = inlineDiff(
+            'این گلدان سبز است\n',
+            'همین گلدان سبز است\n',
+        );
+
+        expect(
+            marked.map((line) =>
+                line.segments
+                    .filter((segment) => segment.isChanged)
+                    .map((segment) => segment.text),
+            ),
+        ).toEqual([['این'], ['همین']]);
     });
 });
 
@@ -58,6 +74,13 @@ describe('diffStats', () => {
     it('counts added and removed lines', () => {
         expect(diffStats(BEFORE, AFTER)).toEqual({ added: 2, removed: 1 });
     });
+
+    it('does not count empty lines', () => {
+        expect(diffStats('یک\n', 'یک\n\nدو\n\n')).toEqual({
+            added: 1,
+            removed: 0,
+        });
+    });
 });
 
 describe('collapseUnchanged', () => {
@@ -84,5 +107,45 @@ describe('collapseUnchanged', () => {
             'خط 12',
             '… 7',
         ]);
+    });
+});
+
+describe('changeSummary', () => {
+    it('quotes the first change with the words before it', () => {
+        expect(
+            changeSummary(
+                '# باغ\n\nگلدان را در آفتاب بگذارید.\n',
+                '# باغ\n\nگلدان را در سایه بگذارید.\n',
+            ),
+        ).toEqual({
+            added: 1,
+            excerpt: 'گلدان را در سایه بگذارید.',
+            removed: 1,
+        });
+    });
+
+    it('starts close to a change deep inside a long paragraph', () => {
+        const words = 'یک دو سه چهار '.repeat(40);
+        const { excerpt } = changeSummary(`${words}\n`, `${words}گلدان تازه\n`);
+
+        expect(excerpt).toContain('گلدان تازه');
+        expect(excerpt.startsWith('…')).toBe(true);
+        expect(excerpt.length).toBeLessThanOrEqual(100);
+    });
+
+    it('quotes what was taken away when nothing was added', () => {
+        expect(changeSummary('یک\n## دو\n', 'یک\n')).toEqual({
+            added: 0,
+            excerpt: 'دو',
+            removed: 1,
+        });
+    });
+
+    it('has nothing to quote when only empty lines changed', () => {
+        expect(changeSummary('یک\n', 'یک\n\n')).toEqual({
+            added: 0,
+            excerpt: '',
+            removed: 0,
+        });
     });
 });

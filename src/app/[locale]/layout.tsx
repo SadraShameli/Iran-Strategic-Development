@@ -8,21 +8,34 @@ import { ThemeProvider } from 'next-themes';
 import { notFound } from 'next/navigation';
 
 import { geist, vazirmatn } from '~/app/fonts';
+import { KeptPage } from '~/components/i18n/KeptPage';
+import { ThemeColor } from '~/components/ThemeColor';
 import { DirectionProvider } from '~/components/ui/direction';
 import { Toaster } from '~/components/ui/sonner';
 import { TooltipProvider } from '~/components/ui/tooltip';
 import { directionOf, isLocale, type Locale, LOCALES } from '~/lib/i18n/Locale';
+import { shareCard } from '~/lib/site/shareCard';
+import { siteOrigin } from '~/server/front/siteOrigin';
 
 export async function generateMetadata(): Promise<Metadata> {
-    const t = await getTranslations('common.site');
+    const [t, locale, metadataBase] = await Promise.all([
+        getTranslations('common.site'),
+        getLocale(),
+        siteOrigin(),
+    ]);
     return {
+        ...shareCard(locale, t),
         description: t('description'),
         icons: [
             { rel: 'icon', sizes: '32x32', url: '/favicon.ico' },
             { rel: 'icon', type: 'image/svg+xml', url: '/icon.svg' },
             { rel: 'apple-touch-icon', url: '/apple-touch-icon.png' },
         ],
-        title: { default: t('name'), template: `%s · ${t('name')}` },
+        metadataBase,
+        title: {
+            default: `${t('reform')} · ${t('name')}`,
+            template: `%s · ${t('name')}`,
+        },
     };
 }
 
@@ -36,7 +49,7 @@ export default async function RootLayout({
 }: LayoutProps<'/[locale]'>) {
     const { locale: segment } = await params;
     if (!isLocale(segment)) notFound();
-    const [locale, { common }, t] = await Promise.all([
+    const [locale, { access, common, front }, t] = await Promise.all([
         getLocale(),
         getMessages(),
         getTranslations('common'),
@@ -45,6 +58,7 @@ export default async function RootLayout({
     return (
         <html
             className={`${geist.variable} ${vazirmatn.variable}`}
+            data-scroll-behavior="smooth"
             dir={direction}
             lang={locale}
             suppressHydrationWarning
@@ -56,13 +70,25 @@ export default async function RootLayout({
                     disableTransitionOnChange
                     enableSystem
                 >
+                    <ThemeColor />
+                    <KeptPage />
                     <DirectionProvider dir={direction}>
                         <TooltipProvider delayDuration={200}>
-                            <NextIntlClientProvider messages={{ common }}>
+                            <NextIntlClientProvider
+                                messages={{
+                                    access,
+                                    common,
+                                    front: {
+                                        closing: front.closing,
+                                        nav: front.nav,
+                                    },
+                                }}
+                            >
                                 {children}
                             </NextIntlClientProvider>
                         </TooltipProvider>
                         <Toaster
+                            closeLabel={t('close')}
                             containerAriaLabel={t('notifications')}
                             dir={direction}
                         />

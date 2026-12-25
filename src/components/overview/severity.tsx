@@ -33,3 +33,28 @@ export function SeverityIcon({ severity }: Readonly<{ severity: Severity }>) {
         />
     );
 }
+
+export function SeverityLabel({ severity }: Readonly<{ severity: Severity }>) {
+    const t = useTranslations('checks');
+    const Icon = SEVERITY_ICON[severity];
+    return (
+        <span className="inline-flex items-center gap-1.5">
+            <Icon
+                aria-hidden
+                className={cn('size-4 shrink-0', SEVERITY_TONE[severity])}
+            />
+            {t(SEVERITY_NAME[severity])}
+        </span>
+    );
+}
+
+export function worstOf(
+    first: Severity,
+    ...others: readonly Severity[]
+): Severity {
+    let worst = first;
+    for (const severity of others) {
+        if (SEVERITY_ORDER[severity] < SEVERITY_ORDER[worst]) worst = severity;
+    }
+    return worst;
+}

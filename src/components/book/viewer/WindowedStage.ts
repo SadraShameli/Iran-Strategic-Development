@@ -1,5 +1,6 @@
 import type {
     ClientPoint,
+    HitMark,
     OpenedDocument,
     PdfStage,
     ThumbnailTask,
@@ -18,7 +19,7 @@ export class WindowedStage implements PdfStage {
         this.#last = last;
     }
 
-    #inner(target: ViewerTarget): ViewerTarget {
+    #inner<T extends ViewerTarget>(target: T): T {
         return { ...target, page: target.page - this.#first + 1 };
     }
 
@@ -41,6 +42,10 @@ export class WindowedStage implements PdfStage {
     location(): ViewerTarget {
         const here = this.#stage.location();
         return { ...here, page: this.#outer(here.page) };
+    }
+
+    mark(hit: HitMark | null): void {
+        this.#stage.mark(hit && this.#inner(hit));
     }
 
     onPageChange(listener: (page: number) => void): void {

@@ -3,15 +3,18 @@ import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
 
 import { LoginForm } from '~/components/access/LoginForm';
-import { Wordmark } from '~/components/brand/Wordmark';
-import { ThemeToggle } from '~/components/dashboard/ThemeToggle';
 import { MARKS } from '~/components/front/marks';
+import { PublicHeading, PublicLead } from '~/components/front/PublicHeading';
+import { PublicPage } from '~/components/front/PublicPage';
 import { StoryCanvas } from '~/components/front/StoryCanvas';
-import { LanguageMenu } from '~/components/i18n/LanguageMenu';
 import { NEXT_PARAM, safeNextPath } from '~/lib/access/privateRoutes';
 import { Access, entryFor } from '~/server/access/member';
+import { readFrontPlan } from '~/server/front/readFrontPlan';
+
+const CONTENT_ID = 'login';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations('access');
@@ -21,12 +24,17 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LoginPage({
     searchParams,
 }: PageProps<'/[locale]/login'>) {
-    const [query, locale, closing, requestHeaders] = await Promise.all([
-        searchParams,
-        getLocale(),
-        getTranslations('front.closing'),
-        headers(),
-    ]);
+    await connection();
+    const [query, locale, t, closing, plan, requestHeaders] = await Promise.all(
+        [
+            searchParams,
+            getLocale(),
+            getTranslations('access'),
+            getTranslations('front.closing'),
+            readFrontPlan(),
+            headers(),
+        ],
+    );
     const next = query[NEXT_PARAM];
     const nextPath = safeNextPath(
         typeof next === 'string' ? next : null,
@@ -37,21 +45,23 @@ export default async function LoginPage({
     return (
         <>
             <StoryCanvas isLoginOnly />
-            <main className="relative z-1 grid min-h-svh lg:grid-cols-2">
-                <div className="front-gutter relative grid place-items-center bg-background py-20">
-                    <div className="absolute inset-s-4 top-4 flex">
-                        <LanguageMenu />
-                        <ThemeToggle />
-                    </div>
-                    <LoginForm nextPath={nextPath} />
-                </div>
-                <div className="hidden flex-col justify-between border-s p-9 lg:flex">
-                    <Wordmark />
-                    <blockquote className="max-w-110 text-lg/loose text-muted-foreground">
+            <PublicPage
+                aside={
+                    <blockquote className="max-w-110 text-lg/loose text-balance text-muted-foreground">
                         {closing.rich('quote', MARKS)}
                     </blockquote>
-                </div>
-            </main>
+                }
+                asideClassName="hidden content-end lg:grid"
+                contentId={CONTENT_ID}
+                footerClassName="lg:hidden"
+                hasPlan={plan !== null}
+            >
+                <PublicHeading>
+                    <span className="text-foreground">{t('title')}</span>
+                </PublicHeading>
+                <PublicLead>{t('intro')}</PublicLead>
+                <LoginForm nextPath={nextPath} />
+            </PublicPage>
         </>
     );
 }

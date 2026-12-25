@@ -21,21 +21,22 @@ vi.mock('three', async (original) => ({
 }));
 
 const FRAME: FieldFrame = {
-    cycleBox: null,
+    calm: [],
     gaze: { latitude: 0, longitude: 0 },
     growth: 0,
     halfWidth: 8,
-    heroEnd: 0,
     isLight: false,
     isNarrow: false,
     isReduced: false,
     layer: 0,
+    layerLight: 1,
     moment: { blend: 0, from: Scene.Lands, to: Scene.Lands },
     place: 0,
     pointer: { x: 0, y: 0 },
     pointerStrength: 0,
     seconds: 1 / 60,
     side: 1,
+    stages: {},
     time: 0,
     turn: 0,
 };
@@ -69,6 +70,10 @@ describe('the arcs between the countries', () => {
 
         expect(fast).toBeCloseTo(slow, 5);
         expect(slow).toBeCloseTo(1.01 * (1 - 0.945 ** 30), 4);
+    });
+
+    it('leave only the line to the country that is shown', () => {
+        expect(growthAfter(1, { isReduced: true, place: 1 })).toBe(0);
     });
 
     it('are there at once with reduced motion', () => {

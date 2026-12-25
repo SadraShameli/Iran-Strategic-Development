@@ -2,7 +2,9 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ContactForm } from '~/components/contact/ContactForm';
+import { leftToRight } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 import { CONTACT_EMAIL } from '~/lib/site/contact';
 import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactMessage';
 
@@ -97,17 +99,17 @@ describe('ContactForm', () => {
         [
             Locale.English,
             [
-                'Enter your name, up to 100 characters.',
+                'Enter your name.',
                 'Enter a valid email address, such as name@example.com.',
-                'Write a message of up to 5,000 characters.',
+                'Write your message.',
             ],
         ],
         [
             Locale.Persian,
             [
-                'نام خود را بنویسید؛ حداکثر ۱۰۰ نویسه.',
-                'نشانی ایمیل را درست وارد کنید، مانند name@example.com',
-                'متن پیام را بنویسید؛ حداکثر ۵٬۰۰۰ نویسه.',
+                'نام خود را بنویسید.',
+                `نشانی ایمیل را درست وارد کنید، مانند ${leftToRight('name@example.com')}.`,
+                'متن پیام را بنویسید.',
             ],
         ],
     ])(
@@ -139,6 +141,38 @@ describe('ContactForm', () => {
         expect(document.activeElement).toBe(field(name));
         expect(send).not.toHaveBeenCalled();
     });
+
+    it.each([
+        [
+            Locale.English,
+            'Your message is 1 character too long. There is room for 5,000.',
+            'Your message is 12 characters too long. There is room for 5,000.',
+        ],
+        [
+            Locale.Dutch,
+            'Uw bericht is 1 teken te lang. Er is ruimte voor 5.000.',
+            'Uw bericht is 12 tekens te lang. Er is ruimte voor 5.000.',
+        ],
+        [
+            Locale.Persian,
+            'پیام شما ۱ حرف بلندتر از اندازه است. حداکثر ۵٬۰۰۰ حرف جا می‌گیرد.',
+            'پیام شما ۱۲ حرف بلندتر از اندازه است. حداکثر ۵٬۰۰۰ حرف جا می‌گیرد.',
+        ],
+    ])(
+        'says in %s how much is too long, and counts along',
+        (locale, one, twelve) => {
+            render(locale);
+            fill({ message: 'x'.repeat(MESSAGE_LIMIT + 12) });
+            submit();
+            expect(problemOf('message')).toBe(twelve);
+
+            type(field('message'), 'x'.repeat(MESSAGE_LIMIT + 1));
+            expect(problemOf('message')).toBe(one);
+
+            type(field('message'), 'x'.repeat(MESSAGE_LIMIT));
+            expect(problemOf('message')).toBeNull();
+        },
+    );
 
     it('takes a complaint back as soon as that field changes', () => {
         render();
@@ -193,6 +227,9 @@ describe('ContactForm', () => {
         expect(textOf(submitButton())).toContain('Sending…');
         expect(submitButton()?.getAttribute('aria-disabled')).toBe('true');
         submit();
+        expect(
+            ['name', 'email', 'message'].map((name) => field(name).readOnly),
+        ).toEqual([true, true, true]);
 
         expect(send).toHaveBeenCalledTimes(1);
         resolve(Response.json({}));
@@ -212,6 +249,9 @@ describe('ContactForm', () => {
             await settle();
 
             expect(textOf(document.activeElement)).toBe(heading);
+            expect(textOf(view?.container)).not.toContain(
+                textIn(locale, 'contact')('lead'),
+            );
             expect(textOf(view?.container)).toContain(EMAIL);
             const button = view?.container.querySelector('button') ?? null;
             expect(textOf(button)).toBe(again);
@@ -269,6 +309,9 @@ describe('ContactForm', () => {
             expect(
                 ['name', 'email', 'message'].map((name) => field(name).value),
             ).toEqual([NAME, EMAIL, NOTE]);
+
+            type(field('message'), `${NOTE}!`);
+            expect(view?.container.querySelector('[role="alert"]')).toBeNull();
         },
     );
 

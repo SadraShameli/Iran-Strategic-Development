@@ -7,9 +7,11 @@ import { Locale } from '~/lib/i18n/Locale';
 
 import { goTo } from '../../../stubs/addressBar';
 import { click, mount, type Mounted, textOf } from '../dom';
+import { sampleSnapshot } from '../fixtures';
 
 vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
 
+const BOOK = sampleSnapshot();
 const VISION = 'content/book/part-2/vision.md';
 const CHECKS = [
     {
@@ -27,9 +29,9 @@ const CHECKS = [
     },
 ];
 
-function findings(view: Mounted): HTMLElement[] {
+function findings(view: Mounted): HTMLTableRowElement[] {
     return [
-        ...view.container.querySelectorAll<HTMLElement>(
+        ...view.container.querySelectorAll<HTMLTableRowElement>(
             ':scope [data-severity]',
         ),
     ];
@@ -59,8 +61,8 @@ describe('BookChecks', () => {
 
     it('lists findings with errors first, each linking to the editor at its line', () => {
         view = mount(
-            <EditingProvider isEnabled>
-                <BookChecks checks={CHECKS} />
+            <EditingProvider>
+                <BookChecks book={BOOK} checks={CHECKS} />
             </EditingProvider>,
         );
         const [error, warning] = findings(view);
@@ -75,16 +77,10 @@ describe('BookChecks', () => {
         );
     });
 
-    it('shows plain locations outside the live preview', () => {
-        view = mount(<BookChecks checks={CHECKS} />);
-
-        expect(view.container.querySelector('a')).toBeNull();
-        expect(textOf(view.container)).toContain(`${VISION}:14`);
-    });
-
-    it('explains findings in Persian and keeps the location left to right', () => {
+    it('explains findings in Persian, with the severity and the place in words', () => {
         view = mount(
             <BookChecks
+                book={BOOK}
                 checks={[
                     {
                         code: 'chapter-reference',
@@ -106,15 +102,14 @@ describe('BookChecks', () => {
 
         expect(textOf(finding)).toContain('کتاب فصل ۹ ندارد');
         expect(textOf(finding)).toContain('اشاره به فصل');
-        expect(finding?.querySelector('[aria-label="هشدار"]')).not.toBeNull();
-        expect(textOf(finding?.querySelector('[dir="ltr"]'))).toBe(
-            `${VISION}:14`,
-        );
+        expect(textOf(finding?.cells[0])).toBe('هشدار');
+        expect(textOf(finding)).toContain('فصل ششم، سطر ۱۴');
+        expect(textOf(finding)).not.toContain('.md');
     });
 
     it('pages through many findings without touching the other table', () => {
         goTo('?chapters-page=2');
-        view = mount(<BookChecks checks={manyChecks(24)} />);
+        view = mount(<BookChecks book={BOOK} checks={manyChecks(24)} />);
 
         expect(findings(view)).toHaveLength(10);
         click(view.container.querySelector('button[aria-label="Page 3"]'));
@@ -125,33 +120,60 @@ describe('BookChecks', () => {
         );
     });
 
+    it('finds a quoted name that is typed with its quote marks', () => {
+        goTo(`?checks-q=${encodeURIComponent('«فصل نهم»')}`);
+        view = mount(
+            <BookChecks
+                book={BOOK}
+                checks={[
+                    {
+                        code: 'chapter-reference',
+                        detail: {
+                            values: { number: 9, reference: 'فصل نهم' },
+                            variant: 'reference-to-no-chapter',
+                        },
+                        file: VISION,
+                        line: 14,
+                        message: 'mentions a chapter that does not exist',
+                        severity: Severity.Warning,
+                    },
+                ]}
+            />,
+            Locale.Persian,
+        );
+
+        expect(findings(view)).toHaveLength(1);
+    });
+
     it('filters by severity, check and file from the address', () => {
         goTo('?checks-is-severity=error');
-        view = mount(<BookChecks checks={CHECKS} />);
+        view = mount(<BookChecks book={BOOK} checks={CHECKS} />);
         expect(findings(view)).toHaveLength(1);
         view.unmount();
 
         goTo(`?checks-is-file=${encodeURIComponent(VISION)}`);
-        view = mount(<BookChecks checks={CHECKS} />);
+        view = mount(<BookChecks book={BOOK} checks={CHECKS} />);
         expect(textOf(findings(view)[0])).toContain('«فصل هفتم»');
         view.unmount();
 
         goTo('?checks-is-name=gone');
-        view = mount(<BookChecks checks={CHECKS} />);
+        view = mount(<BookChecks book={BOOK} checks={CHECKS} />);
         expect(findings(view)).toHaveLength(2);
     });
 
-    it('sorts locations by line number, not by digit', () => {
+    it('sorts places by line number, not by digit', () => {
         goTo('?checks-sort=file');
-        view = mount(<BookChecks checks={manyChecks(10).toReversed()} />);
+        view = mount(
+            <BookChecks book={BOOK} checks={manyChecks(10).toReversed()} />,
+        );
 
-        expect(textOf(findings(view)[0])).toContain(`${VISION}:1`);
-        expect(textOf(findings(view)[9])).toContain(`${VISION}:10`);
-        expect(textOf(findings(view)[1])).toContain(`${VISION}:2`);
+        expect(textOf(findings(view)[0])).toContain('line 1');
+        expect(textOf(findings(view)[9])).toContain('line 10');
+        expect(textOf(findings(view)[1])).toContain('line 2');
     });
 
     it('confirms a clean manuscript', () => {
-        view = mount(<BookChecks checks={[]} />);
+        view = mount(<BookChecks book={BOOK} checks={[]} />);
 
         expect(textOf(view.container)).toContain('No findings');
         expect(findings(view)).toHaveLength(0);

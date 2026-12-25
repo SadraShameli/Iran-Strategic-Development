@@ -26,7 +26,7 @@ describe('DraftAlert', () => {
         view = undefined;
     });
 
-    it('offers to restore or discard, and says the text waits for the choice', () => {
+    it('offers to restore or discard, and asks before it discards', () => {
         const onRestore = vi.fn();
         const onDiscard = vi.fn();
         view = mount(
@@ -40,11 +40,12 @@ describe('DraftAlert', () => {
             />,
         );
 
-        expect(textOf(view.container)).toContain('5m ago');
-        expect(textOf(view.container)).toContain('read-only until you choose');
+        expect(textOf(view.container)).toContain('5 min ago');
         click(button(view, 'Restore'));
         click(button(view, 'Discard'));
         expect(onRestore).toHaveBeenCalledTimes(1);
+        expect(onDiscard).not.toHaveBeenCalled();
+        click(document.body.querySelector('[data-slot="alert-dialog-action"]'));
         expect(onDiscard).toHaveBeenCalledTimes(1);
     });
 
@@ -78,7 +79,7 @@ describe('DraftAlert', () => {
             />,
         );
 
-        expect(textOf(view.container)).toContain('the file is created again');
+        expect(textOf(view.container)).toContain('the text is created again');
         expect(textOf(view.container)).toContain('2 older drafts');
     });
 });

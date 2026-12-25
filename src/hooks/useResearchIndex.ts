@@ -2,11 +2,16 @@
 
 import type { ResearchIndex } from '~/lib/book/research/researchIndex';
 
-import { type Loaded, useResearchJson } from '~/hooks/useResearchJson';
+import { type Reloadable, useLoaded } from '~/hooks/useLoaded';
 import { parseIndexResponse } from '~/lib/book/research/researchSchemas';
+import { readJson } from '~/lib/request/readJson';
 
 const INDEX_URL = '/api/research/index';
 
-export function useResearchIndex(): Loaded<ResearchIndex> {
-    return useResearchJson(INDEX_URL, parseIndexResponse);
+export function useResearchIndex(): Reloadable<ResearchIndex> {
+    return useLoaded(loadIndex);
+}
+
+function loadIndex(signal: AbortSignal): Promise<null | ResearchIndex> {
+    return readJson(INDEX_URL, parseIndexResponse, signal);
 }

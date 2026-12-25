@@ -1,8 +1,10 @@
+import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DashboardAccount } from '~/components/access/dashboardAccount';
 
 import { AccountMenu } from '~/components/access/AccountMenu';
+import { FrontFooter } from '~/components/front/FrontFooter';
 import { Locale } from '~/lib/i18n/Locale';
 import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
 
@@ -17,14 +19,18 @@ import {
 } from '../dom';
 
 const auth = vi.hoisted(() => ({ getSession: vi.fn(), signOut: vi.fn() }));
+const place = vi.hoisted(() => ({ pathname: '/' }));
 const theme = vi.hoisted(() => ({
     current: { setTheme: vi.fn(), theme: 'system' },
 }));
 
 vi.mock('~/lib/access/authClient', () => ({ authClient: auth }));
+vi.mock('next/navigation', () => ({ usePathname: () => place.pathname }));
 vi.mock('next-themes', () => ({ useTheme: () => theme.current }));
 
 const assign = vi.fn();
+const CHECKING = 'Checking whether you are logged in';
+const REFUSED = { data: null, error: { status: 429 } };
 const MEMBER: DashboardAccount = {
     member: { email: 'mina@example.org', name: 'Mina' },
 };
@@ -40,6 +46,10 @@ function items(role: string): string[] {
     ].map((item) => item.getAttribute('aria-label') ?? textOf(item));
 }
 
+function languageRow(): HTMLElement | null {
+    return roleNamed('menuitem', 'Language');
+}
+
 function linkOf(name: string): null | string | undefined {
     return roleNamed('menuitem', name)?.getAttribute('href');
 }
@@ -51,12 +61,14 @@ describe('AccountMenu', () => {
         auth.getSession.mockResolvedValue({ data: null });
         auth.signOut.mockResolvedValue({});
         theme.current = { setTheme: vi.fn(), theme: 'system' };
+        place.pathname = '/';
     });
 
     afterEach(() => {
         view?.unmount();
         view = undefined;
         document.body.replaceChildren();
+        vi.useRealTimers();
         vi.resetAllMocks();
         vi.unstubAllGlobals();
     });
@@ -111,21 +123,97 @@ describe('AccountMenu', () => {
             expect(roleNamed('menuitem', 'Log out')).not.toBeNull();
         });
 
-        it('keeps the login when the session cannot be checked', async () => {
-            auth.getSession.mockRejectedValue(new Error('offline'));
+        it.each([
+            ['refuses', () => Promise.resolve(REFUSED)],
+            ['is out of reach', () => Promise.reject(new Error('offline'))],
+        ])(
+            'takes nobody for a visitor while the server %s, and asks again',
+            async (_, answer) => {
+                auth.getSession.mockImplementation(answer);
 
-            await open();
+                await open();
 
-            expect(linkOf('Log in')).toBe('/login');
-        });
+                expect(items('menuitem')[0]).toBe(CHECKING);
+                expect(roleNamed('menuitem', 'Log in')).toBeNull();
+                expect(roleNamed('menuitem', 'Workspace')).toBeNull();
+                expect(roleNamed('menuitem', 'Log out')).toBeNull();
 
-        it('asks for the session once, and only when the menu opens', async () => {
+                press(roleNamed('menu', ''), 'Escape');
+                await settle();
+                auth.getSession.mockResolvedValue({ data: { user: {} } });
+                await toggle();
+
+                expect(linkOf('Workspace')).toBe('/dashboard');
+                expect(roleNamed('menuitem', 'Log out')).not.toBeNull();
+            },
+        );
+
+        it('asks again by itself, each time after a longer pause', async () => {
+            vi.useFakeTimers();
+            auth.getSession.mockResolvedValue(REFUSED);
             view = mount(
                 <AccountMenu>
                     <button type="button">menu</button>
                 </AccountMenu>,
             );
-            expect(auth.getSession).not.toHaveBeenCalled();
+            const asked: number[] = [];
+            for (const pause of [0, 1900, 200, 3700, 400]) {
+                await act(() => vi.advanceTimersByTimeAsync(pause));
+                asked.push(auth.getSession.mock.calls.length);
+            }
+
+            expect(asked).toEqual([1, 1, 2, 2, 3]);
+        });
+
+        it('tells every part of the page from one answer', async () => {
+            auth.getSession.mockResolvedValue({ data: { user: {} } });
+            view = mount(
+                <>
+                    <AccountMenu>
+                        <button type="button">menu</button>
+                    </AccountMenu>
+                    <FrontFooter />
+                </>,
+            );
+            await settle();
+
+            expect(auth.getSession).toHaveBeenCalledTimes(1);
+            expect(
+                view.container.querySelector(
+                    ':scope footer a[href$="/dashboard"]',
+                ),
+            ).not.toBeNull();
+        });
+
+        it('never offers the login before it knows who is there', async () => {
+            const session = Promise.withResolvers<{ data: object }>();
+            auth.getSession.mockReturnValue(session.promise);
+
+            await open();
+
+            expect(roleNamed('menuitem', 'Log in')).toBeNull();
+            const [waiting] = items('menuitem');
+            expect(waiting).toBe(CHECKING);
+            const before = items('menuitem').slice(1);
+
+            session.resolve({ data: { user: {} } });
+            await settle();
+
+            expect(linkOf('Workspace')).toBe('/dashboard');
+            expect(items('menuitem')).toEqual([
+                'Workspace',
+                ...before,
+                'Log out',
+            ]);
+        });
+
+        it('asks for the session once, before the menu opens', async () => {
+            view = mount(
+                <AccountMenu>
+                    <button type="button">menu</button>
+                </AccountMenu>,
+            );
+            expect(auth.getSession).toHaveBeenCalledTimes(1);
 
             await toggle();
             press(roleNamed('menu', ''), 'Escape');
@@ -180,7 +268,50 @@ describe('AccountMenu', () => {
         expect(link?.getAttribute('rel')).toContain('noopener');
     });
 
+    it.each([
+        [CONTACT_PATH, 'Contact'],
+        ['/login', 'Log in'],
+    ])('marks where the reader already is on %s', async (pathname, row) => {
+        place.pathname = pathname;
+        await open();
+
+        expect(
+            [...document.querySelectorAll('[role="menuitem"]')]
+                .filter((item) => item.getAttribute('aria-current') === 'page')
+                .map((item) => textOf(item)),
+        ).toEqual([row]);
+    });
+
     describe('the language', () => {
+        it('folds open inside the menu, and closes again', async () => {
+            await open();
+            expect(languageRow()?.getAttribute('aria-expanded')).toBe('false');
+
+            click(languageRow());
+            expect(languageRow()?.getAttribute('aria-expanded')).toBe('true');
+            expect(items('menu')).toHaveLength(1);
+            expect(items('menuitemradio')).toHaveLength(3);
+
+            click(languageRow());
+            expect(items('menuitemradio')).toEqual([]);
+        });
+
+        it('takes no choice from the second half of a double click', async () => {
+            await open(undefined, Locale.Persian);
+            click(roleNamed('menuitem', 'زبان'));
+            act(() => {
+                roleNamed('menuitemradio', 'English')?.dispatchEvent(
+                    new MouseEvent('click', {
+                        bubbles: true,
+                        cancelable: true,
+                        detail: 2,
+                    }),
+                );
+            });
+
+            expect(assign).not.toHaveBeenCalled();
+        });
+
         it('shows the current one and names each in its own language', async () => {
             await open(undefined, Locale.Persian);
 

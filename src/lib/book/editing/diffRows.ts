@@ -1,9 +1,15 @@
-import { type ChangeObject, diffLines, diffWordsWithSpace } from 'diff';
+import { type ChangeObject, diffArrays, diffLines } from 'diff';
+
+import { plainText } from '~/lib/book/markdown';
 
 export enum DiffLineKind {
     Added = 'added',
     Removed = 'removed',
     Same = 'same',
+}
+
+export interface ChangeSummary extends DiffStats {
+    readonly excerpt: string;
 }
 
 export interface DiffLine {
@@ -18,6 +24,11 @@ export interface DiffRow {
     readonly before: DiffLine | null;
 }
 
+export interface DiffStats {
+    readonly added: number;
+    readonly removed: number;
+}
+
 export interface HiddenLines {
     readonly hidden: number;
 }
@@ -30,6 +41,23 @@ interface Counter {
 interface DiffSegment {
     readonly isChanged: boolean;
     readonly text: string;
+}
+
+const WORDS = /[\p{L}\p{M}\p{N}\u{200C}]+|\s+|[^\p{L}\p{M}\p{N}\u{200C}\s]/gu;
+const LONGEST_EXCERPT = 100;
+const WORDS_BEFORE_CHANGE = 24;
+const CUT = '…';
+const LINE_MARKS = /^[\s#>|*+-]+|[\s|]+$/gu;
+
+export function changeSummary(older: string, newer: string): ChangeSummary {
+    const [before, after] = changedMiddle(older, newer);
+    const stats = diffStats(before, after);
+    for (const row of sideBySideDiff(before, after)) {
+        const line = row.after ?? row.before;
+        if (line === null || isUnchanged(row) || isBlank(line.text)) continue;
+        return { ...stats, excerpt: excerptOf(line) };
+    }
+    return { ...stats, excerpt: '' };
 }
 
 export function collapseUnchanged<T extends DiffLine | DiffRow>(
@@ -65,24 +93,32 @@ export function collapseUnchanged<T extends DiffLine | DiffRow>(
     return result;
 }
 
-export function diffStats(
-    before: string,
-    after: string,
-): { readonly added: number; readonly removed: number } {
+export function diffStats(before: string, after: string): DiffStats {
     let added = 0;
     let removed = 0;
     for (const change of changesOf(before, after)) {
-        if (change.added) added += change.count;
-        else if (change.removed) removed += change.count;
+        if (!change.added && !change.removed) continue;
+        const lines = linesOf(change).filter((line) => !isBlank(line)).length;
+        if (change.added) added += lines;
+        else removed += lines;
     }
     return { added, removed };
 }
 
 export function inlineDiff(before: string, after: string): DiffLine[] {
-    const counter: Counter = { after: 0, before: 0 };
-    return changesOf(before, after).flatMap((change) =>
-        linesOf(change).map((text) => lineOf(change, text, counter)),
-    );
+    const lines: DiffLine[] = [];
+    let added: DiffLine[] = [];
+    for (const row of sideBySideDiff(before, after)) {
+        if (isUnchanged(row)) {
+            lines.push(...added);
+            added = [];
+            if (row.after) lines.push(row.after);
+            continue;
+        }
+        if (row.before) lines.push(row.before);
+        if (row.after) added.push(row.after);
+    }
+    return [...lines, ...added];
 }
 
 export function sideBySideDiff(before: string, after: string): DiffRow[] {
@@ -116,8 +152,51 @@ export function sideBySideDiff(before: string, after: string): DiffRow[] {
     return rows;
 }
 
+function changedMiddle(older: string, newer: string): [string, string] {
+    const before = withFinalNewline(older).split('\n');
+    const after = withFinalNewline(newer).split('\n');
+    const shortest = Math.min(before.length, after.length);
+    let start = 0;
+    while (start < shortest && before[start] === after[start]) start += 1;
+    let end = 0;
+    while (
+        end < shortest - start &&
+        before.at(-1 - end) === after.at(-1 - end)
+    ) {
+        end += 1;
+    }
+    return [
+        before.slice(start, before.length - end).join('\n'),
+        after.slice(start, after.length - end).join('\n'),
+    ];
+}
+
 function changesOf(before: string, after: string): ChangeObject<string>[] {
     return diffLines(withFinalNewline(before), withFinalNewline(after));
+}
+
+function excerptOf({ segments, text }: DiffLine): string {
+    const changed = segments.findIndex(
+        (segment) => segment.isChanged && !isBlank(segment.text),
+    );
+    const position = segments
+        .slice(0, Math.max(changed, 0))
+        .reduce((length, segment) => length + segment.text.length, 0);
+    const start =
+        position <= WORDS_BEFORE_CHANGE
+            ? 0
+            : text.indexOf(' ', position - WORDS_BEFORE_CHANGE) + 1;
+    const lead = start === 0 ? '' : CUT;
+    const quoted = plainText(text.slice(start).replaceAll(LINE_MARKS, ''));
+    const room = LONGEST_EXCERPT - lead.length - CUT.length;
+    if (quoted.length <= room) return `${lead}${quoted}`;
+    const cut = quoted.slice(0, room);
+    const lastSpace = cut.lastIndexOf(' ');
+    return `${lead}${lastSpace > 0 ? cut.slice(0, lastSpace) : cut}${CUT}`;
+}
+
+function isBlank(text: string): boolean {
+    return text.trim() === '';
 }
 
 function isUnchanged(row: DiffLine | DiffRow | undefined): boolean {
@@ -168,7 +247,7 @@ function pairOf(
     const words =
         removed === undefined || added === undefined
             ? []
-            : diffWordsWithSpace(removed, added);
+            : diffArrays(wordsOf(removed), wordsOf(added));
     const side = (text: string | undefined, kind: DiffLineKind) => {
         if (text === undefined) return null;
         const isAdded = kind === DiffLineKind.Added;
@@ -181,7 +260,7 @@ function pairOf(
                       .filter((word) => (isAdded ? !word.removed : !word.added))
                       .map((word) => ({
                           isChanged: isAdded ? word.added : word.removed,
-                          text: word.value,
+                          text: word.value.join(''),
                       }));
         return {
             kind,
@@ -198,4 +277,8 @@ function pairOf(
 
 function withFinalNewline(text: string): string {
     return text === '' || text.endsWith('\n') ? text : `${text}\n`;
+}
+
+function wordsOf(line: string): string[] {
+    return line.match(WORDS) ?? [];
 }

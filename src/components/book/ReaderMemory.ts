@@ -3,6 +3,7 @@ import { isViewMode } from '~/components/book/viewer/viewMode';
 import { parseZoom } from '~/components/book/viewer/zoom';
 
 enum MemoryKey {
+    Dimmed = 'book-viewer:dimmed',
     LastPage = 'book-viewer:last-page',
     Mode = 'book-viewer:mode',
     Thumbnails = 'book-viewer:thumbnails',
@@ -51,6 +52,10 @@ export class ReaderMemory {
         return this.#read(MemoryKey.Thumbnails) === 'true';
     }
 
+    isDimmed(): boolean {
+        return this.#read(MemoryKey.Dimmed) === 'true';
+    }
+
     lastPage(): null | number {
         const stored = this.#read(MemoryKey.LastPage);
         return stored !== null && PAGE_NUMBER.test(stored)
@@ -63,6 +68,10 @@ export class ReaderMemory {
         return stored !== null && isViewMode(stored)
             ? stored
             : ViewMode.Continuous;
+    }
+
+    rememberDimmed(isDimmed: boolean): void {
+        this.#write(MemoryKey.Dimmed, String(isDimmed));
     }
 
     rememberMode(mode: ViewMode): void {

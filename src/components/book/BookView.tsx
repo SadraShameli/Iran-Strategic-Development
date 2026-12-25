@@ -1,7 +1,6 @@
 'use client';
 
 import { cn } from 'cn';
-import { FileWarningIcon, RefreshCwIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import 'pdfjs-dist/web/pdf_viewer.css';
@@ -10,7 +9,6 @@ import {
     useEffect,
     useEffectEvent,
     useMemo,
-    useRef,
     useState,
 } from 'react';
 
@@ -18,20 +16,21 @@ import type { ChapterSteps } from '~/components/book/bookLocation';
 import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 
 import {
-    BookParam,
     chapterSteps,
     parseBookRequest,
     pdfUrl,
-    plainPageHref,
     startPage,
 } from '~/components/book/bookLocation';
 import { exportLinks } from '~/components/book/exportLinks';
 import { HighlightBar } from '~/components/book/HighlightBar';
-import { hitTarget, planHitJump } from '~/components/book/highlights';
+import { PagePlaceholder } from '~/components/book/PagePlaceholder';
+import { NoPdfYet, PdfFailed } from '~/components/book/PdfStates';
 import { ReaderMemory } from '~/components/book/ReaderMemory';
+import { ScopeStrip } from '~/components/book/ScopeStrip';
 import { ShortcutsDialog } from '~/components/book/ShortcutsDialog';
 import { StalePdfNotice } from '~/components/book/StalePdfNotice';
 import { ThumbnailRail } from '~/components/book/ThumbnailRail';
+import { ThumbnailSheet } from '~/components/book/ThumbnailSheet';
 import { preloadPdfJs } from '~/components/book/viewer/PdfJsEngine';
 import { ViewerCommand } from '~/components/book/viewer/shortcuts';
 import {
@@ -39,28 +38,21 @@ import {
     ViewerStatus,
     type ViewSettings,
 } from '~/components/book/viewer/types';
-import { ViewerError } from '~/components/book/ViewerError';
 import { usePublishViewerController } from '~/components/book/ViewerProvider';
+import { ViewerStrip } from '~/components/book/ViewerStrip';
 import { ViewerToolbar } from '~/components/book/ViewerToolbar';
-import { useEditing } from '~/components/editor/EditingProvider';
+import { NoBookYet } from '~/components/snapshot/NoBookYet';
 import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { SnapshotEmptyState } from '~/components/snapshot/SnapshotEmptyState';
 import { Badge } from '~/components/ui/badge';
-import { Button } from '~/components/ui/button';
-import {
-    Empty,
-    EmptyContent,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '~/components/ui/empty';
-import { Skeleton } from '~/components/ui/skeleton';
 import { Spinner } from '~/components/ui/spinner';
+import { clearSearchFromAddress, useBookAddress } from '~/hooks/useBookAddress';
 import { useBookHistory } from '~/hooks/useBookHistory';
 import { useFullscreen } from '~/hooks/useFullscreen';
 import { HighlightStatus, useHighlight } from '~/hooks/useHighlight';
+import { useHighlightJump } from '~/hooks/useHighlightJump';
 import { useIsHydrated } from '~/hooks/useIsHydrated';
+import { useIsScreen } from '~/hooks/useIsScreen';
 import { usePdfViewer } from '~/hooks/usePdfViewer';
 import { usePinchZoom } from '~/hooks/usePinchZoom';
 import { useSnapshot } from '~/hooks/useSnapshot';
@@ -70,18 +62,14 @@ import {
 } from '~/hooks/useViewerShortcuts';
 import { bookLeaves, bookStructure } from '~/lib/book/editing/bookStructure';
 import { editHref, pageEditTarget } from '~/lib/book/editing/editTargets';
-import { historyState, historyTarget } from '~/lib/book/historyTarget';
+import { hasNoBook } from '~/lib/book/newBook';
 import { Outline } from '~/lib/book/outline';
 import { navTree, sectionSteps, sectionTargets } from '~/lib/book/outlineTree';
 import { PageScope, scopedPages } from '~/lib/book/pageScope';
 import { useFormat } from '~/lib/i18n/useFormat';
 
-const URL_SYNC_DELAY_MS = 250;
 const HIGHLIGHT_WAIT_MS = 2000;
-
-interface PendingJump {
-    readonly page: null | number;
-}
+const PHONE = '(width < 48rem)';
 
 export function BookView() {
     const t = useTranslations('book');
@@ -102,7 +90,9 @@ export function BookView() {
     );
     const [isShowingShortcuts, setIsShowingShortcuts] = useState(false);
     const [resumePage] = useState(() => memory.lastPage());
-    const isRailOpen = isHydrated && prefersRail;
+    const isPhone = useIsScreen(PHONE);
+    const [isRailOverPage, setIsRailOverPage] = useState(false);
+    const isRailOpen = isPhone ? isRailOverPage : isHydrated && prefersRail;
     const isReady = state.status === ViewerStatus.Ready;
     const [pageScope, setPageScope] = useState(PageScope.All);
     const outline = useMemo(
@@ -110,7 +100,6 @@ export function BookView() {
         [snapshot],
     );
     const historyRef = useBookHistory(controller, isReady);
-    const { isEnabled: isEditing } = useEditing();
 
     const version = snapshot?.version ?? null;
     const highlight = useHighlight(request.query, request.mode, version);
@@ -137,14 +126,13 @@ export function BookView() {
         ? startPage(request, snapshot, resumePage)
         : null;
     const bookPageCount = snapshot?.book.pageCount ?? state.pageCount;
+    const shownPage = isReady
+        ? state.page
+        : (requestedPage ?? request.page ?? state.page);
     const isScoped = pageScope !== PageScope.All && highlightPdf === null;
     const windowPages =
         isScoped && outline
-            ? scopedPages(
-                  outline.locate(isReady ? state.page : (requestedPage ?? 1)),
-                  pageScope,
-                  bookPageCount,
-              )
+            ? scopedPages(outline.locate(shownPage), pageScope, bookPageCount)
             : null;
     const source = shownPdf ? pdfUrl(shownPdf) : null;
     const firstPage = windowPages?.start ?? 1;
@@ -185,12 +173,7 @@ export function BookView() {
     );
     const sections = snapshot ? sectionSteps(sectionList, state.page) : null;
     const editTarget =
-        isEditing && isReady && snapshot
-            ? pageEditTarget(snapshot, state.page)
-            : null;
-    const [hitIndex, setHitIndex] = useState<null | number>(null);
-    const jumpAnchor = useRef<null | PendingJump>(null);
-
+        isReady && snapshot ? pageEditTarget(snapshot, state.page) : null;
     useEffect(() => {
         void preloadPdfJs();
     }, []);
@@ -214,69 +197,41 @@ export function BookView() {
         if (controller && source) display(controller, source);
     }, [controller, firstPage, lastPage, source]);
 
-    const followUrl = useEffectEvent(
-        (viewer: PdfViewerController, page: number) => {
-            if (viewer.getState().page === page) return;
-            viewer.show({ page });
-            if (request.query) jumpAnchor.current = { page };
+    const jump = useHighlightJump(controller, {
+        highlight,
+        mode: request.mode,
+        page: requestedPage,
+        query: request.query,
+        source: state.source,
+    });
+    useBookAddress(controller, {
+        onFollow: jump.follow,
+        onRead: (page) => {
+            memory.rememberPage(page);
         },
-    );
-
-    useEffect(() => {
-        if (controller && requestedPage !== null) {
-            followUrl(controller, requestedPage);
-        }
-    }, [controller, requestedPage]);
-
-    const armJump = useEffectEvent(() => {
-        jumpAnchor.current = request.query ? { page: requestedPage } : null;
-        setHitIndex(null);
+        page: requestedPage,
+        params,
+        snapshot,
+        state,
     });
 
     useEffect(() => {
-        armJump();
-    }, [request.query, request.mode]);
-
-    useEffect(() => {
-        if (state.status !== ViewerStatus.Ready) return;
-        const timer = setTimeout(() => {
-            memory.rememberPage(state.page);
-            replaceBookUrl((search) => {
-                search.set(BookParam.Page, String(state.page));
-                search.delete(BookParam.Chapter);
-                search.delete(BookParam.Note);
-            });
-        }, URL_SYNC_DELAY_MS);
-        return () => {
-            clearTimeout(timer);
-        };
-    }, [memory, state.page, state.status]);
-
-    useEffect(() => {
         if (!controller) return;
+        memory.rememberDimmed(state.dimmed);
         memory.rememberMode(state.mode);
         memory.rememberZoom(state.zoom);
-    }, [controller, memory, state.mode, state.zoom]);
-
-    const hits = highlight.result?.hits ?? null;
-    const isShowingHighlight =
-        highlightPdf !== null && state.source === pdfUrl(highlightPdf);
-
-    useEffect(() => {
-        const anchor = jumpAnchor.current;
-        if (!controller || !hits || !isShowingHighlight || !anchor) return;
-        jumpAnchor.current = null;
-        const { index, target } = planHitJump(hits, anchor.page);
-        setHitIndex(index);
-        if (target) controller.show(target);
-    }, [controller, hits, isShowingHighlight]);
+    }, [controller, memory, state.dimmed, state.mode, state.zoom]);
 
     const setRail = useCallback(
         (isOpen: boolean) => {
+            if (isPhone) {
+                setIsRailOverPage(isOpen);
+                return;
+            }
             setPrefersRail(isOpen);
             memory.rememberThumbnails(isOpen);
         },
-        [memory],
+        [isPhone, memory],
     );
 
     useViewerShortcuts({
@@ -298,25 +253,28 @@ export function BookView() {
         return <SnapshotEmptyState status={snapshotStatus} />;
     }
 
-    const stepHit = (direction: -1 | 1) => {
-        if (!controller || !hits || hits.length === 0) return;
-        const next =
-            ((hitIndex ?? -direction) + direction + hits.length) % hits.length;
-        const hit = hits[next];
-        if (!hit) return;
-        setHitIndex(next);
-        controller.goTo(hitTarget(hit));
-    };
+    if (snapshot && hasNoBook(snapshot)) return <NoBookYet />;
 
     const clearHighlights = () => {
-        jumpAnchor.current = null;
-        setHitIndex(null);
-        globalThis.history.replaceState(
-            keptHistoryState(),
-            '',
-            plainPageHref(globalThis.location.href, state.page),
-        );
+        jump.clear();
+        clearSearchFromAddress(state.page);
     };
+
+    const thumbnails = (
+        <ThumbnailRail
+            className={isPhone ? 'min-h-0 flex-1' : 'w-36 border-e bg-muted/30'}
+            isDimmed={state.dimmed}
+            onSelect={(page) => {
+                controller?.goTo({ page });
+                setIsRailOverPage(false);
+            }}
+            page={shownPage}
+            pageAspect={state.pageAspect}
+            pages={windowPages ?? { end: bookPageCount, start: 1 }}
+            renderer={isReady ? controller : null}
+            source={state.source}
+        />
+    );
 
     return (
         <div
@@ -332,25 +290,18 @@ export function BookView() {
                 download={
                     snapshot && version
                         ? {
-                              exports:
-                                  isEditing && isReady
-                                      ? exportLinks(
-                                            snapshot,
-                                            state.page,
-                                            t,
-                                            format,
-                                        )
-                                      : [],
+                              exports: isReady
+                                  ? exportLinks(snapshot, state.page, t, format)
+                                  : [],
                               fileName: `${snapshot.book.title}.pdf`,
                               href: pdfUrl(version),
-                              range:
-                                  isEditing && isReady
-                                      ? {
-                                            end: state.page,
-                                            pageCount: bookPageCount,
-                                            start: state.page,
-                                        }
-                                      : null,
+                              range: isReady
+                                  ? {
+                                        end: state.page,
+                                        pageCount: bookPageCount,
+                                        start: state.page,
+                                    }
+                                  : null,
                           }
                         : null
                 }
@@ -366,27 +317,44 @@ export function BookView() {
                 onShowShortcuts={() => {
                     setIsShowingShortcuts(true);
                 }}
+                page={shownPage}
                 pageCount={bookPageCount}
                 pageScope={pageScope}
                 sections={sections}
                 state={state}
                 steps={steps}
             />
-            <div className="flex min-h-0 flex-1" ref={historyRef}>
-                {isRailOpen ? (
-                    <ThumbnailRail
-                        onSelect={(page) => {
-                            controller?.goTo({ page });
+            {request.query ? (
+                <ViewerStrip>
+                    <HighlightBar
+                        count={highlight.result?.hits.length ?? 0}
+                        index={jump.hitIndex}
+                        onClear={clearHighlights}
+                        onNext={() => {
+                            jump.step(1);
                         }}
-                        page={state.page}
-                        pageAspect={state.pageAspect}
-                        pages={
-                            windowPages ?? { end: state.pageCount, start: 1 }
+                        onPrevious={() => {
+                            jump.step(-1);
+                        }}
+                        query={request.query}
+                        status={
+                            jump.isShowing
+                                ? HighlightStatus.Ready
+                                : highlight.status
                         }
-                        renderer={isReady ? controller : null}
-                        source={state.source}
                     />
-                ) : null}
+                </ViewerStrip>
+            ) : null}
+            {windowPages ? (
+                <ScopeStrip
+                    onShowAll={() => {
+                        setPageScope(PageScope.All);
+                    }}
+                    pages={windowPages}
+                />
+            ) : null}
+            <div className="flex min-h-0 flex-1" ref={historyRef}>
+                {isRailOpen && !isPhone ? thumbnails : null}
                 <div className="relative min-w-0 flex-1" ref={pinchRef}>
                     <div
                         className="absolute inset-0"
@@ -398,42 +366,23 @@ export function BookView() {
                     {(state.status === ViewerStatus.Idle ||
                         state.status === ViewerStatus.Loading) &&
                     (!snapshot || version) ? (
-                        <PagePlaceholder />
+                        <PagePlaceholder mode={state.mode} zoom={state.zoom} />
                     ) : null}
-                    {snapshot && !version ? <NotCompiled /> : null}
+                    {snapshot && !version ? <NoPdfYet /> : null}
                     {state.status === ViewerStatus.Failed ? (
-                        <Empty className="absolute inset-0 bg-background">
-                            <EmptyHeader>
-                                <EmptyMedia variant="icon">
-                                    <FileWarningIcon />
-                                </EmptyMedia>
-                                <EmptyTitle>{t('viewer.failed')}</EmptyTitle>
-                                <EmptyDescription>
-                                    <ViewerError
-                                        error={state.error}
-                                        errorStatus={state.errorStatus}
-                                    />
-                                </EmptyDescription>
-                            </EmptyHeader>
-                            <EmptyContent>
-                                <Button
-                                    onClick={() => {
-                                        if (source && controller) {
-                                            void controller.load(
-                                                source,
-                                                { page: requestedPage ?? 1 },
-                                                firstPage,
-                                                lastPage,
-                                            );
-                                        }
-                                    }}
-                                    variant="outline"
-                                >
-                                    <RefreshCwIcon />
-                                    {t('viewer.retry')}
-                                </Button>
-                            </EmptyContent>
-                        </Empty>
+                        <PdfFailed
+                            failure={state.failure}
+                            onRetry={() => {
+                                if (source && controller) {
+                                    void controller.load(
+                                        source,
+                                        { page: requestedPage ?? 1 },
+                                        firstPage,
+                                        lastPage,
+                                    );
+                                }
+                            }}
+                        />
                     ) : null}
                     {state.reloading ? (
                         <Badge
@@ -441,7 +390,7 @@ export function BookView() {
                             variant="secondary"
                         >
                             <Spinner className="size-3" />
-                            {t('viewer.updating')}
+                            {t('viewer.loading')}
                         </Badge>
                     ) : null}
                     <StalePdfNotice
@@ -456,67 +405,18 @@ export function BookView() {
                         }}
                         state={state}
                     />
-                    {request.query ? (
-                        <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center px-4">
-                            <div className="pointer-events-auto max-w-full">
-                                <HighlightBar
-                                    count={hits?.length ?? 0}
-                                    index={hitIndex}
-                                    onClear={clearHighlights}
-                                    onNext={() => {
-                                        stepHit(1);
-                                    }}
-                                    onPrevious={() => {
-                                        stepHit(-1);
-                                    }}
-                                    query={request.query}
-                                    status={
-                                        isShowingHighlight
-                                            ? HighlightStatus.Ready
-                                            : highlight.status
-                                    }
-                                />
-                            </div>
-                        </div>
-                    ) : null}
                 </div>
             </div>
+            <ThumbnailSheet
+                isOpen={isPhone && isRailOverPage}
+                onOpenChange={setIsRailOverPage}
+            >
+                {thumbnails}
+            </ThumbnailSheet>
             <ShortcutsDialog
                 isOpen={isShowingShortcuts}
                 onOpenChange={setIsShowingShortcuts}
             />
-        </div>
-    );
-}
-
-function keptHistoryState(): ReturnType<typeof historyState> {
-    return historyState(historyTarget(globalThis.history.state));
-}
-
-function NotCompiled() {
-    const t = useTranslations('book');
-    return (
-        <Empty className="absolute inset-0">
-            <EmptyHeader>
-                <EmptyMedia variant="icon">
-                    <FileWarningIcon />
-                </EmptyMedia>
-                <EmptyTitle>{t('viewer.notCompiled')}</EmptyTitle>
-                <EmptyDescription>
-                    {t('viewer.notCompiledHint')}
-                </EmptyDescription>
-            </EmptyHeader>
-        </Empty>
-    );
-}
-
-function PagePlaceholder() {
-    return (
-        <div
-            aria-busy
-            className="absolute inset-0 flex justify-center overflow-hidden bg-muted/50 pt-6"
-        >
-            <Skeleton className="aspect-[1/1.414] w-[min(42rem,calc(100%-2.5rem))] rounded-none bg-background shadow-sm" />
         </div>
     );
 }
@@ -557,14 +457,9 @@ function readerCommands(
 
 function rememberedSettings(): ViewSettings {
     const memory = ReaderMemory.browser();
-    return { mode: memory.mode(), zoom: memory.zoom() };
-}
-
-function replaceBookUrl(update: (params: URLSearchParams) => void): void {
-    const url = new URL(globalThis.location.href);
-    const before = url.search;
-    update(url.searchParams);
-    if (url.search !== before) {
-        globalThis.history.replaceState(keptHistoryState(), '', url);
-    }
+    return {
+        dimmed: memory.isDimmed(),
+        mode: memory.mode(),
+        zoom: memory.zoom(),
+    };
 }

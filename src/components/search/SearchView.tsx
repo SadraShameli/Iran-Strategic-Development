@@ -13,16 +13,20 @@ import {
     searchHref,
 } from '~/components/search/searchLocation';
 import { SearchResults } from '~/components/search/SearchResults';
+import { NoBookYet } from '~/components/snapshot/NoBookYet';
 import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { SnapshotEmptyState } from '~/components/snapshot/SnapshotEmptyState';
 import { useDebouncedValue } from '~/hooks/useDebouncedValue';
+import { useKeptPlace } from '~/hooks/useKeptPlace';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { type BookNode, bookStructure } from '~/lib/book/editing/bookStructure';
+import { hasNoBook } from '~/lib/book/newBook';
 import { EntryKind } from '~/lib/book/snapshot';
+import { replaceAddress } from '~/lib/history/historyEntry';
 import { localizedPath } from '~/lib/i18n/localePath';
 import { useRouter } from '~/lib/i18n/navigation';
+import { KeptPlace } from '~/lib/scroll/keptPlace';
 
-const PAGE_SIZE = 100;
 const DEBOUNCE_MS = 120;
 const NO_STRUCTURE: readonly BookNode[] = [];
 
@@ -33,7 +37,6 @@ export function SearchView() {
     const { snapshot, status } = useSnapshot();
     const searcher = useSearcher();
     const [filters, setFilters] = useState(() => parseSearchParams(params));
-    const [limit, setLimit] = useState(PAGE_SIZE);
     const debounced = useDebouncedValue(filters, DEBOUNCE_MS);
     const written = useRef<null | string>(null);
     const structure = useMemo(
@@ -42,9 +45,9 @@ export function SearchView() {
     );
 
     const outcome = useMemo(() => {
-        const request = requestOf(debounced, limit);
+        const request = requestOf(debounced);
         return searcher && request.query ? searcher.search(request) : null;
-    }, [debounced, limit, searcher]);
+    }, [debounced, searcher]);
 
     useEffect(() => {
         const href = searchHref(debounced);
@@ -55,7 +58,7 @@ export function SearchView() {
             address
         )
             return;
-        globalThis.history.replaceState(null, '', address);
+        replaceAddress(address, { forget: KeptPlace.BookSearch });
     }, [debounced, locale]);
 
     useEffect(() => {
@@ -64,42 +67,48 @@ export function SearchView() {
         if (href === written.current) return;
         written.current = href;
         setFilters(next);
-        setLimit(PAGE_SIZE);
     }, [params]);
+
+    useKeptPlace({
+        attribute: 'data-hit',
+        content: outcome ? searchHref(debounced) : null,
+        name: KeptPlace.BookSearch,
+        scroller: null,
+    });
 
     if (!snapshot && status !== SnapshotStatus.Loading) {
         return <SnapshotEmptyState status={status} />;
     }
 
+    if (snapshot && hasNoBook(snapshot)) return <NoBookYet />;
+
     return (
         <SearchResults
             filters={filters}
+            isLoading={!snapshot}
             isPending={filters !== debounced}
             isReady={searcher !== null}
-            onFiltersChange={(next) => {
-                setFilters(next);
-                setLimit(PAGE_SIZE);
-            }}
+            onFiltersChange={setFilters}
             onOpen={(href) => {
                 router.push(href);
             }}
-            onShowMore={() => {
-                setLimit((current) => current + PAGE_SIZE);
-            }}
             outcome={outcome}
+            pageSize={debounced.size}
             structure={structure}
         />
     );
 }
 
-function requestOf(filters: SearchFilters, limit: number): ScopedSearchRequest {
+function requestOf(filters: SearchFilters): ScopedSearchRequest {
     const { scope } = filters;
     return {
         ...(scope?.kind === EntryKind.Chapter && { chapter: scope.number }),
         ...(scope?.kind === EntryKind.Note && { note: scope.number }),
         ...(filters.kind && { kind: filters.kind }),
-        limit,
+        limit: filters.size,
         mode: filters.mode,
+        order: filters.order,
+        page: filters.page,
         query: filters.query.trim(),
     };
 }

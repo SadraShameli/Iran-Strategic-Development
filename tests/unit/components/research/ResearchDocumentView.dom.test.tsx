@@ -8,19 +8,19 @@ import {
     type ReaderTarget,
     ResearchDocumentView,
 } from '~/components/research/ResearchDocumentView';
-import { lineAnchor } from '~/components/research/ResearchMarkdown';
 import { DocumentKind } from '~/lib/book/corpus/enums';
-import { inlineTokens } from '~/lib/book/research/researchInline';
+import { inlineLines } from '~/lib/book/research/researchInline';
 import {
     chunkOfLine,
     layoutResearchDocument,
 } from '~/lib/book/research/researchLayout';
+import { lineAnchor } from '~/lib/book/research/researchLocation';
 
 import { click, mount, type Mounted, textOf } from '../dom';
 
 vi.mock('~/lib/book/research/researchInline', async (importOriginal) => {
     const actual = await importOriginal<typeof InlineModule>();
-    return { ...actual, inlineTokens: vi.fn(actual.inlineTokens) };
+    return { ...actual, inlineLines: vi.fn(actual.inlineLines) };
 });
 
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
@@ -51,12 +51,35 @@ const RESEARCH: ResearchDocument = {
 
 const layout = layoutResearchDocument(BODY, 9);
 
+class EverythingInSight {
+    disconnect = vi.fn();
+    unobserve = vi.fn();
+
+    constructor(private readonly onSeen: IntersectionObserverCallback) {}
+
+    observe(target: HTMLElement): void {
+        if (target.dataset.chunk === undefined) return;
+        const entry = { isIntersecting: true, target };
+        Reflect.apply(this.onSeen, undefined, [[entry], this]);
+    }
+}
+
 function buttonNamed(name: string): HTMLButtonElement | null {
     return (
         [...document.querySelectorAll('button')].find(
             (button) => textOf(button) === name,
         ) ?? null
     );
+}
+
+function giveTheContentsRoom(): void {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+        function (this: HTMLElement) {
+            return this.tagName === 'LI' ? 32 : 300;
+        },
+    );
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(280);
 }
 
 function lineOf(text: string): number {
@@ -67,21 +90,28 @@ function lineOf(text: string): number {
 
 function sourcesSince(count: number): string[] {
     return vi
-        .mocked(inlineTokens)
+        .mocked(inlineLines)
         .mock.calls.slice(count)
         .map(([source]) => source);
 }
 
+const marked = () =>
+    textOf(document.querySelector('nav [aria-current="location"]'));
+
 describe('ResearchDocumentView', () => {
     let view: Mounted | undefined;
+    const onNavigate = vi.fn();
 
     function render(target: ReaderTarget): void {
         const element = (
             <ResearchDocumentView
+                back={{ href: '/research', label: 'All documents' }}
                 document={RESEARCH}
-                highlight={null}
+                isTocBeside
                 kindLabel="Country studies"
-                onNavigate={vi.fn()}
+                neighbours={null}
+                onNavigate={onNavigate}
+                search={null}
                 target={target}
                 words={10}
             />
@@ -102,6 +132,7 @@ describe('ResearchDocumentView', () => {
         view = undefined;
         document.body.replaceChildren();
         vi.unstubAllGlobals();
+        vi.restoreAllMocks();
         toasts.success.mockReset();
     });
 
@@ -110,10 +141,10 @@ describe('ResearchDocumentView', () => {
     });
 
     it('re-renders only the chunks that gain or lose the target when navigating', () => {
-        vi.stubGlobal('IntersectionObserver', undefined);
+        vi.stubGlobal('IntersectionObserver', EverythingInSight);
         render({ heading: null, line: null });
         const gamma = lineOf(`گاما ${FILLER}`);
-        const before = vi.mocked(inlineTokens).mock.calls.length;
+        const before = vi.mocked(inlineLines).mock.calls.length;
 
         render({ heading: null, line: gamma });
 
@@ -127,9 +158,9 @@ describe('ResearchDocumentView', () => {
         expect(rendered.length).toBeGreaterThan(0);
         expect(rendered.filter((source) => !allowed.has(source))).toEqual([]);
         expect(layout.chunks.length - 1).toBeGreaterThan(0);
-        expect(
-            document.querySelector(`#${lineAnchor(gamma)}`)?.className,
-        ).toContain('ring-2');
+        expect(document.querySelector('[data-opened]')?.id).toBe(
+            lineAnchor(gamma),
+        );
     });
 
     it('prefers the line over a heading that appears more than once', () => {
@@ -139,26 +170,102 @@ describe('ResearchDocumentView', () => {
         render({ heading: 'تکراری', line: second });
 
         expect(
-            document.querySelector(`#${lineAnchor(second)}`)?.className,
-        ).toContain('ring-2');
-        expect(
-            document.querySelector(`#${lineAnchor(first)}`)?.className,
-        ).not.toContain('ring-2');
+            [...document.querySelectorAll('[data-opened]')].map(
+                (element) => element.id,
+            ),
+        ).toEqual([lineAnchor(second)]);
     });
 
-    it('copies a citation with the line of the current section', async () => {
+    it('cites the chosen line while it is in view', async () => {
         const writeText = vi.fn(() => Promise.resolve());
         vi.stubGlobal('navigator', { clipboard: { writeText } });
         const second = lineOf('## تکراری') + 4;
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+            new DOMRect(0, 0, 100, 100),
+        );
         render({ heading: null, line: second + 2 });
 
-        click(buttonNamed('Copy citation'));
+        click(document.querySelector('button[aria-label="Copy citation"]'));
         await act(async () => {
             await Promise.resolve();
         });
 
         expect(writeText).toHaveBeenCalledWith(
-            `\`content/research/countries/finland.md:${String(second)}\`, section «تکراری»`,
+            `“فنلاند”, section “تکراری”, ${globalThis.location.origin}/en/research?doc=countries/finland&line=${String(second + 2)}`,
         );
+    });
+
+    it('marks the chosen heading until the reader scrolls', () => {
+        giveTheContentsRoom();
+        render({ heading: null, line: null });
+        expect(marked()).toBe('الفا 0');
+
+        click(buttonNamed('الفا 3'));
+        expect(marked()).toBe('الفا 3');
+        expect(onNavigate).toHaveBeenCalledWith(lineOf('## الفا 3'));
+
+        act(() => {
+            document
+                .querySelector('[data-slot="research-scroll"]')
+                ?.dispatchEvent(new WheelEvent('wheel'));
+        });
+        expect(marked()).toBe('الفا 0');
+    });
+
+    it('returns to the kept place instead of the line in the address', () => {
+        const kept = lineOf('## بتا 7');
+        history.replaceState(
+            {
+                places: {
+                    reader: {
+                        count: 1,
+                        key: lineAnchor(kept),
+                        offset: 12,
+                    },
+                },
+            },
+            '',
+        );
+        const box = vi
+            .spyOn(Element.prototype, 'getBoundingClientRect')
+            .mockImplementation(function (this: Element) {
+                return new DOMRect(
+                    0,
+                    this.id === lineAnchor(kept) ? 400 : 0,
+                    1,
+                    1,
+                );
+            });
+        render({ heading: null, line: lineOf('## الفا 3') });
+
+        expect(
+            document.querySelector('[data-slot="research-scroll"]')?.scrollTop,
+        ).toBeGreaterThanOrEqual(388);
+        box.mockRestore();
+        history.replaceState(null, '');
+    });
+
+    it('stays at the heading that is chosen again after a link by name', () => {
+        giveTheContentsRoom();
+        render({ heading: 'الفا 0', line: null });
+        const scroller = document.querySelector(
+            '[data-slot="research-scroll"]',
+        );
+        click(buttonNamed('الفا 0'));
+        const kept = {
+            count: 1,
+            key: lineAnchor(lineOf('## بتا 7')),
+            offset: 0,
+        };
+        history.replaceState({ places: { reader: kept } }, '');
+        const drawn = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+        drawn.mockImplementation(function (this: Element) {
+            return new DOMRect(0, this.id === kept.key ? 400 : 0, 1, 1);
+        });
+
+        render({ heading: null, line: lineOf('## الفا 0') });
+
+        expect(scroller?.scrollTop).toBeLessThan(100);
+        history.replaceState(null, '');
     });
 });

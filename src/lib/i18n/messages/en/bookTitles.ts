@@ -32,6 +32,8 @@ export const ENGLISH_BOOK_TITLES = {
         'Family, school and the market for supplementary education',
     'دانشگاه، حرفه دانشگاهی و نظام پژوهش':
         'The university, the academic profession and the research system',
+    'درس‌های کل‌نظامی مطالعات تطبیقی برای طراحی آموزش':
+        'System-wide lessons from comparative studies for the design of education',
     'دوره متوسطه، مسیرها و گذار به آموزش عالی':
         'Secondary school, pathways and the move to higher education',
     'روز نخست و تثبیت خدمات آموزشی':
@@ -55,6 +57,8 @@ export const ENGLISH_BOOK_TITLES = {
     'گذار از نظام موجود به نظام جدید': 'From the present system to the new one',
     'مالیه، شبکه، زیرساخت و دسترسی مکانی':
         'Finance, network, infrastructure and geographic access',
+    'مبانی اندیشه اصلاح نظام آموزشی ایران':
+        'The foundations of the thinking on reforming Iran’s education system',
     'مراحل تحصیل، دسترسی و پیوستگی آموزشی':
         'Stages of schooling, access and continuity',
     'مسئله‌شناسی نظام آموزشی ایران':

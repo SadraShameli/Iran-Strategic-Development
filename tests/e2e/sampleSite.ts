@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import postgres from 'postgres';
 
 import { repositoryRoot } from './isolation';
 
@@ -36,6 +37,15 @@ export async function addMember(databaseUrl: string): Promise<void> {
     await adding;
 }
 
+export async function endEveryLogin(): Promise<void> {
+    const database = postgres(requiredSetting(DATABASE_VARIABLE), { max: 1 });
+    try {
+        await database`update "session" set expires_at = '2000-01-01'`;
+    } finally {
+        await database.end();
+    }
+}
+
 export async function importSample(
     databaseUrl: string,
     folder: string,
@@ -53,6 +63,14 @@ export async function migrateDatabase(databaseUrl: string): Promise<void> {
         ['migrate'],
         optionsFor(databaseUrl),
     );
+}
+
+export function requiredSetting(name: string): string {
+    const value = process.env[name];
+    if (value === undefined || value === '') {
+        throw new Error(`${name} is set by the setup of the browser tests.`);
+    }
+    return value;
 }
 
 export async function restoreSample(): Promise<void> {
@@ -75,12 +93,4 @@ export function siteEnvironment(databaseUrl: string): NodeJS.ProcessEnv {
 
 function optionsFor(databaseUrl: string) {
     return { cwd: repositoryRoot, env: siteEnvironment(databaseUrl) };
-}
-
-function requiredSetting(name: string): string {
-    const value = process.env[name];
-    if (value === undefined || value === '') {
-        throw new Error(`${name} is set by the setup of the browser tests.`);
-    }
-    return value;
 }

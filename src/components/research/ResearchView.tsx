@@ -1,48 +1,52 @@
 'use client';
 
-import { BookOpenTextIcon, SearchIcon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 
+import { usePublishOpenDocument } from '~/components/dashboard/OpenDocument';
 import {
-    DOCUMENTS_SCOPE,
-    ResearchDocuments,
+    ResearchBrowser,
+    ResearchPanel,
+} from '~/components/research/ResearchBrowser';
+import {
+    ListPlace,
+    useDocumentList,
+    useListHref,
 } from '~/components/research/ResearchDocuments';
-import { RESEARCH_KIND_LABELS } from '~/components/research/researchKindLabels';
+import { MissingArchive } from '~/components/research/ResearchMessage';
 import { ResearchReader } from '~/components/research/ResearchReader';
-import { ResearchSearchPanel } from '~/components/research/ResearchSearchPanel';
-import { ResearchTree } from '~/components/research/ResearchTree';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import { useElementWidth } from '~/hooks/useElementWidth';
+import { LoadState } from '~/hooks/useLoaded';
 import { useResearchIndex } from '~/hooks/useResearchIndex';
 import {
     type SettledSearch,
     useResearchSearch,
 } from '~/hooks/useResearchSearch';
-import { findIndexEntry } from '~/lib/book/research/researchBrowse';
+import { neighboursOf } from '~/lib/book/research/researchBrowse';
 import {
     parseResearchLocation,
     researchHref,
+    type ResearchLocation,
 } from '~/lib/book/research/researchLocation';
+import { replaceAddress } from '~/lib/history/historyEntry';
+import { localizedPath } from '~/lib/i18n/localePath';
 import { useRouter } from '~/lib/i18n/navigation';
-import { carryTableView } from '~/lib/table/tableView';
+import { KeptPlace } from '~/lib/scroll/keptPlace';
 
-enum Panel {
-    Browse = 'browse',
-    Search = 'search',
-}
-
-const PANELS: ReadonlySet<string> = new Set(Object.values(Panel));
+const TEXT_AND_CONTENTS_PX = 800;
+const ALL_COLUMNS_PX = 1120;
 
 export function ResearchView() {
     const t = useTranslations('research');
+    const locale = useLocale();
     const params = useSearchParams();
     const router = useRouter();
     const location = useMemo(() => parseResearchLocation(params), [params]);
+    const hrefWith = useListHref();
     const index = useResearchIndex();
-    const [panel, setPanel] = useState(
-        location.query ? Panel.Search : Panel.Browse,
-    );
+    const [measure, width] = useElementWidth();
+    const [panel, setPanel] = useState(panelFor(location));
     const [query, setQuery] = useState(location.query);
     const [mode, setMode] = useState(location.mode);
     const search = useResearchSearch(query, mode);
@@ -50,35 +54,35 @@ export function ResearchView() {
         mode: location.mode,
         query: location.query,
     });
+    const list = useDocumentList(
+        index.state === LoadState.Ready ? index.value : null,
+        location.doc,
+    );
 
     useEffect(() => {
         if (isSameSearch(location, written.current)) return;
         written.current = { mode: location.mode, query: location.query };
         setQuery(location.query);
         setMode(location.mode);
+        setPanel(panelFor(location));
     }, [location]);
 
+    const addressWith = (next: Partial<ResearchLocation>): string =>
+        localizedPath(hrefWith(researchHref({ ...location, ...next })), locale);
     const writeSearch = useEffectEvent((next: SettledSearch) => {
         if (isSameSearch(next, written.current)) return;
         written.current = next;
-        router.replace(
-            carryTableView(
-                researchHref({ ...location, ...next }),
-                DOCUMENTS_SCOPE,
-                params,
-            ),
-            { scroll: false },
-        );
+        replaceAddress(addressWith(next), {
+            forget: KeptPlace.ResearchSearch,
+        });
     });
-
     useEffect(() => {
         writeSearch(search.settled);
     }, [search.settled]);
-    const entry =
-        index.data && location.doc
-            ? findIndexEntry(index.data, location.doc)
-            : null;
-    const kindLabel = entry ? t(RESEARCH_KIND_LABELS[entry.kind]) : null;
+
+    const { doc } = location;
+    const entry = list.documents.find(({ id }) => id === doc) ?? null;
+    usePublishOpenDocument(entry?.title ?? null);
     const highlight = useMemo(
         () =>
             location.query
@@ -90,99 +94,91 @@ export function ResearchView() {
         () => ({ heading: location.heading, line: location.line }),
         [location.heading, location.line],
     );
+    const neighbours = useMemo(() => {
+        if (doc === null) return null;
+        const isListed = list.ordered.some(({ id }) => id === doc);
+        return neighboursOf(isListed ? list.ordered : list.documents, doc);
+    }, [doc, list.documents, list.ordered]);
 
+    if (index.state === LoadState.Missing) {
+        return (
+            <div className="flex min-h-[calc(100svh-var(--header-height)-1rem)]">
+                <MissingArchive />
+            </div>
+        );
+    }
+
+    const isFromSearch = panel === ResearchPanel.Search && highlight !== null;
     return (
-        <div className="flex h-[calc(100svh-var(--header-height))] flex-col overflow-hidden bg-background md:h-[calc(100svh-var(--header-height)-1rem)] md:flex-row md:rounded-b-xl">
-            <aside
-                aria-label={t('archive.label')}
-                className="flex max-h-[45svh] min-h-0 w-full shrink-0 flex-col border-b md:max-h-none md:w-80 md:border-e md:border-b-0"
-            >
-                <Tabs
-                    className="flex min-h-0 flex-1 flex-col gap-0"
-                    onValueChange={(value) => {
-                        if (isPanel(value)) setPanel(value);
-                    }}
-                    value={panel}
+        <div
+            className="flex h-[calc(100svh-var(--header-height))] overflow-hidden bg-background md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl"
+            ref={measure}
+        >
+            <ResearchBrowser
+                index={index}
+                list={list}
+                onPanelChange={setPanel}
+                openId={doc}
+                panel={panel}
+                place={listPlace(doc, width ?? 0)}
+                search={{
+                    mode,
+                    onModeChange: setMode,
+                    onOpen: (href) => {
+                        router.push(href);
+                    },
+                    onQueryChange: setQuery,
+                    opened: doc === null ? null : { doc, line: location.line },
+                    query,
+                    search,
+                }}
+            />
+            {doc === null ? null : (
+                <section
+                    aria-label={t('reader.label')}
+                    className="flex min-h-0 min-w-0 flex-1 flex-col"
                 >
-                    <div className="px-3 pt-3">
-                        <TabsList className="w-full">
-                            <TabsTrigger value={Panel.Browse}>
-                                <BookOpenTextIcon />
-                                {t('tabs.browse')}
-                            </TabsTrigger>
-                            <TabsTrigger value={Panel.Search}>
-                                <SearchIcon />
-                                {t('tabs.search')}
-                            </TabsTrigger>
-                        </TabsList>
-                    </div>
-                    <TabsContent
-                        className="flex min-h-0 flex-col data-[state=inactive]:hidden"
-                        forceMount
-                        value={Panel.Browse}
-                    >
-                        <ResearchTree
-                            index={index.data}
-                            isSignedOut={index.isSignedOut}
-                            onRetry={index.reload}
-                            selectedId={location.doc}
-                            status={index.status}
-                        />
-                    </TabsContent>
-                    <TabsContent
-                        className="flex min-h-0 flex-col data-[state=inactive]:hidden"
-                        forceMount
-                        value={Panel.Search}
-                    >
-                        <ResearchSearchPanel
-                            mode={mode}
-                            onModeChange={setMode}
-                            onOpen={(href) => {
-                                router.push(href);
-                            }}
-                            onQueryChange={setQuery}
-                            query={query}
-                            search={search}
-                        />
-                    </TabsContent>
-                </Tabs>
-            </aside>
-            <section
-                aria-label={t('reader.label')}
-                className="flex min-h-0 min-w-0 flex-1 flex-col"
-            >
-                {location.doc === null && index.data ? (
-                    <ResearchDocuments index={index.data} />
-                ) : (
                     <ResearchReader
+                        back={{
+                            href: hrefWith(
+                                researchHref(isFromSearch ? highlight : {}),
+                            ),
+                            label: t(
+                                isFromSearch
+                                    ? 'reader.backToResults'
+                                    : 'reader.back',
+                            ),
+                        }}
+                        entry={entry}
                         highlight={highlight}
-                        id={location.doc}
-                        kindLabel={kindLabel}
+                        id={doc}
+                        isTocBeside={(width ?? 0) >= TEXT_AND_CONTENTS_PX}
+                        neighbours={neighbours}
                         onNavigate={(line) => {
-                            router.replace(
-                                researchHref({
-                                    ...location,
-                                    heading: null,
-                                    line,
-                                }),
-                                {
-                                    scroll: false,
-                                },
+                            replaceAddress(
+                                addressWith({ heading: null, line }),
                             );
                         }}
+                        onSearchClear={() => {
+                            setQuery('');
+                        }}
                         target={target}
-                        words={entry?.words ?? null}
                     />
-                )}
-            </section>
+                </section>
+            )}
         </div>
     );
 }
 
-function isPanel(value: string): value is Panel {
-    return PANELS.has(value);
-}
-
 function isSameSearch(first: SettledSearch, second: SettledSearch): boolean {
     return first.query === second.query && first.mode === second.mode;
+}
+
+function listPlace(doc: null | string, width: number): ListPlace {
+    if (doc === null) return ListPlace.Page;
+    return width >= ALL_COLUMNS_PX ? ListPlace.Beside : ListPlace.Hidden;
+}
+
+function panelFor({ query }: ResearchLocation): ResearchPanel {
+    return query === '' ? ResearchPanel.Documents : ResearchPanel.Search;
 }

@@ -1,38 +1,68 @@
 'use client';
 
-import { CopyIcon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
+import { CheckIcon, CopyIcon } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '~/components/ui/button';
-import { researchCitation } from '~/lib/book/research/researchBrowse';
+import { toast } from '~/components/ui/toast';
+import { IconTooltip } from '~/components/ui/tooltip';
+import { useCopied } from '~/hooks/useCopied';
+import { researchHref } from '~/lib/book/research/researchLocation';
+import { withoutDirectionMarks } from '~/lib/i18n/bidi';
+import { localizedPath } from '~/lib/i18n/localePath';
+
+export interface CitedPlace {
+    readonly line: null | number;
+    readonly section: null | string;
+}
 
 export function CopyCitationButton({
     id,
-    line,
-    section,
-}: Readonly<{ id: string; line: null | number; section: null | string }>) {
+    placeNow,
+    title,
+}: Readonly<{ id: string; placeNow: () => CitedPlace; title: string }>) {
     const t = useTranslations('research.citation');
-    const copy = async (): Promise<void> => {
-        const citation = researchCitation(id, line, section);
-        const description = <span dir="ltr">{citation}</span>;
-        try {
-            await navigator.clipboard.writeText(citation);
-            toast.success(t('copied'), { description });
-        } catch {
-            toast.error(t('failed'), { description });
-        }
+    const locale = useLocale();
+    const { copy, isCopied } = useCopied();
+
+    const cite = (): void => {
+        const { line, section } = placeNow();
+        const link = new URL(
+            localizedPath(researchHref({ doc: id, line }), locale),
+            globalThis.location.origin,
+        ).href;
+        const citation = withoutDirectionMarks(
+            section === null
+                ? t('document', { link, title })
+                : t('section', { link, section, title }),
+        );
+        void copy(citation, () => {
+            toast.error(t('failed'), {
+                description: (
+                    <span className="wrap-anywhere select-all" dir="auto">
+                        {citation}
+                    </span>
+                ),
+            });
+        });
     };
+    const label = t(isCopied ? 'copied' : 'copy');
     return (
-        <Button
-            onClick={() => {
-                void copy();
-            }}
-            size="sm"
-            variant="outline"
-        >
-            <CopyIcon />
-            {t('copy')}
-        </Button>
+        <IconTooltip label={label}>
+            <Button
+                aria-label={label}
+                className="pointer-coarse:min-w-11"
+                onClick={() => {
+                    cite();
+                }}
+                size="sm"
+                variant="outline"
+            >
+                {isCopied ? <CheckIcon /> : <CopyIcon />}
+                <span aria-live="polite" className="@max-lg/bar:sr-only">
+                    {label}
+                </span>
+            </Button>
+        </IconTooltip>
     );
 }

@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ResearchDocuments } from '~/components/research/ResearchDocuments';
+import {
+    ListPlace,
+    ResearchDocuments,
+    useDocumentList,
+} from '~/components/research/ResearchDocuments';
 import { Locale } from '~/lib/i18n/Locale';
 
 import { goTo } from '../../../stubs/addressBar';
@@ -22,6 +26,19 @@ function rows(page: HTMLElement): HTMLElement[] {
     return [...page.querySelectorAll<HTMLElement>(':scope tbody tr[data-row]')];
 }
 
+const INDEX = sampleIndex();
+
+function Documents({ openId = null }: Readonly<{ openId?: null | string }>) {
+    const list = useDocumentList(INDEX, openId);
+    return (
+        <ResearchDocuments
+            list={list}
+            openId={openId}
+            place={openId === null ? ListPlace.Page : ListPlace.Beside}
+        />
+    );
+}
+
 describe('ResearchDocuments', () => {
     let view: Mounted | undefined;
 
@@ -36,7 +53,7 @@ describe('ResearchDocuments', () => {
     });
 
     function render(locale = Locale.English): HTMLElement {
-        view = mount(<ResearchDocuments index={sampleIndex()} />, locale);
+        view = mount(<Documents />, locale);
         return view.container;
     }
 
@@ -82,5 +99,27 @@ describe('ResearchDocuments', () => {
         expect(rows(page).map((row) => row.dataset.row)).toEqual([
             'countries/finland',
         ]);
+    });
+
+    it('keeps the search and the order in the link of a document', () => {
+        goTo('?documents-sort=-words&q=x');
+        const [dossier] = rows(render());
+
+        expect(dossier?.querySelector('a')?.getAttribute('href')).toBe(
+            '/research?doc=rc/p16-rc02&documents-sort=-words',
+        );
+    });
+
+    it('marks the open document and brings it into view', () => {
+        const scrollIntoView = vi.fn();
+        Element.prototype.scrollIntoView = scrollIntoView;
+        view = mount(<Documents openId="rc/p16-rc02" />);
+
+        expect(
+            view.container.querySelector('[aria-current="page"]')?.textContent,
+        ).toBe('P16-RC02');
+        expect(scrollIntoView.mock.contexts).toContain(
+            view.container.querySelector('[data-row="rc/p16-rc02"]'),
+        );
     });
 });

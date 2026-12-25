@@ -2,17 +2,25 @@ import { z } from 'zod';
 
 import type {
     EntryRef,
-    Expectation,
+    ManifestGuard,
     StructureOperation,
+    TextChange,
 } from '~/lib/book/editing/structureEdits';
+import type { NewBook } from '~/lib/book/newBook';
 
-import { BookApiError, FailureKind } from '~/components/editor/requestFailure';
 import { type FindingDetail, Severity } from '~/lib/book/checks/Check';
+import { type ChangeSummary } from '~/lib/book/editing/diffRows';
+import { RevisionKind } from '~/lib/book/revisionKind';
 import {
     bookSnapshotSchema,
     type BuildInfo,
     findingDetailSchema,
 } from '~/lib/book/snapshot';
+import {
+    type Fetcher,
+    reach,
+    RequestError,
+} from '~/lib/request/requestFailure';
 
 export enum SaveOutcomeKind {
     Conflict = 'conflict',
@@ -27,7 +35,9 @@ export enum StructureOutcomeKind {
 
 export interface BookFiles {
     readonly files: readonly string[];
+    readonly looseNotes: Readonly<Record<string, string>>;
     readonly removed: readonly string[];
+    readonly titles: Readonly<Record<string, string>>;
 }
 
 export interface CheckProblem {
@@ -39,13 +49,17 @@ export interface CheckProblem {
     readonly severity: Severity;
 }
 
-export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
-
 export interface FileVersion {
     readonly author: string;
+    readonly change: ChangeSummary | null;
     readonly date: string;
-    readonly kind: VersionKind;
+    readonly kind: RevisionKind;
     readonly revision: string;
+}
+
+export interface HistoryPage {
+    readonly hasOlder: boolean;
+    readonly versions: readonly FileVersion[];
 }
 
 export type SaveOutcome =
@@ -60,11 +74,6 @@ export interface StoredFile {
     readonly text: string;
 }
 
-export interface StructureGuard {
-    readonly expect?: Expectation;
-    readonly manifestSha: string;
-}
-
 export type StructureOutcome =
     | {
           readonly detail?: FindingDetail;
@@ -76,6 +85,7 @@ export type StructureOutcome =
           readonly file: null | string;
           readonly kind: StructureOutcomeKind.Saved;
           readonly manifestSha: string;
+          readonly text: null | TextChange;
       };
 
 export interface VersionTexts {
@@ -87,17 +97,14 @@ const API = '/api/book';
 const CONFLICT = 409;
 const NOT_FOUND = 404;
 const REFUSED = 400;
-const UNAUTHORIZED = 401;
-const FORBIDDEN = 403;
-const SERVER_ERROR = 500;
-const KIND_BY_STATUS: ReadonlyMap<number, FailureKind> = new Map([
-    [FORBIDDEN, FailureKind.Forbidden],
-    [UNAUTHORIZED, FailureKind.SignedOut],
-]);
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const SAVE_TIMEOUT_MS = 60_000;
+const LINE_BREAK = /\r\n?/gu;
 
-const storedSchema = z.object({ sha256: z.string(), text: z.string() });
+const storedSchema = z.object({
+    sha256: z.string(),
+    text: z.string().transform(withPlainLineBreaks),
+});
 const errorSchema = z.object({ error: z.string() });
 const refusalSchema = errorSchema.extend({
     detail: findingDetailSchema.optional(),
@@ -106,7 +113,9 @@ const conflictSchema = z.object({ current: storedSchema.nullable() });
 const savedSchema = z.object({ sha256: z.string() });
 const filesSchema = z.object({
     files: z.array(z.string()),
+    looseNotes: z.record(z.string(), z.string()).default({}),
     removed: z.array(z.string()).default([]),
+    titles: z.record(z.string(), z.string()).default({}),
 });
 const lineSchema = z.number().int().positive();
 const problemSchema = z.object({
@@ -118,21 +127,25 @@ const problemSchema = z.object({
     severity: z.enum(Severity),
 });
 const problemsSchema = z.object({ problems: z.array(problemSchema) });
-export enum VersionKind {
-    Created = 'created',
-    Imported = 'imported',
-    Removed = 'removed',
-    Restored = 'restored',
-    Saved = 'saved',
-}
 
 const versionSchema = z.object({
     author: z.string(),
+    change: z
+        .object({
+            added: z.number(),
+            excerpt: z.string(),
+            removed: z.number(),
+        })
+        .nullable()
+        .default(null),
     date: z.string(),
-    kind: z.enum(VersionKind),
+    kind: z.enum(RevisionKind),
     revision: z.string(),
 });
-const versionsSchema = z.object({ versions: z.array(versionSchema) });
+const versionsSchema = z.object({
+    hasOlder: z.boolean().default(false),
+    versions: z.array(versionSchema),
+});
 const diffSchema = z.object({
     after: z.string().nullable(),
     before: z.string().nullable(),
@@ -141,37 +154,34 @@ const buildSchema = z.object({ build: bookSnapshotSchema.shape.build });
 const editedSchema = z.object({
     file: z.string().optional(),
     manifestSha: z.string(),
+    text: z
+        .object({
+            after: z.string(),
+            before: z.string(),
+            file: z.string(),
+        })
+        .nullable()
+        .default(null),
 });
 
 export class BookApi {
     readonly #fetch: Fetcher;
 
-    constructor(fetcher: Fetcher = (input, init) => fetch(input, init)) {
-        this.#fetch = async (input, init) => {
-            try {
-                return await fetcher(input, init);
-            } catch (error) {
-                throw isUnreachable(error)
-                    ? new BookApiError(
-                          error.message,
-                          null,
-                          FailureKind.Unreachable,
-                      )
-                    : error;
-            }
-        };
+    constructor(fetcher?: Fetcher) {
+        this.#fetch = (input, init) => reach(input, init, fetcher);
     }
 
     async #edit(
         path: string,
         body: object,
-        guard: StructureGuard,
+        guard: ManifestGuard,
     ): Promise<StructureOutcome> {
-        const response = await this.#send(path, 'POST', {
-            ...body,
-            expect: guard.expect ?? {},
-            manifestSha: guard.manifestSha,
-        });
+        const { expect, manifestSha } = guard;
+        return this.#change(path, { ...body, expect, manifestSha });
+    }
+
+    async #change(path: string, body: object): Promise<StructureOutcome> {
+        const response = await this.#send(path, 'POST', body);
         if (response.status === CONFLICT || response.status === REFUSED) {
             return {
                 ...refusalSchema.parse(await bodyOf(response)),
@@ -181,10 +191,12 @@ export class BookApi {
                         : StructureOutcomeKind.Refused,
             };
         }
-        const { file = null, manifestSha } = editedSchema.parse(
-            await expectOk(response),
-        );
-        return { file, kind: StructureOutcomeKind.Saved, manifestSha };
+        const {
+            file = null,
+            manifestSha,
+            text,
+        } = editedSchema.parse(await expectOk(response));
+        return { file, kind: StructureOutcomeKind.Saved, manifestSha, text };
     }
 
     async #saved(response: Response): Promise<SaveOutcome> {
@@ -234,13 +246,12 @@ export class BookApi {
         text: string,
         signal?: AbortSignal,
     ): Promise<CheckProblem[]> {
-        const response = await this.#fetch(`${API}/check`, {
-            body: JSON.stringify({ file, text }),
-            cache: 'no-store',
-            headers: JSON_HEADERS,
-            method: 'POST',
-            ...(signal && { signal }),
-        });
+        const response = await this.#send(
+            'check',
+            'POST',
+            { file, text },
+            signal,
+        );
         return problemsSchema.parse(await expectOk(response)).problems;
     }
 
@@ -257,10 +268,11 @@ export class BookApi {
         return filesSchema.parse(await expectOk(response));
     }
 
-    async history(file: string): Promise<FileVersion[]> {
+    async history(file: string, before?: string): Promise<HistoryPage> {
         const query = new URLSearchParams({ file });
+        if (before !== undefined) query.set('before', before);
         const response = await this.#send(`history?${query.toString()}`, 'GET');
-        return versionsSchema.parse(await expectOk(response)).versions;
+        return versionsSchema.parse(await expectOk(response));
     }
 
     async read(file: string): Promise<null | StoredFile> {
@@ -296,9 +308,13 @@ export class BookApi {
         );
     }
 
+    startBook(book: NewBook): Promise<StructureOutcome> {
+        return this.#change('start', book);
+    }
+
     startWriting(
         entry: EntryRef,
-        guard: StructureGuard,
+        guard: ManifestGuard,
         title?: string,
     ): Promise<StructureOutcome> {
         return this.#edit(
@@ -310,7 +326,7 @@ export class BookApi {
 
     structure(
         operation: StructureOperation,
-        guard: StructureGuard,
+        guard: ManifestGuard,
     ): Promise<StructureOutcome> {
         return this.#edit('structure', operation, guard);
     }
@@ -323,11 +339,7 @@ function answerIn<T>(
 ): T {
     const answer = schema.safeParse(body);
     if (answer.success) return answer.data;
-    throw new BookApiError(
-        `HTTP ${String(response.status)}`,
-        response.status,
-        FailureKind.NoDetail,
-    );
+    throw RequestError.answered(response.status, 'unexpected answer');
 }
 
 async function bodyOf(response: Response): Promise<unknown> {
@@ -342,23 +354,12 @@ async function expectOk(response: Response): Promise<unknown> {
     const body = await bodyOf(response);
     if (response.ok) return body;
     const parsed = errorSchema.safeParse(body);
-    const { status } = response;
-    throw parsed.success && status < SERVER_ERROR
-        ? new BookApiError(
-              parsed.data.error,
-              status,
-              KIND_BY_STATUS.get(status) ?? FailureKind.Reported,
-          )
-        : new BookApiError(
-              `HTTP ${String(status)}`,
-              status,
-              KIND_BY_STATUS.get(status) ?? FailureKind.NoDetail,
-          );
+    throw RequestError.answered(
+        response.status,
+        parsed.success ? parsed.data.error : undefined,
+    );
 }
 
-function isUnreachable(error: unknown): error is Error {
-    return (
-        error instanceof TypeError ||
-        (error instanceof DOMException && error.name === 'TimeoutError')
-    );
+function withPlainLineBreaks(text: string): string {
+    return text.replaceAll(LINE_BREAK, '\n');
 }

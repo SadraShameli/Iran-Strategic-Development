@@ -16,8 +16,8 @@ import {
     SaveState,
     SessionStatus,
 } from '~/components/editor/EditorSession';
-import { BookApiError, FailureKind } from '~/components/editor/requestFailure';
 import { type BuildInfo, BuildState } from '~/lib/book/snapshot';
+import { FailureKind, RequestError } from '~/lib/request/requestFailure';
 
 const FILE = 'content/book/rooftops/herbs.md';
 const SAVED = '# سبزی روی پشت‌بام\n';
@@ -108,16 +108,16 @@ function closedGate(): {
     };
 }
 
-function sessionEnded(): BookApiError {
-    return new BookApiError('Sign in.', 401, FailureKind.SignedOut);
+function sessionEnded(): RequestError {
+    return new RequestError('Sign in.', FailureKind.SignedOut);
 }
 
 function stored(text: string): StoredFile {
     return { sha256: `sha of ${text}`, text };
 }
 
-function unreachable(): BookApiError {
-    return new BookApiError('Failed to fetch', null, FailureKind.Unreachable);
+function unreachable(): RequestError {
+    return new RequestError('Failed to fetch', FailureKind.Offline);
 }
 
 describe('text the author typed', () => {
@@ -452,7 +452,7 @@ describe('text the author typed', () => {
 
             expect(session.getState()).toMatchObject({
                 conflict: { current: { text: OTHERS } },
-                error: { kind: FailureKind.Unreachable },
+                error: { kind: FailureKind.Offline },
                 isDirty: true,
             });
         });

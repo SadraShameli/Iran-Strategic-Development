@@ -1,6 +1,8 @@
 import type { dashboardMessages } from '~/lib/i18n/messages/en/dashboard';
 import type { Translated } from '~/lib/i18n/messages/Translated';
 
+import { isolated } from '~/lib/i18n/bidi';
+
 export const dutchDashboardMessages: Translated<typeof dashboardMessages> = {
     buildStatus: {
         announcement: '{label}. {detail}',
@@ -8,18 +10,32 @@ export const dutchDashboardMessages: Translated<typeof dashboardMessages> = {
         builtDetail:
             'De PDF heeft {pageCount, plural, one {{pages} pagina} other {{pages} pagina’s}}.',
         connecting: 'Bezig met verbinden',
-        connectingDetail: 'Wachten op de server.',
+        connectingDetail: 'Wachten op de website.',
         failed: 'De PDF kon niet worden bijgewerkt',
-        failedDetail:
-            '{errorCount, plural, one {{errors} fout} other {{errors} fouten}}, {warningCount, plural, one {{warnings} waarschuwing} other {{warnings} waarschuwingen}}. U ziet de laatste goede versie.',
+        failedBoth:
+            '{errorCount, plural, one {{errors} fout} other {{errors} fouten}}, {warningCount, plural, one {{warnings} waarschuwing} other {{warnings} waarschuwingen}}.',
+        failedErrors:
+            '{errorCount, plural, one {{errors} fout} other {{errors} fouten}}.',
+        failedFirst: 'Er is nog geen eerdere versie.',
+        failedKept: 'U ziet de laatste goede versie.',
+        failedWarnings:
+            '{warningCount, plural, one {{warnings} waarschuwing} other {{warnings} waarschuwingen}}.',
         missing: 'Nog geen PDF',
         missingDetail:
             'De PDF verschijnt hier zodra de eerste versie klaar is.',
-        offline: 'Offline',
+        noBook: 'Nog geen boek',
+        noBookDetail: 'Begin met het eerste hoofdstuk op de overzichtspagina.',
+        offline: 'Geen verbinding',
         offlineDetail:
-            'De server reageert niet. U ziet de laatst ontvangen versie.',
+            'De website reageert niet. U ziet de laatst ontvangen versie.',
+        offlineFirstDetail:
+            'De website reageert niet. Deze pagina maakt vanzelf opnieuw verbinding.',
+        reasons: 'Bekijk wat er misging',
         signedOut: 'U bent niet meer ingelogd',
-        signedOutDetail: 'Log opnieuw in via een nieuw tabblad.',
+        signedOutDetail: 'Na het inloggen gaat deze pagina vanzelf verder.',
+        updating: 'De PDF wordt bijgewerkt',
+        updatingDetail: 'Tot die klaar is, ziet u de vorige versie.',
+        updatingFirstDetail: 'De eerste versie verschijnt zodra die klaar is.',
     },
     crumbs: {
         chooseChapter: 'Een ander hoofdstuk kiezen',
@@ -28,9 +44,8 @@ export const dutchDashboardMessages: Translated<typeof dashboardMessages> = {
     },
     header: {
         back: 'Terug',
-        breadcrumb: 'kruimelpad',
+        breadcrumb: 'Pad van deze pagina',
         forward: 'Vooruit',
-        toggleSidebar: 'Zijbalk tonen of verbergen',
     },
     navigation: {
         book: 'Boek',
@@ -48,7 +63,9 @@ export const dutchDashboardMessages: Translated<typeof dashboardMessages> = {
             'Kies links een hoofdstuk en rechts een paragraaf, of doorzoek alle koppen, en open uw keuze.',
         headingsFound: 'Gevonden koppen',
         move: 'Navigeren',
-        noMatch: 'Geen kop gevonden',
+        noChapters: 'Nog geen hoofdstukken',
+        noChaptersHint:
+            'De inhoud verschijnt hier zodra het boek een hoofdstuk heeft.',
         noMatchHint:
             'Probeer minder letters, een andere spelling of een hoofdstuknummer.',
         noSections: 'Geen paragrafen',
@@ -60,28 +77,27 @@ export const dutchDashboardMessages: Translated<typeof dashboardMessages> = {
         open: 'Openen',
         openChapter: 'Hoofdstuk openen',
         openNote: 'Notitie openen',
-        openOutline: 'De inhoud van het boek openen',
+        openOutline: 'Inhoud boek openen',
         openPart: 'Deel openen',
         openSection: 'Paragraaf openen',
         openSubsection: 'Subparagraaf openen',
-        outline: 'Inhoud',
+        outline: 'Inhoud boek',
         search: 'Zoeken in hoofdstukken en paragrafen',
         searchPlaceholder: 'Zoeken in hoofdstukken en paragrafen…',
         sections: 'Paragrafen',
         switchColumn: 'Andere kolom',
-        title: 'Inhoud van het boek',
+        title: 'Inhoud boek',
     },
     outline: {
         collapseAll: 'Alles inklappen',
-        collapseSections: 'Paragrafen van {title} inklappen',
-        collapseSubsections: 'Subparagrafen van {title} inklappen',
+        collapseSections: `Paragrafen van ${isolated('{title}')} inklappen`,
+        collapseSubsections: `Subparagrafen van ${isolated('{title}')} inklappen`,
+        empty: 'Nog geen hoofdstukken',
         expandAll: 'Alles uitklappen',
-        expandSections: 'Paragrafen van {title} uitklappen',
-        expandSubsections: 'Subparagrafen van {title} uitklappen',
-        moreActions: 'Meer acties voor {title}',
-        note: 'Notitie',
-        planned: 'Gepland',
-        title: 'Inhoud',
+        expandSections: `Paragrafen van ${isolated('{title}')} uitklappen`,
+        expandSubsections: `Subparagrafen van ${isolated('{title}')} uitklappen`,
+        moreActions: `Meer acties voor ${isolated('{title}')}`,
+        title: 'Inhoud boek',
     },
     resize: {
         hint: 'Sleep om de breedte te wijzigen, dubbelklik om te herstellen',

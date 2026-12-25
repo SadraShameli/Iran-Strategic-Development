@@ -9,12 +9,11 @@ import {
     researchLibrary,
     unexpected,
 } from '~/app/api/research/library';
-import { isResearchId } from '~/lib/book/research/researchDocument';
 
 export const dynamic = 'force-dynamic';
 
 const requestSchema = z.object({
-    id: z.string().refine(isResearchId),
+    id: z.string().min(1),
 });
 
 export const GET = memberOnly(handleGet);
@@ -38,6 +37,6 @@ async function handleGet(request: Request): Promise<Response> {
             ? notFound(`There is no research document ${parsed.data.id}.`)
             : notImported();
     } catch (error) {
-        return unexpected(error);
+        return unexpected(error, request);
     }
 }

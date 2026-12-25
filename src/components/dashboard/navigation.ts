@@ -4,7 +4,7 @@ import {
     LayoutDashboardIcon,
     LibraryIcon,
     type LucideIcon,
-    SearchIcon,
+    TextSearchIcon,
 } from 'lucide-react';
 
 import type { MessageKey } from '~/lib/i18n/Translator';
@@ -20,11 +20,10 @@ export enum DashboardRoute {
 export interface NavigationItem {
     readonly href: DashboardRoute;
     readonly icon: LucideIcon;
-    readonly isEditing?: boolean;
     readonly title: MessageKey<'dashboard'>;
 }
 
-const NAVIGATION: readonly NavigationItem[] = [
+export const NAVIGATION: readonly NavigationItem[] = [
     {
         href: DashboardRoute.Overview,
         icon: LayoutDashboardIcon,
@@ -34,7 +33,6 @@ const NAVIGATION: readonly NavigationItem[] = [
     {
         href: DashboardRoute.Editor,
         icon: FilePenLineIcon,
-        isEditing: true,
         title: 'navigation.editor',
     },
     {
@@ -44,10 +42,14 @@ const NAVIGATION: readonly NavigationItem[] = [
     },
     {
         href: DashboardRoute.Search,
-        icon: SearchIcon,
+        icon: TextSearchIcon,
         title: 'navigation.search',
     },
 ];
+
+const ADDRESSES: ReadonlySet<string> = new Set(
+    NAVIGATION.map(({ href }) => href),
+);
 
 export function isCurrentRoute(
     pathname: string,
@@ -57,8 +59,8 @@ export function isCurrentRoute(
     return pathname === path || pathname.startsWith(`${path}/`);
 }
 
-export function navigationFor(isEditingEnabled: boolean): NavigationItem[] {
-    return NAVIGATION.filter((item) => isEditingEnabled || !item.isEditing);
+export function isKnownAddress(pathname: string): boolean {
+    return ADDRESSES.has(pathname);
 }
 
 export function routeTitle(pathname: string): MessageKey<'dashboard'> {

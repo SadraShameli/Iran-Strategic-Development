@@ -3,11 +3,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { BuildDiagnostics } from '~/components/overview/BuildDiagnostics';
 import { Severity } from '~/lib/book/checks/Check';
-import { BuildState } from '~/lib/book/snapshot';
 import { Locale } from '~/lib/i18n/Locale';
 
-import { mount, type Mounted, textOf } from '../dom';
+import { click, mount, type Mounted, textOf } from '../dom';
 import { failedSnapshot } from '../fixtures';
+
+const BOOK = failedSnapshot();
 
 describe('BuildDiagnostics', () => {
     let view: Mounted | undefined;
@@ -20,7 +21,9 @@ describe('BuildDiagnostics', () => {
     it('says that the shown book is still good, even without reasons', () => {
         view = mount(
             <BuildDiagnostics
+                book={BOOK}
                 build={{ ...failedSnapshot().build, diagnostics: [] }}
+                hasVersion
             />,
         );
 
@@ -35,8 +38,12 @@ describe('BuildDiagnostics', () => {
 
     it('offers to try again and links a problem to its line for a member', () => {
         view = mount(
-            <EditingProvider isEnabled>
-                <BuildDiagnostics build={failedSnapshot().build} />
+            <EditingProvider>
+                <BuildDiagnostics
+                    book={BOOK}
+                    build={failedSnapshot().build}
+                    hasVersion
+                />
             </EditingProvider>,
         );
 
@@ -52,10 +59,12 @@ describe('BuildDiagnostics', () => {
         const build = failedSnapshot().build;
         view = mount(
             <BuildDiagnostics
+                book={BOOK}
                 build={{
                     ...build,
                     diagnostics: build.diagnostics.toReversed(),
                 }}
+                hasVersion
             />,
         );
         const items = [
@@ -70,43 +79,101 @@ describe('BuildDiagnostics', () => {
             Severity.Error,
             Severity.Warning,
         ]);
+        expect(textOf(items[0])).toContain('Chapter 6, line 12');
         expect(textOf(items[0])).toContain(
-            'content/book/part-2/vision.md:12:5',
+            'The PDF cannot be made because of the text in this place.',
         );
-        expect(textOf(items[0])).toContain('unknown variable: chapter');
-        expect(textOf(items[1])).toContain('font fallback used for ←');
+        expect(textOf(items[1])).toContain(
+            'The place in the book is not known',
+        );
+        expect(textOf(view.container)).not.toContain('unknown variable');
+        expect(textOf(view.container)).not.toContain('font fallback');
     });
 
-    it('keeps Typst messages left to right inside a Persian page', () => {
+    it.each([
+        [
+            Locale.English,
+            'Chapter 6, line 12',
+            'The PDF cannot be made because of the text in this place.',
+            'Details',
+        ],
+        [
+            Locale.Persian,
+            'فصل ششم، سطر ۱۲',
+            'به خاطر متن این قسمت، PDF ساخته نمی‌شود.',
+            'جزئیات',
+        ],
+        [
+            Locale.Dutch,
+            'Hoofdstuk 6, regel 12',
+            'Door de tekst op deze plek kan de PDF niet worden gemaakt.',
+            'Details',
+        ],
+    ])(
+        'tells a problem of the typesetter in %s and keeps its own words under the details',
+        (locale, place, text, details) => {
+            view = mount(
+                <BuildDiagnostics
+                    book={BOOK}
+                    build={failedSnapshot().build}
+                    hasVersion
+                />,
+                locale,
+            );
+            const item = view.container.querySelector(
+                ':scope [data-severity="error"]',
+            );
+            const button = item?.querySelector('button') ?? null;
+
+            expect(textOf(item)).toContain(place);
+            expect(textOf(item)).toContain(text);
+            expect(textOf(item)).not.toContain('unknown variable');
+            expect(textOf(button)).toBe(details);
+            click(button);
+            expect(textOf(item?.querySelector('[dir="ltr"]') ?? null)).toBe(
+                'content/book/part-2/vision.md:12:5 unknown variable: chapter',
+            );
+        },
+    );
+
+    it('does not guess where a problem without a place in the book is', () => {
         view = mount(
             <BuildDiagnostics
+                book={BOOK}
                 build={{
+                    ...failedSnapshot().build,
                     diagnostics: [
                         {
-                            message: 'unknown font «وزیر»',
-                            severity: Severity.Warning,
+                            column: 4,
+                            file: 'typst/book.typ',
+                            line: 3,
+                            message: 'boom',
+                            severity: Severity.Error,
                         },
                     ],
-                    durationMs: 70,
-                    finishedAt: '2026-10-10T08:00:00.000Z',
-                    state: BuildState.Failed,
                 }}
+                hasVersion
             />,
-            Locale.Persian,
         );
 
-        expect(
-            view.container.querySelector(':scope [aria-label="هشدار"]'),
-        ).not.toBeNull();
-        expect(
-            textOf(
-                view.container.querySelector(
-                    ':scope [data-severity] [dir="ltr"]',
-                ),
-            ),
-        ).toBe('unknown font «وزیر»');
         expect(textOf(view.container)).toContain(
-            'صفحه کتاب همچنان آخرین نسخه سالم را نشان می‌دهد. مشکل این است:',
+            'the place in the book is not known',
         );
+        expect(textOf(view.container)).not.toContain('typst');
+    });
+
+    it('promises no earlier version when there never was one', () => {
+        view = mount(
+            <BuildDiagnostics
+                book={BOOK}
+                build={failedSnapshot().build}
+                hasVersion={false}
+            />,
+        );
+
+        expect(textOf(view.container)).toContain(
+            'There is no earlier version to show yet.',
+        );
+        expect(textOf(view.container)).not.toContain('last good version');
     });
 });

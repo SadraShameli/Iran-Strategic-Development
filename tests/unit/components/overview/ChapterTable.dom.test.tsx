@@ -1,23 +1,30 @@
-import { act } from 'react';
+import { act, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { ChapterTable } from '~/components/overview/ChapterTable';
+import { useSnapshot } from '~/hooks/useSnapshot';
 import { EntryKind } from '~/lib/book/snapshot';
+import { withoutDirectionMarks } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 
 import { goTo } from '../../../stubs/addressBar';
-import { click, mount, type Mounted, textOf, type } from '../dom';
-import { fakeBookServer } from '../editor/fakeBookServer';
+import { click, mount, type Mounted, settle, textOf, type } from '../dom';
+import { fakeBookServer, NEXT_MANIFEST_SHA } from '../editor/fakeBookServer';
 import { sampleSnapshot, withChapterBefore } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
+import {
+    controlledSnapshotClient,
+    seededSnapshotClient,
+    WithSnapshot,
+} from '../seededSnapshot';
 
 vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
 
 const NOW = Date.parse('2026-10-10T08:00:00.000Z');
 
 const snapshot = sampleSnapshot();
+const workspace = await seededSnapshotClient(snapshot);
 
 function header(view: Mounted, name: string): HTMLButtonElement | null {
     return (
@@ -27,6 +34,21 @@ function header(view: Mounted, name: string): HTMLButtonElement | null {
             ),
         ].find((button) => textOf(button) === name) ?? null
     );
+}
+
+function inWorkspace(table: ReactElement) {
+    return (
+        <WithSnapshot client={workspace}>
+            <EditingProvider>
+                <StructureDialogsProvider>{table}</StructureDialogsProvider>
+            </EditingProvider>
+        </WithSnapshot>
+    );
+}
+
+function LiveTable() {
+    const { snapshot: live } = useSnapshot();
+    return live ? <ChapterTable now={NOW} snapshot={live} /> : null;
 }
 
 function longBook(count: number) {
@@ -52,6 +74,10 @@ function longBook(count: number) {
         notes: [],
         parts: snapshot.parts.filter((part) => part.number === 1),
     };
+}
+
+function nameOf(element: Element): string {
+    return withoutDirectionMarks(element.getAttribute('aria-label') ?? '');
 }
 
 function nextPage(view: Mounted): Element | null {
@@ -91,7 +117,9 @@ describe('ChapterTable', () => {
     });
 
     it('lists chapters and notes in book order under their parts', () => {
-        view = mount(<ChapterTable now={NOW} snapshot={snapshot} />);
+        view = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
+        );
 
         expect(rowKeys(view)).toEqual([
             'chapter-0',
@@ -106,12 +134,14 @@ describe('ChapterTable', () => {
     });
 
     it('shows pages, length and words of a written chapter', () => {
-        view = mount(<ChapterTable now={NOW} snapshot={snapshot} />);
+        view = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
+        );
         const vision = row(view, 'chapter-6');
 
         expect(textOf(vision?.cells[0])).toBe('6');
         expect(textOf(vision)).toContain('پشت‌بام سبز شهر');
-        expect(textOf(vision)).toContain('12–39');
+        expect(textOf(vision)).toContain('12 to 39');
         expect(textOf(vision)).toContain('28');
         expect(textOf(vision)).toContain('12,000');
         expect(vision?.querySelector('[lang="fa"]')?.getAttribute('dir')).toBe(
@@ -120,7 +150,9 @@ describe('ChapterTable', () => {
     });
 
     it('opens chapters, including chapter zero, and notes in the viewer', () => {
-        const mounted = mount(<ChapterTable now={NOW} snapshot={snapshot} />);
+        const mounted = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
+        );
         view = mounted;
 
         expect(
@@ -131,39 +163,81 @@ describe('ChapterTable', () => {
     });
 
     it('marks planned chapters instead of showing zero words', () => {
-        view = mount(<ChapterTable now={NOW} snapshot={snapshot} />);
+        view = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
+        );
         const planned = row(view, 'chapter-0');
 
-        expect(textOf(planned)).toContain('Planned');
+        expect(textOf(planned?.cells[1])).toContain('Planned');
+        expect(
+            [...(planned?.cells ?? [])]
+                .slice(2, -1)
+                .every((cell) => textOf(cell) === 'No value'),
+        ).toBe(true);
         expect(planned?.dataset.planned).toBe('true');
         expect(row(view, 'note-1')?.dataset.planned).toBe('false');
     });
 
     it('sorts a flat list by a column and flips the direction', () => {
-        view = mount(<ChapterTable now={NOW} snapshot={snapshot} />);
+        view = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
+        );
 
         click(header(view, 'Words'));
         expect(rowKeys(view)).toEqual([
+            'chapter-6',
+            'note-1',
             'chapter-0',
             'chapter-1',
             'chapter-7',
-            'note-1',
-            'chapter-6',
         ]);
         expect(
             header(view, 'Words')?.closest('th')?.getAttribute('aria-sort'),
-        ).toBe('ascending');
+        ).toBe('descending');
 
         click(header(view, 'Words'));
-        expect(rowKeys(view).slice(0, 2)).toEqual(['chapter-6', 'note-1']);
+        expect(rowKeys(view).slice(0, 2)).toEqual(['note-1', 'chapter-6']);
+        expect(rowKeys(view).at(-1)).toBe('chapter-7');
         expect(
             header(view, 'Words')?.closest('th')?.getAttribute('aria-sort'),
-        ).toBe('descending');
+        ).toBe('ascending');
+    });
+
+    it('starts Last edited with the newest and ends with what was never edited', () => {
+        goTo('?chapters-sort=-edited');
+        view = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
+        );
+
+        expect(rowKeys(view)[0]).toBe('chapter-6');
+        expect(rowKeys(view).at(-1)).toBe('chapter-7');
+    });
+
+    it('keeps the parts while the numbers go up, and drops them on the way down', () => {
+        view = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
+        );
+
+        click(header(view, '#'));
+        expect(rowKeys(view)).toContain('part-1');
+        expect(rowKeys(view)[0]).toBe('chapter-0');
+        click(header(view, '#'));
+        expect(rowKeys(view)).not.toContain('part-1');
+        expect(rowKeys(view)[0]).toBe('chapter-7');
+    });
+
+    it.each(['7', '۷'])('finds chapter seven by typing %s', (typed) => {
+        goTo(`?chapters-q=${encodeURIComponent(typed)}`);
+        view = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
+        );
+
+        expect(rowKeys(view)).toEqual(['part-2', 'chapter-7']);
     });
 
     it('reads in Persian with Persian digits', () => {
         view = mount(
-            <ChapterTable now={NOW} snapshot={snapshot} />,
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
             Locale.Persian,
         );
 
@@ -175,25 +249,41 @@ describe('ChapterTable', () => {
 
     it('explains an empty book', () => {
         view = mount(
-            <ChapterTable
-                now={NOW}
-                snapshot={{
-                    ...snapshot,
-                    chapters: [],
-                    entries: [],
-                    notes: [],
-                    parts: [],
-                }}
-            />,
+            inWorkspace(
+                <ChapterTable
+                    now={NOW}
+                    snapshot={{
+                        ...snapshot,
+                        chapters: [],
+                        entries: [],
+                        notes: [],
+                        parts: [],
+                    }}
+                />,
+            ),
         );
 
         expect(textOf(view.container)).toContain('No chapters yet');
     });
 
-    it('shows when written chapters were last edited', () => {
-        view = mount(<ChapterTable now={NOW} snapshot={snapshot} />);
+    it('leaves a cell without a value empty and says so to screen readers', () => {
+        view = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
+        );
+        const cells = [
+            ...(row(view, 'chapter-6')?.querySelectorAll('td') ?? []),
+        ].filter((cell) => cell.querySelector('.sr-only') !== null);
 
-        expect(textOf(row(view, 'chapter-6'))).toContain('5m ago');
+        expect(cells.map((cell) => textOf(cell))).toContain('No value');
+        expect(textOf(view.container)).not.toContain('–');
+    });
+
+    it('shows when written chapters were last edited', () => {
+        view = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
+        );
+
+        expect(textOf(row(view, 'chapter-6'))).toContain('5 min ago');
         expect(textOf(header(view, 'Last edited'))).toBe('Last edited');
     });
 
@@ -202,7 +292,7 @@ describe('ChapterTable', () => {
         const client = await seededSnapshotClient(snapshot);
         const mounted = mount(
             <WithSnapshot client={client}>
-                <EditingProvider api={api} isEnabled>
+                <EditingProvider api={api}>
                     <StructureDialogsProvider>
                         <ChapterTable now={NOW} snapshot={snapshot} />
                     </StructureDialogsProvider>
@@ -212,11 +302,11 @@ describe('ChapterTable', () => {
         view = mounted;
         const start = [
             ...(row(mounted, 'chapter-0')?.querySelectorAll('button') ?? []),
-        ].find((button) => textOf(button) === 'Start writing');
+        ].find((button) => nameOf(button) === 'Start writing فصل صفر');
 
         expect(
             row(mounted, 'chapter-6')
-                ?.querySelector('a[aria-label="Edit"]')
+                ?.querySelector('a[aria-label^="Edit"]')
                 ?.getAttribute('href'),
         ).toBe(
             `/edit?file=${encodeURIComponent('content/book/part-2/vision.md')}`,
@@ -225,38 +315,82 @@ describe('ChapterTable', () => {
             start?.click();
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
+        expect(sent).toEqual([]);
+        click(document.body.querySelector('[data-slot="alert-dialog-action"]'));
+        await settle();
         expect(sent.map(({ url }) => url)).toEqual([
             '/api/book/chapters/start',
         ]);
     });
 
-    it('stays read-only outside the live preview', () => {
-        view = mount(<ChapterTable now={NOW} snapshot={snapshot} />);
+    it('goes to the page of a new chapter and marks its row', async () => {
+        const before = { ...snapshot, ...longBook(40) };
+        const newest = longBook(41);
+        const after = {
+            ...before,
+            ...newest,
+            manifestSha: NEXT_MANIFEST_SHA,
+        };
+        const { client, publish } = await controlledSnapshotClient(before);
+        view = mount(
+            <WithSnapshot client={client}>
+                <EditingProvider api={fakeBookServer().api}>
+                    <StructureDialogsProvider>
+                        <LiveTable />
+                    </StructureDialogsProvider>
+                </EditingProvider>
+            </WithSnapshot>,
+        );
+        const add = [...view.container.querySelectorAll('button')].find(
+            (button) => textOf(button) === 'Add',
+        );
+        click(add ?? null);
+        type(
+            document.body.querySelector(':scope [role="dialog"] input'),
+            'عنوان 40',
+        );
+        click(
+            document.body.querySelector(
+                ':scope [role="dialog"] [type="submit"]',
+            ),
+        );
+        await settle();
+        expect(row(view, 'chapter-40')).toBeNull();
 
-        expect(textOf(view.container)).not.toContain('Start writing');
-        expect(view.container.querySelector('a[aria-label="Edit"]')).toBeNull();
+        await publish(after);
+        await settle();
+
+        expect(row(view, 'chapter-40')?.dataset.marked).toBe('true');
+        expect(row(view, 'chapter-39')?.dataset.marked).toBe('false');
+        client.stop();
     });
 
     it('shows a long book page by page and repeats the part it continues', () => {
-        view = mount(<ChapterTable now={NOW} snapshot={longBook(60)} />);
+        view = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={longBook(60)} />),
+        );
 
         expect(rowKeys(view)).toHaveLength(26);
         expect(rowKeys(view).slice(0, 2)).toEqual(['part-1', 'chapter-0']);
-        expect(textOf(pager(view))).toContain('1–25 of 60');
+        expect(textOf(pager(view))).toContain('1 to 25 of 60');
 
         click(nextPage(view));
 
         expect(rowKeys(view).slice(0, 2)).toEqual(['part-1', 'chapter-25']);
-        expect(textOf(pager(view))).toContain('26–50 of 60');
+        expect(textOf(pager(view))).toContain('26 to 50 of 60');
         expect(globalThis.location.search).toBe('?chapters-page=2');
     });
 
     it('stays on its page while the clock ticks', () => {
         goTo('?chapters-page=2');
-        view = mount(<ChapterTable now={NOW} snapshot={longBook(60)} />);
+        view = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={longBook(60)} />),
+        );
 
         view.rerender(
-            <ChapterTable now={NOW + 5000} snapshot={longBook(60)} />,
+            inWorkspace(
+                <ChapterTable now={NOW + 5000} snapshot={longBook(60)} />,
+            ),
         );
 
         expect(rowKeys(view)[1]).toBe('chapter-25');
@@ -264,7 +398,9 @@ describe('ChapterTable', () => {
 
     it('shows the last page when the address asks for one past the end', () => {
         goTo('?chapters-page=9');
-        view = mount(<ChapterTable now={NOW} snapshot={longBook(60)} />);
+        view = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={longBook(60)} />),
+        );
 
         expect(rowKeys(view)).toHaveLength(11);
         expect(nextPage(view)).toHaveProperty('disabled', true);
@@ -273,7 +409,9 @@ describe('ChapterTable', () => {
     it('finds chapters by title or part across Persian spellings and goes back to page one', async () => {
         vi.useFakeTimers();
         goTo('?chapters-page=2');
-        const mounted = mount(<ChapterTable now={NOW} snapshot={snapshot} />);
+        const mounted = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
+        );
         view = mounted;
 
         type(
@@ -293,7 +431,9 @@ describe('ChapterTable', () => {
 
     it('filters by part and by state, keeping the part heading', () => {
         goTo('?chapters-is-part=1&chapters-is-words=planned');
-        view = mount(<ChapterTable now={NOW} snapshot={snapshot} />);
+        view = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
+        );
 
         expect(rowKeys(view)).toEqual(['part-1', 'chapter-1']);
         expect(
@@ -301,21 +441,28 @@ describe('ChapterTable', () => {
         ).toBe('بخش نخست');
     });
 
-    it('offers a way out when nothing matches', () => {
-        goTo('?chapters-q=zzz');
-        view = mount(<ChapterTable now={NOW} snapshot={snapshot} />);
+    it('offers a way out when nothing matches', async () => {
+        goTo('?chapters-q=zzz&chapters-is-part=1');
+        view = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
+        );
 
-        expect(textOf(view.container)).toContain('Nothing matches');
-        expect(textOf(pager(view))).toContain('0–0 of 0');
+        expect(textOf(view.container)).toContain('Nothing found');
+        expect(textOf(pager(view))).toBe('');
 
         click(
             [...view.container.querySelectorAll('button')].find(
-                (button) => textOf(button) === 'Reset',
+                (button) => textOf(button) === 'Reset filters',
             ) ?? null,
         );
 
+        expect(globalThis.location.search).toBe('?chapters-q=zzz');
+        click(
+            view.container.querySelector('button[aria-label="Clear search"]'),
+        );
+        await settle(250);
+
         expect(rowKeys(view)).toHaveLength(7);
-        expect(globalThis.location.search).toBe('');
     });
 
     it('sorts titles by the Persian alphabet', () => {
@@ -323,16 +470,18 @@ describe('ChapterTable', () => {
         const titles = ['یاس', 'پونه', 'آویشن', 'برگ'];
         const book = longBook(titles.length);
         view = mount(
-            <ChapterTable
-                now={NOW}
-                snapshot={{
-                    ...book,
-                    chapters: book.chapters.map((chapter, index) => ({
-                        ...chapter,
-                        title: titles[index] ?? '',
-                    })),
-                }}
-            />,
+            inWorkspace(
+                <ChapterTable
+                    now={NOW}
+                    snapshot={{
+                        ...book,
+                        chapters: book.chapters.map((chapter, index) => ({
+                            ...chapter,
+                            title: titles[index] ?? '',
+                        })),
+                    }}
+                />,
+            ),
         );
 
         expect(rowKeys(view)).toEqual([
@@ -344,15 +493,19 @@ describe('ChapterTable', () => {
     });
 
     it('keeps each row with its entry when a chapter is inserted before it', () => {
-        const mounted = mount(<ChapterTable now={NOW} snapshot={snapshot} />);
+        const mounted = mount(
+            inWorkspace(<ChapterTable now={NOW} snapshot={snapshot} />),
+        );
         view = mounted;
         const vision = row(mounted, 'chapter-6');
 
         mounted.rerender(
-            <ChapterTable
-                now={NOW}
-                snapshot={withChapterBefore(snapshot, 6)}
-            />,
+            inWorkspace(
+                <ChapterTable
+                    now={NOW}
+                    snapshot={withChapterBefore(snapshot, 6)}
+                />,
+            ),
         );
 
         expect(row(mounted, 'chapter-7')).toBe(vision);

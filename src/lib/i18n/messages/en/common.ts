@@ -1,26 +1,38 @@
+import { problemMessages } from '~/lib/i18n/messages/en/problem';
+
 export const commonMessages = {
     close: 'Close',
+    entry: {
+        note: 'Note',
+        planned: 'Planned',
+    },
+    failure: {
+        broken: 'Something went wrong on the website. Try again in a moment. If it keeps happening, tell the administrator.',
+        details: 'Details',
+        notLoaded: 'This could not be loaded',
+        offline:
+            'The website could not be reached. Check your internet connection and try again.',
+        refused:
+            'The website did not accept this. Try again. If it keeps happening, tell the administrator.',
+        signedOut: 'Your login has ended. Log in again, then try again here.',
+        textsSafe: 'Your texts are safe; nothing is lost.',
+        tooLong: 'This text is too long. Make it shorter and try again.',
+    },
     format: {
-        hoursAgo: '{value}h ago',
+        hoursAgo:
+            '{count, plural, one {{value} hour ago} other {{value} hours ago}}',
         justNow: 'just now',
-        milliseconds: '{value} ms',
-        minutesAgo: '{value}m ago',
+        minutesAgo: '{value} min ago',
         page: 'p. {page}',
-        pages: 'pp. {start}–{end}',
-        seconds: '{value} s',
-        secondsAgo: '{value}s ago',
+        pages: 'pp. {range}',
+        percent: '{value}%',
+        percentBelow: 'less than {value}%',
+        range: '{start} to {end}',
+        secondsAgo: '{value} sec ago',
     },
     language: 'Language',
     notifications: 'Notifications',
-    problem: {
-        errorHint: 'Try again. If it keeps happening, come back later.',
-        errorTitle: 'Something went wrong',
-        home: 'Go to the front page',
-        missingHint:
-            'The address may have changed, or the page may never have existed.',
-        missingTitle: 'This page does not exist',
-        retry: 'Try again',
-    },
+    problem: problemMessages,
     sidebar: {
         description: 'Pages of the workspace and the outline of the book.',
         title: 'Sidebar',
@@ -30,12 +42,11 @@ export const commonMessages = {
         description:
             'A national plan for reforming Iran’s education system, being written as one book.',
         name: 'Iran Strategic Development',
-        nameLead: 'Iran Strategic Development',
-        nameRest: 'Education Reform',
+        reform: 'Education Reform',
+        share: 'A map of Iran made of connected points, with the name Iran Strategic Development',
     },
     theme: {
         dark: 'Dark',
-        label: 'Change theme',
         light: 'Light',
         system: 'System',
     },

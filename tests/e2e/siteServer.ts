@@ -1,22 +1,27 @@
-import { type ChildProcess, spawn } from 'node:child_process';
+import { type ChildProcess, execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { open, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { promisify } from 'node:util';
 
 import {
     E2E_ADDRESS,
     E2E_DIST_DIR,
     E2E_HOST,
     E2E_PORT,
+    HOSTED_ADDRESS,
+    HOSTED_PORT,
     repositoryRoot,
 } from './isolation';
 import { siteEnvironment } from './sampleSite';
 
+const run = promisify(execFile);
 const NEXT = path.join(repositoryRoot, 'node_modules', '.bin', 'next');
 const READY_TIMEOUT_MS = 180_000;
 const STOP_TIMEOUT_MS = 10_000;
 const POLL_MS = 500;
+const BUILD_LOG_BYTES = 16 * 1024 * 1024;
 const WARM_PATHS = [
     '/en',
     '/en/login',
@@ -41,8 +46,54 @@ const WARM_PATHS = [
     '/api/research/search',
 ];
 
+interface Site {
+    readonly address: string;
+    readonly command: 'dev' | 'start';
+    readonly mode: 'development' | 'production';
+    readonly port: number;
+    readonly readyPath: string;
+    readonly warmPaths: readonly string[];
+}
+
+const DEVELOPMENT: Site = {
+    address: E2E_ADDRESS,
+    command: 'dev',
+    mode: 'development',
+    port: E2E_PORT,
+    readyPath: '/api/book/snapshot',
+    warmPaths: WARM_PATHS,
+};
+const HOSTED: Site = {
+    address: HOSTED_ADDRESS,
+    command: 'start',
+    mode: 'production',
+    port: HOSTED_PORT,
+    readyPath: '/en/login',
+    warmPaths: [],
+};
+
 export class SiteServer {
     static async start(
+        databaseUrl: string,
+        output: string,
+    ): Promise<SiteServer> {
+        return SiteServer.#run(DEVELOPMENT, databaseUrl, output);
+    }
+
+    static async startHosted(
+        databaseUrl: string,
+        output: string,
+    ): Promise<SiteServer> {
+        await run(NEXT, ['build'], {
+            cwd: repositoryRoot,
+            env: environmentOf(HOSTED, databaseUrl, output),
+            maxBuffer: BUILD_LOG_BYTES,
+        });
+        return SiteServer.#run(HOSTED, databaseUrl, output);
+    }
+
+    static async #run(
+        site: Site,
         databaseUrl: string,
         output: string,
     ): Promise<SiteServer> {
@@ -50,22 +101,16 @@ export class SiteServer {
         const sink = await open(log, 'w');
         const child = spawn(
             NEXT,
-            ['dev', '--port', String(E2E_PORT), '--hostname', E2E_HOST],
+            [site.command, '--port', String(site.port), '--hostname', E2E_HOST],
             {
                 cwd: repositoryRoot,
                 detached: true,
-                env: {
-                    ...siteEnvironment(databaseUrl),
-                    BETTER_AUTH_URL: E2E_ADDRESS,
-                    BOOK_OUTPUT_DIRECTORY: path.join(output, 'book'),
-                    NEXT_DIST_DIR: E2E_DIST_DIR,
-                    NODE_ENV: 'development',
-                },
+                env: environmentOf(site, databaseUrl, output),
                 stdio: ['ignore', sink.fd, sink.fd],
             },
         );
         await sink.close();
-        const server = new SiteServer(child, log);
+        const server = new SiteServer(child, log, site);
         try {
             await server.#untilReady();
             return server;
@@ -81,15 +126,17 @@ export class SiteServer {
     private constructor(
         private readonly child: ChildProcess,
         readonly log: string,
+        private readonly site: Site,
     ) {}
 
     get #isRunning(): boolean {
         return this.child.exitCode === null && this.child.signalCode === null;
     }
 
-    async #hasBuiltBook(): Promise<boolean> {
+    async #isReady(): Promise<boolean> {
+        const { address, readyPath } = this.site;
         try {
-            const response = await fetch(`${E2E_ADDRESS}/api/book/snapshot`);
+            const response = await fetch(`${address}${readyPath}`);
             return response.ok;
         } catch {
             return false;
@@ -98,12 +145,13 @@ export class SiteServer {
 
     async #untilReady(): Promise<void> {
         const deadline = Date.now() + READY_TIMEOUT_MS;
-        while (!(await this.#hasBuiltBook())) {
+        while (!(await this.#isReady())) {
             if (!this.#isRunning) throw new Error('The server stopped.');
             if (Date.now() > deadline) throw new Error('The server is slow.');
             await delay(POLL_MS);
         }
-        for (const page of WARM_PATHS) await fetch(`${E2E_ADDRESS}${page}`);
+        const { address, warmPaths } = this.site;
+        for (const page of warmPaths) await fetch(`${address}${page}`);
     }
 
     #signal(signal: NodeJS.Signals): void {
@@ -118,4 +166,18 @@ export class SiteServer {
         await Promise.race([exited, delay(STOP_TIMEOUT_MS)]);
         this.#signal('SIGKILL');
     }
+}
+
+function environmentOf(
+    site: Site,
+    databaseUrl: string,
+    output: string,
+): NodeJS.ProcessEnv {
+    return {
+        ...siteEnvironment(databaseUrl),
+        BETTER_AUTH_URL: site.address,
+        BOOK_OUTPUT_DIRECTORY: path.join(output, 'book'),
+        NEXT_DIST_DIR: E2E_DIST_DIR,
+        NODE_ENV: site.mode,
+    };
 }

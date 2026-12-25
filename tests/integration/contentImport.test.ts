@@ -7,11 +7,11 @@ import { BookCheckCode } from '~/lib/book/checks/bookCheckCodes';
 import { BOOK_CHECKS } from '~/lib/book/checks/bookChecks';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { layoutResearchDocument } from '~/lib/book/research/researchLayout';
+import { RevisionKind } from '~/lib/book/revisionKind';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { BookHistory } from '~/server/book/BookHistory';
 import { ContentStore, SaveStatus } from '~/server/book/ContentStore';
 import { ResearchLibrary } from '~/server/book/ResearchLibrary';
-import { RevisionKind } from '~/server/db/schema';
 
 import {
     importContent,

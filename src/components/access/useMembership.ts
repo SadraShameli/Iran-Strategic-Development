@@ -1,28 +1,19 @@
-import { useRef, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
-import { authClient } from '~/lib/access/authClient';
+import {
+    Membership,
+    MembershipCheck,
+} from '~/components/access/MembershipCheck';
+import { subscribeNever } from '~/hooks/subscribeNever';
 
-export function useMembership(): {
-    readonly check: () => void;
-    readonly isMember: boolean;
-} {
-    const checked = useRef(false);
-    const [isMember, setIsMember] = useState(false);
-    return {
-        check: () => {
-            if (checked.current) return;
-            checked.current = true;
-            void hasSession().then(setIsMember);
-        },
-        isMember,
-    };
-}
+const check = new MembershipCheck();
 
-async function hasSession(): Promise<boolean> {
-    try {
-        const { data } = await authClient.getSession();
-        return data !== null;
-    } catch {
-        return false;
-    }
+export const askMembershipAgain = check.ask;
+
+export function useMembership(isAsked: boolean): Membership {
+    return useSyncExternalStore(
+        isAsked ? check.subscribe : subscribeNever,
+        () => (isAsked ? check.current : Membership.Unknown),
+        () => Membership.Unknown,
+    );
 }

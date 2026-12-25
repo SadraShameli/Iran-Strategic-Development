@@ -1,15 +1,21 @@
 import type { ReactNode } from 'react';
 
-import { ArrowUpRightIcon, MailIcon } from 'lucide-react';
+import { ExternalLinkIcon, MailIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { InstagramIcon } from '~/components/brand/InstagramIcon';
+import { BreakableAddress } from '~/components/contact/BreakableAddress';
 import { CopyEmailButton } from '~/components/contact/CopyEmailButton';
 import { EmailLink } from '~/components/contact/EmailLink';
 import { Button } from '~/components/ui/button';
+import { IconTooltip } from '~/components/ui/tooltip';
+import { leftToRight } from '~/lib/i18n/bidi';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '~/lib/site/contact';
 
-const ADDRESS = 'font-medium wrap-anywhere underline-offset-4 hover:underline';
+const ADDRESS =
+    'font-medium text-balance wrap-break-word underline-offset-4 hover:underline pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center';
+const ACTION =
+    'size-9 rounded-full text-muted-foreground hover:text-foreground';
 const HANDLE = `@${INSTAGRAM_HANDLE}`;
 
 export function DirectWays() {
@@ -21,7 +27,7 @@ export function DirectWays() {
             </h2>
             <ul className="border-t">
                 <Way
-                    action={<CopyEmailButton />}
+                    action={<CopyEmailButton className={ACTION} />}
                     icon={<MailIcon />}
                     label={t('email')}
                 >
@@ -29,22 +35,26 @@ export function DirectWays() {
                 </Way>
                 <Way
                     action={
-                        <Button
-                            asChild
-                            className="size-9 rounded-full"
-                            size="icon"
-                            variant="ghost"
+                        <IconTooltip
+                            label={t('newTab', { handle: leftToRight(HANDLE) })}
                         >
-                            <a
-                                aria-hidden
-                                href={INSTAGRAM_URL}
-                                rel="noopener noreferrer"
-                                tabIndex={-1}
-                                target="_blank"
+                            <Button
+                                asChild
+                                className={ACTION}
+                                size="icon"
+                                variant="ghost"
                             >
-                                <ArrowUpRightIcon className="rtl:-scale-x-100" />
-                            </a>
-                        </Button>
+                                <a
+                                    aria-hidden
+                                    href={INSTAGRAM_URL}
+                                    rel="noopener noreferrer"
+                                    tabIndex={-1}
+                                    target="_blank"
+                                >
+                                    <ExternalLinkIcon className="rtl:-scale-x-100" />
+                                </a>
+                            </Button>
+                        </IconTooltip>
                     }
                     icon={<InstagramIcon />}
                     label={t('instagram')}
@@ -57,7 +67,9 @@ export function DirectWays() {
                         rel="noopener noreferrer"
                         target="_blank"
                     >
-                        {HANDLE}
+                        <span>
+                            <BreakableAddress address={HANDLE} />
+                        </span>
                     </a>
                 </Way>
             </ul>

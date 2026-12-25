@@ -56,6 +56,32 @@ export function chapterSteps(
     return { next, previous };
 }
 
+export function isUnknownPlace(
+    params: ParamReader,
+    source: Pick<BookSnapshot, 'book' | 'chapters' | 'notes'>,
+): boolean {
+    const isUnknown = (
+        name: BookParam,
+        isInBook: (number: number) => boolean,
+    ) => {
+        const text = nonBlank(params.get(name));
+        const number = parseWholeNumber(text);
+        return text !== null && (number === null || !isInBook(number));
+    };
+    return (
+        isUnknown(
+            BookParam.Page,
+            (page) => page > 0 && page <= source.book.pageCount,
+        ) ||
+        isUnknown(BookParam.Chapter, (chapter) =>
+            source.chapters.some(({ number }) => number === chapter),
+        ) ||
+        isUnknown(BookParam.Note, (note) =>
+            source.notes.some(({ number }) => number === note),
+        )
+    );
+}
+
 export function pageHref(href: string, page: number): string {
     const url = new URL(href);
     url.searchParams.set(BookParam.Page, String(page));

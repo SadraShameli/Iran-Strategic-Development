@@ -22,6 +22,7 @@ contents:
           - planned: آبیاری
           - planned: true
           - untitled.md
+    - planned: پس از برداشت
 `;
 const CHAPTERS = {
     'note.md': '# بذر\n',
@@ -47,8 +48,9 @@ const PLAN = {
     countries: 2,
     documents: 3,
     looseChapters: [
-        { isWritten: true, title: 'پیش از کاشت' },
-        { isWritten: false, title: 'تقویم باغبان' },
+        { isWritten: true, partsBefore: 0, title: 'پیش از کاشت' },
+        { isWritten: false, partsBefore: 0, title: 'تقویم باغبان' },
+        { isWritten: false, partsBefore: 1, title: 'پس از برداشت' },
     ],
     parts: [
         {

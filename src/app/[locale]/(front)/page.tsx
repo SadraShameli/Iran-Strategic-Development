@@ -15,7 +15,7 @@ import { PlanParts } from '~/components/front/PlanParts';
 import { Evening, School } from '~/components/front/School';
 import { FrontSection } from '~/components/front/sections';
 import { StoryCanvas } from '~/components/front/StoryCanvas';
-import { shownParts } from '~/lib/front/frontPlan';
+import { shownPlan } from '~/lib/front/frontPlan';
 import { pageAlternates } from '~/server/front/pageAlternates';
 import { readFrontPlan } from '~/server/front/readFrontPlan';
 
@@ -28,14 +28,18 @@ export default async function FrontPage() {
     return (
         <>
             <StoryCanvas layers={plan?.parts.length} />
-            <FrontHeader contentId={CONTENT_ID} hasPlan={hasPlan} />
+            <FrontHeader contentId={CONTENT_ID} hasPlan={hasPlan} hasStory />
             <main
                 className="relative z-1 outline-none"
                 id={CONTENT_ID}
                 tabIndex={-1}
             >
                 <Hero hasPlan={hasPlan} />
-                <section data-story="section" id={FrontSection.Problem}>
+                <section
+                    className="scroll-mt-[calc(-158vh-4rem)]"
+                    data-story="section"
+                    id={FrontSection.Problem}
+                >
                     <Claim />
                     <Cycles />
                 </section>
@@ -44,12 +48,12 @@ export default async function FrontPage() {
                     <Evening />
                 </section>
                 <section data-story="section" id={FrontSection.Lands}>
-                    <Lands />
+                    <Lands studied={plan?.countries} />
                 </section>
                 {hasPlan ? (
                     <section data-story="section" id={FrontSection.Plan}>
                         <Numbers plan={plan} />
-                        <PlanParts parts={shownParts(plan.parts, locale)} />
+                        <PlanParts plan={shownPlan(plan, locale)} />
                     </section>
                 ) : null}
                 <section data-story="section" id={FrontSection.Horizons}>

@@ -33,10 +33,9 @@ describe('matchLeaves', () => {
         expect(keys('zzz')).toEqual([]);
     });
 
-    it('stops at the limit, keeping the book order', () => {
-        expect(matchLeaves(leaves, 'شهر', 2).map(leafKey)).toEqual([
-            'chapter-1',
-            'note-1',
-        ]);
+    it('finds every matching title, however many there are', () => {
+        const many = Array.from({ length: 4 }, () => leaves).flat();
+
+        expect(matchLeaves(many, 'شهر')).toHaveLength(12);
     });
 });

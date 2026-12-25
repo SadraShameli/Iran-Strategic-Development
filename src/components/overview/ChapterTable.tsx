@@ -5,19 +5,31 @@ import {
     BookDashedIcon,
     EllipsisIcon,
     FilePenLineIcon,
-    NotebookTextIcon,
+    FilePlusIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useMemo } from 'react';
+import { type MouseEvent, useMemo } from 'react';
 
-import type { DataColumn } from '~/components/table/dataColumn';
+import type { CellPlace, DataColumn } from '~/components/table/dataColumn';
 import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import type { Translator } from '~/lib/i18n/Translator';
 
 import { scopeHref } from '~/components/book/bookLocation';
 import { Persian } from '~/components/book/Persian';
+import { AddEntryButton } from '~/components/editor/AddEntryButton';
 import { useEditing } from '~/components/editor/EditingProvider';
 import { EntryActions } from '~/components/editor/EntryActions';
+import { freeze } from '~/components/editor/frozenTarget';
+import {
+    StructureDialogKind,
+    useStructureDialogs,
+} from '~/components/editor/StructureDialogs';
+import {
+    LeafBadge,
+    LeafSign,
+    PlannedBadge,
+} from '~/components/entry/EntryBadges';
+import { ChangedRow } from '~/components/overview/ChangedRow';
 import {
     CHAPTERS_SCOPE,
     CHAPTERS_SIZE,
@@ -29,16 +41,18 @@ import {
     type TableEntry,
     type TableHeading,
 } from '~/components/table/DataTable';
-import { TITLE_COLUMN, TitleCell } from '~/components/table/TitleCell';
-import { Badge } from '~/components/ui/badge';
+import { EmptyCell } from '~/components/table/EmptyCell';
+import { TitleCell } from '~/components/table/TitleCell';
 import { Button } from '~/components/ui/button';
 import {
     Empty,
+    EmptyContent,
     EmptyDescription,
     EmptyHeader,
     EmptyMedia,
     EmptyTitle,
 } from '~/components/ui/empty';
+import { IconTooltip, ReasonTooltip } from '~/components/ui/tooltip';
 import { useBookEdits } from '~/hooks/useBookEdits';
 import {
     type BookLeaf,
@@ -53,7 +67,7 @@ import {
 import { editHref } from '~/lib/book/editing/editTargets';
 import { identityKeys } from '~/lib/book/editing/entryIdentity';
 import { pageInBookOrder } from '~/lib/book/editing/pageInBookOrder';
-import { expectationOf } from '~/lib/book/editing/structureEdits';
+import { entryName, entryTitle } from '~/lib/book/labels';
 import {
     type BookSnapshot,
     EntryKind,
@@ -63,6 +77,9 @@ import {
 } from '~/lib/book/snapshot';
 import { Link } from '~/lib/i18n/navigation';
 import { useFormat } from '~/lib/i18n/useFormat';
+import { TableLayout } from '~/lib/table/tableLayout';
+
+const ORDER_COLUMN = 'order';
 
 enum WritingState {
     Planned = 'planned',
@@ -78,8 +95,8 @@ export interface ChapterTableProps {
 }
 
 interface LeafRow {
-    readonly editedAt: number;
-    readonly editedLabel: string;
+    readonly editedAt: number | undefined;
+    readonly editedLabel: null | string;
     readonly entry: SnapshotChapter | SnapshotNote;
     readonly identity: string;
     readonly key: string;
@@ -89,18 +106,17 @@ interface LeafRow {
     readonly part: null | SnapshotPart;
 }
 
-const NO_VALUE = '–';
-
 export function ChapterTable({ now, snapshot }: ChapterTableProps) {
     const t = useTranslations('overview.table');
+    const planned = useTranslations('common.entry')('planned');
     const format = useFormat();
-    const { isEnabled } = useEditing();
+    const { changedEntry } = useEditing();
     const structure = useMemo(() => bookStructure(snapshot), [snapshot]);
     const keys = useMemo(() => identityKeys(structure), [structure]);
     const columns = useMemo(() => {
-        const shown = columnsFor(t, format, snapshot.parts);
-        return isEnabled ? [...shown, actionsColumn(t, structure)] : shown;
-    }, [format, isEnabled, snapshot.parts, structure, t]);
+        const shown = columnsFor(t, format, snapshot.parts, planned);
+        return [...shown, actionsColumn(t, structure)];
+    }, [format, planned, snapshot.parts, structure, t]);
     const rows = useMemo(
         () =>
             rowsOf(
@@ -122,12 +138,15 @@ export function ChapterTable({ now, snapshot }: ChapterTableProps) {
                     <EmptyTitle>{t('empty')}</EmptyTitle>
                     <EmptyDescription>{t('emptyHint')}</EmptyDescription>
                 </EmptyHeader>
+                <EmptyContent>
+                    <AddEntryButton />
+                </EmptyContent>
             </Empty>
         );
     }
 
     const headingOf = (node: BookPartNode): TableHeading => ({
-        action: isEnabled ? (
+        action: (
             <EntryActions node={node} structure={structure}>
                 <Button
                     aria-label={t('moreActions', { title: node.part.label })}
@@ -137,43 +156,51 @@ export function ChapterTable({ now, snapshot }: ChapterTableProps) {
                     <EllipsisIcon />
                 </Button>
             </EntryActions>
-        ) : undefined,
+        ),
         id: `part-${String(node.part.number)}`,
+        isMarked: keys.get(node) === changedEntry,
         key: keys.get(node) ?? `part-${String(node.part.number)}`,
         label: (
-            <Persian className="block w-fit text-xs font-medium text-muted-foreground">
-                {node.part.label}: {node.part.title}
+            <Persian className="text-xs font-medium text-muted-foreground">
+                {entryName(node.part)}
             </Persian>
         ),
     });
 
-    return (
+    const table = (
         <DataTable
+            action={<AddEntryButton />}
             columns={columns}
             defaultSize={CHAPTERS_SIZE}
-            group={(page, isNarrowed) => {
-                if (!isNarrowed && rows.length === 0) {
-                    return structure
-                        .filter((node) => node.kind === EntryKind.Part)
-                        .map((node) => ({ heading: headingOf(node) }));
-                }
-                const rowByLeaf = new Map(page.map((row) => [row.leaf, row]));
-                return pageInBookOrder(
-                    structure,
-                    new Set(rowByLeaf.keys()),
-                    !isNarrowed,
-                ).flatMap((node): TableEntry<LeafRow>[] => {
-                    if (node.kind === EntryKind.Part) {
-                        return [{ heading: headingOf(node) }];
+            group={{
+                entriesOf: (page, isNarrowed) => {
+                    if (!isNarrowed && rows.length === 0) {
+                        return structure
+                            .filter((node) => node.kind === EntryKind.Part)
+                            .map((node) => ({ heading: headingOf(node) }));
                     }
-                    const row = rowByLeaf.get(node);
-                    return row ? [{ row }] : [];
-                });
+                    const rowByLeaf = new Map(
+                        page.map((row) => [row.leaf, row]),
+                    );
+                    return pageInBookOrder(
+                        structure,
+                        new Set(rowByLeaf.keys()),
+                        !isNarrowed,
+                    ).flatMap((node): TableEntry<LeafRow>[] => {
+                        if (node.kind === EntryKind.Part) {
+                            return [{ heading: headingOf(node) }];
+                        }
+                        const row = rowByLeaf.get(node);
+                        return row ? [{ row }] : [];
+                    });
+                },
+                orderColumn: ORDER_COLUMN,
             }}
             label={t('title')}
             rowKey={({ identity }) => identity}
-            rowProps={({ entry, key }) => ({
+            rowProps={({ entry, identity, key }) => ({
                 className: cn(entry.planned && 'text-muted-foreground'),
+                'data-marked': identity === changedEntry,
                 'data-planned': entry.planned,
                 'data-row': key,
             })}
@@ -182,6 +209,18 @@ export function ChapterTable({ now, snapshot }: ChapterTableProps) {
             searchLabel={t('search')}
         />
     );
+    return changedEntry === null ? (
+        table
+    ) : (
+        <>
+            {table}
+            <ChangedRow
+                identity={changedEntry}
+                key={changedEntry}
+                structure={structure}
+            />
+        </>
+    );
 }
 
 function actionsColumn(
@@ -189,11 +228,17 @@ function actionsColumn(
     structure: readonly BookNode[],
 ): DataColumn<LeafRow> {
     return {
-        cell: (row) => <LeafActions row={row} structure={structure} />,
-        className: 'w-0 text-end',
+        cell: (row, { layout }) => (
+            <LeafActions
+                isCompact={layout === TableLayout.Compact}
+                row={row}
+                structure={structure}
+            />
+        ),
         header: t('actions'),
         id: 'actions',
         isHeaderHidden: true,
+        width: 'w-40 [&:lang(nl)]:w-52',
     };
 }
 
@@ -201,21 +246,28 @@ function columnsFor(
     t: Translator<'overview.table'>,
     format: LocaleFormat,
     parts: readonly SnapshotPart[],
+    planned: string,
 ): DataColumn<LeafRow>[] {
     return [
         {
             cell: ({ leaf }) => <LeafNumber leaf={leaf} />,
             header: t('number'),
-            id: 'order',
+            id: ORDER_COLUMN,
+            isNumeric: true,
+            searchNumber: ({ leaf }) =>
+                leaf.kind === EntryKind.Chapter
+                    ? leaf.chapter.number
+                    : undefined,
             sortValue: ({ order }) => order,
+            width: 'w-16 rtl:w-20',
         },
         {
-            cell: (row) => <LeafTitle row={row} />,
-            className: cn(TITLE_COLUMN, 'min-w-64'),
+            cell: (row, place) => <LeafTitle place={place} row={row} />,
             header: t('chapter'),
             id: 'title',
-            searchText: ({ entry }) => `${entry.label}: ${entry.title}`,
-            sortValue: ({ entry }) => entry.title || entry.label,
+            isMain: true,
+            searchText: ({ entry }) => entryName(entry),
+            sortValue: ({ entry }) => entryTitle(entry),
         },
         {
             cell: ({ part }) =>
@@ -224,7 +276,7 @@ function columnsFor(
                         {part.label}
                     </Persian>
                 ) : (
-                    <span className="text-muted-foreground">{NO_VALUE}</span>
+                    <EmptyCell />
                 ),
             filter: {
                 allLabel: t('allParts'),
@@ -238,46 +290,50 @@ function columnsFor(
                 ],
                 valueOf: ({ part }) => partFilterValue(part?.number ?? null),
             },
+            from: TableLayout.Full,
             header: t('part'),
             id: PART_COLUMN,
-            searchText: ({ part }) =>
-                part ? `${part.label}: ${part.title}` : '',
-            sortValue: ({ part }) => part?.number ?? 0,
+            searchText: ({ part }) => (part ? entryName(part) : ''),
+            sortValue: ({ part }) => part?.number,
+            width: 'w-32',
         },
         {
-            cell: ({ entry: { pages } }) => (
-                <span className="tabular-nums">
-                    {pages.start === pages.end
-                        ? format.number(pages.start)
-                        : t('pageSpan', {
-                              end: format.number(pages.end),
-                              start: format.number(pages.start),
-                          })}
-                </span>
-            ),
+            cell: ({ entry: { pages, planned } }) =>
+                planned ? (
+                    <EmptyCell />
+                ) : (
+                    <span className="tabular-nums">{format.range(pages)}</span>
+                ),
+            from: TableLayout.Medium,
             header: t('pages'),
             id: 'pages',
             isNumeric: true,
-            sortValue: ({ entry }) => entry.pages.start,
+            sortValue: ({ entry }) =>
+                entry.planned ? undefined : entry.pages.start,
+            width: 'w-26',
         },
         {
-            cell: ({ length }) => (
-                <span className="tabular-nums">{format.number(length)}</span>
-            ),
+            cell: ({ entry, length }) =>
+                entry.planned ? (
+                    <EmptyCell />
+                ) : (
+                    <span className="tabular-nums">
+                        {format.number(length)}
+                    </span>
+                ),
+            from: TableLayout.Wide,
             header: t('length'),
             id: 'length',
+            isLargestFirst: true,
             isNumeric: true,
-            sortValue: ({ length }) => length,
+            sortValue: ({ entry, length }) =>
+                entry.planned ? undefined : length,
+            width: 'w-26 [&:lang(nl)]:w-36',
         },
         {
             cell: ({ entry }) =>
                 entry.planned ? (
-                    <Badge
-                        className="font-normal text-muted-foreground"
-                        variant="outline"
-                    >
-                        {t('planned')}
-                    </Badge>
+                    <EmptyCell />
                 ) : (
                     <span className="tabular-nums">
                         {format.count(entry.words)}
@@ -288,72 +344,114 @@ function columnsFor(
                 label: t('state'),
                 options: [
                     { label: t('written'), value: WritingState.Written },
-                    { label: t('planned'), value: WritingState.Planned },
+                    { label: planned, value: WritingState.Planned },
                 ],
                 valueOf: ({ entry }) =>
                     entry.planned ? WritingState.Planned : WritingState.Written,
             },
+            from: TableLayout.Medium,
             header: t('words'),
             id: 'words',
+            isLargestFirst: true,
             isNumeric: true,
-            sortValue: ({ entry }) => entry.words,
+            sortValue: ({ entry }) => (entry.planned ? undefined : entry.words),
+            width: 'w-24',
         },
         {
-            cell: ({ entry }) => (
-                <span className="text-muted-foreground tabular-nums">
-                    {format.number(entry.sections.length)}
-                </span>
-            ),
+            cell: ({ entry }) =>
+                entry.planned ? (
+                    <EmptyCell />
+                ) : (
+                    <span className="text-muted-foreground tabular-nums">
+                        {format.number(entry.sections.length)}
+                    </span>
+                ),
+            from: TableLayout.Wide,
             header: t('sections'),
             id: 'sections',
+            isLargestFirst: true,
             isNumeric: true,
-            sortValue: ({ entry }) => entry.sections.length,
+            sortValue: ({ entry }) =>
+                entry.planned ? undefined : entry.sections.length,
+            width: 'w-26',
         },
         {
-            cell: ({ editedLabel }) => (
-                <span className="whitespace-nowrap text-muted-foreground">
-                    {editedLabel}
-                </span>
-            ),
+            cell: ({ editedLabel }) =>
+                editedLabel === null ? (
+                    <EmptyCell />
+                ) : (
+                    <span className="whitespace-normal text-muted-foreground">
+                        {editedLabel}
+                    </span>
+                ),
+            from: TableLayout.Wide,
             header: t('lastEdited'),
             id: 'edited',
+            isLargestFirst: true,
             isNumeric: true,
             sortValue: ({ editedAt }) => editedAt,
+            width: 'w-32',
         },
     ];
 }
 
 function LeafActions({
+    isCompact,
     row,
     structure,
-}: Readonly<{ row: LeafRow; structure: readonly BookNode[] }>) {
+}: Readonly<{
+    isCompact: boolean;
+    row: LeafRow;
+    structure: readonly BookNode[];
+}>) {
     const t = useTranslations('overview.table');
     const edits = useBookEdits();
+    const openDialog = useStructureDialogs();
     const { entry, leaf } = row;
+    const reason = edits.isReady ? null : edits.waiting;
+    const startLabel = t('startWritingOf', { title: entry.label });
+    const start = {
+        'aria-label': startLabel,
+        disabled: !edits.isReady,
+        onClick: ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
+            if (edits.manifestSha === null) return;
+            openDialog(
+                {
+                    frozen: freeze(leaf, structure, edits.manifestSha),
+                    kind: StructureDialogKind.Start,
+                },
+                currentTarget,
+            );
+        },
+        variant: 'ghost',
+    } as const;
     return (
         <div className="flex items-center justify-end gap-1">
             {entry.planned ? (
-                <Button
-                    disabled={!edits.isReady}
-                    onClick={() => {
-                        if (edits.manifestSha === null) return;
-                        void edits.startWriting(leafScope(leaf), {
-                            expectation: expectationOf(leaf),
-                            manifestSha: edits.manifestSha,
-                        });
-                    }}
-                    size="sm"
-                    title={edits.isReady ? undefined : t('rebuildFirst')}
-                    variant="ghost"
-                >
-                    {t('startWriting')}
-                </Button>
+                isCompact ? (
+                    <IconTooltip description={reason} label={t('startWriting')}>
+                        <Button {...start} size="icon-sm">
+                            <FilePlusIcon />
+                        </Button>
+                    </IconTooltip>
+                ) : (
+                    <ReasonTooltip reason={reason}>
+                        <Button {...start} size="sm">
+                            {t('startWriting')}
+                        </Button>
+                    </ReasonTooltip>
+                )
             ) : entry.file ? (
-                <Button asChild size="icon-sm" variant="ghost">
-                    <Link aria-label={t('edit')} href={editHref(entry.file)}>
-                        <FilePenLineIcon />
-                    </Link>
-                </Button>
+                <IconTooltip label={t('edit')}>
+                    <Button asChild size="icon-sm" variant="ghost">
+                        <Link
+                            aria-label={t('editOf', { title: entry.label })}
+                            href={editHref(entry.file)}
+                        >
+                            <FilePenLineIcon />
+                        </Link>
+                    </Button>
+                </IconTooltip>
             ) : null}
             <EntryActions node={leaf} structure={structure}>
                 <Button
@@ -368,35 +466,76 @@ function LeafActions({
     );
 }
 
-function LeafNumber({ leaf }: Readonly<{ leaf: BookLeaf }>) {
-    const t = useTranslations('overview.table');
+function LeafDetails({
+    place: { isGrouped, layout },
+    row: { editedLabel, entry, part },
+}: Readonly<{ place: CellPlace; row: LeafRow }>) {
+    const t = useTranslations('overview');
     const format = useFormat();
+    const isCompact = layout === TableLayout.Compact;
+    return (
+        <>
+            {part && !isGrouped && layout < TableLayout.Full ? (
+                <Persian>{part.label}</Persian>
+            ) : null}
+            {entry.planned || layout >= TableLayout.Wide ? null : (
+                <>
+                    {isCompact ? (
+                        <>
+                            <span>
+                                {t('charts.words', {
+                                    wordCount: entry.words,
+                                    words: format.count(entry.words),
+                                })}
+                            </span>
+                            <span>{format.pageRange(entry.pages)}</span>
+                        </>
+                    ) : null}
+                    <span>
+                        {t('table.sectionCount', {
+                            count: entry.sections.length,
+                            sections: format.number(entry.sections.length),
+                        })}
+                    </span>
+                    {editedLabel === null ? null : <span>{editedLabel}</span>}
+                </>
+            )}
+        </>
+    );
+}
+
+function LeafNumber({ leaf }: Readonly<{ leaf: BookLeaf }>) {
     return leaf.kind === EntryKind.Note ? (
-        <Badge className="px-1" variant="secondary">
-            <NotebookTextIcon aria-label={t('note')} />
-        </Badge>
+        <LeafBadge leaf={leaf} />
     ) : (
         <span className="text-muted-foreground tabular-nums">
-            {format.number(leaf.chapter.number)}
+            <LeafSign leaf={leaf} />
         </span>
     );
 }
 
-function LeafTitle({ row }: Readonly<{ row: LeafRow }>) {
+function LeafTitle({
+    place,
+    row,
+}: Readonly<{ place: CellPlace; row: LeafRow }>) {
     const { entry, leaf } = row;
     return (
         <TitleCell
-            detail={<Persian>{entry.label}</Persian>}
+            aside={
+                <>
+                    {leaf.kind === EntryKind.Note && entry.title ? (
+                        <Persian className="text-xs text-subtle-foreground">
+                            {entry.label}
+                        </Persian>
+                    ) : null}
+                    {entry.planned ? <PlannedBadge /> : null}
+                </>
+            }
+            details={<LeafDetails place={place} row={row} />}
             href={scopeHref(leafScope(leaf))}
             title={
-                <Persian
-                    className={cn(
-                        'truncate font-medium',
-                        entry.planned && 'font-normal',
-                    )}
-                    title={entry.title || entry.label}
-                >
-                    {entry.title || entry.label}
+                <Persian className={cn(!entry.planned && 'font-medium')}>
+                    {entryTitle(entry)}
                 </Persian>
             }
         />
@@ -414,8 +553,8 @@ function rowsOf(
         const entry = leafEntry(leaf);
         const { modifiedAt } = entry;
         return {
-            editedAt: modifiedAt ? Date.parse(modifiedAt) : 0,
-            editedLabel: modifiedAt ? editedLabelOf(modifiedAt) : NO_VALUE,
+            editedAt: modifiedAt ? Date.parse(modifiedAt) : undefined,
+            editedLabel: modifiedAt ? editedLabelOf(modifiedAt) : null,
             entry,
             identity: identities.get(leaf) ?? leafKey(leaf),
             key: leafKey(leaf),

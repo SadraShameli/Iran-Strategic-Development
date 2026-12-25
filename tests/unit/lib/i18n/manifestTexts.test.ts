@@ -64,9 +64,11 @@ describe('mistakes in book.yml', () => {
         const finding = { ...issue, code: MANIFEST_CODE };
 
         expect(shown(findingText(finding, persian))).toBe(
-            'contents: نوشته نشده است',
+            'سطر contents: نوشته نشده است. آن را بیفزایید.',
         );
-        expect(findingText(finding, english)).toBe('contents: is missing');
+        expect(findingText(finding, english)).toBe(
+            'The line contents: is missing. Add it.',
+        );
         expect(issue.message).toContain('expected array');
     });
 
@@ -107,17 +109,17 @@ describe('refusalText', () => {
             shown(refusalText(refusal, persian));
 
         expect(refusalText(located, english)).toBe(
-            'The contents list, book.yml, has a mistake on line 2. Correct it first.',
+            'The order of the book has a mistake on line 2. Correct it first.',
         );
         expect(persianText(located)).toBe(
-            'فهرست کتاب (book.yml) در سطر ۲ اشکالی دارد. نخست آن را درست کنید.',
+            'ترتیب کتاب در سطر ۲ اشکالی دارد. نخست آن را درست کنید.',
         );
         expect(persianText(manifestInvalid([]))).toBe(
-            'فهرست کتاب (book.yml) اشکالی دارد. نخست آن را درست کنید.',
+            'ترتیب کتاب اشکالی دارد. نخست آن را درست کنید.',
         );
     });
 
-    it('has a text for every code in every language, and shows an unknown one as it came', () => {
+    it('has a text for every code in every language, and passes on an unknown one', () => {
         const values = {
             file: 'a.md',
             kind: 'note',
@@ -133,7 +135,7 @@ describe('refusalText', () => {
                 /\p{Script=Arabic}/u,
             );
         }
-        expect(refusalText({ error: 'raw' }, english)).toBe('raw');
+        expect(refusalText({ error: 'raw' }, english)).toContain('raw');
         expect(refusalText({ error: 'raw' }, persian)).toContain('raw');
     });
 });

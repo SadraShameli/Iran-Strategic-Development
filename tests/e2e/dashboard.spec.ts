@@ -1,3 +1,5 @@
+import type { Locator, Page } from '@playwright/test';
+
 import { EntryKind } from '~/lib/book/snapshot';
 
 import {
@@ -8,6 +10,19 @@ import {
     test,
     visiblePage,
 } from './support';
+
+const HEADING_ROOM = 40;
+
+async function distanceUnderHeader(
+    page: Page,
+    target: Locator,
+): Promise<number> {
+    const [header, box] = await Promise.all([
+        page.locator('header').first().boundingBox(),
+        target.boundingBox(),
+    ]);
+    return required(box).y - required(header).y - required(header).height;
+}
 
 test('the overview shows the book at a glance', async ({
     book,
@@ -67,6 +82,37 @@ test('the charts tell the words per chapter and the progress per part', async ({
     );
 });
 
+test('a part in the Persian overview leads to its chapters in the table, every time', async ({
+    page,
+}) => {
+    await page.setViewportSize({ height: 700, width: 1440 });
+    await page.goto('/dashboard');
+    const table = page.locator('#chapters');
+    const part = page
+        .getByRole('list', { name: 'پیشرفت هر بخش' })
+        .getByRole('listitem')
+        .nth(1)
+        .getByRole('link');
+    await expect(table.locator('tbody tr[data-planned]')).toHaveCount(10);
+
+    for (let visit = 0; visit < 2; visit += 1) {
+        await part.scrollIntoViewIfNeeded();
+        await expect(table).not.toBeInViewport({ ratio: 0.5 });
+        await part.click();
+
+        await expect(page).toHaveURL(
+            /\/dashboard\?chapters-is-part=2#chapters$/u,
+        );
+        await expect(table.locator('tbody tr[data-planned]')).toHaveCount(4);
+        await expect
+            .poll(() => distanceUnderHeader(page, table))
+            .toBeLessThan(HEADING_ROOM);
+        expect(await distanceUnderHeader(page, table)).toBeGreaterThanOrEqual(
+            0,
+        );
+    }
+});
+
 test('the sidebar holds the search, the pages and the account', async ({
     page,
 }) => {
@@ -104,7 +150,7 @@ test('the sidebar outline opens every part and a chapter at its first page', asy
 
     await page.goto('/en/dashboard');
     const partToggles = page.locator(
-        '[data-outline="part"] > button[data-sidebar="menu-button"]',
+        '[data-outline-row] > button[data-sidebar="menu-button"]',
     );
     await expect(partToggles).toHaveCount(
         book.entries.filter((entry) => entry.kind === EntryKind.Part).length,
@@ -122,12 +168,31 @@ test('the sidebar outline opens every part and a chapter at its first page', asy
         book.notes.length,
     );
     await page
-        .locator(`[data-outline-key="chapter-${String(chapter.number)}"] > a`)
+        .locator(
+            `[data-outline-key="chapter-${String(chapter.number)}"] > [data-outline-row] > a`,
+        )
         .click();
 
     await expect(page).toHaveURL(/\/book\?(?:chapter|page)=/u);
     await expect(pageInput(page)).toHaveValue(String(chapter.pages.start));
     await expect(visiblePage(page, chapter.pages.start)).toBeVisible();
+});
+
+test('the page links stay in view while the outline shows the place you read', async ({
+    book,
+    page,
+}) => {
+    await page.setViewportSize({ height: 600, width: 1440 });
+    const last = required(book.chapters.at(-1));
+    await openBook(page, `?chapter=${String(last.number)}`);
+    const sidebar = page.locator('[data-slot="sidebar-container"]');
+
+    await expect(sidebar.locator('[aria-current="location"]')).toBeInViewport();
+    for (const name of ['Overview', 'Book', 'Editor', 'Research', 'Search']) {
+        await expect(
+            sidebar.getByRole('link', { exact: true, name }),
+        ).toBeInViewport();
+    }
 });
 
 test('a note deep link opens the note at its first page', async ({
@@ -178,7 +243,7 @@ test('the search page offers the match modes and filters', async ({
         'aria-checked',
         'true',
     );
-    await page.getByRole('combobox', { name: 'Scope' }).click();
+    await page.getByRole('combobox', { name: 'Search in' }).click();
     const written = [...book.chapters, ...book.notes].filter(
         (entry) => !entry.planned,
     );

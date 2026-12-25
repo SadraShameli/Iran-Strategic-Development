@@ -1,91 +1,94 @@
 import type { researchMessages } from '~/lib/i18n/messages/en/research';
 import type { Translated } from '~/lib/i18n/messages/Translated';
 
+import { isolated, leftToRight } from '~/lib/i18n/bidi';
+
 export const persianResearchMessages: Translated<typeof researchMessages> = {
     archive: {
         failed: 'بایگانی باز نشد',
-        failedHint: 'اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
         label: 'بایگانی پژوهش',
         loading: 'در حال باز کردن بایگانی',
-        missing: 'سندهای پژوهش هنوز وارد نشده‌اند',
-        missingHint: 'از مدیر سایت بخواهید سندها را وارد کند.',
-        tryAgain: 'تلاش دوباره',
+        missing: 'هنوز سند پژوهشی نیست',
+        missingHint: 'از مدیر وب‌سایت بخواهید سندها را اضافه کند.',
     },
     citation: {
-        copied: 'ارجاع کپی شد',
+        copied: 'کپی شد',
         copy: 'کپی ارجاع',
-        failed: 'ارجاع کپی نشد',
+        document: `«${isolated('{title}')}»، ${leftToRight('{link}')}`,
+        failed: 'ارجاع کپی نشد. آن را از اینجا انتخاب کنید:',
+        section: `«${isolated('{title}')}»، بند «${isolated('{section}')}»، ${leftToRight('{link}')}`,
+    },
+    content: {
+        code: 'کد',
+        picture: 'تصویر در دسترس نیست',
+        pictureOf: 'تصویر در دسترس نیست: <description></description>',
+        scrollTable: 'برای دیدن همه ستون‌ها، جدول را به پهلو بکشید',
+        table: 'جدول',
     },
     documents: {
         allKinds: 'همه دسته‌ها',
         kind: 'دسته',
-        parts: 'پاره‌ها',
-        search: 'جست‌وجو در عنوان‌ها و نشانی‌ها…',
+        partCount: '{count, plural, other {{parts} قسمت}}',
+        parts: 'قسمت‌ها',
+        search: 'جست‌وجو با عنوان یا کد…',
         title: 'عنوان',
         words: 'واژه‌ها',
     },
     kinds: {
         audit: 'ممیزی‌ها',
-        cluster: 'خوشه‌ها',
+        cluster: 'خوشه‌های شماره‌دار',
         clusterAggregate: 'جمع‌بندی خوشه‌ها',
-        comparative: 'پرونده‌های تطبیقی',
+        comparative: 'مطالعه‌های تطبیقی',
         country: 'مطالعه کشورها',
         manuscript: 'دست‌نوشته‌ها',
-        protocol: 'پروتکل‌ها',
-        rc: 'پرونده‌های RC',
+        protocol: 'راهنماها و شیوه‌نامه‌ها',
+        rc: 'خوشه‌های پژوهشی (RC)',
         topic: 'مطالعه‌های موضوعی',
         unclassified: 'سندهای دسته‌بندی‌نشده',
     },
     reader: {
-        choose: 'یک سند پژوهشی انتخاب کنید',
-        chooseHint:
-            'سندی را از بایگانی انتخاب کنید یا در همه سندها با هم جست‌وجو کنید.',
-        failed: 'مشکلی پیش آمد',
-        failedHint: 'سند باز نشد.',
+        back: 'همه سندها',
+        backToResults: 'نتیجه‌های جست‌وجو',
+        failed: 'سند باز نشد',
         label: 'سند',
         loading: 'در حال باز کردن سند',
+        next: 'سند بعدی',
         notFound: 'سند پیدا نشد',
         notFoundHint:
-            'سندی با نشانی <path>{id}</path> وجود ندارد. شاید نام آن در آخرین ورود سندها عوض شده باشد.',
+            'نشانی درست نیست یا نام سند عوض شده است. سند را در فهرست پیدا کنید.',
+        otherDocuments: 'سند قبلی و بعدی',
+        previous: 'سند قبلی',
         words: '{count, plural, other {{words} واژه}}',
     },
     search: {
+        again: 'جست‌وجوی دوباره',
         clear: 'پاک کردن جست‌وجو',
         failed: 'جست‌وجو انجام نشد',
         label: 'جست‌وجو در بایگانی پژوهش',
         line: 'سطر {line}',
-        more: '{count} مورد دیگر در این سند',
-        noMatches: 'چیزی پیدا نشد',
-        noMatchesHint:
+        matches: '{count, plural, other {{matches} مورد}}',
+        more: '{count, plural, other {نمایش {lines} سطر دیگر}}',
+        noMatchesHint: 'املای دیگر یا واژه‌های کمتر را امتحان کنید.',
+        noMatchesHintMode:
             'املای دیگر، واژه‌های کمتر یا حالت «شامل» را امتحان کنید.',
+        partial: 'جست‌وجو طول کشید و فقط بخشی از سندها جست‌وجو شد.',
         placeholder: 'جست‌وجو در همه سندها…',
         results: 'نتیجه‌های جست‌وجو',
-        start: 'جست‌وجو در بایگانی پژوهش',
+        searching: 'در حال جست‌وجو در سندها',
+        start: 'جست‌وجو در متن همه سندها',
         startHint:
             'یک واژه یا عبارت را در همه سندها پیدا کنید، با هر املای فارسی که نوشته شده باشد.',
-        stoppedEarly:
-            '{summary} · جست‌وجو زودتر متوقف شد، عبارت دقیق‌تری بنویسید',
         summary:
-            '{matchCount, plural, other {{matches} مورد}} در {documentCount, plural, other {{documents} سند}} · {elapsed} میلی‌ثانیه',
+            '{matchCount, plural, other {{matches} مورد}} در {documentCount, plural, other {{documents} سند}}',
     },
     tabs: {
-        browse: 'فهرست',
-        search: 'جست‌وجو',
+        documents: 'سندها',
+        search: 'جست‌وجو در متن‌ها',
     },
     title: 'پژوهش',
     toc: {
         headings: 'عنوان‌ها',
-        label: 'فهرست مطالب',
-        title: 'فهرست مطالب · {count}',
-    },
-    tree: {
-        clear: 'پاک کردن جست‌وجو',
-        filter: 'محدود کردن فهرست سندها',
-        filtered: '{shown} سند از {total} سند',
-        noMatches: 'سندی پیدا نشد',
-        noMatchesHint: 'واژه دیگری از عنوان را امتحان کنید.',
-        placeholder: 'بخشی از عنوان یا نشانی سند…',
-        summary:
-            '{documentCount, plural, other {{documents} سند}} در {kindCount, plural, other {{kinds} دسته}}',
+        label: 'در این سند',
+        title: 'در این سند ({count})',
     },
 };

@@ -7,8 +7,10 @@ import { StoryState } from '~/components/front/StoryState';
 
 const VIEWPORT = 1000;
 const WIDTH = 1000;
+const LINE_WIDTH = 950;
 const TURN_MS = 2300;
 const FRAME_MS = 40;
+const VERBS = 7;
 const BOXES = {
     claim: [1000, 2700],
     closing: [24_000, 1000],
@@ -21,12 +23,18 @@ const BOXES = {
 const PAGE_HEIGHT = 25_000;
 const SECTIONS = ['problem', 'plan', 'horizons'] as const;
 const SECTION_TOPS = { horizons: 18_800, plan: 16_900, problem: 1000 };
+const SECTION_HEIGHT = 400;
+const READING_LINE = VIEWPORT * 0.4;
 const MARK_CENTRES = { horizons: 800, plan: 600, problem: 200 };
 
 interface Options {
     readonly hasPlan?: boolean;
     readonly isLoginOnly?: boolean;
     readonly isReduced?: boolean;
+}
+
+function middleOf(id: (typeof SECTIONS)[number]): number {
+    return SECTION_TOPS[id] + SECTION_HEIGHT / 2 - READING_LINE;
 }
 
 describe('StoryLoop', () => {
@@ -67,10 +75,18 @@ describe('StoryLoop', () => {
             if (id === 'plan' && !hasPlan) continue;
             const section = part('section');
             section.id = id;
-            box(section, SECTION_TOPS[id], 100);
+            box(section, SECTION_TOPS[id], SECTION_HEIGHT);
         }
         part('word');
-        part('read');
+        part('verbs');
+        for (let verb = 0; verb < VERBS; verb += 1) part('verb');
+        vi.spyOn(part('read'), 'getBoundingClientRect').mockReturnValue(
+            new DOMRect(0, 64, LINE_WIDTH, 1),
+        );
+        part('horizon-trail');
+        for (let wheel = 0; wheel < 4; wheel += 1) part('digit');
+        box(part('lands-stage'), BOXES.lands[0] + 100, 400);
+        box(part('calm'), BOXES.lands[0] + 600, 300);
         state = new StoryState();
         if (isReduced) state.update({ isHeld: true });
         loop = new StoryLoop(root, state, {
@@ -102,11 +118,11 @@ describe('StoryLoop', () => {
         dispatchEvent(new Event('scroll'));
     }
 
-    function trail(): number {
+    function trail(value = '--at'): number {
         const [read] = root.querySelectorAll<HTMLElement>(
             '[data-story="read"]',
         );
-        return Number(read?.style.getPropertyValue('--at'));
+        return Number(read?.style.getPropertyValue(value));
     }
 
     function reached(): (string | undefined)[] {
@@ -154,6 +170,101 @@ describe('StoryLoop', () => {
         Reflect.deleteProperty(document, 'fonts');
         vi.restoreAllMocks();
         vi.unstubAllGlobals();
+    });
+
+    function shownYear(): string {
+        return [...root.querySelectorAll<HTMLElement>('[data-story="digit"]')]
+            .map((wheel) => wheel.style.getPropertyValue('--digit'))
+            .join('');
+    }
+
+    function yearLine(): number {
+        const line = root.querySelector<HTMLElement>(
+            '[data-story="horizon-trail"]',
+        );
+        return Number(line?.style.getPropertyValue('--at'));
+    }
+
+    it.each([true, false])(
+        'stands on a whole year wherever the reader stops (reduced: %s)',
+        (isReduced) => {
+            begin({ isReduced });
+            const [top, height] = BOXES.horizons;
+            for (let step = 0; step <= 20; step += 1) {
+                scrollToPlace(top + (height - VIEWPORT) * (step / 20));
+                run(3000);
+                expect(shownYear()).toMatch(/^20\d\d$/u);
+            }
+            expect(shownYear()).toBe('2071');
+            expect(state.current.horizon).toBe(3);
+        },
+    );
+
+    it('rolls through the years while the reader scrolls', () => {
+        begin();
+        const [top, height] = BOXES.horizons;
+        scrollToPlace(top);
+        run(3000);
+        scrollToPlace(top + (height - VIEWPORT) * 0.3);
+        const seen = new Set<string>();
+        for (let frame = 0; frame < 40; frame += 1) {
+            run(FRAME_MS);
+            seen.add(shownYear());
+        }
+
+        expect([...seen].some((year) => year.includes('.'))).toBe(true);
+        expect(shownYear()).toBe('2036');
+        expect(yearLine()).toBeCloseTo(1 / 3);
+        expect(state.current.horizon).toBe(1);
+    });
+
+    it.each([true, false])(
+        'chooses one verb wherever the reader stops (reduced: %s)',
+        (isReduced) => {
+            begin({ isReduced });
+            const [top, height] = BOXES.school;
+            const chosen = new Set<number>();
+            for (let step = 0; step <= 30; step += 1) {
+                scrollToPlace(top + (height - VIEWPORT) * (step / 30));
+                run(3000);
+                const lit = [
+                    ...root.querySelectorAll<HTMLElement>(
+                        '[data-story="verb"]',
+                    ),
+                ].map((verb) => Number(verb.style.getPropertyValue('--lit')));
+                expect(lit.filter((value) => value === 1)).toHaveLength(1);
+                expect(lit.filter((value) => value === 0)).toHaveLength(
+                    VERBS - 1,
+                );
+                chosen.add(lit.indexOf(1));
+            }
+            expect([...chosen]).toEqual([0, 1, 2, 3, 4, 5, 6]);
+        },
+    );
+
+    it('tells the drawing where its room and the texts are', () => {
+        begin({ isReduced: true });
+        scrollToPlace(BOXES.lands[0]);
+        run(400);
+
+        expect(render).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                calm: [
+                    { bottom: 900, edge: 32, left: 0, right: WIDTH, top: 600 },
+                ],
+                stages: { lands: { height: 4, width: 10, x: 0, y: 2 } },
+            }),
+        );
+    });
+
+    it('lights no layer while every part is closed', () => {
+        begin({ isReduced: true });
+        state.update({ layer: null });
+        run(400);
+
+        expect(render).toHaveBeenLastCalledWith(
+            expect.objectContaining({ layerLight: 0 }),
+        );
     });
 
     it('waits a whole turn after the reader chose another cycle', () => {
@@ -250,21 +361,72 @@ describe('StoryLoop', () => {
         );
     });
 
+    it('starts where the reader already is', () => {
+        scrollToPlace(middleOf('plan'));
+        begin();
+        run(FRAME_MS);
+
+        expect(trail()).toBeCloseTo(MARK_CENTRES.plan / LINE_WIDTH);
+        expect(reached()).toEqual(['problem', 'plan']);
+    });
+
+    it('moves calmly and lights a milestone when the dot is there', () => {
+        begin();
+        run(400);
+        scrollToPlace(SECTION_TOPS.plan);
+        run(600);
+        const place = trail();
+        expect(place).toBeGreaterThan(MARK_CENTRES.problem / LINE_WIDTH);
+        expect(place).toBeLessThan(MARK_CENTRES.plan / LINE_WIDTH);
+        expect(reached()).toEqual(['problem']);
+
+        run(5000);
+        expect(trail()).toBeGreaterThan(MARK_CENTRES.plan / LINE_WIDTH);
+        expect(reached()).toEqual(['problem', 'plan']);
+    });
+
+    it('marks a section from its start, before the dot is at its milestone', () => {
+        begin({ isReduced: true });
+        scrollToPlace(SECTION_TOPS.plan - READING_LINE);
+        run(200);
+
+        expect(state.current.section).toBe('plan');
+        expect(reached()).toEqual(['problem']);
+        expect(trail()).toBeLessThan(MARK_CENTRES.plan / LINE_WIDTH);
+    });
+
+    it('stretches its tail on the way down and draws it in on the way up', () => {
+        begin();
+        scrollToPlace(9000);
+        run(2 * FRAME_MS);
+        expect(trail('--rush')).toBeGreaterThan(0);
+        expect(trail('--tail')).toBe(1);
+
+        run(5000);
+        scrollToPlace(1000);
+        run(8 * FRAME_MS);
+        expect(trail('--rush')).toBeLessThan(0.05);
+        expect(trail('--tail')).toBeLessThan(0.3);
+
+        run(5000);
+        expect(trail('--tail')).toBeGreaterThan(0.99);
+    });
+
     it.each([true, false])(
-        'reaches every milestone when its section begins (plan: %s)',
+        'reaches every milestone in the middle of its section (plan: %s)',
         (hasPlan) => {
             begin({ hasPlan, isReduced: true });
             const ids = SECTIONS.filter((id) => hasPlan || id !== 'plan');
             for (const [index, id] of ids.entries()) {
-                const start = SECTION_TOPS[id] - VIEWPORT * 0.4;
-                scrollToPlace(start - 2);
+                const middle = middleOf(id);
+                scrollToPlace(middle - 2);
                 run(200);
                 expect(reached()).toEqual(ids.slice(0, index));
 
-                scrollToPlace(start);
+                scrollToPlace(middle);
                 run(200);
                 expect(reached()).toEqual(ids.slice(0, index + 1));
-                expect(trail()).toBeCloseTo(MARK_CENTRES[id] / WIDTH);
+                expect(trail()).toBeCloseTo(MARK_CENTRES[id] / LINE_WIDTH);
             }
         },
     );

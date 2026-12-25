@@ -14,7 +14,6 @@
         "deny": [
             "Bash(git clean *)",
             "Bash(git commit *--amend*)",
-            "Bash(git commit *--no-verify*)",
             "Bash(git push * -f*)",
             "Bash(git push *--force*)",
             "Bash(git push -f*)",

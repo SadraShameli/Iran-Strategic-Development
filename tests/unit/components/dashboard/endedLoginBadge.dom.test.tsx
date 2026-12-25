@@ -1,31 +1,52 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BuildStatusBadge } from '~/components/dashboard/BuildStatusBadge';
+import { ConnectionBar } from '~/components/dashboard/ConnectionBar';
 import { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 import { Locale } from '~/lib/i18n/Locale';
 
-import { mount, type Mounted, settle } from '../dom';
+import { click, mount, type Mounted, settle, textOf } from '../dom';
 import { sampleSnapshot } from '../fixtures';
 import { WithSnapshot } from '../seededSnapshot';
 
-describe('the state in the header after the login ended', () => {
-    let view: Mounted | undefined;
+const address = vi.hoisted(() => ({ pathname: '/dashboard' }));
 
-    afterEach(() => {
-        view?.unmount();
-        view = undefined;
+vi.mock('next/navigation', () => ({
+    usePathname: () => address.pathname,
+    useRouter: () => ({ push: vi.fn() }),
+}));
+
+function bar(view: Mounted): HTMLElement | null {
+    return view.container.querySelector(':scope [data-slot="connection-bar"]');
+}
+
+function settleNothing(): void {
+    return;
+}
+
+describe('the header after the login ended or the connection was lost', () => {
+    let view: Mounted | undefined;
+    let client: SnapshotClient | undefined;
+
+    beforeEach(() => {
+        address.pathname = '/dashboard';
     });
 
-    it.each([
-        [Locale.English, 'Your login has ended'],
-        [Locale.Persian, 'مهلت ورود شما تمام شده است'],
-    ])('says so in %s and leads to the login', async (locale, label) => {
-        const answers = [
-            Response.json(sampleSnapshot()),
-            new Response(null, { status: 401 }),
-        ];
-        const client = new SnapshotClient({
-            fetch: () => Promise.resolve(answers.shift() ?? Response.error()),
+    afterEach(() => {
+        client?.stop();
+        view?.unmount();
+        view = undefined;
+        vi.useRealTimers();
+    });
+
+    async function render(
+        answers: readonly Response[],
+        locale = Locale.English,
+    ): Promise<Mounted> {
+        const left = [...answers];
+        const created = new SnapshotClient({
+            fetch: () => Promise.resolve(left.shift() ?? Response.error()),
             intervalMs: 3_600_000,
             url: '/api/book/snapshot',
             visibility: {
@@ -33,25 +54,91 @@ describe('the state in the header after the login ended', () => {
                 onChange: () => settleNothing,
             },
         });
-        client.start();
-        await settle();
-        view = mount(
-            <WithSnapshot client={client}>
+        client = created;
+        const mounted = mount(
+            <WithSnapshot client={created}>
                 <BuildStatusBadge />
+                <ConnectionBar />
             </WithSnapshot>,
             locale,
         );
-        await client.refresh();
+        created.start();
         await settle();
+        while (left.length > 0) {
+            await created.refresh();
+            await settle();
+        }
+        return mounted;
+    }
 
-        const link = view.container.querySelector('a');
-        expect(link?.getAttribute('aria-label')).toContain(label);
-        expect(link?.getAttribute('href')).toBe('/login');
-        expect(link?.getAttribute('target')).toBe('_blank');
-        client.stop();
+    it.each([
+        [Locale.English, 'Your login has ended', 'Log in'],
+        [Locale.Persian, 'مهلت ورود شما تمام شده است', 'ورود'],
+        [Locale.Dutch, 'U bent niet meer ingelogd', 'Inloggen'],
+    ])(
+        'says in the page in %s that the login ended, with a login button',
+        async (locale, label, action) => {
+            view = await render(
+                [
+                    Response.json(sampleSnapshot()),
+                    new Response(null, { status: 401 }),
+                ],
+                locale,
+            );
+            const link = bar(view)?.querySelector('a');
+
+            expect(bar(view)?.getAttribute('role')).toBe('alert');
+            expect(textOf(bar(view))).toContain(label);
+            expect(textOf(link)).toContain(action);
+            expect(link?.getAttribute('href')).toBe('/login');
+            expect(link?.getAttribute('target')).toBe('_blank');
+        },
+    );
+
+    it('explains the icon on a click and leads to the login', async () => {
+        view = await render([
+            Response.json(sampleSnapshot()),
+            new Response(null, { status: 401 }),
+        ]);
+
+        const badge = view.container.querySelector('button[data-tone]');
+        click(badge);
+        const panel = document.body.querySelector(
+            '[data-slot="popover-content"]',
+        );
+
+        expect(badge?.getAttribute('aria-label')).toContain(
+            'Your login has ended',
+        );
+        expect(panel?.querySelector('a')?.getAttribute('href')).toBe('/login');
     });
-});
 
-function settleNothing(): void {
-    return;
-}
+    it('waits a moment before it reports a lost connection', async () => {
+        view = await render([Response.json(sampleSnapshot())]);
+        vi.useFakeTimers();
+        await act(async () => {
+            await client?.refresh();
+        });
+
+        expect(bar(view)).toBeNull();
+        act(() => {
+            vi.advanceTimersByTime(3000);
+        });
+
+        expect(textOf(bar(view))).toContain('No connection.');
+        expect(bar(view)?.querySelector('a')).toBeNull();
+    });
+
+    it.each([
+        ['/dashboard', false],
+        ['/research', true],
+    ])(
+        'does not repeat what the page itself says: %s',
+        async (pathname, isShown) => {
+            address.pathname = pathname;
+            view = await render([new Response(null, { status: 401 })]);
+
+            expect(bar(view) !== null).toBe(isShown);
+        },
+    );
+});

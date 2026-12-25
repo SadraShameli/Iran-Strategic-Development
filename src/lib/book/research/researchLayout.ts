@@ -3,9 +3,11 @@ import {
     type MarkdownBlock,
     MarkupKind,
     parseMarkdownBlocks,
-    plainText,
 } from '~/lib/book/markdown';
+import { inlineText } from '~/lib/book/research/researchInline';
 import { BlockKind } from '~/lib/book/snapshot';
+import { textDirection } from '~/lib/book/textDirection';
+import { TextDirection } from '~/lib/i18n/Locale';
 
 export enum GroupKind {
     Break = 'break',
@@ -17,17 +19,7 @@ export enum GroupKind {
     Table = 'table',
 }
 
-export type CellAlignment = 'center' | 'left' | 'right' | null;
-
-export interface ResearchChunk {
-    readonly endLine: number;
-    readonly groups: readonly ResearchGroup[];
-    readonly index: number;
-    readonly line: number;
-    readonly size: number;
-}
-
-export type ResearchGroup =
+export type GroupContent =
     | {
           readonly alignments: readonly CellAlignment[];
           readonly endLine: number;
@@ -38,7 +30,7 @@ export type ResearchGroup =
       }
     | {
           readonly endLine: number;
-          readonly heading: number;
+          readonly heading: null | number;
           readonly kind: GroupKind.Heading;
           readonly level: number;
           readonly line: number;
@@ -69,6 +61,18 @@ export type ResearchGroup =
           readonly paragraphs: readonly SourceSpan[];
       };
 
+export interface ResearchChunk {
+    readonly endLine: number;
+    readonly groups: readonly ResearchGroup[];
+    readonly index: number;
+    readonly line: number;
+    readonly size: number;
+}
+
+export type ResearchGroup = GroupContent & {
+    readonly direction: TextDirection;
+};
+
 export interface ResearchHeading {
     readonly chunk: number;
     readonly level: number;
@@ -81,12 +85,20 @@ export interface ResearchLayout {
     readonly headings: readonly ResearchHeading[];
 }
 
+type CellAlignment = 'center' | 'left' | 'right' | null;
+
 interface ListEntry extends SourceSpan {
     readonly depth: number;
+    readonly number: null | number;
 }
 
 interface Sized {
     readonly group: ResearchGroup;
+    readonly size: number;
+}
+
+interface SizedContent {
+    readonly group: GroupContent;
     readonly size: number;
 }
 
@@ -101,15 +113,26 @@ interface TableRow {
     readonly line: number;
 }
 
+interface Undirected extends SizedContent {
+    readonly direction: null | TextDirection;
+}
+
 const DEFAULT_CHUNK_SIZE = 12_000;
 const HARD_CHUNK_FACTOR = 3;
 const INDENT_PER_LEVEL = 2;
-const ATX_MARKS = /^ {0,3}(?:>[\t ]?)?#{1,6}(?:[\t ]+|$)/u;
+const TAB_STOP = ' '.repeat(4);
+const ESCAPED_BAR = String.raw`\|`;
+const ATX_MARKS = /^ {0,3}(?:>[\t ]? {0,3})?#{1,6}(?:[\t ]+|$)/u;
 const CLOSING_MARKS = /[\t ]+#+[\t ]*$/u;
-const LIST_MARKER = /^( *)(?:[*+-]|\d{1,9}[).])(?:[\t ]+|$)/u;
-const ORDERED_MARKER = /^ *\d{1,9}[).]/u;
+const LIST_MARKER = /^([\t ]*)(?:[*+-]|\d{1,9}[).])(?:[\t ]+|$)/u;
+const ORDERED_MARKER = /^[\t ]*(\d{1,9})[).]/u;
+const TEXT_MARKER = /^[\t ]*(?:\+(?:[\t ]|$)|(?:[*-]|\d{1,9}[).])[\t ]*$)/u;
+const UNREADABLE = /^(?:&nbsp;|[\s\\])*$/u;
+const DRAWN_LINE = /^[\s*=_~\u{2010}-\u{2015}\u{2500}-\u{257F}-]{3,}$/u;
+const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
+const ESCAPED_BAR_ROW = /^ {0,3}\\\|.*\\\|[\t ]*\\?$/u;
 const QUOTE_MARK = /^ {0,3}>[\t ]?/u;
-const FENCE_LINE = /^ {0,3}(?:`{3,}|~{3,})/u;
+const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})/u;
 const CELL_SEPARATOR = /(?<!\\)\|/u;
 const DELIMITER_CELL = /^\s*(:?)-+(:?)\s*$/u;
 
@@ -145,8 +168,8 @@ export function headingNamed(
     layout: ResearchLayout,
     text: string,
 ): null | ResearchHeading {
-    const wanted = text.trim();
-    return layout.headings.find((heading) => heading.text === wanted) ?? null;
+    const wanted = new Set([inlineText(text), text.trim()]);
+    return layout.headings.find((heading) => wanted.has(heading.text)) ?? null;
 }
 
 export function layoutResearchDocument(
@@ -155,7 +178,15 @@ export function layoutResearchDocument(
     chunkSize = DEFAULT_CHUNK_SIZE,
 ): ResearchLayout {
     const offset = firstLine - 1;
-    const sized = groupsOf(parseMarkdownBlocks(body), offset);
+    const sized = directed(
+        [...contentsOf(parseMarkdownBlocks(body), offset)].map(
+            ({ group, size }) => ({
+                direction: textDirection(textOf(group)),
+                group,
+                size,
+            }),
+        ),
+    );
     const chunks: ResearchChunk[] = [];
     const headings: ResearchHeading[] = [];
     let current: Sized[] = [];
@@ -175,8 +206,13 @@ export function layoutResearchDocument(
         size = 0;
     };
     for (const entry of sized) {
-        const group =
+        const title =
             entry.group.kind === GroupKind.Heading
+                ? inlineText(entry.group.source)
+                : '';
+        const isListed = LETTER_OR_DIGIT.test(title);
+        const group =
+            isListed && entry.group.kind === GroupKind.Heading
                 ? { ...entry.group, heading: headings.length }
                 : entry.group;
         if (
@@ -185,12 +221,12 @@ export function layoutResearchDocument(
         ) {
             close();
         }
-        if (group.kind === GroupKind.Heading) {
+        if (isListed && group.kind === GroupKind.Heading) {
             headings.push({
                 chunk: chunks.length,
                 level: group.level,
                 line: group.line,
-                text: plainText(group.source),
+                text: title,
             });
         }
         current.push({ group, size: entry.size });
@@ -198,6 +234,14 @@ export function layoutResearchDocument(
     }
     close();
     return { chunks, headings };
+}
+
+export function* readGroups(
+    body: string,
+    firstLine: number,
+): Generator<GroupContent, void> {
+    const contents = contentsOf(parseMarkdownBlocks(body), firstLine - 1);
+    for (const { group } of contents) yield group;
 }
 
 export function sectionAt(
@@ -219,22 +263,68 @@ function cellsOf(row: string): string[] {
         .trim()
         .replace(/^\|/u, '')
         .replace(/(?<!\\)\|$/u, '');
-    return trimmed.split(CELL_SEPARATOR).map((cell) => cell.trim());
+    return trimmed
+        .split(CELL_SEPARATOR)
+        .map((cell) => cell.trim().replaceAll(ESCAPED_BAR, '|'));
 }
 
 function codeOf(block: MarkdownBlock): string {
+    const [opening = '', ...body] = block.source.split('\n');
+    const marker = FENCE_LINE.exec(opening)?.[1] ?? '';
+    const last = body.at(-1) ?? '';
+    const closing = FENCE_LINE.exec(last)?.[1] ?? '';
+    const isClosed = closing.startsWith(marker) && closing === last.trim();
+    return (isClosed ? body.slice(0, -1) : body).join('\n');
+}
+
+function* contentsOf(
+    blocks: readonly MarkdownBlock[],
+    offset: number,
+): Generator<SizedContent, void> {
+    let index = 0;
+    while (index < blocks.length) {
+        const run = runOf(blocks, index);
+        const members = blocks.slice(index, index + run);
+        const group = groupOf(members, offset);
+        if (group !== null) {
+            const size = members.reduce(
+                (sum, member) => sum + member.source.length,
+                0,
+            );
+            yield { group, size };
+        }
+        index += run;
+    }
+}
+
+function directed(groups: readonly Undirected[]): Sized[] {
+    let previous =
+        groups.find((entry) => entry.direction !== null)?.direction ??
+        TextDirection.RightToLeft;
+    return groups.map(({ direction, group, size }) => {
+        previous = direction ?? previous;
+        return { group: { ...group, direction: previous }, size };
+    });
+}
+
+function escapedTableOf(
+    block: MarkdownBlock,
+    offset: number,
+): GroupContent | null {
     const lines = block.source.split('\n');
-    const body = lines.slice(1);
-    const last = body.at(-1);
-    return (
-        last !== undefined && FENCE_LINE.test(last) ? body.slice(0, -1) : body
-    ).join('\n');
+    if (lines.some((line) => !ESCAPED_BAR_ROW.test(line))) return null;
+    const rows = parseMarkdownBlocks(
+        lines.map((line) => unescapedRow(line)).join('\n'),
+    );
+    return rows.every((row) => row.kind === BlockKind.TableRow)
+        ? tableOf(rows, block.line + offset - 1)
+        : null;
 }
 
 function groupOf(
     members: readonly MarkdownBlock[],
     offset: number,
-): null | ResearchGroup {
+): GroupContent | null {
     const [first] = members;
     const last = members.at(-1);
     if (first === undefined || last === undefined) return null;
@@ -254,16 +344,28 @@ function groupOf(
             };
         }
         case BlockKind.Heading: {
-            return {
-                endLine,
-                heading: -1,
-                kind: GroupKind.Heading,
-                level: first.level ?? 1,
-                line,
-                source: headingSource(first),
-            };
+            const source = headingSource(first);
+            if (UNREADABLE.test(source)) return null;
+            return DRAWN_LINE.test(source)
+                ? { endLine, kind: GroupKind.Break, line }
+                : {
+                      endLine,
+                      heading: null,
+                      kind: GroupKind.Heading,
+                      level: first.level ?? 1,
+                      line,
+                      source,
+                  };
         }
         case BlockKind.ListItem: {
+            if (TEXT_MARKER.test(first.source)) {
+                return {
+                    endLine,
+                    kind: GroupKind.Paragraph,
+                    line,
+                    source: first.source.trim(),
+                };
+            }
             return {
                 endLine,
                 items: members.map((member) => listEntryOf(member, offset)),
@@ -273,6 +375,9 @@ function groupOf(
             };
         }
         case BlockKind.Paragraph: {
+            if (UNREADABLE.test(first.source)) return null;
+            const table = escapedTableOf(first, offset);
+            if (table !== null) return table;
             return {
                 endLine,
                 kind: GroupKind.Paragraph,
@@ -281,14 +386,18 @@ function groupOf(
             };
         }
         case BlockKind.Quote: {
-            return {
-                endLine,
-                kind: GroupKind.Quote,
-                line,
-                paragraphs: members.flatMap((member) =>
-                    quoteParagraphs(member, offset),
-                ),
-            };
+            const paragraphs = members.flatMap((member) =>
+                quoteParagraphs(member, offset),
+            );
+            const [start] = paragraphs;
+            return start === undefined
+                ? null
+                : {
+                      endLine,
+                      kind: GroupKind.Quote,
+                      line: start.line,
+                      paragraphs,
+                  };
         }
         case BlockKind.TableRow: {
             return tableOf(members, offset);
@@ -296,37 +405,12 @@ function groupOf(
     }
 }
 
-function groupsOf(blocks: readonly MarkdownBlock[], offset: number): Sized[] {
-    const groups: Sized[] = [];
-    let index = 0;
-    while (index < blocks.length) {
-        const block = blocks[index];
-        if (block === undefined) break;
-        const run = runOf(blocks, index);
-        const members = blocks.slice(index, index + run);
-        const group = groupOf(members, offset);
-        if (group !== null) {
-            groups.push({
-                group,
-                size: members.reduce(
-                    (sum, member) => sum + member.source.length,
-                    0,
-                ),
-            });
-        }
-        index += run;
-    }
-    return groups;
-}
-
 function headingSource(block: MarkdownBlock): string {
     const lines = block.source.split('\n');
-    return lines.length > 1 && !ATX_MARKS.test(lines[0] ?? '')
-        ? lines.slice(0, -1).join(' ').trim()
-        : (lines.at(-1) ?? '')
-              .replace(ATX_MARKS, '')
-              .replace(CLOSING_MARKS, '')
-              .trim();
+    const marked = lines.find((line) => ATX_MARKS.test(line));
+    return marked === undefined
+        ? lines.slice(0, -1).join('\n').trim()
+        : marked.replace(ATX_MARKS, '').replace(CLOSING_MARKS, '').trim();
 }
 
 function isContinuation(
@@ -336,19 +420,26 @@ function isContinuation(
 ): boolean {
     if (candidate.kind !== first.kind) return false;
     return first.kind === BlockKind.ListItem
-        ? ORDERED_MARKER.test(candidate.source) ===
-              ORDERED_MARKER.test(first.source)
+        ? !TEXT_MARKER.test(first.source) &&
+              !TEXT_MARKER.test(candidate.source) &&
+              ORDERED_MARKER.test(candidate.source) ===
+                  ORDERED_MARKER.test(first.source)
         : (first.kind === BlockKind.Quote ||
               first.kind === BlockKind.TableRow) &&
               candidate.line === previous.endLine + 1;
 }
 
 function listEntryOf(block: MarkdownBlock, offset: number): ListEntry {
-    const indent = LIST_MARKER.exec(block.source)?.[1]?.length ?? 0;
+    const indent = (LIST_MARKER.exec(block.source)?.[1] ?? '').replaceAll(
+        '\t',
+        () => TAB_STOP,
+    ).length;
+    const number = ORDERED_MARKER.exec(block.source)?.[1];
     return {
         depth: Math.floor(indent / INDENT_PER_LEVEL),
         endLine: block.endLine + offset,
         line: block.line + offset,
+        number: number === undefined ? null : Number(number),
         source: block.source.replace(LIST_MARKER, '').trim(),
     };
 }
@@ -411,7 +502,7 @@ function spansOf(group: ResearchGroup): readonly { readonly line: number }[] {
 function tableOf(
     members: readonly MarkdownBlock[],
     offset: number,
-): ResearchGroup {
+): GroupContent {
     const [head, ...body] = members;
     const [headerLine = '', delimiterLine = ''] =
         head?.source.split('\n') ?? [];
@@ -427,4 +518,36 @@ function tableOf(
             line: row.line + offset,
         })),
     };
+}
+
+function textOf(group: GroupContent): string {
+    switch (group.kind) {
+        case GroupKind.Break: {
+            return '';
+        }
+        case GroupKind.Code:
+        case GroupKind.Heading:
+        case GroupKind.Paragraph: {
+            return group.source;
+        }
+        case GroupKind.List: {
+            return group.items.map((item) => item.source).join('\n');
+        }
+        case GroupKind.Quote: {
+            return group.paragraphs
+                .map((paragraph) => paragraph.source)
+                .join('\n');
+        }
+        case GroupKind.Table: {
+            return [group.header, ...group.rows.map((row) => row.cells)]
+                .flat()
+                .join('\n');
+        }
+    }
+}
+
+function unescapedRow(line: string): string {
+    return ESCAPED_BAR_ROW.test(line)
+        ? line.replace(/\\$/u, '').replaceAll(ESCAPED_BAR, '|')
+        : line;
 }

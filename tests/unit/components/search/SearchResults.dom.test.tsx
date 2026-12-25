@@ -1,13 +1,14 @@
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SearchFilters } from '~/components/search/searchLocation';
-import type { SearchHit } from '~/lib/book/search/BookSearch';
 
 import {
     SearchResults,
     type SearchResultsProps,
 } from '~/components/search/SearchResults';
 import { bookStructure } from '~/lib/book/editing/bookStructure';
+import { type SearchHit, SearchOrder } from '~/lib/book/search/BookSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { BlockKind, EntryKind } from '~/lib/book/snapshot';
 
@@ -44,8 +45,11 @@ const HITS: SearchHit[] = [
 const FILTERS: SearchFilters = {
     kind: null,
     mode: MatchMode.Substring,
+    order: SearchOrder.BestMatch,
+    page: 1,
     query: 'باغچه',
     scope: null,
+    size: 25,
 };
 
 const structure = bookStructure(sampleSnapshot());
@@ -105,12 +109,13 @@ describe('SearchResults', () => {
     ): SearchResultsProps {
         const props: SearchResultsProps = {
             filters: FILTERS,
+            isLoading: false,
             isPending: false,
             isReady: true,
             onFiltersChange: vi.fn(),
             onOpen: vi.fn(),
-            onShowMore: vi.fn(),
-            outcome: { hits: HITS, total: 2 },
+            outcome: { hits: HITS, page: 1, total: 2 },
+            pageSize: 25,
             structure,
             ...overrides,
         };
@@ -133,22 +138,88 @@ describe('SearchResults', () => {
 
         expect(results()).toHaveLength(2);
         expect(textOf(chapter)).toContain('فصل ششم');
-        expect(textOf(chapter)).not.toContain('pp.');
+        expect(textOf(chapter)).toContain('pp. 12 to 13');
         expect(textOf(chapter)).toContain('Paragraph');
         expect(chapter?.querySelector('mark')?.textContent).toBe('باغچه‌ای');
         expect(chapter?.querySelector('a')?.getAttribute('href')).toBe(
             `/book?page=12&q=${encodeURIComponent('باغچه')}`,
         );
         expect(textOf(note)).toContain('یادداشت گیاه‌شناختی');
-        expect(textOf(note)).not.toContain('p. 11');
+        expect(textOf(note)).toContain('p. 11');
     });
 
-    it('counts the matches and offers more when the list is cut short', () => {
-        const props = render({ outcome: { hits: HITS, total: 7 } });
+    it('counts the matches and turns the pages', () => {
+        const filters = { ...FILTERS, page: 2 };
+        const props = render({
+            filters,
+            outcome: { hits: HITS, page: 2, total: 1394 },
+        });
 
-        expect(textOf(document.body)).toContain('Showing 2 of 7 results');
-        click(button('Show more'));
-        expect(props.onShowMore).toHaveBeenCalledTimes(1);
+        expect(textOf(document.body)).toContain('1,394 results');
+        expect(textOf(document.body)).toContain('26 to 50 of 1,394');
+        click(button('Next page'));
+        expect(props.onFiltersChange).toHaveBeenLastCalledWith({
+            ...filters,
+            page: 3,
+        });
+    });
+
+    it('starts at the first page after every other choice', () => {
+        const props = render({ filters: { ...FILTERS, page: 4 } });
+
+        type(searchBox(), 'شهر');
+        choose('Order', 'Order of the book');
+        choose('Kind of text', 'Quote');
+
+        expect(props.onFiltersChange).toHaveBeenNthCalledWith(1, {
+            ...FILTERS,
+            query: 'شهر',
+        });
+        expect(props.onFiltersChange).toHaveBeenNthCalledWith(2, {
+            ...FILTERS,
+            order: SearchOrder.Book,
+        });
+        expect(props.onFiltersChange).toHaveBeenNthCalledWith(3, {
+            ...FILTERS,
+            kind: BlockKind.Quote,
+        });
+    });
+
+    it('scrolls to a result chosen with the keys, never to one under the mouse', () => {
+        const scrollIntoView = vi
+            .spyOn(Element.prototype, 'scrollIntoView')
+            .mockReturnValue();
+        render();
+
+        act(() => {
+            results()[1]?.dispatchEvent(
+                new MouseEvent('mousemove', { bubbles: true }),
+            );
+        });
+        expect(results()[1]?.getAttribute('aria-selected')).toBe('true');
+        expect(scrollIntoView).not.toHaveBeenCalled();
+        press(searchBox(), 'ArrowUp');
+        expect(scrollIntoView.mock.contexts).toEqual([results()[0]]);
+        scrollIntoView.mockRestore();
+    });
+
+    it('starts the name of the chapter at the side where the text begins', () => {
+        const [hit] = HITS;
+        if (!hit) throw new Error('no hit');
+        const english = {
+            ...hit,
+            blockId: 'english',
+            snippet: [{ match: true, text: 'How does it operate?' }],
+        };
+        render({ outcome: { hits: [hit, english], page: 1, total: 2 } });
+
+        expect(
+            results().map((result) =>
+                result
+                    .querySelector('[data-slot="item-header"]')
+                    ?.getAttribute('dir'),
+            ),
+        ).toEqual(['rtl', 'ltr']);
     });
 
     it('reports the query as it is typed and clears it', () => {
@@ -181,7 +252,7 @@ describe('SearchResults', () => {
     it('offers written chapters and notes as scopes, grouped by part', () => {
         render();
 
-        click(trigger('Scope'));
+        click(trigger('Search in'));
 
         expect(choices().map((option) => textOf(option))).toEqual([
             'All of the book',
@@ -198,9 +269,9 @@ describe('SearchResults', () => {
             },
         });
 
-        expect(textOf(trigger('Scope'))).toContain('پشت‌بام سبز شهر');
-        choose('Scope', 'از خاک شهر');
-        choose('Scope', 'All of the book');
+        expect(textOf(trigger('Search in'))).toContain('پشت‌بام سبز شهر');
+        choose('Search in', 'از خاک شهر');
+        choose('Search in', 'All of the book');
 
         expect(props.onFiltersChange).toHaveBeenNthCalledWith(1, {
             ...FILTERS,
@@ -220,7 +291,7 @@ describe('SearchResults', () => {
             },
         });
 
-        expect(textOf(trigger('Scope'))).toContain('پیش از کاشت');
+        expect(textOf(trigger('Search in'))).toContain('پیش از کاشت');
     });
 
     it('filters by kind of text', () => {
@@ -252,6 +323,14 @@ describe('SearchResults', () => {
         );
     });
 
+    it('opens no result of an earlier word while the search is catching up', () => {
+        const props = render({ isPending: true });
+
+        press(searchBox(), 'Enter');
+
+        expect(props.onOpen).not.toHaveBeenCalled();
+    });
+
     it('says when nothing matches and resets narrowing filters', () => {
         const props = render({
             filters: {
@@ -260,15 +339,37 @@ describe('SearchResults', () => {
                 mode: MatchMode.Exact,
                 scope: { kind: EntryKind.Note, number: 1 },
             },
-            outcome: { hits: [], total: 0 },
+            outcome: { hits: [], page: 1, total: 0 },
         });
 
-        expect(textOf(document.body)).toContain('No matches for “باغچه”');
+        expect(textOf(document.body)).toContain('Nothing found');
+        searchBox()?.blur();
         click(button('Reset filters'));
         expect(props.onFiltersChange).toHaveBeenCalledWith(FILTERS);
+        expect(document.activeElement).toBe(searchBox());
     });
 
-    it('says when search is not ready yet', () => {
+    it('shows the shape of results while the book is loading', () => {
+        render({ isLoading: true, isReady: false, outcome: null });
+
+        expect(document.body.querySelector('[aria-busy]')).not.toBeNull();
+        expect(textOf(document.body)).not.toContain('Search is not ready');
+    });
+
+    it('invites a search while the book is loading', () => {
+        render({
+            filters: { ...FILTERS, query: '' },
+            isLoading: true,
+            isReady: false,
+            outcome: null,
+        });
+
+        expect(textOf(document.body)).toContain(
+            'Search every word of the book',
+        );
+    });
+
+    it('says when the book has nothing to search', () => {
         render({ isReady: false, outcome: null });
 
         expect(textOf(document.body)).toContain(

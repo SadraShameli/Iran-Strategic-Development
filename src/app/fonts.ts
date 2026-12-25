@@ -2,11 +2,17 @@ import { Geist } from 'next/font/google';
 import localFont from 'next/font/local';
 
 export const geist = Geist({
+    adjustFontFallback: false,
     subsets: ['latin'],
     variable: '--font-geist-sans',
 });
 
 export const vazirmatn = localFont({
+    declarations: [
+        { prop: 'ascent-override', value: '111%' },
+        { prop: 'descent-override', value: '45.2%' },
+        { prop: 'line-gap-override', value: '0%' },
+    ],
     display: 'swap',
     src: [
         {

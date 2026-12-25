@@ -5,15 +5,17 @@ import {
     FIRST_RENDER_MEASURE,
     type ReaderTarget,
 } from '~/components/research/ResearchDocumentView';
-import { lineAnchor } from '~/components/research/ResearchMarkdown';
 import {
     ResearchReader,
     type ResearchReaderProps,
 } from '~/components/research/ResearchReader';
+import { SnapshotClient } from '~/components/snapshot/SnapshotClient';
+import { SnapshotContext } from '~/components/snapshot/SnapshotProvider';
+import { lineAnchor } from '~/lib/book/research/researchLocation';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 
-import { click, mount, type Mounted, textOf } from '../dom';
-import { sampleDocument } from './researchSample';
+import { click, mount, type Mounted, settle, textOf } from '../dom';
+import { sampleDocument, sampleIndex } from './researchSample';
 
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 
@@ -21,6 +23,14 @@ vi.mock('sonner', () => ({ toast: toasts }));
 
 const FINLAND = sampleDocument();
 const NO_TARGET: ReaderTarget = { heading: null, line: null };
+
+const label = () =>
+    textOf(document.querySelector('[role="toolbar"] [aria-live]'));
+
+const current = () =>
+    [...document.querySelectorAll('mark')].findIndex((mark) =>
+        mark.matches('[data-current]'),
+    );
 
 describe('ResearchReader', () => {
     let view: Mounted | undefined;
@@ -32,12 +42,15 @@ describe('ResearchReader', () => {
     ): Promise<void> {
         view = mount(
             <ResearchReader
+                back={{ href: '/research', label: 'All documents' }}
+                entry={sampleIndex().kinds[0]?.documents[0] ?? null}
                 highlight={null}
                 id="countries/finland"
-                kindLabel="Country studies"
+                isTocBeside
+                neighbours={null}
                 onNavigate={vi.fn()}
+                onSearchClear={vi.fn()}
                 target={NO_TARGET}
-                words={20}
                 {...overrides}
             />,
         );
@@ -75,12 +88,6 @@ describe('ResearchReader', () => {
         toasts.error.mockReset();
     });
 
-    it('asks for a document before one is chosen', async () => {
-        await render({ id: null });
-
-        expect(textOf(document.body)).toContain('Choose a research document');
-    });
-
     it('renders the document with its heading list and measures the first render', async () => {
         respondWith(200, FINLAND);
 
@@ -96,7 +103,9 @@ describe('ResearchReader', () => {
             'سنت باغچه‌ای فنلاند',
         );
         expect(
-            textOf(document.querySelector('nav[aria-label="Contents"]')),
+            textOf(
+                document.querySelector('nav[aria-label="In this document"]'),
+            ),
         ).toContain('سنت باغچه‌ای فنلاند');
         expect(
             performance.getEntriesByName(FIRST_RENDER_MEASURE).length,
@@ -111,18 +120,47 @@ describe('ResearchReader', () => {
             target: { heading: null, line: 13 },
         });
 
-        expect(
-            document.querySelector(`#${lineAnchor(13)}`)?.className,
-        ).toContain('ring-2');
+        expect(document.querySelector('[data-opened]')?.id).toBe(
+            lineAnchor(13),
+        );
         expect(scrollIntoView).toHaveBeenCalled();
         expect(
             [...document.querySelectorAll('mark')].map(
                 (mark) => mark.textContent,
             ),
         ).toEqual(['باغچه‌ای', 'باغچه‌اي']);
+        expect([label(), current()]).toEqual(['2 of 2', 1]);
     });
 
-    it('copies a citation of the file and section', async () => {
+    it('opens the match on the line that was found inside a paragraph', async () => {
+        respondWith(200, {
+            ...FINLAND,
+            body: 'باغ یک\\\nخاک\\\nباغ دو',
+        });
+
+        await render({
+            highlight: { mode: MatchMode.Substring, query: 'باغ' },
+            target: { heading: null, line: FINLAND.bodyStartLine + 2 },
+        });
+
+        expect([label(), current()]).toEqual(['2 of 2', 1]);
+    });
+
+    it('opens a search at the first match and steps through all of them', async () => {
+        respondWith(200, FINLAND);
+        await render({
+            highlight: { mode: MatchMode.Substring, query: 'باغچه‌ای' },
+        });
+        expect([label(), current()]).toEqual(['1 of 2', 0]);
+
+        click(document.querySelector('button[aria-label="Next match"]'));
+        expect([label(), current()]).toEqual(['2 of 2', 1]);
+
+        click(document.querySelector('button[aria-label="Next match"]'));
+        expect([label(), current()]).toEqual(['1 of 2', 0]);
+    });
+
+    it('copies a citation that a person can read, and says so on the button', async () => {
         respondWith(200, FINLAND);
         const writeText = vi.fn(() => Promise.resolve());
         vi.stubGlobal('navigator', { clipboard: { writeText } });
@@ -130,22 +168,69 @@ describe('ResearchReader', () => {
         await render({
             target: { heading: 'سنت باغچه‌ای فنلاند', line: null },
         });
-        click(
-            [...document.querySelectorAll('button')].find(
-                (button) => textOf(button) === 'Copy citation',
-            ) ?? null,
-        );
+        click(document.querySelector('button[aria-label="Copy citation"]'));
         await act(async () => {
             await Promise.resolve();
         });
 
         expect(writeText).toHaveBeenCalledWith(
-            '`content/research/countries/finland.md:9`, section «سنت باغچه‌ای فنلاند»',
+            `“فنلاند”, section “سنت باغچه‌ای فنلاند”, ${globalThis.location.origin}/en/research?doc=countries/finland&line=9`,
         );
-        expect(toasts.success).toHaveBeenCalledWith(
-            'Citation copied',
-            expect.anything(),
+        expect(
+            document.querySelector('button[aria-label="Copied"]'),
+        ).not.toBeNull();
+        expect(toasts.success).not.toHaveBeenCalled();
+    });
+
+    it('says once that the login has ended, and goes on after a new login', async () => {
+        const status = { document: 401, snapshot: 401 };
+        vi.stubGlobal('fetch', async (url: string) => {
+            fetched.push(url);
+            return Response.json(FINLAND, { status: status.document });
+        });
+        const client = new SnapshotClient({
+            fetch: () =>
+                Promise.resolve(
+                    new Response(null, { status: status.snapshot }),
+                ),
+            intervalMs: 3_600_000,
+            url: '/api/book/snapshot',
+            visibility: { isHidden: () => true, onChange: () => vi.fn() },
+        });
+        client.start();
+        view = mount(
+            <SnapshotContext value={client}>
+                <ResearchReader
+                    back={{ href: '/research', label: 'All documents' }}
+                    entry={null}
+                    highlight={null}
+                    id="countries/finland"
+                    isTocBeside
+                    neighbours={null}
+                    onNavigate={vi.fn()}
+                    onSearchClear={vi.fn()}
+                    target={NO_TARGET}
+                />
+            </SnapshotContext>,
         );
+        await settle();
+
+        expect(textOf(document.body)).toContain(
+            'The document could not be opened',
+        );
+        expect(textOf(document.body)).not.toContain('Your login has ended');
+        expect(textOf(document.body)).not.toContain('Try again');
+
+        status.document = 200;
+        status.snapshot = 404;
+        await act(async () => {
+            await client.refresh();
+        });
+        await settle();
+
+        expect(fetched).toHaveLength(2);
+        expect(textOf(document.querySelector('h2'))).toBe('فنلاند');
+        client.stop();
     });
 
     it('says when the document does not exist', async () => {
@@ -154,5 +239,8 @@ describe('ResearchReader', () => {
         await render({ id: 'countries/japan' });
 
         expect(textOf(document.body)).toContain('Document not found');
+        expect(textOf(document.querySelector('a[href="/research"]'))).toBe(
+            'All documents',
+        );
     });
 });

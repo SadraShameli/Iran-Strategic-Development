@@ -2,15 +2,16 @@ export const bookMessages = {
     download: {
         cancel: 'Cancel',
         confirm: 'Download',
-        export: 'Export',
+        export: 'Download part of the book',
         firstPage: 'From page',
         label: 'Download or print',
         lastPage: 'To page',
-        pageRange: 'Page range…',
+        pageRange: 'Choose pages…',
         pdf: 'Download PDF',
         print: 'Print…',
         printFrame: 'Print the book',
         rangeDescription: 'The pages keep the numbers they have in the book.',
+        rangeOrder: 'The first page cannot come after the last page.',
         rangeTitle: 'Download pages',
         thisChapter: 'This chapter ({pages})',
         thisNote: 'This note ({pages})',
@@ -22,7 +23,7 @@ export const bookMessages = {
         loading: 'Highlighting…',
         matches: '{count, plural, one {{value} match} other {{value} matches}}',
         next: 'Next match',
-        none: 'No matches on the pages',
+        none: 'Nothing found on the pages',
         position: '{index} of {total}',
         previous: 'Previous match',
         tooMany: 'Too many matches to highlight',
@@ -35,6 +36,7 @@ export const bookMessages = {
         spread: 'Two-page spread',
     },
     pages: {
+        allowed: 'Choose a page from 1 to {last}.',
         label: 'Page navigation',
         next: 'Next page',
         nextChapter: 'Next chapter',
@@ -42,6 +44,8 @@ export const bookMessages = {
         previous: 'Previous page',
         previousChapter: 'Previous chapter',
         total: 'of {total}',
+        unknown:
+            'This address points to a page that is not in the book. The book has pages 1 to {last}.',
     },
     scope: {
         all: 'All',
@@ -49,6 +53,7 @@ export const bookMessages = {
         chapter: 'Chapter',
         chapterTitle: 'Show the pages of this chapter',
         label: 'Pages shown',
+        only: 'Only this chapter: pages {pages}',
     },
     shortcuts: {
         automaticZoom: 'Automatic zoom',
@@ -60,7 +65,7 @@ export const bookMessages = {
         lastPage: 'Last page',
         leaveFullscreen: 'Leave fullscreen',
         nextChapter: 'Next chapter',
-        nextPage: 'Next page (the book reads right to left)',
+        nextPage: 'Next page',
         pages: 'Pages',
         pinch: 'Pinch',
         pinchZoom: 'Zoom around the pointer on a trackpad',
@@ -76,15 +81,17 @@ export const bookMessages = {
         zoomOut: 'Zoom out',
     },
     thumbnails: {
+        hint: 'Choose a page to open it.',
         label: 'Page thumbnails',
         page: 'Page {page}',
     },
     title: 'Book',
     toolbar: {
+        dimmed: 'Dimmed page',
         editPage: 'Edit this page',
-        exitFullscreen: 'Exit fullscreen',
+        exitFullscreen: 'Leave fullscreen',
         fullscreen: 'Fullscreen',
-        label: 'Viewer',
+        label: 'Book tools',
         more: 'More tools',
         nextSection: 'Next section',
         previousSection: 'Previous section',
@@ -92,14 +99,13 @@ export const bookMessages = {
     },
     viewer: {
         failed: 'The PDF could not be shown',
-        httpError: 'The PDF could not be loaded (HTTP {status}).',
+        loading: 'Loading',
         notCompiled: 'There is no PDF yet',
         notCompiledHint:
             'Fix the errors listed on the overview page and the first PDF appears here.',
         notUpdated:
             'The PDF could not be updated. You still see the earlier pages.',
         retry: 'Try again',
-        updating: 'Updating',
     },
     zoom: {
         automatic: 'Automatic',
@@ -108,7 +114,7 @@ export const bookMessages = {
         in: 'Zoom in',
         label: 'Zoom',
         level: 'Zoom level',
+        now: 'Now {percent}',
         out: 'Zoom out',
-        percent: '{value}%',
     },
 };

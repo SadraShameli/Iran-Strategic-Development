@@ -1,3 +1,4 @@
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -6,7 +7,16 @@ import {
 } from '~/components/book/DownloadMenu';
 import { Locale } from '~/lib/i18n/Locale';
 
-import { click, mount, type Mounted, press, textOf, type } from '../dom';
+import {
+    click,
+    focus,
+    mount,
+    type Mounted,
+    press,
+    settle,
+    textOf,
+    type,
+} from '../dom';
 
 function item(name: string): HTMLElement | null {
     return (
@@ -16,6 +26,14 @@ function item(name: string): HTMLElement | null {
             ),
         ].find((candidate) => textOf(candidate).includes(name)) ?? null
     );
+}
+
+function rangeFields(): HTMLInputElement[] {
+    return [
+        ...document.body.querySelectorAll<HTMLInputElement>(
+            ':scope [role="dialog"] input',
+        ),
+    ];
 }
 
 function trigger(label = 'Download or print'): HTMLButtonElement | null {
@@ -99,11 +117,12 @@ describe('DownloadMenu', () => {
         expect(trigger()?.disabled).toBe(true);
     });
 
-    it('exports a page range the reader chooses, in book page numbers', () => {
+    it('exports a page range the reader chooses, in book page numbers', async () => {
         render({ range: { end: 39, pageCount: 552, start: 12 } });
 
         press(trigger(), 'Enter');
-        click(item('Page range'));
+        click(item('Choose pages'));
+        await settle();
         const [from, to] = [
             ...document.body.querySelectorAll<HTMLInputElement>(
                 ':scope [role="dialog"] input',
@@ -120,14 +139,169 @@ describe('DownloadMenu', () => {
         ).toBe('/api/book/export?pages=37-58');
     });
 
-    it('chooses a page range in Persian digits and asks for the same pages', () => {
+    it.each([
+        [
+            Locale.English,
+            'Download or print',
+            'Choose pages',
+            'Choose a page from 1 to 552.',
+        ],
+        [
+            Locale.Dutch,
+            'Downloaden of afdrukken',
+            'Pagina’s kiezen',
+            'Kies een pagina van 1 t/m 552.',
+        ],
+        [
+            Locale.Persian,
+            'دریافت یا چاپ',
+            'انتخاب صفحه‌ها',
+            'صفحه‌ای از ۱ تا ۵۵۲ انتخاب کنید.',
+        ],
+    ])(
+        'says in %s which pages a range can have',
+        async (locale, label, name, text) => {
+            render({ range: { end: 39, pageCount: 552, start: 12 } }, locale);
+            press(trigger(label), 'Enter');
+            click(item(name));
+            await settle();
+            const last = document.body.querySelectorAll<HTMLInputElement>(
+                ':scope [role="dialog"] input',
+            )[1];
+
+            expect(document.body.textContent).not.toContain(text);
+            type(last ?? null, '');
+
+            const id = last?.getAttribute('aria-describedby') ?? '';
+            const notice = document.querySelector(`#${CSS.escape(id)}`);
+            expect(textOf(notice)).toBe(text);
+        },
+    );
+
+    it.each([
+        [
+            Locale.English,
+            'Download or print',
+            'Choose pages',
+            'The first page cannot come after the last page.',
+        ],
+        [
+            Locale.Dutch,
+            'Downloaden of afdrukken',
+            'Pagina’s kiezen',
+            'De eerste pagina kan niet na de laatste pagina komen.',
+        ],
+        [
+            Locale.Persian,
+            'دریافت یا چاپ',
+            'انتخاب صفحه‌ها',
+            'صفحه آغاز نمی‌تواند پس از صفحه پایان باشد.',
+        ],
+    ])(
+        'waits in %s until the first page comes before the last',
+        async (locale, label, name, text) => {
+            render({ range: { end: 39, pageCount: 552, start: 12 } }, locale);
+            press(trigger(label), 'Enter');
+            click(item(name));
+            await settle();
+            const [first, last] = rangeFields();
+            type(first ?? null, '40');
+
+            const id = last?.getAttribute('aria-describedby') ?? '';
+            const notice = document.querySelector(`#${CSS.escape(id)}`);
+            expect(textOf(notice)).toBe(text);
+            expect(last?.getAttribute('aria-invalid')).toBe('true');
+            expect(
+                document.body.querySelector(
+                    ':scope [role="dialog"] a[download]',
+                ),
+            ).toBeNull();
+
+            type(first ?? null, '39');
+
+            expect(textOf(notice)).toBe('');
+            expect(
+                document.body
+                    .querySelector(':scope [role="dialog"] a[download]')
+                    ?.getAttribute('href'),
+            ).toBe('/api/book/export?pages=39-39');
+        },
+    );
+
+    it('downloads on Enter once the range is right', async () => {
+        const followed: (null | string)[] = [];
+        const onClick = (event: Event) => {
+            if (!(event.target instanceof HTMLAnchorElement)) return;
+            event.preventDefault();
+            followed.push(event.target.getAttribute('href'));
+        };
+        render({ range: { end: 39, pageCount: 552, start: 12 } });
+        press(trigger(), 'Enter');
+        click(item('Choose pages'));
+        await settle();
+        const first = rangeFields()[0] ?? null;
+        document.addEventListener('click', onClick, { capture: true });
+
+        type(first, '40');
+        press(first, 'Enter');
+        expect(followed).toEqual([]);
+        type(first, '37');
+        press(first, 'Enter');
+        await settle();
+        document.removeEventListener('click', onClick, { capture: true });
+
+        expect(followed).toEqual(['/api/book/export?pages=37-39']);
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+    });
+
+    it('writes a typed page in Persian digits after leaving the field', async () => {
+        render(
+            { range: { end: 39, pageCount: 552, start: 12 } },
+            Locale.Persian,
+        );
+        press(trigger('دریافت یا چاپ'), 'Enter');
+        click(item('انتخاب صفحه‌ها'));
+        await settle();
+        const first = rangeFields()[0] ?? null;
+        const leave = () => {
+            act(() => {
+                first?.blur();
+            });
+        };
+
+        focus(first);
+        type(first, '20');
+        leave();
+        expect(first?.value).toBe('۲۰');
+
+        focus(first);
+        type(first, '9999');
+        leave();
+        expect(first?.value).toBe('9999');
+    });
+
+    it('returns to its button when the page range is closed', async () => {
+        render({ range: { end: 39, pageCount: 552, start: 12 } });
+        press(trigger(), 'Enter');
+        click(item('Choose pages'));
+        await settle();
+
+        press(document.querySelector('[role="dialog"] input'), 'Escape');
+        await settle();
+
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.activeElement).toBe(trigger());
+    });
+
+    it('chooses a page range in Persian digits and asks for the same pages', async () => {
         render(
             { range: { end: 39, pageCount: 552, start: 12 } },
             Locale.Persian,
         );
 
         press(trigger('دریافت یا چاپ'), 'Enter');
-        click(item('چند صفحه'));
+        click(item('انتخاب صفحه‌ها'));
+        await settle();
 
         expect(
             [

@@ -31,7 +31,7 @@ function ItemSeparator({
 }
 
 const itemVariants = cva(
-    'group/item flex flex-wrap items-center rounded-lg border border-transparent text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-accent/50',
+    'group/item flex flex-wrap items-center rounded-lg border border-transparent text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-focus [a]:transition-colors [a]:hover:bg-accent/50',
     {
         variants: {
             variant: {
@@ -71,13 +71,35 @@ function Item({
     );
 }
 
+function ItemButton({
+    className,
+    variant = 'default',
+    size = 'default',
+    ...props
+}: React.ComponentProps<'button'> & VariantProps<typeof itemVariants>) {
+    return (
+        <button
+            type="button"
+            data-slot="item"
+            data-variant={variant}
+            data-size={size}
+            className={cn(
+                itemVariants({ variant, size }),
+                'w-full text-start',
+                className,
+            )}
+            {...props}
+        />
+    );
+}
+
 const itemMediaVariants = cva(
     'flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start [&_svg]:pointer-events-none',
     {
         variants: {
             variant: {
                 default: 'bg-transparent',
-                icon: "size-8 rounded-sm border bg-muted [&_svg:not([class*='size-'])]:size-4",
+                icon: "size-8 rounded-sm border bg-card [&_svg:not([class*='size-'])]:size-4",
                 image: 'size-10 overflow-hidden rounded-sm [&_img]:size-full [&_img]:object-cover',
             },
         },
@@ -180,6 +202,7 @@ function ItemFooter({ className, ...props }: React.ComponentProps<'div'>) {
 
 export {
     Item,
+    ItemButton,
     ItemMedia,
     ItemContent,
     ItemActions,

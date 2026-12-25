@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
+import type { ResearchText } from '~/lib/book/research/researchText';
+
 import { DocumentKind } from '~/lib/book/corpus/enums';
-import { researchTextOf } from '~/lib/book/research/researchDocument';
 import {
-    MAX_HITS_PER_DOCUMENT,
+    ResearchScan,
     type ResearchSearchRequest,
-    searchResearch,
+    type ResearchSearchResult,
 } from '~/lib/book/research/researchSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 
-import { researchFixture, sampleArchive } from './researchFixtures';
+import {
+    researchFixture,
+    researchTextOf,
+    sampleArchive,
+} from './researchFixtures';
 
 const texts = sampleArchive().map(({ id, text }) => researchTextOf(id, text));
 
@@ -20,7 +25,16 @@ function request(
     return { limit: 100, mode: MatchMode.Substring, query, ...overrides };
 }
 
-describe('searchResearch', () => {
+function searchResearch(
+    sources: readonly ResearchText[],
+    asked: ResearchSearchRequest,
+): ResearchSearchResult {
+    const scan = new ResearchScan(sources, asked);
+    while (!scan.isComplete) scan.scanNext();
+    return scan.result();
+}
+
+describe('ResearchScan', () => {
     it('groups matches by document with file line numbers and whole-word snippets', () => {
         expect(searchResearch(texts, request('آموزش'))).toEqual({
             documents: [
@@ -60,6 +74,7 @@ describe('searchResearch', () => {
                     ],
                     id: 'countries/finland',
                     kind: DocumentKind.Country,
+                    lineCount: 3,
                     matchCount: 4,
                     title: 'فنلاند',
                 },
@@ -82,6 +97,7 @@ describe('searchResearch', () => {
                     ],
                     id: 'rc/p16-rc02',
                     kind: DocumentKind.Rc,
+                    lineCount: 2,
                     matchCount: 2,
                     title: 'P16-RC02',
                 },
@@ -121,13 +137,15 @@ describe('searchResearch', () => {
         ).toEqual([[9]]);
     });
 
-    it('searches only the requested kind', () => {
-        expect(
-            searchResearch(
-                texts,
-                request('آموزش', { kind: DocumentKind.Rc }),
-            ).documents.map((document) => document.id),
-        ).toEqual(['rc/p16-rc02']);
+    it('reads on in one document, after a line', () => {
+        const [finland, ...others] = searchResearch(
+            texts,
+            request('آموزش', { after: 9, id: 'countries/finland', limit: 1 }),
+        ).documents;
+
+        expect(others).toEqual([]);
+        expect(finland?.hits.map((hit) => hit.line)).toEqual([11]);
+        expect(finland?.lineCount).toBe(3);
     });
 
     it('trims a long line around the match and marks the cuts', () => {
@@ -150,43 +168,70 @@ describe('searchResearch', () => {
         ).toBeLessThan(300);
     });
 
-    it('caps the snippets but still counts every match', () => {
+    it('shows lines of every document and counts all of them', () => {
         const many = researchTextOf(
-            'countries/finland',
+            'rc/p16-rc05',
             researchFixture(
-                'فنلاند.docx',
-                Array.from({ length: 25 }, (_, line) => `آموزش ${line}`).join(
-                    '\n\n',
-                ),
+                'P16-RC05.docx',
+                Array.from(
+                    { length: 25 },
+                    (_, line) => `آموزش ${line} آموزش`,
+                ).join('\n\n'),
             ).text,
         );
 
-        const [document] = searchResearch([many], request('آموزش')).documents;
-
-        expect(document?.matchCount).toBe(25);
-        expect(document?.hits).toHaveLength(MAX_HITS_PER_DOCUMENT);
-
-        const capped = searchResearch(texts, request('آموزش', { limit: 3 }));
+        const { documents, matchCount } = searchResearch(
+            [many, ...texts],
+            request('آموزش', { limit: 2 }),
+        );
 
         expect(
-            capped.documents.map((group) => [group.id, group.hits.length]),
+            documents.map((group) => [
+                group.id,
+                group.hits.length,
+                group.lineCount,
+                group.matchCount,
+            ]),
         ).toEqual([
-            ['countries/finland', 3],
-            ['rc/p16-rc02', 0],
+            ['rc/p16-rc05', 2, 25, 50],
+            ['countries/finland', 2, 3, 4],
+            ['rc/p16-rc02', 2, 2, 2],
         ]);
-        expect(capped.matchCount).toBe(6);
-        expect(capped.isComplete).toBe(true);
+        expect(matchCount).toBe(56);
     });
 
-    it('stops when asked and reports an incomplete result', () => {
-        let calls = 0;
-        const result = searchResearch(texts, request('آموزش'), () => {
-            calls += 1;
-            return calls > 1;
-        });
+    it('finds only what a reader sees', () => {
+        const page = researchTextOf(
+            'countries/finland',
+            researchFixture(
+                'فنلاند.docx',
+                [
+                    '**ROSE:** [garden](https://example.org/tulip)\\',
+                    'soil and',
+                    'water\\',
+                    'ROSE',
+                ].join('\n'),
+            ).text,
+        );
+        const lines = (query: string, mode = MatchMode.Substring) =>
+            searchResearch([page], request(query, { mode })).documents.flatMap(
+                ({ hits }) => hits.map(({ line }) => line),
+            );
 
-        expect(result.isComplete).toBe(false);
-        expect(result.documents.map((document) => document.id)).toEqual([
+        expect(lines('**')).toEqual([]);
+        expect(lines('tulip')).toEqual([]);
+        expect(lines('garden')).toEqual([9]);
+        expect(lines('soil and water')).toEqual([10]);
+        expect(lines('soil and water', MatchMode.Exact)).toEqual([10]);
+        expect(lines('ROSE')).toEqual([9, 12]);
+    });
+
+    it('is incomplete until every document was read', () => {
+        const scan = new ResearchScan(texts, request('آموزش'));
+        scan.scanNext();
+
+        expect(scan.result().isComplete).toBe(false);
+        expect(scan.result().documents.map((document) => document.id)).toEqual([
             'countries/finland',
         ]);
     });

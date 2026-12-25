@@ -17,9 +17,9 @@ import {
     SaveState,
     SessionStatus,
 } from '~/components/editor/EditorSession';
-import { FailureKind } from '~/components/editor/requestFailure';
 import { Severity } from '~/lib/book/checks/Check';
 import { type BuildInfo, BuildState } from '~/lib/book/snapshot';
+import { FailureKind } from '~/lib/request/requestFailure';
 
 const FILE = 'content/book/part-2/vision.md';
 const SHA = 'a'.repeat(64);
@@ -432,6 +432,24 @@ describe('EditorSession', () => {
         });
     });
 
+    it('forgets that the text was removed once the same text is back', async () => {
+        await session.open();
+        const removed = api.disk;
+        api.disk = null;
+        await session.refresh();
+        expect(session.getState().conflict).toEqual({ current: null });
+
+        api.disk = removed;
+        expect(await session.reload()).toBeNull();
+
+        expect(session.getState()).toMatchObject({
+            conflict: null,
+            isDirty: false,
+        });
+        session.changed('ادامه');
+        expect(await session.save('ادامه')).toBe(SaveAttempt.Saved);
+    });
+
     it('checks the text and keeps the findings', async () => {
         await session.open();
         const problem = {
@@ -456,7 +474,7 @@ describe('EditorSession', () => {
         await session.save('متن');
 
         expect(session.getState()).toMatchObject({
-            error: { kind: FailureKind.Reported, reason: 'disk full' },
+            error: { detail: 'disk full', kind: FailureKind.Broken },
             isDirty: true,
             save: SaveState.Failed,
         });

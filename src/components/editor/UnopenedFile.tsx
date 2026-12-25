@@ -1,20 +1,14 @@
 'use client';
 
-import { FileQuestionIcon, HistoryIcon, RefreshCwIcon } from 'lucide-react';
+import { FileQuestionIcon, HistoryIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { RequestFailure } from '~/components/editor/requestFailure';
+import type { RequestFailure } from '~/lib/request/requestFailure';
 
-import { FailureMessage } from '~/components/editor/FailureMessage';
+import { FailedLoad } from '~/components/failure/FailedLoad';
+import { StateMessage } from '~/components/state/StateMessage';
 import { Button } from '~/components/ui/button';
-import {
-    Empty,
-    EmptyContent,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '~/components/ui/empty';
+import { EmptyDescription } from '~/components/ui/empty';
 import { EDIT_PATH } from '~/lib/book/editing/editTargets';
 import { Link } from '~/lib/i18n/navigation';
 
@@ -27,53 +21,50 @@ export function FailedFile({
     hasDraft: boolean;
     onRetry: () => void;
 }>) {
-    const t = useTranslations('editor');
+    const t = useTranslations('editor.file');
     return (
-        <Empty className="m-6 border border-dashed">
-            <EmptyHeader>
-                <EmptyTitle>{t('file.failed')}</EmptyTitle>
-                <EmptyDescription>
-                    {failure ? <FailureMessage failure={failure} /> : null}
-                </EmptyDescription>
-                {hasDraft ? (
-                    <EmptyDescription>{t('file.hasDraft')}</EmptyDescription>
-                ) : null}
-            </EmptyHeader>
-            <EmptyContent>
-                <Button onClick={onRetry} variant="outline">
-                    <RefreshCwIcon />
-                    {t('file.retry')}
-                </Button>
-            </EmptyContent>
-        </Empty>
+        <FailedLoad
+            action={<ChooseAnother />}
+            failure={failure}
+            onRetry={onRetry}
+            title={t('failed')}
+        >
+            <EmptyDescription>{t('untouched')}</EmptyDescription>
+            {hasDraft ? (
+                <EmptyDescription>{t('hasDraft')}</EmptyDescription>
+            ) : null}
+        </FailedLoad>
     );
 }
 
 export function MissingFile({
-    file,
     onHistory,
-}: Readonly<{ file: string; onHistory: () => void }>) {
+}: Readonly<{ onHistory?: () => void }>) {
     const t = useTranslations('editor');
     return (
-        <Empty className="m-6 border border-dashed">
-            <EmptyHeader>
-                <EmptyMedia variant="icon">
-                    <FileQuestionIcon />
-                </EmptyMedia>
-                <EmptyTitle>{t('file.missing')}</EmptyTitle>
-                <EmptyDescription className="font-mono text-xs">
-                    <bdi dir="ltr">{file}</bdi>
-                </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent className="flex-row flex-wrap justify-center">
-                <Button onClick={onHistory} variant="outline">
-                    <HistoryIcon />
-                    {t('toolbar.history')}
-                </Button>
-                <Button asChild variant="outline">
-                    <Link href={EDIT_PATH}>{t('file.chooseAnother')}</Link>
-                </Button>
-            </EmptyContent>
-        </Empty>
+        <StateMessage
+            action={
+                <>
+                    {onHistory === undefined ? null : (
+                        <Button onClick={onHistory} variant="outline">
+                            <HistoryIcon />
+                            {t('toolbar.history')}
+                        </Button>
+                    )}
+                    <ChooseAnother />
+                </>
+            }
+            icon={<FileQuestionIcon />}
+            title={t('file.missing')}
+        />
+    );
+}
+
+function ChooseAnother() {
+    const t = useTranslations('editor.file');
+    return (
+        <Button asChild variant="outline">
+            <Link href={EDIT_PATH}>{t('chooseAnother')}</Link>
+        </Button>
     );
 }

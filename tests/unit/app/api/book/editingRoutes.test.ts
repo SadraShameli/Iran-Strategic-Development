@@ -10,17 +10,18 @@ import {
     it,
     vi,
 } from 'vitest';
+import { z } from 'zod';
 
 import {
     alreadyWritten,
     entryGone,
     manifestChanged,
 } from '~/lib/book/editing/editRefusals';
+import { RevisionKind } from '~/lib/book/revisionKind';
 import { type BuildInfo, BuildState, EntryKind } from '~/lib/book/snapshot';
 import { sha256Of } from '~/server/book/atomicFiles';
 import { BookHistory } from '~/server/book/BookHistory';
 import { ContentStore } from '~/server/book/ContentStore';
-import { RevisionKind } from '~/server/db/schema';
 
 import type { StubSession } from '../../../../stubs/betterAuth';
 
@@ -72,7 +73,7 @@ function get(route: string, params: Record<string, string> = {}): Request {
 }
 
 async function loadRoutes() {
-    const [content, check, start, structure, history, diff, restore] =
+    const [content, check, start, structure, history, diff, restore, newBook] =
         await Promise.all([
             import('~/app/api/book/content/route'),
             import('~/app/api/book/check/route'),
@@ -81,6 +82,7 @@ async function loadRoutes() {
             import('~/app/api/book/history/route'),
             import('~/app/api/book/diff/route'),
             import('~/app/api/book/restore/route'),
+            import('~/app/api/book/start/route'),
         ]);
     return {
         check: check.POST,
@@ -88,6 +90,7 @@ async function loadRoutes() {
         history: history.GET,
         readContent: content.GET,
         restore: restore.POST,
+        startBook: newBook.POST,
         startChapter: start.POST,
         structure: structure.POST,
         writeContent: content.PUT,
@@ -187,7 +190,9 @@ describe.skipIf(!isDockerReady)('the editing routes on the hosted site', () => {
 
             expect(await listed.json()).toEqual({
                 files: [MANIFEST_FILE, FILE],
+                looseNotes: {},
                 removed: [],
+                titles: {},
             });
             expect(await read.json()).toEqual({
                 file: FILE,
@@ -204,7 +209,9 @@ describe.skipIf(!isDockerReady)('the editing routes on the hosted site', () => {
 
             expect(await listed.json()).toEqual({
                 files: [MANIFEST_FILE],
+                looseNotes: {},
                 removed: [FILE],
+                titles: {},
             });
         });
 
@@ -282,6 +289,19 @@ describe.skipIf(!isDockerReady)('the editing routes on the hosted site', () => {
             });
             expect(requestBuild).not.toHaveBeenCalled();
         });
+
+        it('answers 413 for a text that is too long, and keeps the saved one', async () => {
+            const response = await routes.writeContent(
+                send('content', 'PUT', {
+                    file: FILE,
+                    sha256: sha256Of(ONE),
+                    text: 'ا'.repeat(5_000_001),
+                }),
+            );
+
+            expect(response.status).toBe(413);
+            await expect(textOf(FILE)).resolves.toBe(ONE);
+        });
     });
 
     describe('/api/book/check', () => {
@@ -322,13 +342,55 @@ describe.skipIf(!isDockerReady)('the editing routes on the hosted site', () => {
         });
     });
 
+    describe('/api/book/start', () => {
+        const NAMES = { chapter: 'خاک', title: 'باغ من' };
+        it('starts a book in the name of the member and requests a build', async () => {
+            await emptyTables(database.queries);
+
+            const started = await routes.startBook(
+                send('start', 'POST', NAMES),
+            );
+            const file = 'content/book/chapters/khak.md';
+
+            expect(started.status).toBe(200);
+            expect(await started.json()).toEqual({
+                file,
+                manifestSha: sha256Of((await textOf(MANIFEST_FILE)) ?? ''),
+            });
+            await expect(newestAuthor(file)).resolves.toBe('باغبان');
+            expect(requestBuild).toHaveBeenCalledOnce();
+        });
+
+        it('refuses a request from another site', async () => {
+            const response = await routes.startBook(
+                send('start', 'POST', NAMES, {
+                    ...FROM_PAGE,
+                    origin: 'https://evil.example',
+                    'sec-fetch-site': 'cross-site',
+                }),
+            );
+
+            expect(response.status).toBe(403);
+        });
+
+        it('refuses a second book and a book without names', async () => {
+            const second = await routes.startBook(send('start', 'POST', NAMES));
+            const nameless = await routes.startBook(
+                send('start', 'POST', { ...NAMES, title: ' ' }),
+            );
+
+            expect([second.status, nameless.status]).toEqual([409, 400]);
+            expect(requestBuild).not.toHaveBeenCalled();
+        });
+    });
+
     describe('/api/book/chapters/start', () => {
         it('starts a planned chapter in the name of the member and requests a build', async () => {
             const started = await startSecond({
                 expect: { title: 'دوم' },
                 manifestSha: sha256Of(BOOK),
             });
-            const file = 'content/book/بخش-یک/دوم.md';
+            const file = 'content/book/bkhsh-yk/dum.md';
 
             expect(started.status).toBe(200);
             expect(await started.json()).toEqual({
@@ -448,6 +510,80 @@ describe.skipIf(!isDockerReady)('the editing routes on the hosted site', () => {
         });
     });
 
+    const edited = async (body: object, manifestSha: string) => {
+        const response = await routes.structure(
+            send('structure', 'POST', {
+                expect: {},
+                manifestSha,
+                ...body,
+            }),
+        );
+        return z
+            .object({ manifestSha: z.string() })
+            .parse(await response.json()).manifestSha;
+    };
+
+    describe('/api/book/structure, back and forth', () => {
+        it('takes a text out, undoes that, and puts it back somewhere else', async () => {
+            const first = sha256Of(BOOK);
+            const remove = {
+                entry: { kind: 'chapter', number: 1 },
+                expect: { file: FILE },
+                op: 'remove',
+            };
+
+            const removed = await edited(remove, first);
+            await expect(textOf(MANIFEST_FILE)).resolves.not.toContain(
+                'one.md',
+            );
+            const undone = await edited({ op: 'undo', to: first }, removed);
+            expect(undone).toBe(first);
+
+            const again = await edited(remove, undone);
+            await edited(
+                {
+                    entry: { file: FILE, kind: 'chapter' },
+                    op: 'put-back',
+                    placement: { position: 'end' },
+                },
+                again,
+            );
+            await expect(textOf(MANIFEST_FILE)).resolves.toMatch(/one\.md\n$/u);
+        });
+
+        it('renames a written chapter and undoes that', async () => {
+            const renamed = await change({
+                entry: { kind: 'chapter', number: 1 },
+                expect: { file: FILE },
+                op: 'rename',
+                title: 'نخستین',
+            });
+            const text = {
+                after: sha256Of('# نخستین\n\nمتن.\n'),
+                before: sha256Of(ONE),
+                file: FILE,
+            };
+
+            expect(await renamed.json()).toEqual({
+                manifestSha: sha256Of(BOOK),
+                text,
+            });
+            const undone = await change({
+                op: 'undo',
+                text,
+                to: sha256Of(BOOK),
+            });
+            const outside = await change({
+                op: 'undo',
+                text: { ...text, file: 'content/secret.md' },
+                to: sha256Of(BOOK),
+            });
+
+            expect([undone.status, outside.status]).toEqual([200, 400]);
+            await expect(textOf(FILE)).resolves.toBe(ONE);
+        });
+    });
+
     describe('/api/book/history, /api/book/diff and /api/book/restore', () => {
         it('lists versions, compares them with the current text and restores one', async () => {
             const rewritten = '# یکم\n\nبازنویسی.\n';
@@ -486,6 +622,24 @@ describe.skipIf(!isDockerReady)('the editing routes on the hosted site', () => {
             await expect(textOf(FILE)).resolves.toBe(ONE);
             await expect(newestAuthor(FILE)).resolves.toBe('باغبان');
             expect(requestBuild).toHaveBeenCalledOnce();
+        });
+
+        it('brings a text back that somebody removed while its history was open', async () => {
+            await store.discard(FILE, sha256Of(ONE), 'همسایه');
+            const restore = (sha256: null | string) =>
+                routes.restore(
+                    send('restore', 'POST', { file: FILE, revision, sha256 }),
+                );
+
+            const refused = await restore(sha256Of(ONE));
+            expect(refused.status).toBe(409);
+            expect(await refused.json()).toMatchObject({ current: null });
+            await expect(textOf(FILE)).resolves.toBeNull();
+
+            const restored = await restore(null);
+            expect(restored.status).toBe(200);
+            await expect(textOf(FILE)).resolves.toBe(ONE);
+            await expect(newestAuthor(FILE)).resolves.toBe('باغبان');
         });
 
         it('answers 400, 404 and 409 where they apply', async () => {

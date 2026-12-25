@@ -73,6 +73,7 @@ describe('table view in the address', () => {
             ),
         ).toEqual(PLAIN);
         expect(parsed('chapters-page=1e9').page).toBe(1);
+        expect(parsed('chapters-q=%20%20')).toEqual(PLAIN);
         const { query } = parsed(`chapters-q=${'ا'.repeat(500)}`);
         expect(Array.from(query)).toHaveLength(200);
     });
@@ -91,16 +92,25 @@ describe('table view in the address', () => {
 
 describe('sorting and paging', () => {
     it('sorts up, then down, then back to the natural order', () => {
-        const up = nextSort(null, 'words');
-        const down = nextSort(up, 'words');
+        const up = nextSort(null, 'title', false);
+        const down = nextSort(up, 'title', false);
 
-        expect(up).toEqual({ columnId: 'words', isDescending: false });
-        expect(down).toEqual({ columnId: 'words', isDescending: true });
-        expect(nextSort(down, 'words')).toBeNull();
-        expect(nextSort(down, 'pages')).toEqual({
+        expect(up).toEqual({ columnId: 'title', isDescending: false });
+        expect(down).toEqual({ columnId: 'title', isDescending: true });
+        expect(nextSort(down, 'title', false)).toBeNull();
+        expect(nextSort(down, 'pages', false)).toEqual({
             columnId: 'pages',
             isDescending: false,
         });
+    });
+
+    it('starts a column of amounts with the largest', () => {
+        const largest = nextSort(null, 'words', true);
+        const smallest = nextSort(largest, 'words', true);
+
+        expect(largest).toEqual({ columnId: 'words', isDescending: true });
+        expect(smallest).toEqual({ columnId: 'words', isDescending: false });
+        expect(nextSort(smallest, 'words', true)).toBeNull();
     });
 
     it('always has a page, also without rows', () => {
@@ -110,11 +120,17 @@ describe('sorting and paging', () => {
     });
 
     it('offers up to five pages around the current one', () => {
-        expect(pagerNumbers(1, 1)).toEqual([1]);
-        expect(pagerNumbers(2, 3)).toEqual([1, 2, 3]);
-        expect(pagerNumbers(1, 9)).toEqual([1, 2, 3, 4, 5]);
-        expect(pagerNumbers(5, 9)).toEqual([3, 4, 5, 6, 7]);
-        expect(pagerNumbers(9, 9)).toEqual([5, 6, 7, 8, 9]);
+        expect(pagerNumbers(1, 1, false)).toEqual([1]);
+        expect(pagerNumbers(2, 3, false)).toEqual([1, 2, 3]);
+        expect(pagerNumbers(1, 9, false)).toEqual([1, 2, 3, 4, 5]);
+        expect(pagerNumbers(5, 9, false)).toEqual([3, 4, 5, 6, 7]);
+        expect(pagerNumbers(9, 9, false)).toEqual([5, 6, 7, 8, 9]);
+    });
+
+    it('offers three pages where there is little room', () => {
+        expect(pagerNumbers(1, 9, true)).toEqual([1, 2, 3]);
+        expect(pagerNumbers(5, 9, true)).toEqual([4, 5, 6]);
+        expect(pagerNumbers(9, 9, true)).toEqual([7, 8, 9]);
     });
 
     it('counts a search or a filter as narrowed, a sort not', () => {

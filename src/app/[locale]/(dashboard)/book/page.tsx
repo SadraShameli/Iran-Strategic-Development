@@ -3,7 +3,9 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import { openChapterName } from '~/app/[locale]/(dashboard)/openNames';
 import { BookView } from '~/components/book/BookView';
+import { tabTitle } from '~/lib/site/tabTitle';
 import { requireMember } from '~/server/access/requireMember';
 
 export default async function BookPage() {
@@ -15,7 +17,12 @@ export default async function BookPage() {
     );
 }
 
-export async function generateMetadata(): Promise<Metadata> {
-    const t = await getTranslations('book');
-    return { title: t('title') };
+export async function generateMetadata({
+    searchParams,
+}: PageProps<'/[locale]/book'>): Promise<Metadata> {
+    const [t, name] = await Promise.all([
+        getTranslations('book'),
+        openChapterName(searchParams),
+    ]);
+    return { title: tabTitle(name, t('title')) };
 }

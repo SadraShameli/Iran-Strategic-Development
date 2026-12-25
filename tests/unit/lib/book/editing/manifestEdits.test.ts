@@ -11,10 +11,10 @@ import {
     attachFile,
     insertEntry,
     moveEntry,
-    Position,
     removeEntry,
     renameEntry,
 } from '~/lib/book/editing/manifestEdits';
+import { PlacementPosition } from '~/lib/book/editing/structureEdits';
 import { manifestChapters, parseManifest } from '~/lib/book/manifest';
 import { EntryKind } from '~/lib/book/snapshot';
 
@@ -64,7 +64,7 @@ describe('insertEntry', () => {
             insertEntry(
                 BOOK,
                 { kind: EntryKind.Chapter, title: 'تازه' },
-                { position: Position.After, target: chapter(1) },
+                { position: PlacementPosition.After, target: chapter(1) },
             ),
         );
 
@@ -85,7 +85,7 @@ describe('insertEntry', () => {
                     kind: EntryKind.Chapter,
                     title: 'تازه',
                 },
-                { part: 2, position: Position.End },
+                { part: 2, position: PlacementPosition.End },
             ),
         );
 
@@ -97,14 +97,14 @@ describe('insertEntry', () => {
             insertEntry(
                 BOOK,
                 { kind: EntryKind.Chapter, title: 'میانه' },
-                { position: Position.Before, target: part(2) },
+                { position: PlacementPosition.Before, target: part(2) },
             ),
         );
         const withPart = edited(
             insertEntry(
                 withChapter,
                 { kind: EntryKind.Part, title: 'بخش تازه' },
-                { position: Position.After, target: firstNote() },
+                { position: PlacementPosition.After, target: firstNote() },
             ),
         );
         const withNote = edited(
@@ -115,7 +115,7 @@ describe('insertEntry', () => {
                     label: 'یادداشت دوم',
                     title: 'درباره روش',
                 },
-                { position: Position.Before, target: chapter(3) },
+                { position: PlacementPosition.Before, target: chapter(3) },
             ),
         );
 
@@ -129,7 +129,7 @@ describe('insertEntry', () => {
             insertEntry(
                 BOOK,
                 { kind: EntryKind.Note, label: 'یادداشت', title: 'عنوان' },
-                { position: Position.After, target: chapter(1) },
+                { position: PlacementPosition.After, target: chapter(1) },
             ),
         ).toEqual({
             ...topLevelOnly(EntryKind.Note),
@@ -139,7 +139,7 @@ describe('insertEntry', () => {
             insertEntry(
                 BOOK,
                 { kind: EntryKind.Part, title: 'بخش' },
-                { part: 1, position: Position.End },
+                { part: 1, position: PlacementPosition.End },
             ).ok,
         ).toBe(false);
     });
@@ -149,7 +149,7 @@ describe('insertEntry', () => {
             insertEntry(
                 BOOK,
                 { kind: EntryKind.Chapter, title: 'تازه' },
-                { position: Position.After, target: chapter(45) },
+                { position: PlacementPosition.After, target: chapter(45) },
             ),
         ).toEqual({
             ...entryGone({ kind: EntryKind.Chapter, number: 45 }),
@@ -159,7 +159,7 @@ describe('insertEntry', () => {
             insertEntry(
                 BOOK,
                 { kind: EntryKind.Chapter, title: 'تازه' },
-                { part: 9, position: Position.End },
+                { part: 9, position: PlacementPosition.End },
             ),
         ).toEqual({
             ...entryGone({ kind: EntryKind.Part, number: 9 }),
@@ -172,7 +172,7 @@ describe('moveEntry', () => {
     it('moves a chapter out of its part, renumbering the book', () => {
         const text = edited(
             moveEntry(BOOK, chapter(2), {
-                position: Position.After,
+                position: PlacementPosition.After,
                 target: chapter(3),
             }),
         );
@@ -189,14 +189,14 @@ describe('moveEntry', () => {
     it('moves a whole part and leaves an emptied part in place', () => {
         const moved = edited(
             moveEntry(BOOK, part(2), {
-                position: Position.Before,
+                position: PlacementPosition.Before,
                 target: chapter(0),
             }),
         );
         const emptied = edited(
             moveEntry(moved, chapter(0), {
                 part: 2,
-                position: Position.End,
+                position: PlacementPosition.End,
             }),
         );
 
@@ -209,13 +209,13 @@ describe('moveEntry', () => {
     it('refuses to put a part inside a part or an entry next to itself', () => {
         expect(
             moveEntry(BOOK, part(2), {
-                position: Position.Before,
+                position: PlacementPosition.Before,
                 target: chapter(1),
             }).ok,
         ).toBe(false);
         expect(
             moveEntry(BOOK, chapter(1), {
-                position: Position.After,
+                position: PlacementPosition.After,
                 target: chapter(1),
             }),
         ).toEqual({ ...nextToItself(), ok: false });

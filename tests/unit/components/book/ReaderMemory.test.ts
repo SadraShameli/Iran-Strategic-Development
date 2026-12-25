@@ -36,6 +36,7 @@ describe('ReaderMemory', () => {
         expect(memory.mode()).toBe(ViewMode.Continuous);
         expect(memory.zoom()).toBe(ZoomPreset.Auto);
         expect(memory.hasThumbnails()).toBe(false);
+        expect(memory.isDimmed()).toBe(false);
     });
 
     it('remembers the reading position, zoom, view mode and thumbnails', () => {
@@ -46,12 +47,14 @@ describe('ReaderMemory', () => {
         memory.rememberZoom(1.5);
         memory.rememberMode(ViewMode.Spread);
         memory.rememberThumbnails(true);
+        memory.rememberDimmed(true);
         const again = new ReaderMemory(store);
 
         expect(again.lastPage()).toBe(37);
         expect(again.zoom()).toBe(1.5);
         expect(again.mode()).toBe(ViewMode.Spread);
         expect(again.hasThumbnails()).toBe(true);
+        expect(again.isDimmed()).toBe(true);
     });
 
     it('ignores values another version of the app wrote', () => {

@@ -13,18 +13,11 @@ import {
 
 import type { DocumentKind } from '~/lib/book/corpus/enums';
 import type { ResearchPart } from '~/lib/book/research/researchIndex';
+import type { RevisionKind } from '~/lib/book/revisionKind';
 
 const createTable = pgTableCreator(
     (name) => `iran_strategic_development_${name}`,
 );
-
-export enum RevisionKind {
-    Imported = 'imported',
-    Saved = 'saved',
-    Restored = 'restored',
-    Created = 'created',
-    Removed = 'removed',
-}
 
 export const researchDocuments = createTable('research_document', {
     id: text('id').primaryKey(),

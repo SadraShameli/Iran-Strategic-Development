@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { type BookSnapshot, EntryKind } from '~/lib/book/snapshot';
+import { isolated } from '~/lib/i18n/bidi';
 
 import {
     editHref,
@@ -74,7 +75,7 @@ test('the editor opens a chapter right to left with the PDF beside it', async ({
     await page.goto(editHref(chapter.file, 3));
 
     await expect(page.locator('.cm-content')).toBeVisible();
-    await expect(page.locator('.cm-line[dir="auto"]').first()).toBeVisible();
+    await expect(page.locator('.cm-line[dir="rtl"]').first()).toBeVisible();
     await expect(page.locator('.cm-lineNumbers')).toBeVisible();
     await expect(page.locator('.cm-content')).toHaveAttribute('lang', 'fa');
     await expect(
@@ -95,7 +96,7 @@ test('⌘F finds words in the file in any spelling', async ({ book, page }) => {
     await page.locator('.cm-content').click();
     await page.keyboard.press('ControlOrMeta+f');
 
-    const find = page.getByRole('textbox', { name: 'Find in this file' });
+    const find = page.getByRole('textbox', { name: 'Find in this text' });
     await expect(find).toBeFocused();
     await find.fill('كوچه');
     await expect(page.locator('.cm-searchMatch').first()).toBeVisible();
@@ -117,7 +118,7 @@ test('editing saves through the content API against the version it read', async 
 
     await page.goto(editHref(file));
     await typeInEditor(page, '\nآزمون ذخیره');
-    await expect(page.getByText(/^Unsaved changes/u)).toBeVisible();
+    await expect(page.getByText('Not saved yet')).toBeVisible();
     await page.keyboard.press('ControlOrMeta+s');
 
     await expect(page.getByText('Saved', { exact: true })).toBeVisible();
@@ -158,9 +159,10 @@ test('a conflict offers to compare and to keep my version', async ({
     });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Compare' }).click();
-    await expect(
-        dialog.getByText('Saved version', { exact: true }),
-    ).toBeVisible();
+    await expect(dialog.locator('[data-slot="diff-name"]')).toHaveText([
+        '−Saved version',
+        '+Your version',
+    ]);
     await expect(dialog.locator('[data-slot="diff-table"]')).toHaveAttribute(
         'dir',
         'rtl',
@@ -200,7 +202,7 @@ test('an ended login keeps the text on the page and links to the login', async (
     await expect(notice).toBeHidden();
 });
 
-test('a server fault shows its number and nothing from inside', async ({
+test('a server fault keeps the text and shows its number under the details', async ({
     book,
     page,
 }) => {
@@ -212,13 +214,16 @@ test('a server fault shows its number and nothing from inside', async ({
     await typeInEditor(page, '\nمتن');
     await page.keyboard.press('ControlOrMeta+s');
 
-    await expect(
-        page.getByRole('alert').filter({ hasText: 'HTTP 500' }),
-    ).toBeVisible();
-    await expect(page.getByText('secret table name')).toHaveCount(0);
+    const notice = page
+        .getByRole('alert')
+        .filter({ hasText: 'Something went wrong' });
+    await expect(notice).toBeVisible();
+    await expect(notice).not.toContainText('HTTP 500');
+    await notice.getByRole('button', { name: 'Details' }).click();
+    await expect(notice).toContainText('HTTP 500');
 });
 
-test('on a phone the PDF stays closed until it is asked for', async ({
+test('on a phone the text and the book page take turns', async ({
     book,
     page,
 }) => {
@@ -227,8 +232,11 @@ test('on a phone the PDF stays closed until it is asked for', async ({
     await expect(page.locator('.cm-content')).toBeVisible();
     await expect(page.getByTestId('editor-pdf')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'PDF beside the text' }).click();
+    await page.getByRole('radio', { name: 'Book page' }).click();
     await expect(page.getByTestId('editor-pdf')).toBeVisible();
+    await expect(page.locator('.cm-content')).toBeHidden();
+    await page.getByRole('radio', { name: 'Text' }).click();
+    await expect(page.locator('.cm-content')).toBeVisible();
 });
 
 test('live checks find Arabic letters and fix them in place', async ({
@@ -239,9 +247,14 @@ test('live checks find Arabic letters and fix them in place', async ({
     await page.goto(editHref(chapter.file));
     await typeInEditor(page, '\nكتاب عربي');
 
+    await page
+        .getByRole('button', { name: /warnings?$/u })
+        .click({ timeout: 15_000 });
     const findings = page.getByRole('region', { name: 'Check findings' });
     const fix = findings
-        .getByRole('button', { name: 'Use Persian ی and ک' })
+        .getByRole('button', {
+            name: `Use Persian ${isolated('ی')} and ${isolated('ک')}`,
+        })
         .first();
     await expect(fix).toBeVisible({ timeout: 15_000 });
     await fix.click();
@@ -282,7 +295,7 @@ test('leaving with unsaved text asks first and keeps a draft', async ({
     ).toBeVisible();
     await page.getByRole('button', { name: 'Restore' }).click();
     await expect(page.locator('.cm-content')).toContainText('پیش‌نویس');
-    await expect(page.getByText(/^Unsaved changes, kept/u)).toBeVisible();
+    await expect(page.getByText('Not saved yet')).toBeVisible();
 });
 
 test('the picker lists every chapter and note file in book order', async ({
@@ -292,20 +305,27 @@ test('the picker lists every chapter and note file in book order', async ({
     const chapter = writtenChapter(book);
     await page.goto('/en/edit');
 
-    await expect(page.getByText('Choose a file to edit')).toBeVisible();
+    await expect(page.getByText('What do you want to work on?')).toBeVisible();
     const written = [...book.chapters, ...book.notes].filter(
         (entry) => !entry.planned && entry.file,
     );
-    for (const entry of written) {
+    const outside = page.locator('[cmdk-group]', {
+        hasText: 'Not in the book',
+    });
+    for (const { label, title } of written) {
         await expect(
-            page.locator('[cmdk-item]', {
-                hasText: entry.file?.replace('content/book/', ''),
+            page.getByRole('option', {
+                exact: true,
+                name: title ? `${label}: ${title}` : label,
             }),
         ).toHaveCount(1);
+        await expect(
+            outside.getByRole('option', { exact: true, name: title || label }),
+        ).toHaveCount(0);
     }
     await page
         .locator('[cmdk-item]', {
-            hasText: chapter.file.replace('content/book/', ''),
+            hasText: `${chapter.label}: ${chapter.title}`,
         })
         .click();
     await expect(page).toHaveURL(editHref(chapter.file));
@@ -346,6 +366,10 @@ test('start writing a planned chapter opens its new file', async ({
         .locator(`tbody tr[data-row="chapter-${String(planned.number)}"]`)
         .getByRole('button', { name: 'Start writing' })
         .click();
+    await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Start writing' })
+        .click();
 
     await expect(page).toHaveURL(editHref(NEW_FILE));
     await expect(page.locator('.cm-content')).toContainText('فصل تازه');
@@ -378,11 +402,16 @@ test.describe('the menu of an entry in the outline', () => {
     }) => {
         const { edits, file, request } = await openEntryMenu(page, book);
         await page
-            .getByRole('menuitem', { name: 'Remove from the book…' })
+            .getByRole('menuitem', { name: 'Take out of the book…' })
             .click();
         const dialog = page.getByRole('alertdialog');
-        await expect(dialog).toContainText(`Its text stays saved as ${file}.`);
-        await dialog.getByRole('button', { name: 'Remove' }).click();
+        await expect(dialog).toContainText(
+            'Its text is kept: you find it in the editor under “Not in the book”, where you can put it back.',
+        );
+        await expect(dialog).not.toContainText(file);
+        await dialog
+            .getByRole('button', { name: 'Take out of the book' })
+            .click();
         await expect(dialog).toBeHidden();
 
         expect(edits.bodies).toEqual([{ ...request, op: 'remove' }]);
@@ -420,7 +449,7 @@ test('the viewer offers the chapter and a page range as exports', async ({
         'href',
         `/api/book/export?chapter=${String(chapter.number)}`,
     );
-    await page.getByRole('menuitem', { name: 'Page range…' }).click();
+    await page.getByRole('menuitem', { name: 'Choose pages…' }).click();
     const dialog = page.getByRole('dialog', { name: 'Download pages' });
     await dialog.getByLabel('From page').fill('3');
     await dialog.getByLabel('To page').fill('5');

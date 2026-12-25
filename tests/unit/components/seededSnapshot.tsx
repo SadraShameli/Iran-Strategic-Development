@@ -7,7 +7,11 @@ import {
     SnapshotStatus,
 } from '~/components/snapshot/SnapshotClient';
 import { SnapshotContext } from '~/components/snapshot/SnapshotProvider';
-import { type BookSnapshot } from '~/lib/book/snapshot';
+import {
+    type BookSnapshot,
+    BUILDING_HEADER,
+    ORDER_HEADER,
+} from '~/lib/book/snapshot';
 
 const NEVER_HIDDEN = {
     isHidden: () => false,
@@ -16,11 +20,17 @@ const NEVER_HIDDEN = {
 
 export async function controlledSnapshotClient(first: BookSnapshot): Promise<{
     readonly client: SnapshotClient;
-    readonly publish: (next: BookSnapshot) => Promise<void>;
+    readonly publish: (next: BookSnapshot, stored?: string) => Promise<void>;
+    readonly store: (sha: string) => void;
 }> {
-    const shown = { snapshot: first };
+    const server = { snapshot: first, stored: first.manifestSha };
     const client = new SnapshotClient({
-        fetch: () => Promise.resolve(Response.json(shown.snapshot)),
+        fetch: () =>
+            Promise.resolve(
+                Response.json(server.snapshot, {
+                    headers: orderHeader(server.stored),
+                }),
+            ),
         intervalMs: 3_600_000,
         url: '/api/book/snapshot',
         visibility: NEVER_HIDDEN,
@@ -33,20 +43,33 @@ export async function controlledSnapshotClient(first: BookSnapshot): Promise<{
     });
     return {
         client,
-        publish: async (next) => {
-            shown.snapshot = next;
+        publish: async (next, stored = next.manifestSha) => {
+            server.snapshot = next;
+            server.stored = stored;
             await act(async () => {
                 await client.refresh();
             });
+        },
+        store: (sha) => {
+            server.stored = sha;
         },
     };
 }
 
 export async function seededSnapshotClient(
     snapshot: BookSnapshot,
+    isBuilding = false,
 ): Promise<SnapshotClient> {
     const client = new SnapshotClient({
-        fetch: () => Promise.resolve(Response.json(snapshot)),
+        fetch: () =>
+            Promise.resolve(
+                Response.json(snapshot, {
+                    headers: {
+                        ...orderHeader(snapshot.manifestSha),
+                        [BUILDING_HEADER]: String(isBuilding),
+                    },
+                }),
+            ),
         intervalMs: 3_600_000,
         url: '/api/book/snapshot',
         visibility: NEVER_HIDDEN,
@@ -66,6 +89,10 @@ export function WithSnapshot({
     client,
 }: Readonly<{ children: ReactNode; client: SnapshotClient }>) {
     return <SnapshotContext value={client}>{children}</SnapshotContext>;
+}
+
+function orderHeader(stored: string | undefined): Record<string, string> {
+    return stored === undefined ? {} : { [ORDER_HEADER]: stored };
 }
 
 function stopNothing(): void {

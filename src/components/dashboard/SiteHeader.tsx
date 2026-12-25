@@ -3,19 +3,23 @@
 import { cn } from 'cn';
 import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, Suspense, useMemo } from 'react';
+import { type ComponentType, type ReactNode, Suspense, useMemo } from 'react';
 
-import { ControlButton } from '~/components/book/ControlButton';
 import { ViewerStatus } from '~/components/book/viewer/types';
 import { useViewerSelector } from '~/components/book/ViewerProvider';
 import { BuildStatusBadge } from '~/components/dashboard/BuildStatusBadge';
+import { ConnectionBar } from '~/components/dashboard/ConnectionBar';
 import { EditorCrumbs } from '~/components/dashboard/EditorCrumbs';
 import { LocationCrumbs } from '~/components/dashboard/LocationCrumbs';
 import {
     DashboardRoute,
     isCurrentRoute,
+    isKnownAddress,
     routeTitle,
 } from '~/components/dashboard/navigation';
+import { DocumentCrumb, SearchCrumb } from '~/components/dashboard/OpenCrumbs';
+import { TabTitle } from '~/components/dashboard/TabTitle';
+import { ControlButton } from '~/components/toolbar/ControlButton';
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -26,21 +30,36 @@ import { SidebarTrigger } from '~/components/ui/sidebar';
 import { useBrowserHistory } from '~/hooks/useBrowserHistory';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { bookStructure } from '~/lib/book/editing/bookStructure';
+import { entryName } from '~/lib/book/labels';
 import { Outline } from '~/lib/book/outline';
 import { navTree } from '~/lib/book/outlineTree';
 import { usePathname } from '~/lib/i18n/navigation';
 
+const ROUTE_CRUMBS: readonly (readonly [DashboardRoute, ComponentType])[] = [
+    [DashboardRoute.Editor, EditorCrumbs],
+    [DashboardRoute.Research, DocumentCrumb],
+    [DashboardRoute.Search, SearchCrumb],
+];
+
 export function SiteHeader({ actions }: Readonly<{ actions?: ReactNode }>) {
     const t = useTranslations('dashboard');
     const pathname = usePathname();
-    const isBook = isCurrentRoute(pathname, DashboardRoute.Book);
+    const problem = useTranslations('common.problem');
+    const isKnown = isKnownAddress(pathname);
+    const isBook = isKnown && isCurrentRoute(pathname, DashboardRoute.Book);
+    const [, RouteCrumb] =
+        ROUTE_CRUMBS.find(
+            ([route]) => isKnown && isCurrentRoute(pathname, route),
+        ) ?? [];
 
     return (
-        <header className="@container/bar sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center gap-2 rounded-t-xl border-b bg-background/95 backdrop-blur transition-[width,height] ease-linear supports-backdrop-filter:bg-background/80">
-            <div className="flex w-full min-w-0 items-center gap-1 px-4 lg:gap-2 lg:px-6">
+        <header className="@container/bar sticky top-0 z-10 flex h-(--header-height) shrink-0 flex-col rounded-t-xl border-b bg-background transition-[width,height] ease-linear">
+            <div className="flex min-h-0 w-full min-w-0 flex-1 items-center gap-1 px-4 lg:gap-2 lg:px-6">
                 <SidebarTrigger
-                    aria-label={t('header.toggleSidebar')}
                     className="-ms-1.5 rtl:[&_svg]:-scale-x-100"
+                    hasShortcut={
+                        !isCurrentRoute(pathname, DashboardRoute.Editor)
+                    }
                 />
                 <HistoryButtons />
                 <Separator
@@ -59,13 +78,15 @@ export function SiteHeader({ actions }: Readonly<{ actions?: ReactNode }>) {
                             )}
                         >
                             <h1 className="truncate font-medium text-foreground">
-                                {t(routeTitle(pathname))}
+                                {isKnown
+                                    ? t(routeTitle(pathname))
+                                    : problem('missingTitle')}
                             </h1>
                         </BreadcrumbItem>
                         {isBook ? <CurrentLocation /> : null}
-                        {isCurrentRoute(pathname, DashboardRoute.Editor) ? (
+                        {RouteCrumb ? (
                             <Suspense fallback={null}>
-                                <EditorCrumbs />
+                                <RouteCrumb />
                             </Suspense>
                         ) : null}
                     </BreadcrumbList>
@@ -75,6 +96,7 @@ export function SiteHeader({ actions }: Readonly<{ actions?: ReactNode }>) {
                     <BuildStatusBadge />
                 </div>
             </div>
+            <ConnectionBar />
         </header>
     );
 }
@@ -82,7 +104,7 @@ export function SiteHeader({ actions }: Readonly<{ actions?: ReactNode }>) {
 function CurrentLocation() {
     const { snapshot } = useSnapshot();
     const page = useViewerSelector(
-        (state) => (state.status === ViewerStatus.Ready ? state.page : null),
+        (state) => (state.status === ViewerStatus.Idle ? null : state.page),
         null,
     );
     const outline = useMemo(
@@ -97,7 +119,13 @@ function CurrentLocation() {
         () => (snapshot ? navTree(bookStructure(snapshot)) : []),
         [snapshot],
     );
-    return <LocationCrumbs location={location} tree={tree} />;
+    const entry = location?.chapter ?? location?.note;
+    return (
+        <>
+            {entry ? <TabTitle name={entryName(entry)} /> : null}
+            <LocationCrumbs location={location} tree={tree} />
+        </>
+    );
 }
 
 function HistoryButtons() {

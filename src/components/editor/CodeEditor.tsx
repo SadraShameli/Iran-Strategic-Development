@@ -1,76 +1,81 @@
 'use client';
 
-import type { Text } from '@codemirror/state';
-
 import { EditorView } from '@codemirror/view';
 import { useTranslations } from 'next-intl';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
-import { createEditorState, goToLine } from '~/components/editor/codemirror';
+import {
+    createEditorState,
+    type EditorCallbacks,
+    EditorContent,
+    goToLine,
+} from '~/components/editor/codemirror';
+import { TextDirection } from '~/lib/i18n/Locale';
+import { useDirection } from '~/lib/i18n/useDirection';
 import { useFormat } from '~/lib/i18n/useFormat';
 
-export interface CodeEditorProps {
+export interface CodeEditorProps extends EditorCallbacks {
+    readonly content: EditorContent;
     readonly initialLine: null | number;
-    readonly onChange: (doc: Text) => void;
-    readonly onCursor: (line: number, column: number) => void;
     readonly onReady: (view: EditorView | null) => void;
-    readonly onSave: () => void;
-    readonly onSearch: () => void;
-    readonly onSearchChange: (isOpen: boolean, query: string) => void;
     readonly text: string;
 }
 
 export function CodeEditor({
+    content,
     initialLine,
-    onChange,
-    onCursor,
     onReady,
-    onSave,
-    onSearch,
-    onSearchChange,
     text,
+    ...callbacks
 }: CodeEditorProps) {
+    const direction = useDirection();
     const format = useFormat();
     const t = useTranslations('editor');
     const hostRef = useRef<HTMLDivElement>(null);
-    const initialText = useRef(text);
-    const language = useRef({ format, t });
-    const firstLine = useRef(initialLine);
-    const changed = useEffectEvent(onChange);
-    const moved = useEffectEvent(onCursor);
+    const initial = useRef({ content, initialLine, text });
+    const language = useRef({ direction, format, t });
+    const latest = useEffectEvent(() => callbacks);
     const ready = useEffectEvent(onReady);
-    const saved = useEffectEvent(onSave);
-    const searching = useEffectEvent(onSearch);
-    const searched = useEffectEvent(onSearchChange);
 
     useEffect(() => {
         const host = hostRef.current;
         if (!host) return;
+        const { content, initialLine, text } = initial.current;
         const view = new EditorView({
             parent: host,
             state: createEditorState(
-                initialText.current,
+                text,
                 {
                     onChange: (doc) => {
-                        changed(doc);
+                        latest().onChange(doc);
                     },
-                    onCursor: (line, column) => {
-                        moved(line, column);
+                    onCursor: (line) => {
+                        latest().onCursor(line);
+                    },
+                    onGoToLine: () => {
+                        latest().onGoToLine();
+                    },
+                    onMatches: (matches) => {
+                        latest().onMatches(matches);
                     },
                     onSave: () => {
-                        saved();
+                        latest().onSave();
                     },
                     onSearch: () => {
-                        searching();
+                        latest().onSearch();
                     },
-                    onSearchChange: (isOpen, query) => {
-                        searched(isOpen, query);
+                    onSearchClose: () => {
+                        latest().onSearchClose();
                     },
                 },
                 language.current,
+                content,
             ),
         });
-        if (firstLine.current !== null) goToLine(view, firstLine.current);
+        if (initialLine !== null) {
+            goToLine(view, initialLine);
+            view.focus();
+        }
         ready(view);
         return () => {
             ready(null);
@@ -82,7 +87,11 @@ export function CodeEditor({
         <div
             className="h-full min-h-0 [&_.cm-editor]:h-full"
             data-slot="code-editor"
-            dir="rtl"
+            dir={
+                content === EditorContent.Chapter
+                    ? TextDirection.RightToLeft
+                    : TextDirection.LeftToRight
+            }
             ref={hostRef}
         />
     );

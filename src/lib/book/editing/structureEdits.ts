@@ -10,8 +10,10 @@ export enum PlacementPosition {
 export enum StructureOp {
     Insert = 'insert',
     Move = 'move',
+    PutBack = 'put-back',
     Remove = 'remove',
     Rename = 'rename',
+    Undo = 'undo',
 }
 
 export interface EntryRef {
@@ -19,8 +21,21 @@ export interface EntryRef {
     readonly number: number;
 }
 
-export type Expectation =
-    { readonly file: string } | { readonly title: string };
+export interface Expectation {
+    readonly file?: string;
+    readonly title?: string;
+}
+
+export interface LooseText {
+    readonly file: string;
+    readonly kind: EntryKind.Chapter | EntryKind.Note;
+    readonly label?: string;
+}
+
+export interface ManifestGuard {
+    readonly expect: Expectation;
+    readonly manifestSha: string;
+}
 
 export type NewEntry =
     | {
@@ -57,10 +72,26 @@ export type StructureOperation =
       }
     | { readonly entry: EntryRef; readonly op: StructureOp.Remove }
     | {
+          readonly entry: LooseText;
+          readonly op: StructureOp.PutBack;
+          readonly placement: Placement;
+      }
+    | {
           readonly entry: NewEntry;
           readonly op: StructureOp.Insert;
           readonly placement: Placement;
+      }
+    | {
+          readonly op: StructureOp.Undo;
+          readonly text?: TextChange;
+          readonly to: string;
       };
+
+export interface TextChange {
+    readonly after: string;
+    readonly before: string;
+    readonly file: string;
+}
 
 export function expectationOf(node: BookNode): Expectation {
     if (node.kind === EntryKind.Part) return { title: node.part.title };

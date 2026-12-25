@@ -3,9 +3,9 @@ import 'server-only';
 import {
     CONTENT_DIRECTORY,
     MANIFEST_FILE,
-    retitled,
 } from '~/lib/book/editing/contentPath';
 import {
+    alreadyListed,
     alreadyWritten,
     type EditRefusal,
     entryGone,
@@ -17,20 +17,32 @@ import {
     manifestMissing,
     notWritten,
     titleNeeded,
+    undoTooLate,
 } from '~/lib/book/editing/editRefusals';
 import { fileForEntry } from '~/lib/book/editing/fileNames';
 import {
     attachFile,
     type EditResult,
-    type EntryRef,
     insertEntry,
+    type ListedEntry,
     moveEntry,
-    type NewEntry,
-    type Placement,
-    Position,
+    newManifest,
     removeEntry,
     renameEntry,
 } from '~/lib/book/editing/manifestEdits';
+import { retitled } from '~/lib/book/editing/retitled';
+import {
+    type EntryRef,
+    type Expectation,
+    type LooseText,
+    type ManifestGuard,
+    type NewEntry,
+    type Placement,
+    PlacementPosition,
+    StructureOp,
+    type StructureOperation,
+    type TextChange,
+} from '~/lib/book/editing/structureEdits';
 import {
     type BookManifest,
     manifestChapters,
@@ -39,6 +51,9 @@ import {
     parseManifest,
     writtenEntries,
 } from '~/lib/book/manifest';
+import { headingTitle } from '~/lib/book/markdown';
+import { type NewBook } from '~/lib/book/newBook';
+import { RevisionKind } from '~/lib/book/revisionKind';
 import { EntryKind } from '~/lib/book/snapshot';
 import {
     type ContentFile,
@@ -46,19 +61,11 @@ import {
     SaveStatus,
 } from '~/server/book/ContentStore';
 import { db, type Queries } from '~/server/db';
-import { RevisionKind } from '~/server/db/schema';
 
 export enum EditStatus {
     Saved = 'saved',
     Conflict = 'conflict',
     Invalid = 'invalid',
-}
-
-export enum StructureOp {
-    Insert = 'insert',
-    Move = 'move',
-    Rename = 'rename',
-    Remove = 'remove',
 }
 
 export type EditOutcome =
@@ -71,50 +78,8 @@ export type EditOutcome =
           readonly file?: string;
           readonly manifestSha: string;
           readonly status: EditStatus.Saved;
+          readonly text?: TextChange;
       };
-
-export interface EntryExpectation {
-    readonly file?: string;
-    readonly title?: string;
-}
-
-export interface ManifestGuard {
-    readonly expect: EntryExpectation;
-    readonly manifestSha: string;
-}
-
-export type StructureOperation =
-    | {
-          readonly entry: EntryRef;
-          readonly label?: string;
-          readonly op: StructureOp.Rename;
-          readonly title?: string;
-      }
-    | {
-          readonly entry: EntryRef;
-          readonly op: StructureOp.Move;
-          readonly placement: Placement;
-      }
-    | { readonly entry: EntryRef; readonly op: StructureOp.Remove }
-    | {
-          readonly entry: NewEntryRequest;
-          readonly op: StructureOp.Insert;
-          readonly placement: Placement;
-      };
-
-type NewEntryRequest =
-    | {
-          readonly kind: EntryKind.Chapter;
-          readonly title: string;
-          readonly write?: boolean;
-      }
-    | {
-          readonly kind: EntryKind.Note;
-          readonly label: string;
-          readonly title: string;
-          readonly write?: boolean;
-      }
-    | { readonly kind: EntryKind.Part; readonly title: string };
 
 interface OpenManifest {
     readonly current: ContentFile;
@@ -146,6 +111,13 @@ class BookEdit {
                     ),
                 );
             }
+            case StructureOp.PutBack: {
+                return this.#putBack(
+                    open,
+                    operation.entry,
+                    operation.placement,
+                );
+            }
             case StructureOp.Remove: {
                 return this.#save(
                     current,
@@ -154,6 +126,9 @@ class BookEdit {
             }
             case StructureOp.Rename: {
                 return this.#rename(open, operation);
+            }
+            case StructureOp.Undo: {
+                return this.#undo(current, operation);
             }
         }
     }
@@ -186,10 +161,8 @@ class BookEdit {
         part: null | number,
         title: string,
     ): Promise<string> {
-        const prefix = `${CONTENT_DIRECTORY}/`;
-        const existing = await this.store.list();
         const taken = [
-            ...existing.map((file) => file.slice(prefix.length)),
+            ...(await this.#storedFiles()),
             ...writtenEntries(open.manifest).map((entry) => entry.file),
         ];
         const partTitle =
@@ -203,7 +176,7 @@ class BookEdit {
 
     async #insert(
         open: OpenManifest,
-        entry: NewEntryRequest,
+        entry: NewEntry,
         placement: Placement,
     ): Promise<EditOutcome> {
         if (entry.kind === EntryKind.Part || entry.write !== true) {
@@ -218,7 +191,7 @@ class BookEdit {
             partOf(open.manifest, placement),
             entry.title,
         );
-        const written: NewEntry =
+        const written: ListedEntry =
             entry.kind === EntryKind.Chapter
                 ? { file, kind: entry.kind, title: entry.title }
                 : {
@@ -246,6 +219,31 @@ class BookEdit {
         return ref === null || isExpected(manifest, ref, guard.expect)
             ? { current, manifest }
             : conflict(manifestChanged(), current.sha256);
+    }
+
+    async #putBack(
+        open: OpenManifest,
+        { file, kind, label }: LooseText,
+        placement: Placement,
+    ): Promise<EditOutcome> {
+        const stored = await this.store.lock(file);
+        if (stored === null) return invalid(fileMissing(file));
+        const listed = stored.file.slice(`${CONTENT_DIRECTORY}/`.length);
+        const isListed = writtenEntries(open.manifest).some(
+            (entry) => entry.file === listed,
+        );
+        if (isListed) return invalid(alreadyListed(stored.file));
+        const title = headingTitle(stored.text) ?? listed;
+        return this.#save(
+            open.current,
+            insertEntry(
+                open.current.text,
+                kind === EntryKind.Note
+                    ? { file: listed, kind, label: label ?? title, title }
+                    : { file: listed, kind, title },
+                placement,
+            ),
+        );
     }
 
     async #rename(
@@ -286,20 +284,24 @@ class BookEdit {
                   }
                 : await this.#save(open.current, labelled);
         return outcome.status === EditStatus.Saved
-            ? { ...outcome, file: repoFile }
+            ? {
+                  ...outcome,
+                  ...changedText(repoFile, chapter.sha256, saved.sha256),
+              }
             : outcome;
     }
 
     async #save(
         current: ContentFile,
         edited: EditResult,
+        kind: RevisionKind = RevisionKind.Saved,
     ): Promise<EditOutcome> {
         if (!edited.ok) return invalid(edited);
         const saved = await this.store.write(
             MANIFEST_FILE,
             edited.text,
             current.sha256,
-            { author: this.author, kind: RevisionKind.Saved },
+            { author: this.author, kind },
         );
         if (saved.status === SaveStatus.Saved) {
             return { manifestSha: saved.sha256, status: EditStatus.Saved };
@@ -309,12 +311,88 @@ class BookEdit {
             : conflict(manifestChanged(), saved.current.sha256);
     }
 
+    async #storedFiles(): Promise<string[]> {
+        const files = await this.store.list();
+        return files.map((file) => file.slice(CONTENT_DIRECTORY.length + 1));
+    }
+
+    async #undo(
+        current: ContentFile,
+        { text, to }: Extract<StructureOperation, { op: StructureOp.Undo }>,
+    ): Promise<EditOutcome> {
+        const order = await this.store.earlierText(MANIFEST_FILE, to);
+        if (order === null) return invalid(undoTooLate());
+        const isTextUndone = await this.#undoText(text);
+        if (!isTextUndone) return invalid(undoTooLate());
+        const saved = await this.#save(
+            current,
+            { ok: true, text: order },
+            RevisionKind.Restored,
+        );
+        return text !== undefined && saved.status === EditStatus.Saved
+            ? { ...saved, ...changedText(text.file, text.after, text.before) }
+            : saved;
+    }
+
+    async #undoText(change: TextChange | undefined): Promise<boolean> {
+        if (change === undefined) return true;
+        const { after, before, file } = change;
+        const text = await this.store.earlierText(file, before);
+        if (text === null) return false;
+        const saved = await this.store.write(file, text, after, {
+            author: this.author,
+            kind: RevisionKind.Restored,
+        });
+        return saved.status === SaveStatus.Saved;
+    }
+
     async apply(
         operation: StructureOperation,
         guard: ManifestGuard,
     ): Promise<EditOutcome> {
         const open = await this.#open(guard, referenceOf(operation));
-        return 'status' in open ? open : this.#apply(open, operation);
+        if (!('status' in open)) return this.#apply(open, operation);
+        const isTooLate =
+            operation.op === StructureOp.Undo &&
+            open.status === EditStatus.Conflict;
+        return isTooLate ? invalid(undoTooLate()) : open;
+    }
+
+    async startBook({ chapter, title }: NewBook): Promise<EditOutcome> {
+        const existing = await this.store.lock(MANIFEST_FILE);
+        if (existing !== null) {
+            return conflict(manifestChanged(), existing.sha256);
+        }
+        const file = fileForEntry({
+            kind: EntryKind.Chapter,
+            part: null,
+            taken: await this.#storedFiles(),
+            title: chapter,
+        });
+        const repoFile = `${CONTENT_DIRECTORY}/${file}`;
+        const change = { author: this.author, kind: RevisionKind.Created };
+        const manifest = await this.store.write(
+            MANIFEST_FILE,
+            newManifest(title, file),
+            null,
+            change,
+        );
+        if (manifest.status === SaveStatus.Conflict) {
+            return invalid(manifestChanged());
+        }
+        const created = await this.store.write(
+            repoFile,
+            `# ${chapter}\n`,
+            null,
+            change,
+        );
+        return created.status === SaveStatus.Conflict
+            ? invalid(fileAppeared(repoFile))
+            : {
+                  file: repoFile,
+                  manifestSha: manifest.sha256,
+                  status: EditStatus.Saved,
+              };
     }
 
     async startWriting(
@@ -374,6 +452,10 @@ export class BookEditor {
         return this.#edit(author, (edit) => edit.apply(operation, guard));
     }
 
+    startBook(book: NewBook, author: string): Promise<EditOutcome> {
+        return this.#edit(author, (edit) => edit.startBook(book));
+    }
+
     startWriting(
         ref: EntryRef,
         guard: ManifestGuard,
@@ -384,6 +466,14 @@ export class BookEditor {
             edit.startWriting(ref, guard, title),
         );
     }
+}
+
+function changedText(
+    file: string,
+    before: string,
+    after: string,
+): { readonly text?: TextChange } {
+    return before === after ? {} : { text: { after, before, file } };
 }
 
 function conflict(refusal: EditRefusal, manifestSha: string): EditOutcome {
@@ -397,7 +487,7 @@ function invalid({ detail, error }: EditRefusal): EditOutcome {
 function isExpected(
     manifest: BookManifest,
     ref: EntryRef,
-    expected: EntryExpectation,
+    expected: Expectation,
 ): boolean {
     const entry = [
         ...manifestParts(manifest),
@@ -415,7 +505,8 @@ function isExpected(
 }
 
 function partOf(manifest: BookManifest, placement: Placement): null | number {
-    if (placement.position === Position.End) return placement.part ?? null;
+    if (placement.position === PlacementPosition.End)
+        return placement.part ?? null;
     if (placement.target.kind !== EntryKind.Chapter) return null;
     const { number } = placement.target;
     return (
@@ -448,7 +539,7 @@ function plannedEntryOf(
     };
 }
 
-function plannedOf(entry: NewEntryRequest): NewEntry {
+function plannedOf(entry: NewEntry): ListedEntry {
     switch (entry.kind) {
         case EntryKind.Chapter: {
             return { kind: entry.kind, title: entry.title };
@@ -463,9 +554,15 @@ function plannedOf(entry: NewEntryRequest): NewEntry {
 }
 
 function referenceOf(operation: StructureOperation): EntryRef | null {
-    if (operation.op !== StructureOp.Insert) return operation.entry;
+    if (operation.op === StructureOp.Undo) return null;
+    if (
+        operation.op !== StructureOp.Insert &&
+        operation.op !== StructureOp.PutBack
+    ) {
+        return operation.entry;
+    }
     const { placement } = operation;
-    if (placement.position !== Position.End) return placement.target;
+    if (placement.position !== PlacementPosition.End) return placement.target;
     return placement.part === undefined
         ? null
         : { kind: EntryKind.Part, number: placement.part };

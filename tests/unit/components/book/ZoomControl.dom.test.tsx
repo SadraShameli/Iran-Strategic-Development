@@ -5,6 +5,7 @@ import {
     ZoomControl,
     type ZoomControlProps,
 } from '~/components/book/ZoomControl';
+import { signOnTheLeft } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 
 import { click, mount, type Mounted, press, textOf } from '../dom';
@@ -138,7 +139,7 @@ describe('ZoomControl', () => {
     it('shows Persian percentages and applies the same zoom', () => {
         const props = render({}, Locale.Persian);
         const level = button('میزان بزرگ‌نمایی');
-        expect(textOf(level)).toBe('۱۲۵٪');
+        expect(textOf(level)).toBe(signOnTheLeft('۱۲۵', '٪'));
 
         press(level, 'Enter');
         expect(
@@ -146,7 +147,11 @@ describe('ZoomControl', () => {
                 .slice(-3)
                 .map((item) => textOf(item)),
         ).toEqual(['پهنای صفحه', 'کل صفحه', 'خودکار']);
-        click(menuItems().find((item) => textOf(item) === '۲۰۰٪') ?? null);
+        click(
+            menuItems().find(
+                (item) => textOf(item) === signOnTheLeft('۲۰۰', '٪'),
+            ) ?? null,
+        );
 
         expect(props.onZoom).toHaveBeenCalledWith(2);
     });

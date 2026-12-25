@@ -10,26 +10,16 @@ import type { PartProgress } from '~/lib/book/overview/partProgress';
 import { Persian } from '~/components/book/Persian';
 import { BarPlot } from '~/components/overview/BarPlot';
 import { partChaptersHref } from '~/components/overview/chapterFilter';
-import {
-    Card,
-    CardAction,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '~/components/ui/card';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '~/components/ui/tooltip';
+import { ChartCard } from '~/components/overview/ChartCard';
+import { ChartRow } from '~/components/overview/ChartRow';
+import { useAnchorNavigation } from '~/hooks/useAnchorNavigation';
 import { TextDirection } from '~/lib/i18n/Locale';
-import { Link, usePathname } from '~/lib/i18n/navigation';
+import { usePathname } from '~/lib/i18n/navigation';
 import { useDirection } from '~/lib/i18n/useDirection';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 const PROGRESS_COLORS = {
-    planned: { color: 'var(--planned)' },
+    planned: { color: 'var(--input)' },
     written: { color: 'var(--foreground)' },
 };
 
@@ -44,48 +34,35 @@ export function PartsProgress({
     parts,
 }: Readonly<{ parts: readonly PartProgress[] }>) {
     const t = useTranslations('overview.charts');
+    const table = useTranslations('overview.table');
     const format = useFormat();
     const direction = useDirection();
+    const goToAnchor = useAnchorNavigation();
+    const pathname = usePathname();
+    const params = useSearchParams();
     const written = parts.reduce((sum, part) => sum + part.written, 0);
     const total = parts.reduce((sum, part) => sum + part.total, 0);
     const longest = Math.max(...parts.map((part) => part.total));
-    return (
-        <Card
-            className="@container/chart min-w-0 [--planned:oklch(0.8_0_0)] dark:[--planned:oklch(0.45_0_0)]"
-            size="sm"
-        >
-            <CardHeader>
-                <CardTitle>{t('progress')}</CardTitle>
-                <CardDescription>
-                    {t('progressDetail', {
-                        total: format.count(total),
-                        totalCount: total,
-                        written: format.count(written),
-                    })}
-                </CardDescription>
-                <CardAction className="flex gap-3 text-xs text-muted-foreground">
-                    <LegendKey className="bg-foreground" label={t('written')} />
-                    <LegendKey
-                        className="bg-(--planned)"
-                        label={t('planned')}
-                    />
-                </CardAction>
-            </CardHeader>
-            <CardContent className="flex flex-1">
-                <div className="relative flex flex-1">
-                    <ol
-                        aria-label={t('progress')}
-                        className="flex flex-1 flex-col"
-                    >
-                        {parts.map((part) => (
-                            <ProgressRow key={part.key} progress={part} />
-                        ))}
-                    </ol>
-                    <div className="pointer-events-none absolute inset-x-0 top-2.5 -bottom-2.5 @md/chart:inset-y-0 @md/chart:inset-s-1/2 @md/chart:inset-e-14">
+    const rowOf = ({ key, part, planned, total, written }: PartProgress) => {
+        const counts = {
+            planned: format.count(planned),
+            total: format.count(total),
+            totalCount: total,
+            written: format.count(written),
+        };
+        const href = partChaptersHref(
+            pathname,
+            new URLSearchParams(params),
+            part?.number ?? null,
+        );
+        return (
+            <ChartRow
+                bar={
+                    <>
                         <BarPlot
                             config={PROGRESS_COLORS}
                             longest={longest}
-                            rows={parts}
+                            row={{ key, planned, written }}
                         >
                             <BarStack radius={TIP_RADIUS[direction]}>
                                 <Bar
@@ -96,7 +73,7 @@ export function PartsProgress({
                                         <Rectangle
                                             {...bar}
                                             width={
-                                                parts[bar.index]?.planned
+                                                planned > 0
                                                     ? withGap(bar.width)
                                                     : bar.width
                                             }
@@ -110,10 +87,44 @@ export function PartsProgress({
                                 />
                             </BarStack>
                         </BarPlot>
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
+                        <span className="min-w-12 shrink-0 text-end">
+                            {t('share', counts)}
+                        </span>
+                    </>
+                }
+                description={t('openPart')}
+                href={href}
+                key={key}
+                number={part ? format.number(part.number) : null}
+                onNavigate={goToAnchor(href)}
+                spoken={t('part', counts)}
+                title={
+                    part ? (
+                        <Persian className="ltr:text-end">{part.title}</Persian>
+                    ) : (
+                        table('withoutPart')
+                    )
+                }
+            />
+        );
+    };
+    return (
+        <ChartCard
+            description={t('progressDetail', {
+                total: format.count(total),
+                totalCount: total,
+                written: format.count(written),
+            })}
+            legend={
+                <span className="flex gap-3 text-xs text-muted-foreground">
+                    <LegendKey className="bg-foreground" label={t('written')} />
+                    <LegendKey className="bg-input" label={t('planned')} />
+                </span>
+            }
+            title={t('progress')}
+        >
+            {parts.map((part) => rowOf(part))}
+        </ChartCard>
     );
 }
 
@@ -129,71 +140,6 @@ function LegendKey({
             />
             {label}
         </span>
-    );
-}
-
-function ProgressRow({ progress }: Readonly<{ progress: PartProgress }>) {
-    const t = useTranslations('overview.charts');
-    const table = useTranslations('overview.table');
-    const format = useFormat();
-    const pathname = usePathname();
-    const params = useSearchParams();
-    const { part, planned, total, written } = progress;
-    const counts = {
-        planned: format.count(planned),
-        total: format.count(total),
-        totalCount: total,
-        written: format.count(written),
-    };
-    return (
-        <li className="relative min-h-12 flex-1 @md/chart:min-h-8">
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <Link
-                        className="absolute -inset-x-2 inset-y-0 flex justify-between gap-2 rounded-md px-2 text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring @max-md/chart:pt-1 @md/chart:items-center @md/chart:gap-0"
-                        href={partChaptersHref(
-                            pathname,
-                            new URLSearchParams(params),
-                            part?.number ?? null,
-                        )}
-                    >
-                        <span className="flex min-w-0 gap-2 @md/chart:w-1/2 @md/chart:pe-4">
-                            <span className="min-w-4 shrink-0 text-subtle-foreground tabular-nums">
-                                {part ? format.number(part.number) : null}
-                            </span>
-                            {part ? (
-                                <Persian className="truncate">
-                                    {part.title}
-                                </Persian>
-                            ) : (
-                                <span className="truncate">
-                                    {table('withoutPart')}
-                                </span>
-                            )}
-                        </span>
-                        <span
-                            aria-hidden
-                            className="shrink-0 text-xs/5 font-medium tabular-nums"
-                        >
-                            {t('share', counts)}
-                        </span>
-                        <span className="sr-only">{t('part', counts)}</span>
-                    </Link>
-                </TooltipTrigger>
-                <TooltipContent className="flex-col items-start gap-0.5">
-                    {part ? (
-                        <Persian className="font-medium">
-                            {part.label}: {part.title}
-                        </Persian>
-                    ) : (
-                        <span className="font-medium">
-                            {table('withoutPart')}
-                        </span>
-                    )}
-                    <span className="opacity-80">{t('split', counts)}</span>
-                </TooltipContent>
-            </Tooltip>
-        </li>
     );
 }
 

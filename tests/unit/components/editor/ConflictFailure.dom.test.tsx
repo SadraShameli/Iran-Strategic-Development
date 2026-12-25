@@ -4,7 +4,7 @@ import {
     ConflictDialog,
     type ConflictDialogProps,
 } from '~/components/editor/ConflictDialog';
-import { FailureKind } from '~/components/editor/requestFailure';
+import { FailureKind } from '~/lib/request/requestFailure';
 
 import { mount, type Mounted, textOf } from '../dom';
 
@@ -24,6 +24,8 @@ describe('a conflict', () => {
                 failure={null}
                 isBusy={false}
                 mine="ریحان"
+                onBack={vi.fn()}
+                onClosed={vi.fn()}
                 onKeepMine={vi.fn()}
                 onTakeTheirs={vi.fn()}
                 {...change}
@@ -40,7 +42,7 @@ describe('a conflict', () => {
 
     it('says inside the dialog why my version was not saved', () => {
         const dialog = show({
-            failure: { kind: FailureKind.SignedOut, reason: 'Sign in.' },
+            failure: { detail: 'Sign in.', kind: FailureKind.SignedOut },
         });
 
         const alert = dialog?.querySelector('[role="alert"]');

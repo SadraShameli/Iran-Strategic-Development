@@ -1,11 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { OutlineNavigatorDialog } from '~/components/dashboard/OutlineNavigator';
+import { OutlineNavigatorDialog } from '~/components/dashboard/OutlineNavigatorDialog';
+import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { bookStructure } from '~/lib/book/editing/bookStructure';
 import { NavKind, type NavNode, navTree } from '~/lib/book/outlineTree';
 import { Locale } from '~/lib/i18n/Locale';
 
-import { click, mount, type Mounted, press, textOf, type } from '../dom';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    settle,
+    textOf,
+    type,
+} from '../dom';
 import { sampleSnapshot } from '../fixtures';
 
 const tree = navTree(bookStructure(sampleSnapshot()));
@@ -20,6 +29,12 @@ function dialog(): HTMLElement {
     );
     if (!element) throw new Error('no dialog');
     return element;
+}
+
+function here(): string[] {
+    return [
+        ...listbox('Sections').querySelectorAll('[aria-current="location"]'),
+    ].map((row) => textOf(row));
 }
 
 function input(): HTMLInputElement {
@@ -41,6 +56,18 @@ function listbox(name: string): HTMLElement {
     );
     if (!element) throw new Error(`no ${name} list`);
     return element;
+}
+
+function openingWindow(isOpen: boolean) {
+    return (
+        <OutlineNavigatorDialog
+            activePage={null}
+            isOpen={isOpen}
+            onGo={vi.fn()}
+            onOpenChange={vi.fn()}
+            tree={tree}
+        />
+    );
 }
 
 function optionNamed(name: string, text: string): HTMLElement {
@@ -91,6 +118,74 @@ describe('OutlineNavigatorDialog', () => {
                 ?.getAttribute('aria-selected'),
         ).toBe('true');
         expect(document.activeElement).toBe(input());
+    });
+
+    it('marks the section that is being read, or its closed parent', () => {
+        ({ view } = render(31));
+        expect(here()).toEqual(['آغاز فصل']);
+        press(input(), 'ArrowRight');
+        press(input(), 'ArrowRight');
+        expect(here()).toEqual(['پشت‌بام']);
+    });
+
+    it('never cuts a title off', () => {
+        ({ view } = render(31));
+
+        expect(dialog().querySelectorAll('.truncate')).toHaveLength(0);
+        type(input(), 'پشت');
+        expect(dialog().querySelectorAll('.truncate')).toHaveLength(0);
+    });
+
+    it.each([
+        [Locale.English, 'Close'],
+        [Locale.Persian, 'بستن'],
+        [Locale.Dutch, 'Sluiten'],
+    ])('has a close button in %s', (locale, label) => {
+        ({ view } = render(31, locale));
+
+        expect(
+            dialog()
+                .querySelector('[data-slot="window-close"]')
+                ?.getAttribute('aria-label'),
+        ).toBe(label);
+    });
+
+    it.each([
+        [SnapshotStatus.Ready, 'No chapters yet'],
+        [SnapshotStatus.Missing, 'No PDF yet'],
+        [SnapshotStatus.Unreachable, 'No connection'],
+        [SnapshotStatus.SignedOut, 'Your login has ended'],
+    ])('explains why there is no outline: %s', (status, title) => {
+        view = mount(
+            <OutlineNavigatorDialog
+                activePage={null}
+                isOpen
+                onGo={vi.fn()}
+                onOpenChange={vi.fn()}
+                status={status}
+                tree={[]}
+            />,
+        );
+
+        expect(textOf(dialog())).toContain(title);
+        expect(dialog().querySelector('[role="listbox"]')).toBeNull();
+        expect(dialog().querySelector('input') === null).toBe(
+            status === SnapshotStatus.Ready,
+        );
+    });
+
+    it('gives the focus back to the button that opened it', async () => {
+        const opener = document.createElement('button');
+        document.body.append(opener);
+        opener.focus();
+        view = mount(openingWindow(true));
+        expect(document.activeElement).toBe(input());
+
+        view.rerender(openingWindow(false));
+        await settle();
+
+        expect(document.activeElement).toBe(opener);
+        opener.remove();
     });
 
     it('moves between chapters with the arrow keys and shows their sections', () => {
@@ -186,6 +281,13 @@ describe('OutlineNavigatorDialog', () => {
         expect(rendered.onGo).toHaveBeenCalledTimes(1);
     });
 
+    it('follows the direction of the typed text', () => {
+        ({ view } = render(1));
+        type(input(), 'پشت');
+
+        expect(input().getAttribute('dir')).toBe('auto');
+    });
+
     it('clears the search with Escape before closing', () => {
         ({ view } = render(1));
         type(input(), 'پشت');
@@ -201,6 +303,6 @@ describe('OutlineNavigatorDialog', () => {
 
         type(input(), 'zzzz');
 
-        expect(textOf(dialog())).toContain('No heading matches');
+        expect(textOf(dialog())).toContain('Nothing found');
     });
 });

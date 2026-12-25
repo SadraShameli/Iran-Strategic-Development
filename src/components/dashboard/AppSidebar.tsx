@@ -13,12 +13,12 @@ import { AccountRow } from '~/components/dashboard/AccountRow';
 import {
     DashboardRoute,
     isCurrentRoute,
-    navigationFor,
+    NAVIGATION,
 } from '~/components/dashboard/navigation';
 import { OutlineNav } from '~/components/dashboard/OutlineNav';
 import { SidebarResizeHandle } from '~/components/dashboard/SidebarResizeHandle';
-import { useEditing } from '~/components/editor/EditingProvider';
 import { SearchField } from '~/components/search/SearchPalette';
+import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import {
     Sidebar,
     SidebarContent,
@@ -31,11 +31,9 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '~/components/ui/sidebar';
-import { Skeleton } from '~/components/ui/skeleton';
+import { Skeleton, SkeletonRows } from '~/components/ui/skeleton';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { Link, usePathname } from '~/lib/i18n/navigation';
-
-const OUTLINE_PLACEHOLDER_WIDTHS = ['72%', '58%', '80%', '64%', '76%'];
 
 export function AppSidebar({
     account,
@@ -44,13 +42,16 @@ export function AppSidebar({
     const site = useTranslations('common.site');
     const t = useTranslations('dashboard');
     const pathname = usePathname();
-    const { snapshot } = useSnapshot();
-    const { isEnabled } = useEditing();
+    const { snapshot, status } = useSnapshot();
     const { setOpenMobile } = useSidebar();
     const activePage = useViewerSelector(
         (state) => (state.status === ViewerStatus.Ready ? state.page : null),
         null,
     );
+
+    const closeDrawer = () => {
+        setOpenMobile(false);
+    };
 
     return (
         <Sidebar collapsible="icon" {...props}>
@@ -65,90 +66,86 @@ export function AppSidebar({
                             <Link
                                 aria-label={site('name')}
                                 href={DashboardRoute.Overview}
-                                onClick={() => {
-                                    setOpenMobile(false);
-                                }}
+                                onClick={closeDrawer}
                             >
                                 <span className="flex size-8 shrink-0">
                                     <Logo className="size-8" />
                                 </span>
                                 <span className="grid min-w-0 flex-1 leading-tight">
                                     <span className="truncate font-semibold">
-                                        {site('nameLead')}
+                                        {site('name')}
                                     </span>
                                     <span className="truncate text-xs text-muted-foreground">
-                                        {site('nameRest')}
+                                        {site('reform')}
                                     </span>
                                 </span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
-                    <SidebarMenuItem>
-                        <SearchField />
-                    </SidebarMenuItem>
+                    <SearchField />
                 </SidebarMenu>
             </SidebarHeader>
-            <SidebarContent
-                onClick={({ target }) => {
-                    if (target instanceof Element && target.closest('a')) {
-                        setOpenMobile(false);
-                    }
-                }}
+            <div
+                className="flex min-h-0 flex-1 flex-col low:overflow-y-auto"
+                data-slot="sidebar-pages"
             >
-                <SidebarGroup>
+                <SidebarGroup className="shrink-0">
                     <SidebarGroupContent>
                         <SidebarMenu>
-                            {navigationFor(isEnabled).map(
-                                ({ href, icon: Icon, title }) => (
-                                    <SidebarMenuItem key={href}>
-                                        <SidebarMenuButton
-                                            aria-current={
-                                                isCurrentRoute(pathname, href)
-                                                    ? 'page'
-                                                    : undefined
-                                            }
-                                            asChild
-                                            isActive={isCurrentRoute(
-                                                pathname,
-                                                href,
-                                            )}
-                                            tooltip={t(title)}
-                                        >
-                                            <Link href={href}>
-                                                <Icon />
-                                                <span>{t(title)}</span>
-                                            </Link>
-                                        </SidebarMenuButton>
-                                    </SidebarMenuItem>
-                                ),
-                            )}
-                        </SidebarMenu>
-                    </SidebarGroupContent>
-                </SidebarGroup>
-                {snapshot ? (
-                    <OutlineNav activePage={activePage} snapshot={snapshot} />
-                ) : (
-                    <SidebarGroup
-                        aria-busy
-                        className="group-data-[collapsible=icon]:hidden"
-                    >
-                        <SidebarMenu className="gap-3 px-2 pt-2">
-                            {OUTLINE_PLACEHOLDER_WIDTHS.map((width) => (
-                                <SidebarMenuItem
-                                    className="flex items-center gap-2"
-                                    key={width}
-                                >
-                                    <Skeleton className="size-5 rounded-md" />
-                                    <Skeleton
-                                        className="h-4"
-                                        style={{ width }}
-                                    />
+                            {NAVIGATION.map(({ href, icon: Icon, title }) => (
+                                <SidebarMenuItem key={href}>
+                                    <SidebarMenuButton
+                                        aria-current={
+                                            isCurrentRoute(pathname, href)
+                                                ? 'page'
+                                                : undefined
+                                        }
+                                        asChild
+                                        isActive={isCurrentRoute(
+                                            pathname,
+                                            href,
+                                        )}
+                                        tooltip={t(title)}
+                                    >
+                                        <Link href={href} onClick={closeDrawer}>
+                                            <Icon />
+                                            <span>{t(title)}</span>
+                                        </Link>
+                                    </SidebarMenuButton>
                                 </SidebarMenuItem>
                             ))}
                         </SidebarMenu>
-                    </SidebarGroup>
-                )}
-            </SidebarContent>
+                    </SidebarGroupContent>
+                </SidebarGroup>
+                <SidebarContent
+                    className="low:flex-none"
+                    onClick={({ target }) => {
+                        if (target instanceof Element && target.closest('a')) {
+                            closeDrawer();
+                        }
+                    }}
+                >
+                    {snapshot ? (
+                        <OutlineNav
+                            activePage={activePage}
+                            snapshot={snapshot}
+                        />
+                    ) : status === SnapshotStatus.Loading ? (
+                        <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+                            <SkeletonRows
+                                barClassName="h-4"
+                                className="gap-3 px-2 pt-2"
+                                renderRow={(bar) => (
+                                    <div className="flex items-center gap-2">
+                                        <Skeleton className="size-5" />
+                                        {bar}
+                                    </div>
+                                )}
+                            />
+                        </SidebarGroup>
+                    ) : null}
+                </SidebarContent>
+            </div>
             <SidebarFooter>
                 <AccountRow account={account} />
             </SidebarFooter>

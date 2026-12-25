@@ -5,6 +5,7 @@ import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
 export const LOGIN_PATH = '/login';
 export const HOME_PATH = '/dashboard';
 export const NEXT_PARAM = 'next';
+export const REQUESTED_ADDRESS_HEADER = 'x-requested-address';
 
 const PRIVATE_PATHS = ['/book', HOME_PATH, '/edit', '/research', '/search'];
 const PLACEHOLDER_ORIGIN = 'http://site.invalid';
@@ -15,11 +16,9 @@ export function isPrivatePath(pathname: string): boolean {
     );
 }
 
-export function loginRedirect(pathname: string, search: string): string {
-    const { locale } = splitLocale(pathname);
-    const params = new URLSearchParams({
-        [NEXT_PARAM]: `${pathname}${search}`,
-    });
+export function loginRedirect(address: string): string {
+    const { locale } = splitLocale(address);
+    const params = new URLSearchParams({ [NEXT_PARAM]: address });
     return `${localizedPath(LOGIN_PATH, locale)}?${params.toString()}`;
 }
 

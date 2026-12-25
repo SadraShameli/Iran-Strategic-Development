@@ -19,19 +19,22 @@ export const persianSearchMessages: Translated<typeof searchMessages> = {
         label: 'شیوه جست‌وجو',
         wholeWord: 'واژه کامل',
     },
-    noMatches: 'برای «<query>{text}</query>» چیزی پیدا نشد',
-    note: 'یادداشت',
+    order: {
+        bestMatch: 'مرتبط‌ترین',
+        book: 'به ترتیب کتاب',
+        label: 'ترتیب',
+    },
     palette: {
+        allChapters: 'دیدن همه {total} فصل و یادداشت',
         chaptersAndNotes: 'فصل‌ها و یادداشت‌ها',
         description:
             'در همه صفحه‌ها جست‌وجو کنید یا به یک فصل، یادداشت یا شماره صفحه بروید.',
-        empty: 'هنوز فصلی وجود ندارد.',
+        empty: 'هنوز فصلی نیست',
         goTo: 'رفتن به',
         goToPage: 'رفتن به صفحه {page}',
         matches: 'در متن کتاب',
-        noMatches: 'برای «<query>{text}</query>» چیزی پیدا نشد.',
-        placeholder: 'جست‌وجو در کتاب یا شماره صفحه…',
-        planned: 'در برنامه',
+        pageCount: '{count, plural, other {کتاب {total} صفحه دارد.}}',
+        placeholder: 'واژه یا شماره صفحه…',
         searching: 'در حال جست‌وجو…',
         seeAll: '{count, plural, other {دیدن همه {total} نتیجه}}',
         suggestions: 'پیشنهادها',
@@ -43,9 +46,7 @@ export const persianSearchMessages: Translated<typeof searchMessages> = {
         noMatchesHint: 'واژه‌های کمتر یا املای دیگری را امتحان کنید.',
         noMatchesNarrowed:
             'برای نتیجه بیشتر، همه کتاب را با حالت «شامل» جست‌وجو کنید.',
-        reset: 'برداشتن محدودیت‌ها',
-        showing: 'نمایش {shown} نتیجه از {total} نتیجه',
-        showMore: 'نمایش بیشتر',
+        reset: 'برداشتن فیلترها',
         start: 'جست‌وجو در همه واژه‌های کتاب',
         startHint:
             'املاهای گوناگون فارسی یکسان به شمار می‌آیند: «ی» و «ک» با شکل فارسی یا عربی، با نیم‌فاصله یا بدون آن، و رقم‌های فارسی، عربی یا لاتین.',
@@ -55,7 +56,7 @@ export const persianSearchMessages: Translated<typeof searchMessages> = {
     scope: {
         chapter: 'فصل {number}',
         everywhere: 'همه کتاب',
-        label: 'محدوده',
+        label: 'جست‌وجو در',
         note: 'یادداشت {number}',
     },
     title: 'جست‌وجو',

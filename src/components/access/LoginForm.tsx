@@ -1,38 +1,55 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type ComponentProps, useId, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
+import { PasswordInput } from '~/components/access/PasswordInput';
+import { FormProblem } from '~/components/front/FormProblem';
+import { PUBLIC_INPUT, PublicField } from '~/components/front/PublicField';
+import { focusField, formText } from '~/components/front/publicForm';
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
-import { Label } from '~/components/ui/label';
 import { Spinner } from '~/components/ui/spinner';
 import { authClient } from '~/lib/access/authClient';
 import { Link } from '~/lib/i18n/navigation';
+import { CONTACT_PATH } from '~/lib/site/contact';
 
-type Problem = 'failed' | 'missing' | 'tooMany' | 'wrong';
+type FieldName = 'email' | 'password';
+type Problem = 'failed' | 'tooMany' | 'wrong';
 
+const FIELDS: readonly FieldName[] = ['email', 'password'];
+const NONE: ReadonlySet<FieldName> = new Set();
 const PROBLEMS: ReadonlyMap<number, Problem> = new Map([
     [400, 'wrong'],
     [401, 'wrong'],
     [429, 'tooMany'],
 ]);
+const TEXT_LINK =
+    'font-medium whitespace-nowrap text-foreground underline underline-offset-4 pointer-coarse:inline-block pointer-coarse:py-2.5';
 
 export function LoginForm({ nextPath }: Readonly<{ nextPath: string }>) {
     const t = useTranslations('access');
+    const [missing, setMissing] = useState(NONE);
     const [problem, setProblem] = useState<null | Problem>(null);
     const [isBusy, setIsBusy] = useState(false);
-    const messageId = useId();
+    const [isShown, setIsShown] = useState(false);
 
     const submit = async (form: HTMLFormElement) => {
+        if (isBusy) return;
         const data = new FormData(form);
-        const email = textOf(data, 'email').trim();
-        const password = textOf(data, 'password');
-        if (email === '' || password === '') {
-            setProblem('missing');
+        const email = formText(data, 'email').trim();
+        const password = formText(data, 'password');
+        const empty = FIELDS.filter(
+            (name) => (name === 'email' ? email : password) === '',
+        );
+        setProblem(null);
+        setMissing(new Set(empty));
+        const [first] = empty;
+        if (first !== undefined) {
+            focusField(form, first);
             return;
         }
-        setProblem(null);
+        setIsShown(false);
         setIsBusy(true);
         const found = await signInProblem(email, password);
         if (found === null) {
@@ -43,9 +60,16 @@ export function LoginForm({ nextPath }: Readonly<{ nextPath: string }>) {
         setProblem(found);
     };
 
+    const clear = (name: FieldName) => () => {
+        setProblem(null);
+        setMissing(new Set([...missing].filter((other) => other !== name)));
+    };
+    const isInvalid = (name: FieldName) =>
+        missing.has(name) || problem === 'wrong';
+
     return (
         <form
-            className="w-full max-w-95"
+            className="mt-9 grid max-w-100 gap-5"
             method="post"
             noValidate
             onSubmit={(event) => {
@@ -53,76 +77,62 @@ export function LoginForm({ nextPath }: Readonly<{ nextPath: string }>) {
                 void submit(event.currentTarget);
             }}
         >
-            <h1 className="text-3xl font-semibold">{t('title')}</h1>
-            <p className="mt-2 leading-relaxed text-muted-foreground">
-                {t('intro')}
-            </p>
-            <Field
-                autoComplete="username"
-                describedBy={messageId}
-                isWrong={problem !== null}
+            <PublicField
+                isInvalid={isInvalid('email')}
                 label={t('email')}
-                name="email"
-                type="email"
-            />
-            <Field
-                autoComplete="current-password"
-                describedBy={messageId}
-                isWrong={problem !== null}
+                problem={missing.has('email') ? t('emailMissing') : null}
+            >
+                {(field) => (
+                    <Input
+                        {...field}
+                        autoComplete="username"
+                        className={PUBLIC_INPUT}
+                        data-kept
+                        dir="ltr"
+                        name="email"
+                        onChange={clear('email')}
+                        readOnly={isBusy}
+                        type="email"
+                    />
+                )}
+            </PublicField>
+            <PublicField
+                isInvalid={isInvalid('password')}
                 label={t('password')}
-                name="password"
-                type="password"
-            />
+                problem={missing.has('password') ? t('passwordMissing') : null}
+            >
+                {(field) => (
+                    <PasswordInput
+                        {...field}
+                        autoComplete="current-password"
+                        isShown={isShown}
+                        name="password"
+                        onChange={clear('password')}
+                        onShownChange={setIsShown}
+                        readOnly={isBusy}
+                    />
+                )}
+            </PublicField>
             <Button
-                className="mt-7 w-full"
-                disabled={isBusy}
-                size="lg"
+                aria-disabled={isBusy}
+                className="aria-disabled:opacity-60 sm:justify-self-start"
+                size="pill"
                 type="submit"
             >
                 {isBusy ? <Spinner /> : null}
                 {t(isBusy ? 'submitting' : 'submit')}
             </Button>
-            <p
-                className="mt-3 min-h-7 text-sm text-destructive"
-                id={messageId}
-                role="alert"
-            >
-                {problem ? t(problem) : null}
+            {problem === null ? null : <FormProblem>{t(problem)}</FormProblem>}
+            <p className="text-sm/relaxed text-muted-foreground">
+                {t.rich('help', {
+                    contact: (chunks: ReactNode) => (
+                        <Link className={TEXT_LINK} href={CONTACT_PATH}>
+                            {chunks}
+                        </Link>
+                    ),
+                })}
             </p>
-            <Button
-                asChild
-                className="h-9 px-0 text-muted-foreground"
-                variant="link"
-            >
-                <Link href="/">{t('back')}</Link>
-            </Button>
         </form>
-    );
-}
-
-function Field({
-    describedBy,
-    isWrong,
-    label,
-    ...input
-}: ComponentProps<typeof Input> & {
-    readonly describedBy: string;
-    readonly isWrong: boolean;
-    readonly label: string;
-}) {
-    const id = useId();
-    return (
-        <div className="mt-5 grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            <Input
-                aria-describedby={describedBy}
-                aria-invalid={isWrong}
-                className="h-11 rounded-md px-3 text-start shadow-xs"
-                dir="ltr"
-                id={id}
-                {...input}
-            />
-        </div>
     );
 }
 
@@ -136,9 +146,4 @@ async function signInProblem(
     } catch {
         return 'failed';
     }
-}
-
-function textOf(data: FormData, name: string): string {
-    const value = data.get(name);
-    return typeof value === 'string' ? value : '';
 }

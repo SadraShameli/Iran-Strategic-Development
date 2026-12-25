@@ -1,4 +1,8 @@
 import { HALF_SPACE } from '~/lib/book/characters';
+import { EmphasisMarker, emphasisPlan } from '~/lib/book/editing/emphasis';
+import { lineEnd, lineStart } from '~/lib/book/editing/textLines';
+import { toAsciiDigits } from '~/lib/book/persian';
+
 export enum MarkdownCommand {
     Bold = 'bold',
     BulletList = 'bullet-list',
@@ -33,15 +37,33 @@ interface LineBlock {
     readonly start: number;
 }
 
+interface ListItem {
+    readonly indent: string;
+    readonly number: null | number;
+    readonly text: string;
+}
+
+interface ListLevel {
+    readonly count: number;
+    readonly depth: number;
+    readonly indent: string;
+}
+
 const HEADING = /^#{1,6}\s+/u;
 const QUOTE = /^>\s?/u;
-const BULLET = /^[-*+]\s+/u;
-const NUMBERED = /^\d+[.)]\s+/u;
-const ANY_LIST = /^(?:[-*+]|\d+[.)])\s+/u;
+const BULLET = /^[\t ]*[-*+]\s+/u;
+const NUMBERED = /^[\t ]*\d+[.)]\s+/u;
+const LIST_ITEM = /^(?<indent>[\t ]*)(?:[-*+]|\d+[.)])\s+/u;
+const TYPED_NUMBER = /^(?<digits>[۰-۹]+)[.)]\s+/u;
+const LARGEST_FIRST_NUMBER = 99;
+const NESTED_INDENT = ' '.repeat(3);
+const BLOCK_START = /^(?:>\s?|[-*+]\s+|\d+[.)]\s+)+/u;
+const ONLY_SPACES = /^[\t\u{A0} ]+$/u;
+const SPACES_IN_WORDS =
+    /(?<=[\p{L}\p{M}\p{N}])\u{200C}?[\t\u{A0} ]+\u{200C}?(?=[\p{L}\p{M}\p{N}])/gu;
+const TABLE_ROW = /^\s*\|/u;
 const TABLE_HEADER = 'ستون ۱';
-const TABLE = `| ${TABLE_HEADER} | ستون ۲ |\n| --- | --- |\n|  |  |\n`;
-const BOLD = '**';
-const ITALIC = '*';
+const TABLE = `| ${TABLE_HEADER} | ستون ۲ |\n| --- | --- |\n|  |  |`;
 
 export function applyPlan(
     text: string,
@@ -63,26 +85,13 @@ export function planCommand(
 ): EditPlan {
     switch (command) {
         case MarkdownCommand.Bold: {
-            return wrapPlan(text, selection, BOLD);
+            return emphasisPlan(text, selection, EmphasisMarker.Bold);
         }
         case MarkdownCommand.BulletList: {
-            return linesPlan(text, selection, (lines) =>
-                lines.map(
-                    lines.every(blankOr(BULLET))
-                        ? (line) => line.replace(BULLET, '')
-                        : (line) =>
-                              line.trim() === ''
-                                  ? line
-                                  : `- ${line.replace(ANY_LIST, '')}`,
-                ),
-            );
+            return linesPlan(text, selection, bulleted);
         }
         case MarkdownCommand.HalfSpace: {
-            const cursor = selection.from + HALF_SPACE.length;
-            return {
-                edits: [{ ...selection, insert: HALF_SPACE }],
-                selection: { from: cursor, to: cursor },
-            };
+            return halfSpacePlan(text, selection);
         }
         case MarkdownCommand.Heading2: {
             return headingPlan(text, selection, 2);
@@ -91,7 +100,7 @@ export function planCommand(
             return headingPlan(text, selection, 3);
         }
         case MarkdownCommand.Italic: {
-            return wrapPlan(text, selection, ITALIC);
+            return emphasisPlan(text, selection, EmphasisMarker.Italic);
         }
         case MarkdownCommand.NumberedList: {
             return linesPlan(text, selection, numbered);
@@ -99,7 +108,9 @@ export function planCommand(
         case MarkdownCommand.Quote: {
             return linesPlan(text, selection, (lines) =>
                 lines.map(
-                    lines.every(blankOr(QUOTE))
+                    lines.every(
+                        (line) => line.trim() === '' || QUOTE.test(line),
+                    )
                         ? (line) => line.replace(QUOTE, '')
                         : (line) => (line.trim() === '' ? line : `> ${line}`),
                 ),
@@ -111,8 +122,56 @@ export function planCommand(
     }
 }
 
-function blankOr(pattern: RegExp): (line: string) => boolean {
-    return (line) => line.trim() === '' || pattern.test(line);
+function bulleted(lines: readonly string[]): readonly string[] {
+    if (isWholeList(lines, BULLET)) return withoutMarks(lines, BULLET);
+    const isCounted = isCountedByHand(lines);
+    return lines.map((line) => {
+        if (!canBeListed(line)) return line;
+        const { indent, text } = listItem(line);
+        return `${indent}- ${isCounted ? withoutNumber(text) : text}`;
+    });
+}
+
+function canBeHeading(line: string): boolean {
+    return line.trim() !== '' && !TABLE_ROW.test(line);
+}
+
+function canBeListed(line: string): boolean {
+    return line.trim() !== '' && !HEADING.test(line) && !TABLE_ROW.test(line);
+}
+
+function halfSpacePlan(text: string, selection: TextSelection): EditPlan {
+    const { from, to } = selection;
+    if (from === to) {
+        const isBefore = text[from - 1] === HALF_SPACE;
+        const isAfter = text[from] === HALF_SPACE;
+        const cursor = isBefore ? from : from + HALF_SPACE.length;
+        return {
+            edits:
+                isBefore || isAfter ? [] : [{ from, insert: HALF_SPACE, to }],
+            selection: { from: cursor, to: cursor },
+        };
+    }
+    const selected = text.slice(from, to);
+    if (ONLY_SPACES.test(selected)) {
+        const cursor = from + HALF_SPACE.length;
+        return {
+            edits: [{ from, insert: HALF_SPACE, to }],
+            selection: { from: cursor, to: cursor },
+        };
+    }
+    const edits = [...selected.matchAll(SPACES_IN_WORDS)].map(
+        ({ 0: spaces, index }) => ({
+            from: from + index,
+            insert: HALF_SPACE,
+            to: from + index + spaces.length,
+        }),
+    );
+    const removed = edits.reduce(
+        (sum, edit) => sum + edit.to - edit.from - edit.insert.length,
+        0,
+    );
+    return { edits, selection: { from, to: to - removed } };
 }
 
 function headingLevel(line: string): number {
@@ -126,24 +185,45 @@ function headingPlan(
 ): EditPlan {
     const marker = `${'#'.repeat(level)} `;
     return linesPlan(text, selection, (lines) => {
-        const isSame = lines.every(
-            (line) => line.trim() === '' || headingLevel(line) === level,
-        );
+        const changing = lines.filter(canBeHeading);
+        const isSame =
+            changing.length > 0 &&
+            changing.every((line) => headingLevel(line) === level);
         return lines.map((line) => {
-            if (line.trim() === '') return line;
-            const bare = line.replace(HEADING, '');
+            if (!canBeHeading(line)) return line;
+            const bare = line
+                .trimStart()
+                .replace(BLOCK_START, '')
+                .replace(HEADING, '');
             return isSame ? bare : `${marker}${bare}`;
         });
     });
 }
 
+function isCountedByHand(lines: readonly string[]): boolean {
+    const numbers = lines
+        .filter(canBeListed)
+        .map((line) => listItem(line).number);
+    const first = numbers[0] ?? null;
+    return (
+        numbers.length > 1 &&
+        first !== null &&
+        first <= LARGEST_FIRST_NUMBER &&
+        numbers.every((number, index) => number === first + index)
+    );
+}
+
+function isWholeList(lines: readonly string[], pattern: RegExp): boolean {
+    const items = lines.filter(canBeListed);
+    return items.length > 0 && items.every((line) => pattern.test(line));
+}
+
 function lineBlock(text: string, selection: TextSelection): LineBlock {
-    const start = text.lastIndexOf('\n', selection.from - 1) + 1;
+    const start = lineStart(text, selection.from);
     const isAtLineStart =
         selection.to > selection.from && text[selection.to - 1] === '\n';
     const last = isAtLineStart ? selection.to - 1 : selection.to;
-    const lineEnd = text.indexOf('\n', last);
-    const end = lineEnd === -1 ? text.length : lineEnd;
+    const end = lineEnd(text, last);
     return { end, lines: text.slice(start, end).split('\n'), start };
 }
 
@@ -164,56 +244,75 @@ function linesPlan(
     };
 }
 
+function listItem(line: string): ListItem {
+    const mark = LIST_ITEM.exec(line);
+    const text = mark ? line.slice(mark[0].length) : line.trimStart();
+    const digits = TYPED_NUMBER.exec(text)?.groups?.digits;
+    return {
+        indent: mark?.groups?.indent ?? '',
+        number: digits === undefined ? null : Number(toAsciiDigits(digits)),
+        text,
+    };
+}
+
+function missingBreaks(breaks: RegExp, text: string): string {
+    const present = breaks.exec(text)?.[0].length ?? 0;
+    return '\n'.repeat(Math.max(0, 2 - present));
+}
+
 function numbered(lines: readonly string[]): readonly string[] {
-    if (lines.every(blankOr(NUMBERED))) {
-        return lines.map((line) => line.replace(NUMBERED, ''));
-    }
-    let next = 0;
+    if (isWholeList(lines, NUMBERED)) return withoutMarks(lines, NUMBERED);
+    const isCounted = isCountedByHand(lines);
+    let levels: readonly ListLevel[] = [];
     return lines.map((line) => {
-        if (line.trim() === '') return line;
-        next += 1;
-        return `${String(next)}. ${line.replace(ANY_LIST, '')}`;
+        if (!canBeListed(line)) {
+            if (line.trim() !== '') levels = [];
+            return line;
+        }
+        const { indent, number, text } = listItem(line);
+        const outer = levels.filter(({ depth }) => depth < indent.length);
+        const parent = outer.at(-1);
+        const level = levels.find(({ depth }) => depth === indent.length) ?? {
+            count: 0,
+            depth: indent.length,
+            indent: parent ? `${parent.indent}${NESTED_INDENT}` : indent,
+        };
+        const count = level.count + 1;
+        levels = [...outer, { ...level, count }];
+        const isSameNumber = isCounted || number === count;
+        return `${level.indent}${String(count)}. ${isSameNumber ? withoutNumber(text) : text}`;
     });
 }
 
+function paragraphEnd(text: string, from: number): number {
+    const gap = /\n[\t ]*(?:\n|$)/u.exec(text.slice(from));
+    return gap === null ? text.length : from + gap.index;
+}
+
 function tablePlan(text: string, selection: TextSelection): EditPlan {
-    const block = lineBlock(text, { from: selection.to, to: selection.to });
-    const isEmptyLine = block.lines.join('').trim() === '';
-    const lead = isEmptyLine ? '' : '\n\n';
-    const at = isEmptyLine ? block.start : block.end;
-    const header = at + lead.length + 2;
+    const line = lineBlock(text, { from: selection.to, to: selection.to });
+    const isEmptyLine = line.lines.join('').trim() === '';
+    const from = isEmptyLine ? line.start : paragraphEnd(text, line.end);
+    const to = isEmptyLine ? line.end : from;
+    const lead = from === 0 ? '' : missingBreaks(/\n*$/u, text.slice(0, from));
+    const tail =
+        to === text.length ? '\n' : missingBreaks(/^\n*/u, text.slice(to));
+    const header = from + lead.length + 2;
     return {
-        edits: [{ from: at, insert: `${lead}${TABLE}`, to: at }],
+        edits: [{ from, insert: `${lead}${TABLE}${tail}`, to }],
         selection: { from: header, to: header + TABLE_HEADER.length },
     };
 }
 
-function wrapPlan(
-    text: string,
-    selection: TextSelection,
-    marker: string,
-): EditPlan {
-    const { from, to } = selection;
-    const size = marker.length;
-    const isWrapped =
-        text.slice(from - size, from) === marker &&
-        text.slice(to, to + size) === marker &&
-        (marker !== ITALIC ||
-            (text[from - size - 1] !== ITALIC && text[to + size] !== ITALIC));
-    if (isWrapped && to > from) {
-        return {
-            edits: [
-                { from: from - size, insert: '', to: from },
-                { from: to, insert: '', to: to + size },
-            ],
-            selection: { from: from - size, to: to - size },
-        };
-    }
-    return {
-        edits: [
-            { from, insert: marker, to: from },
-            { from: to, insert: marker, to },
-        ],
-        selection: { from: from + size, to: to + size },
-    };
+function withoutMarks(
+    lines: readonly string[],
+    mark: RegExp,
+): readonly string[] {
+    return lines.map((line) =>
+        canBeListed(line) ? line.replace(mark, '') : line,
+    );
+}
+
+function withoutNumber(text: string): string {
+    return text.replace(TYPED_NUMBER, '');
 }

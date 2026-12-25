@@ -28,6 +28,10 @@ export function buildWhenOutdated(): void {
     });
 }
 
+export function isBookBuilding(): boolean {
+    return queue().isBusy;
+}
+
 export function requestBuild(): Promise<BuildInfo> {
     return queue().request(async () => {
         const builder = await BookBuilder.open();

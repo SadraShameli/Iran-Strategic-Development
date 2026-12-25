@@ -28,6 +28,10 @@ import {
 } from '../dom';
 import { hideTools } from '../hiddenTools';
 
+const theme = vi.hoisted(() => ({ resolvedTheme: 'light' }));
+
+vi.mock('next-themes', () => ({ useTheme: () => theme }));
+
 const EVERY_TOOL = Object.values(ViewerTool);
 const READY: ViewerState = {
     ...INITIAL_VIEWER_STATE,
@@ -93,6 +97,7 @@ describe('ViewerToolbar', () => {
         vi.restoreAllMocks();
         goTo.mockReset();
         setMode.mockReset();
+        theme.resolvedTheme = 'light';
     });
 
     function render(
@@ -112,6 +117,7 @@ describe('ViewerToolbar', () => {
             onPageScopeChange: vi.fn(),
             onRailChange: vi.fn(),
             onShowShortcuts: vi.fn(),
+            page: 12,
             pageCount: 60,
             pageScope: PageScope.All,
             sections: { next: { page: 30, top: 80 }, previous: null },
@@ -175,7 +181,7 @@ describe('ViewerToolbar', () => {
     );
 
     it('repeats nothing in the menu that the bar still shows', async () => {
-        hideTools(ViewerTool.Sections, ViewerTool.Shortcuts);
+        hideTools(ViewerTool.Sections);
         render();
 
         await openMenu();
@@ -187,10 +193,9 @@ describe('ViewerToolbar', () => {
         ]);
     });
 
-    it('leaves out what this page or browser cannot do', async () => {
+    it('leaves out what this browser or book cannot do', async () => {
         hideTools(...EVERY_TOOL);
         render({
-            editHref: null,
             fullscreen: {
                 isFullscreen: false,
                 isSupported: false,
@@ -201,7 +206,6 @@ describe('ViewerToolbar', () => {
 
         await openMenu();
 
-        expect(menuNames()).not.toContain('Edit this page');
         expect(menuNames()).not.toContain('Fullscreen');
         expect(menuNames()).not.toContain('Show every page');
     });
@@ -254,15 +258,87 @@ describe('ViewerToolbar', () => {
         click(button('Page thumbnails'));
         click(button('Next section'));
         click(button('Fullscreen'));
-        click(button('Keyboard shortcuts'));
 
         expect(props.onRailChange).toHaveBeenCalledWith(true);
         expect(goTo).toHaveBeenCalledWith({ page: 30, top: 80 });
         expect(props.fullscreen.toggle).toHaveBeenCalledTimes(1);
-        expect(props.onShowShortcuts).toHaveBeenCalledTimes(1);
         expect(button('Edit this page')?.getAttribute('href')).toBe(
             props.editHref,
         );
+    });
+
+    it.each([
+        ['a next section', {}, false],
+        ['no section', { sections: { next: null, previous: null } }, true],
+        [
+            'a book that still loads',
+            { state: { ...READY, status: ViewerStatus.Loading } },
+            true,
+        ],
+    ])(
+        'makes the section sign as pale as its arrows with %s',
+        (_, overrides, isPale) => {
+            render(overrides);
+
+            expect(
+                view?.container
+                    .querySelector(':scope [data-tool="sections"] > div')
+                    ?.classList.contains('opacity-50'),
+            ).toBe(isPale);
+        },
+    );
+
+    it('keeps the edit button in its place on a page without a text', async () => {
+        render({ editHref: null });
+        expect(button('Edit this page')).toHaveProperty('disabled', true);
+
+        view?.unmount();
+        hideTools(...EVERY_TOOL);
+        render({ editHref: null });
+        await openMenu();
+        expect(roleNamed('menuitem', 'Edit this page')?.dataset.disabled).toBe(
+            '',
+        );
+    });
+
+    it('offers the downloads in the menu when their button has no room', async () => {
+        hideTools(ViewerTool.Download);
+        render({
+            download: {
+                exports: [],
+                fileName: 'book.pdf',
+                href: '/api/book/pdf/1',
+                range: { end: 12, pageCount: 60, start: 12 },
+            },
+        });
+
+        await openMenu();
+        expect(menuNames()).toEqual([
+            'Download PDF',
+            'Print…',
+            'Choose pages…',
+            'Keyboard shortcuts',
+        ]);
+        click(roleNamed('menuitem', 'Choose pages…'));
+        await settle();
+
+        expect(roleNamed('dialog', 'Download pages')).not.toBeNull();
+    });
+
+    it('offers a dimmed page only in dark', async () => {
+        const setDimmed = vi
+            .spyOn(controller, 'setDimmed')
+            .mockImplementation(vi.fn());
+        render();
+        await openMenu();
+        expect(menuNames()).toEqual(['Keyboard shortcuts']);
+
+        view?.unmount();
+        theme.resolvedTheme = 'dark';
+        render();
+        await choose('menuitemcheckbox', 'Dimmed page');
+
+        expect(setDimmed).toHaveBeenCalledWith(true);
     });
 
     it('waits for the document before it moves or changes the layout', async () => {

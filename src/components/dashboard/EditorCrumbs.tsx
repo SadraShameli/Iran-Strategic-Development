@@ -1,41 +1,53 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 
-import { Persian } from '~/components/book/Persian';
+import { TabTitle } from '~/components/dashboard/TabTitle';
+import { useEditing } from '~/components/editor/EditingProvider';
 import {
     BreadcrumbItem,
     BreadcrumbPage,
     BreadcrumbSeparator,
 } from '~/components/ui/breadcrumb';
+import { CutText, CutTextTooltip } from '~/components/ui/cut-text';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { entryOfFile, parseEditRequest } from '~/lib/book/editing/editTargets';
+import { fileName } from '~/lib/book/openName';
 
 export function EditorCrumbs() {
     const { file } = parseEditRequest(useSearchParams());
     const { snapshot } = useSnapshot();
+    const { openedTitle } = useEditing();
+    const t = useTranslations('editor.picker');
     if (file === null) return null;
-    const found = snapshot ? entryOfFile(snapshot, file) : null;
+    const name = fileName(snapshot, file, t('manifest'), openedTitle);
+    if (name === null) return null;
+    const entry = snapshot ? entryOfFile(snapshot, file)?.entry : undefined;
     return (
         <>
+            <TabTitle name={name} />
             <BreadcrumbSeparator className="hidden shrink-0 @lg/bar:flex" />
             <BreadcrumbItem className="min-w-0">
-                <BreadcrumbPage className="min-w-0">
-                    {found ? (
-                        <Persian className="block truncate">
-                            {found.entry.title
-                                ? `${found.entry.label}: ${found.entry.title}`
-                                : found.entry.label}
-                        </Persian>
-                    ) : (
-                        <span
-                            className="block truncate font-mono text-sm"
-                            dir="ltr"
+                <CutTextTooltip text={name}>
+                    <BreadcrumbPage className="flex min-w-0">
+                        <CutText
+                            className="line-clamp-2 font-persian text-sm/tight whitespace-normal @2xl/bar:line-clamp-1 @2xl/bar:text-base"
+                            text={name}
                         >
-                            {file.replace('content/book/', '')}
-                        </span>
-                    )}
-                </BreadcrumbPage>
+                            {entry?.label && entry.title ? (
+                                <>
+                                    <span className="@max-lg/bar:sr-only">
+                                        {entry.label}:{' '}
+                                    </span>
+                                    {entry.title}
+                                </>
+                            ) : (
+                                name
+                            )}
+                        </CutText>
+                    </BreadcrumbPage>
+                </CutTextTooltip>
             </BreadcrumbItem>
         </>
     );

@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from 'cn';
-import { ExternalLinkIcon, FileWarningIcon } from 'lucide-react';
+import { ExternalLinkIcon } from 'lucide-react';
 import 'pdfjs-dist/web/pdf_viewer.css';
 import { useTranslations } from 'next-intl';
 import { useEffect, useEffectEvent } from 'react';
@@ -9,7 +9,9 @@ import { useEffect, useEffectEvent } from 'react';
 import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 
 import { bookHref, pdfUrl } from '~/components/book/bookLocation';
-import { ControlButton } from '~/components/book/ControlButton';
+import { PagePlaceholder } from '~/components/book/PagePlaceholder';
+import { NoPdfYet, PdfFailed } from '~/components/book/PdfStates';
+import { ReaderMemory } from '~/components/book/ReaderMemory';
 import { StalePdfNotice } from '~/components/book/StalePdfNotice';
 import {
     ViewerStatus,
@@ -17,37 +19,32 @@ import {
     type ViewSettings,
     ZoomPreset,
 } from '~/components/book/viewer/types';
-import { ViewerError } from '~/components/book/ViewerError';
 import { ZoomControl } from '~/components/book/ZoomControl';
+import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
+import { SnapshotEmptyState } from '~/components/snapshot/SnapshotEmptyState';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import {
-    Empty,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '~/components/ui/empty';
-import { Skeleton } from '~/components/ui/skeleton';
 import { Spinner } from '~/components/ui/spinner';
+import { IconTooltip } from '~/components/ui/tooltip';
 import { usePdfViewer } from '~/hooks/usePdfViewer';
+import { useSnapshot } from '~/hooks/useSnapshot';
 import { Link } from '~/lib/i18n/navigation';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface PdfPaneProps {
     readonly page: null | number;
-    readonly version: null | string;
 }
 
 const FOLLOW_DELAY_MS = 350;
 
-export function PdfPane({ page, version }: PdfPaneProps) {
+export function PdfPane({ page }: PdfPaneProps) {
+    const { snapshot, status: snapshotStatus } = useSnapshot();
     const format = useFormat();
     const t = useTranslations('editor.pdf');
     const { controller, hostRef, state } = usePdfViewer({
         initialSettings: paneSettings,
     });
-    const source = version ? pdfUrl(version) : null;
+    const source = snapshot?.version ? pdfUrl(snapshot.version) : null;
     const isReady = state.status === ViewerStatus.Ready;
 
     const display = useEffectEvent(
@@ -85,17 +82,41 @@ export function PdfPane({ page, version }: PdfPaneProps) {
                         className={cn(
                             'hidden tabular-nums',
                             state.reloading
-                                ? '@xs:inline-flex'
+                                ? '@min-[22rem]:inline-flex'
                                 : '@min-[17.5rem]:inline-flex',
                         )}
                         variant="secondary"
                     >
-                        {isReady
-                            ? t('page', {
-                                  page: format.number(state.page),
-                                  total: format.number(state.pageCount),
-                              })
-                            : t('name')}
+                        {isReady ? (
+                            <>
+                                <span
+                                    className={
+                                        state.reloading
+                                            ? '@xl:hidden'
+                                            : '@sm:hidden'
+                                    }
+                                >
+                                    {t('pageAlone', {
+                                        page: format.number(state.page),
+                                    })}
+                                </span>
+                                <span
+                                    className={cn(
+                                        'hidden',
+                                        state.reloading
+                                            ? '@xl:inline'
+                                            : '@sm:inline',
+                                    )}
+                                >
+                                    {t('page', {
+                                        page: format.number(state.page),
+                                        total: format.number(state.pageCount),
+                                    })}
+                                </span>
+                            </>
+                        ) : (
+                            t('name')
+                        )}
                     </Badge>
                     {state.reloading ? (
                         <Badge
@@ -103,7 +124,7 @@ export function PdfPane({ page, version }: PdfPaneProps) {
                             variant="outline"
                         >
                             <Spinner className="size-3" />
-                            <span className="sr-only @lg:not-sr-only">
+                            <span className="sr-only @xl:not-sr-only">
                                 {t('updating')}
                             </span>
                         </Badge>
@@ -119,14 +140,16 @@ export function PdfPane({ page, version }: PdfPaneProps) {
                             scale={state.scale}
                             zoom={state.zoom}
                         />
-                        <Button asChild size="icon-sm" variant="outline">
-                            <Link
-                                aria-label={t('open')}
-                                href={bookHref({ page: state.page })}
-                            >
-                                <ExternalLinkIcon />
-                            </Link>
-                        </Button>
+                        <IconTooltip label={t('open')}>
+                            <Button asChild size="icon-sm" variant="outline">
+                                <Link
+                                    aria-label={t('open')}
+                                    href={bookHref({ page: state.page })}
+                                >
+                                    <ExternalLinkIcon />
+                                </Link>
+                            </Button>
+                        </IconTooltip>
                     </div>
                 </div>
             </div>
@@ -146,56 +169,36 @@ export function PdfPane({ page, version }: PdfPaneProps) {
                     }}
                     state={state}
                 />
-                {source === null ? (
-                    <Empty className="absolute inset-0">
-                        <EmptyHeader>
-                            <EmptyMedia variant="icon">
-                                <FileWarningIcon />
-                            </EmptyMedia>
-                            <EmptyTitle>{t('empty.title')}</EmptyTitle>
-                            <EmptyDescription>
-                                {t('empty.description')}
-                            </EmptyDescription>
-                        </EmptyHeader>
-                    </Empty>
-                ) : null}
-                {source === null ||
-                isReady ||
-                state.status === ViewerStatus.Failed ? null : (
-                    <div className="absolute inset-0 flex justify-center bg-muted/50 pt-6">
-                        <Skeleton className="aspect-[1/1.414] w-[calc(100%-2.5rem)] max-w-xl rounded-none bg-background" />
+                {snapshot === null &&
+                snapshotStatus !== SnapshotStatus.Loading ? (
+                    <div className="absolute inset-0 flex overflow-y-auto">
+                        <SnapshotEmptyState status={snapshotStatus} />
                     </div>
+                ) : snapshot !== null && source === null ? (
+                    <NoPdfYet />
+                ) : state.status === ViewerStatus.Failed ? (
+                    <PdfFailed
+                        failure={state.failure}
+                        onRetry={() => {
+                            if (controller && source) {
+                                void controller.load(source, {
+                                    page: page ?? 1,
+                                });
+                            }
+                        }}
+                    />
+                ) : isReady ? null : (
+                    <PagePlaceholder mode={state.mode} zoom={state.zoom} />
                 )}
-                {state.status === ViewerStatus.Failed ? (
-                    <Empty className="absolute inset-0 bg-background">
-                        <EmptyHeader>
-                            <EmptyTitle>{t('failed')}</EmptyTitle>
-                            <EmptyDescription>
-                                <ViewerError
-                                    error={state.error}
-                                    errorStatus={state.errorStatus}
-                                />
-                            </EmptyDescription>
-                        </EmptyHeader>
-                        <ControlButton
-                            disabled={false}
-                            icon={FileWarningIcon}
-                            label={t('retry')}
-                            onClick={() => {
-                                if (controller && source) {
-                                    void controller.load(source, {
-                                        page: page ?? 1,
-                                    });
-                                }
-                            }}
-                        />
-                    </Empty>
-                ) : null}
             </div>
         </section>
     );
 }
 
 function paneSettings(): ViewSettings {
-    return { mode: ViewMode.Continuous, zoom: ZoomPreset.PageWidth };
+    return {
+        dimmed: ReaderMemory.browser().isDimmed(),
+        mode: ViewMode.Continuous,
+        zoom: ZoomPreset.PageWidth,
+    };
 }

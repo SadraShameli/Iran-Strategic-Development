@@ -2,6 +2,7 @@ import {
     type MatchMode,
     PersianPattern,
 } from '~/lib/book/search/PersianPattern';
+import { readableText } from '~/lib/book/search/readableText';
 import {
     matchRanges,
     type SnippetSegment,
@@ -12,8 +13,14 @@ import {
     type PageSpan,
     type SnapshotBlock,
 } from '~/lib/book/snapshot';
+import { pageCount } from '~/lib/table/tableView';
 
 export type { SnippetSegment } from '~/lib/book/search/snippets';
+
+export enum SearchOrder {
+    BestMatch = 'match',
+    Book = 'book',
+}
 
 export interface SearchHit {
     readonly blockId: string;
@@ -31,11 +38,14 @@ export interface SearchRequest {
     readonly kind?: BlockKind;
     readonly limit: number;
     readonly mode: MatchMode;
+    readonly order?: SearchOrder;
+    readonly page?: number;
     readonly query: string;
 }
 
 export interface SearchResult {
     readonly hits: readonly SearchHit[];
+    readonly page: number;
     readonly total: number;
 }
 
@@ -50,7 +60,7 @@ export class BookSearch {
 
     search(request: SearchRequest): SearchResult {
         const pattern = PersianPattern.compile(request.query, request.mode);
-        if (pattern === null) return { hits: [], total: 0 };
+        if (pattern === null) return { hits: [], page: 1, total: 0 };
         const expression = pattern.toRegExp();
         const candidates: Candidate[] = [];
         for (const [order, block] of this.blocks.entries()) {
@@ -58,11 +68,19 @@ export class BookSearch {
             const matchCount = countMatches(expression, block.text);
             if (matchCount > 0) candidates.push({ block, matchCount, order });
         }
+        const page = Math.min(
+            request.page ?? 1,
+            pageCount(candidates.length, request.limit),
+        );
+        const ordered =
+            request.order === SearchOrder.Book
+                ? candidates
+                : candidates.toSorted(byRank);
         return {
-            hits: candidates
-                .toSorted(byRank)
-                .slice(0, request.limit)
+            hits: ordered
+                .slice((page - 1) * request.limit, page * request.limit)
                 .map((candidate) => hitOf(candidate, expression)),
+            page,
             total: candidates.length,
         };
     }
@@ -91,6 +109,7 @@ function hitOf(
     { block, matchCount }: Candidate,
     expression: RegExp,
 ): SearchHit {
+    const text = readableText(block);
     return {
         blockId: block.id,
         chapter: block.chapter,
@@ -99,10 +118,7 @@ function hitOf(
         note: block.note,
         pages: block.pages,
         score: headingWeight(block) + matchCount / (matchCount + 1),
-        snippet: snippetSegments(
-            block.text,
-            matchRanges(expression, block.text),
-        ),
+        snippet: snippetSegments(text, matchRanges(expression, text)),
     };
 }
 

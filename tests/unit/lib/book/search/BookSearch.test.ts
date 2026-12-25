@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { BookSearch, type SearchRequest } from '~/lib/book/search/BookSearch';
+import {
+    BookSearch,
+    SearchOrder,
+    type SearchRequest,
+} from '~/lib/book/search/BookSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { BlockKind, type SnapshotBlock } from '~/lib/book/snapshot';
 
@@ -82,6 +86,16 @@ function idsOf(request: Partial<SearchRequest> & { query: string }): string[] {
         .hits.map((hit) => hit.blockId);
 }
 
+function pageOf(page: number): (number | string)[] {
+    const result = new BookSearch(BLOCKS).search({
+        limit: 3,
+        mode: MatchMode.Substring,
+        page,
+        query: 'آموزش',
+    });
+    return [result.page, ...result.hits.map((hit) => hit.blockId)];
+}
+
 function snippetOf(text: string, query: string, kind = BlockKind.Paragraph) {
     const [hit] = new BookSearch([block('c1-b1', text, { kind })]).search({
         limit: 1,
@@ -104,6 +118,21 @@ describe('BookSearch.search', () => {
             'c6-b3',
             'c7-b2',
         ]);
+    });
+
+    it('follows the order of the book when asked', () => {
+        expect(idsOf({ order: SearchOrder.Book, query: 'آموزش' })).toEqual([
+            'c6-b2',
+            'c6-b3',
+            'c7-b1',
+            'c7-b2',
+        ]);
+    });
+
+    it('shows one page of the hits and stays on the last page', () => {
+        expect(pageOf(1)).toEqual([1, 'c7-b1', 'c6-b2', 'c6-b3']);
+        expect(pageOf(2)).toEqual([2, 'c7-b2']);
+        expect(pageOf(99)).toEqual([2, 'c7-b2']);
     });
 
     it('skips longer words in whole-word mode', () => {
@@ -145,7 +174,7 @@ describe('BookSearch.search', () => {
                 mode: MatchMode.WholeWord,
                 query: '  ',
             }),
-        ).toEqual({ hits: [], total: 0 });
+        ).toEqual({ hits: [], page: 1, total: 0 });
     });
 
     it('describes each hit with its place, its matches and a score', () => {
@@ -218,6 +247,38 @@ describe('BookSearch snippets', () => {
                 (word) => word === 'آموزش' || /^(?:پیش|پس)\d+$/u.test(word),
             ),
         ).toBe(true);
+    });
+
+    it('shows the cells of a table row without lines, dashes and empty cells', () => {
+        expect(
+            snippetOf(
+                '— | زبان پایه |  | … | هر استان | —',
+                'پایه',
+                BlockKind.TableRow,
+            ),
+        ).toEqual([
+            { match: false, text: 'زبان ' },
+            { match: true, text: 'پایه' },
+            { match: false, text: ' · هر استان' },
+        ]);
+    });
+
+    it('leaves out the marks of the text format', () => {
+        expect(
+            snippetOf('**۱. رشد انسان؛** ۲. فنلاند\\ ۳. هلند\\', 'فنلاند'),
+        ).toEqual([
+            { match: false, text: '۱. رشد انسان؛ ۲. ' },
+            { match: true, text: 'فنلاند' },
+            { match: false, text: ' ۳. هلند' },
+        ]);
+    });
+
+    it('keeps the signs of code', () => {
+        expect(snippetOf('2 ** x | y', 'x', BlockKind.Code)).toEqual([
+            { match: false, text: '2 ** ' },
+            { match: true, text: 'x' },
+            { match: false, text: ' | y' },
+        ]);
     });
 
     it('shows code on one line', () => {

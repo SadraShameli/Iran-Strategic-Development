@@ -23,6 +23,12 @@ describe('EmptyHeaderTableRule', () => {
         });
     });
 
+    it('keeps an empty first cell in its own column', () => {
+        const table = blockOf('||||', '|---|---|', '|| شاخص |', '| آب | ۱ |');
+
+        expect(rule.apply([table]).blocks[0]?.lines[0]).toBe('|| شاخص |');
+    });
+
     it('leaves tables with a header, short tables and other blocks alone', () => {
         const blocks = [
             blockOf('| الف | ب |', '|---|---|', '| ۱ | ۲ |'),

@@ -57,9 +57,16 @@ async function planFromDatabase(): Promise<FrontPlan | null> {
         countries: documents.filter(({ kind }) => kind === DocumentKind.Country)
             .length,
         documents: documents.length,
-        looseChapters: manifest.entries.flatMap((entry) =>
-            entry.kind === EntryKind.Chapter ? chapterOf(entry) : [],
-        ),
+        looseChapters: manifest.entries.flatMap((entry, index) => {
+            if (entry.kind !== EntryKind.Chapter) return [];
+            const partsBefore = manifest.entries
+                .slice(0, index)
+                .filter(({ kind }) => kind === EntryKind.Part).length;
+            return chapterOf(entry).map((chapter) => ({
+                ...chapter,
+                partsBefore,
+            }));
+        }),
         parts: parts.map(({ chapters, title }) => ({
             chapters: chapters.flatMap(chapterOf),
             title,

@@ -16,6 +16,8 @@ import { ScrollArea } from '~/components/ui/scroll-area';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface ThumbnailRailProps {
+    readonly className?: string;
+    readonly isDimmed: boolean;
     readonly onSelect: (page: number) => void;
     readonly page: number;
     readonly pageAspect: number;
@@ -42,6 +44,8 @@ const PREFETCH_MARGIN = '600px 0px';
 const NO_URLS: ReadonlyMap<number, string> = new Map();
 
 export function ThumbnailRail({
+    className,
+    isDimmed,
     onSelect,
     page,
     pageAspect,
@@ -138,14 +142,20 @@ export function ThumbnailRail({
 
     useEffect(() => {
         listRef.current
-            ?.querySelector('[aria-current="page"]')
+            ?.querySelector(`li[data-page="${CSS.escape(String(page))}"]`)
             ?.scrollIntoView({ block: 'nearest' });
-    }, [page]);
+    }, [end, page, pageAspect, start]);
 
     return (
-        <ScrollArea className="h-full w-36 shrink-0 border-e bg-muted/30">
+        <ScrollArea className={cn('h-full shrink-0', className)}>
             <nav aria-label={t('thumbnails.label')}>
-                <ol className="flex flex-col gap-1 p-3" ref={listRef}>
+                <ol
+                    className="grid grid-cols-[repeat(auto-fill,7.5rem)] justify-center gap-1 p-3"
+                    ref={listRef}
+                    style={{
+                        gridAutoRows: `calc(${String(THUMBNAIL_WIDTH * pageAspect)}px + 2.25rem)`,
+                    }}
+                >
                     {pages.map((number) => {
                         const caption = format.number(number);
                         return (
@@ -153,6 +163,7 @@ export function ThumbnailRail({
                                 aspect={pageAspect}
                                 caption={caption}
                                 isCurrent={number === page}
+                                isDimmed={isDimmed}
                                 key={number}
                                 label={t('thumbnails.page', { page: caption })}
                                 onLoaded={images.loaded}
@@ -172,6 +183,7 @@ const Thumbnail = memo(function Thumbnail({
     aspect,
     caption,
     isCurrent,
+    isDimmed,
     label,
     onLoaded,
     onSelect,
@@ -181,6 +193,7 @@ const Thumbnail = memo(function Thumbnail({
     aspect: number;
     caption: string;
     isCurrent: boolean;
+    isDimmed: boolean;
     label: string;
     onLoaded: (url: string) => void;
     onSelect: (page: number) => void;
@@ -188,14 +201,11 @@ const Thumbnail = memo(function Thumbnail({
     url: null | string;
 }>) {
     return (
-        <li
-            className="[contain-intrinsic-block-size:auto_10rem] [content-visibility:auto]"
-            data-page={page}
-        >
+        <li className="scroll-my-24 [content-visibility:auto]" data-page={page}>
             <Button
                 aria-current={isCurrent ? 'page' : undefined}
                 aria-label={label}
-                className="group h-auto w-full flex-col gap-1.5 p-1.5"
+                className="size-full flex-col gap-1.5 p-2"
                 data-slot="thumbnail"
                 onClick={() => {
                     onSelect(page);
@@ -204,8 +214,10 @@ const Thumbnail = memo(function Thumbnail({
             >
                 <AspectRatio
                     className={cn(
-                        'overflow-hidden rounded-sm bg-white shadow-sm ring-1 ring-border transition-shadow',
-                        isCurrent && 'ring-2 ring-primary',
+                        'overflow-hidden rounded-xs bg-white shadow-sm outline -outline-offset-1 outline-border',
+                        isCurrent &&
+                            'outline-2 outline-offset-2 outline-signal',
+                        isDimmed && 'dark:brightness-75',
                     )}
                     ratio={1 / aspect}
                 >

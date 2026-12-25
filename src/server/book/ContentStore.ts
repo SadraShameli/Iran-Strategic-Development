@@ -1,14 +1,13 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import 'server-only';
 
 import { contentPathOf, MANIFEST_FILE } from '~/lib/book/editing/contentPath';
+import { RevisionKind } from '~/lib/book/revisionKind';
 import { sha256Of } from '~/server/book/atomicFiles';
 import { chapterFilesOf, Manuscript } from '~/server/book/Manuscript';
 import { db, type Queries } from '~/server/db';
-import { bookFiles, bookRevisions, RevisionKind } from '~/server/db/schema';
-
-export { RevisionKind } from '~/server/db/schema';
+import { bookFiles, bookRevisions } from '~/server/db/schema';
 
 export enum SaveStatus {
     Saved = 'saved',
@@ -75,6 +74,22 @@ export class ContentStore {
         });
     }
 
+    async earlierText(file: string, sha256: string): Promise<null | string> {
+        const path = allowedPath(file);
+        const [row] = await this.database
+            .select({ text: bookRevisions.text })
+            .from(bookRevisions)
+            .where(
+                and(
+                    eq(bookRevisions.path, path),
+                    eq(bookRevisions.sha256, sha256),
+                ),
+            )
+            .orderBy(desc(bookRevisions.createdAt))
+            .limit(1);
+        return row?.text ?? null;
+    }
+
     async isEmpty(): Promise<boolean> {
         const files = await this.shas();
         return files.size === 0;
@@ -82,13 +97,24 @@ export class ContentStore {
 
     async list(): Promise<string[]> {
         const files = await this.shas();
-        return [MANIFEST_FILE, ...chapterFilesOf(files.keys().toArray())];
+        return [
+            ...(files.has(MANIFEST_FILE) ? [MANIFEST_FILE] : []),
+            ...chapterFilesOf(files.keys().toArray()),
+        ];
     }
 
     async lock(file: string): Promise<ContentFile | null> {
         const path = allowedPath(file);
         const stored = await lockedFile(this.database, path);
         return stored === null ? null : { file: path, ...stored };
+    }
+
+    async manifestSha(): Promise<null | string> {
+        const [row] = await this.database
+            .select({ sha256: bookFiles.sha256 })
+            .from(bookFiles)
+            .where(eq(bookFiles.path, MANIFEST_FILE));
+        return row?.sha256 ?? null;
     }
 
     async manuscript(): Promise<Manuscript> {

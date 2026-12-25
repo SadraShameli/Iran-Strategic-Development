@@ -8,7 +8,7 @@ import { Outline } from '~/lib/book/outline';
 import { navTree } from '~/lib/book/outlineTree';
 import { Locale } from '~/lib/i18n/Locale';
 
-import { mount, type Mounted, textOf } from '../dom';
+import { mount, type Mounted, press, textOf } from '../dom';
 import { sampleSnapshot } from '../fixtures';
 
 const outline = Outline.fromSnapshot(sampleSnapshot());
@@ -69,6 +69,8 @@ describe('LocationCrumbs', () => {
         expect(crumbs(view)).not.toContain('پشت‌بام');
         const links = [...view.container.querySelectorAll('a')];
         expect(links.at(-1)?.textContent).toBe('آغاز فصل');
+        expect(links.at(-1)?.getAttribute('aria-current')).toBe('location');
+        expect(links.at(-1)?.className).toContain('text-foreground');
         expect(links.at(-1)?.getAttribute('href')).toMatch(
             /^\/book\?page=\d+$/u,
         );
@@ -87,6 +89,28 @@ describe('LocationCrumbs', () => {
         view.unmount();
         view = render(31);
         expect(labels()).toContain('Choose another chapter');
+    });
+
+    it('shows full titles in its menus and ticks the place where you are', () => {
+        view = render(45);
+        press(
+            view.container.querySelector('[aria-label="Choose another part"]'),
+            'Enter',
+        );
+        const steps = [...document.body.querySelectorAll('[role="menuitem"]')];
+
+        expect(steps.map((step) => step.getAttribute('aria-current'))).toEqual([
+            null,
+            'true',
+        ]);
+        expect(
+            steps.map((step) =>
+                step.querySelector('svg')?.classList.contains('invisible'),
+            ),
+        ).toEqual([true, false]);
+        expect(
+            steps.map((step) => step.querySelector('[lang="fa"]')?.className),
+        ).not.toContainEqual(expect.stringContaining('truncate'));
     });
 
     it('labels its menus in Persian', () => {

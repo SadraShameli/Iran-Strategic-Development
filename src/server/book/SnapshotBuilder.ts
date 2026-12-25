@@ -21,8 +21,6 @@ export interface CompiledBook {
     readonly manuscript: Manuscript;
 }
 
-const UNTITLED_BOOK = 'Book';
-
 export class SnapshotBuilder {
     constructor(
         private readonly store: SnapshotStore,
@@ -79,7 +77,7 @@ export class SnapshotBuilder {
 function bookInfoOf(
     manifest: BookManifest | null,
 ): Omit<BookInfo, 'pageCount' | 'pageLabels'> {
-    if (manifest === null) return { title: UNTITLED_BOOK };
+    if (manifest === null) return { title: '' };
     return {
         ...(manifest.subtitle !== null && { subtitle: manifest.subtitle }),
         title: manifest.title,

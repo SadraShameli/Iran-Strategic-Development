@@ -2,8 +2,11 @@ import { EditorView } from '@codemirror/view';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { BookApi, type StoredFile } from '~/components/editor/BookApi';
 import { ChapterEditor } from '~/components/editor/ChapterEditor';
 import { EditingProvider } from '~/components/editor/EditingProvider';
+import { toast } from '~/components/ui/toast';
+import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 
 import {
     click,
@@ -27,9 +30,21 @@ vi.mock('~/components/editor/PdfPane', () => ({
 
 const FILE = 'content/book/rooftops/herbs.md';
 const SHA = 'a'.repeat(64);
+const OLDER_SHA = 'e'.repeat(64);
 const SAVED = '# سبزی\n\nآموزش نخست، آموزش دوم، آموزش سوم\n';
 const MINE = 'ریحان به آفتاب نیاز دارد. ';
+const WARNING = {
+    code: 'emoji',
+    file: FILE,
+    line: 3,
+    message: 'emoji',
+    severity: 'warning',
+};
 const DRAFT_KEY = `editor-draft:${FILE}`;
+
+function bookPage(): Element | null {
+    return document.body.querySelector('[data-testid="pdf"]');
+}
 
 function byName(name: string): HTMLElement | null {
     return (
@@ -67,6 +82,10 @@ function keepDraft(text: string): void {
     );
 }
 
+function matchCount(): string {
+    return textOf(document.body.querySelector('[data-slot="match-count"]'));
+}
+
 function pressInText(key: string, letter = key): void {
     press(editor().contentDOM, key, {
         ctrlKey: true,
@@ -76,9 +95,15 @@ function pressInText(key: string, letter = key): void {
     });
 }
 
+function replacementField(): HTMLInputElement | null {
+    return document.body.querySelector<HTMLInputElement>(
+        '[aria-label="Replace with"]:is(input)',
+    );
+}
+
 function searchInput(): HTMLInputElement | null {
     return document.body.querySelector<HTMLInputElement>(
-        '[aria-label="Find in this file"]:is(input)',
+        '[aria-label="Find in this text"]:is(input)',
     );
 }
 
@@ -125,6 +150,7 @@ describe('ChapterEditor', () => {
 
     async function open(
         respond: (request: SentRequest) => null | Response = () => null,
+        file = FILE,
     ): Promise<SentRequest[]> {
         const { api, sent } = fakeBookServer((request) => {
             const special = respond(request);
@@ -141,8 +167,8 @@ describe('ChapterEditor', () => {
         const client = await seededSnapshotClient(sampleSnapshot());
         view = mount(
             <WithSnapshot client={client}>
-                <EditingProvider api={api} isEnabled>
-                    <ChapterEditor file={FILE} line={null} />
+                <EditingProvider api={api}>
+                    <ChapterEditor file={file} line={null} />
                 </EditingProvider>
             </WithSnapshot>,
         );
@@ -253,7 +279,7 @@ describe('ChapterEditor', () => {
                     : null,
             );
             expect(textOf(document.body)).toContain(
-                'Your unsaved changes to this file are kept',
+                'Your unsaved changes to this text are kept',
             );
             server.isDown = false;
 
@@ -272,7 +298,7 @@ describe('ChapterEditor', () => {
                     ? Response.json({ error: 'gone' }, { status: 404 })
                     : null,
             );
-            expect(textOf(document.body)).toContain('This file does not exist');
+            expect(textOf(document.body)).toContain('This text does not exist');
 
             click(byName('Restore'));
             await settle();
@@ -318,10 +344,7 @@ describe('ChapterEditor', () => {
             await settle();
             click(byName('Removed'));
             await settle();
-            expect(byName('Restore this version')).toHaveProperty(
-                'disabled',
-                true,
-            );
+            expect(byName('Restore this version')).toBeNull();
             click(byName('All versions'));
             click(byName('Saved'));
             await settle();
@@ -337,6 +360,144 @@ describe('ChapterEditor', () => {
                 sent.find(({ url }) => url.endsWith('/restore'))?.body,
             ).toEqual({ file: FILE, revision: '1', sha256: null });
             expect(editor().state.doc.toString()).toBe(SAVED);
+            expect(document.activeElement).toBe(editor().contentDOM);
+        });
+
+        it('does not ask about a deleted text again while it is being brought back', async () => {
+            const server = { isGone: false };
+            const sent = await open(({ method, url }) => {
+                if (url.includes('/history?')) {
+                    return Response.json({
+                        versions: [
+                            { kind: 'saved', revision: '2' },
+                            { kind: 'created', revision: '1' },
+                        ].map((version) => ({
+                            ...version,
+                            author: 'مینا',
+                            date: '2026-05-01T08:00:00.000Z',
+                        })),
+                    });
+                }
+                if (url.includes('/diff?')) {
+                    return Response.json({ after: null, before: SAVED });
+                }
+                if (url.endsWith('/restore')) {
+                    server.isGone = false;
+                    return Response.json({ sha256: SHA });
+                }
+                return method === 'GET' && server.isGone
+                    ? Response.json({ error: 'gone' }, { status: 404 })
+                    : null;
+            });
+            click(byName('History'));
+            await settle();
+            server.isGone = true;
+            act(() => {
+                globalThis.dispatchEvent(new Event('focus'));
+            });
+            await settle(10);
+            click(byName('Created'));
+            await settle();
+            click(byName('Restore this version'));
+            const text = Promise.withResolvers<StoredFile>();
+            vi.spyOn(BookApi.prototype, 'read').mockReturnValueOnce(
+                text.promise,
+            );
+            click(
+                document.body.querySelector(
+                    '[data-slot="alert-dialog-action"]',
+                ),
+            );
+            await settle(10);
+            expect(textOf(document.body)).not.toContain(
+                'This text was deleted',
+            );
+
+            text.resolve({ sha256: SHA, text: SAVED });
+            await settle(10);
+            expect(textOf(document.body)).not.toContain(
+                'This text was deleted',
+            );
+            typeText(MINE);
+            pressInText('s');
+            await settle();
+
+            expect(
+                sent.find(({ url }) => url.endsWith('/restore'))?.body,
+            ).toEqual({ file: FILE, revision: '1', sha256: null });
+            expect(sent.find(({ method }) => method === 'PUT')?.body).toEqual({
+                file: FILE,
+                sha256: SHA,
+                text: MINE + SAVED,
+            });
+        });
+
+        it('shows the version that came back, not the text from before it was deleted', async () => {
+            const older = '# نعناع\n\nنسخه پیشین\n';
+            const server: { text: null | string } = { text: SAVED };
+            const sent = await open(({ method, url }) => {
+                if (url.includes('/history?')) {
+                    return Response.json({
+                        versions: [
+                            {
+                                author: 'مینا',
+                                date: '2026-05-01T08:00:00.000Z',
+                                kind: 'removed',
+                                revision: '2',
+                            },
+                            {
+                                author: 'مینا',
+                                date: '2026-04-01T08:00:00.000Z',
+                                kind: 'created',
+                                revision: '1',
+                            },
+                        ],
+                    });
+                }
+                if (url.includes('/diff?')) {
+                    return Response.json({ after: null, before: older });
+                }
+                if (url.endsWith('/restore')) {
+                    server.text = older;
+                    return Response.json({ sha256: OLDER_SHA });
+                }
+                if (method !== 'GET') return null;
+                return server.text === null
+                    ? Response.json({ error: 'gone' }, { status: 404 })
+                    : Response.json({
+                          sha256: server.text === older ? OLDER_SHA : SHA,
+                          text: server.text,
+                      });
+            });
+            server.text = null;
+            act(() => {
+                globalThis.dispatchEvent(new Event('focus'));
+            });
+            await settle(10);
+            click(byName('Close the text'));
+            await settle(20);
+
+            click(byName('History'));
+            await settle();
+            click(byName('Created'));
+            await settle();
+            click(byName('Restore this version'));
+            click(
+                document.body.querySelector(
+                    '[data-slot="alert-dialog-action"]',
+                ),
+            );
+            await settle(20);
+            expect(editor().state.doc.toString()).toBe(older);
+            typeText(MINE);
+            pressInText('s');
+            await settle();
+
+            expect(sent.find(({ method }) => method === 'PUT')?.body).toEqual({
+                file: FILE,
+                sha256: OLDER_SHA,
+                text: MINE + older,
+            });
         });
 
         it('says when the browser keeps no draft, before and on leaving', async () => {
@@ -355,7 +516,7 @@ describe('ChapterEditor', () => {
 
             expect(
                 textOf(document.body.querySelector('[data-slot="save-state"]')),
-            ).toBe('Unsaved changes, not kept as a draft');
+            ).toBe('Not saved yet');
             expect(
                 textOf(document.body.querySelector('[role="alert"]')),
             ).toContain('This browser cannot keep a draft');
@@ -366,6 +527,28 @@ describe('ChapterEditor', () => {
             expect(
                 textOf(document.body.querySelector('[role="alertdialog"]')),
             ).toContain('they are lost');
+        });
+
+        it('stays with the text when Escape answers the question before leaving', async () => {
+            await open();
+            typeText(MINE);
+            const link = document.createElement('a');
+            link.href = '/book';
+            document.body.append(link);
+            click(link);
+            const question = document.body.querySelector(
+                '[role="alertdialog"]',
+            );
+            expect(question).not.toBeNull();
+
+            press(question, 'Escape');
+            await settle(20);
+
+            expect(
+                document.body.querySelector('[role="alertdialog"]'),
+            ).toBeNull();
+            expect(document.activeElement).toBe(editor().contentDOM);
+            expect(editor().state.doc.toString()).toBe(MINE + SAVED);
         });
 
         it('explains an ended login and leads to a new one', async () => {
@@ -388,27 +571,321 @@ describe('ChapterEditor', () => {
         });
     });
 
-    it.each([
-        [375, false],
-        [1280, true],
-    ])('at %i pixels wide starts with the PDF: %s', async (width, hasPdf) => {
-        vi.stubGlobal('matchMedia', () => ({
-            addEventListener: vi.fn(),
-            matches: width < 768,
-            removeEventListener: vi.fn(),
-        }));
+    describe('text and book page', () => {
+        const room = { width: 1280 };
 
-        await open();
+        beforeEach(() => {
+            room.width = 1280;
+            const observers = new Set<(entries: readonly []) => void>();
+            vi.stubGlobal(
+                'ResizeObserver',
+                class {
+                    readonly #update: (entries: readonly []) => void;
 
-        expect(
-            document.body.querySelector('[data-testid="pdf"]') !== null,
-        ).toBe(hasPdf);
-        if (hasPdf) {
+                    constructor(update: (entries: readonly []) => void) {
+                        this.#update = update;
+                    }
+
+                    disconnect(): void {
+                        observers.delete(this.#update);
+                    }
+
+                    observe(): void {
+                        observers.add(this.#update);
+                    }
+
+                    unobserve(): void {
+                        observers.delete(this.#update);
+                    }
+                },
+            );
+            vi.spyOn(
+                HTMLElement.prototype,
+                'getBoundingClientRect',
+            ).mockImplementation(() => new DOMRect(0, 0, room.width, 600));
+            resize = (width) => {
+                room.width = width;
+                act(() => {
+                    for (const update of observers) update([]);
+                });
+            };
+        });
+
+        let resize: (width: number) => void;
+
+        it('stand side by side when there is room for both', async () => {
+            await open();
+
+            expect(bookPage()).not.toBeNull();
+            expect(byName('Book page')).toBeNull();
             expect(
                 document.body
                     .querySelector('[data-slot="resizable-handle"]')
                     ?.getAttribute('aria-label'),
             ).toBe('Width of the text and the PDF');
-        }
+        });
+
+        it('take turns when one of them would be too narrow', async () => {
+            room.width = 768;
+            await open();
+            expect(bookPage()).toBeNull();
+
+            click(byName('Book page'));
+            expect(bookPage()).not.toBeNull();
+            expect(editor().dom.closest('[inert]')).not.toBeNull();
+
+            click(byName('Text'));
+            expect(bookPage()).toBeNull();
+            expect(editor().dom.closest('[inert]')).toBeNull();
+        });
+
+        it('put the cursor in the text when a warning is chosen beside the page', async () => {
+            room.width = 768;
+            await open(({ url }) =>
+                url.endsWith('/check')
+                    ? Response.json({ problems: [WARNING] })
+                    : null,
+            );
+            await settle(1000);
+            click(byName('Book page'));
+            click(byName('1 warning'));
+
+            click(
+                document.body.querySelector(
+                    ':scope [aria-label="Check findings"] li button',
+                ),
+            );
+            await settle();
+
+            expect(bookPage()).toBeNull();
+            expect(document.activeElement).toBe(editor().contentDOM);
+            expect(selectedAt()).toBe(SAVED.indexOf('آموزش'));
+        });
+
+        it('never lose what was typed, on any width', async () => {
+            await open();
+            const opened = editor();
+            typeText(MINE);
+
+            resize(500);
+            click(byName('Book page'));
+            click(byName('Text'));
+            resize(1280);
+            click(byName('Book page beside the text'));
+            click(byName('Book page beside the text'));
+
+            expect(editor()).toBe(opened);
+            expect(editor().state.doc.toString()).toBe(MINE + SAVED);
+            click(byName('Undo'));
+            expect(editor().state.doc.toString()).toBe(SAVED);
+        });
+    });
+
+    describe('replacing words', () => {
+        it('counts the matches and says when there are none', async () => {
+            await open();
+            pressInText('f');
+
+            type(searchInput(), 'آموزش');
+            expect(matchCount()).toBe('1 of 3');
+            press(searchInput(), 'Enter');
+            expect(matchCount()).toBe('2 of 3');
+            type(searchInput(), 'نیست');
+
+            expect(matchCount()).toBe('Nothing found');
+            expect(byName('Next match')).toHaveProperty('disabled', true);
+        });
+
+        it('replaces whole words only and takes it back in one step', async () => {
+            await open();
+            typeText('آموزشی ');
+            const before = editor().state.doc.toString();
+            pressInText('f');
+            type(searchInput(), 'آموزش');
+            expect(matchCount()).toBe('1 of 4');
+
+            click(byName('Find and replace'));
+            expect(matchCount()).toBe('3');
+            type(replacementField(), String.raw`$1 $& \n`);
+            click(byName('Replace all'));
+
+            expect(editor().state.doc.toString()).toBe(
+                before.replaceAll(/آموزش(?!ی)/gu, () => String.raw`$1 $& \n`),
+            );
+            click(byName('Undo'));
+            expect(editor().state.doc.toString()).toBe(before);
+        });
+
+        it.each([
+            ['آموزش', 'آموزش‌وپرورش و آموزش‌ها'],
+            ['شود', 'می‌شود'],
+        ])(
+            'leaves %s alone inside a word with a half-space',
+            async (word, text) => {
+                await open();
+                typeText(`${text} ${word} `);
+                pressInText('f');
+                type(searchInput(), word);
+                click(byName('Find and replace'));
+                type(replacementField(), 'تازه');
+                click(byName('Replace all'));
+
+                expect(
+                    editor().state.doc.toString().startsWith(`${text} تازه `),
+                ).toBe(true);
+            },
+        );
+
+        it('replaces one after the other', async () => {
+            await open();
+            pressInText('f');
+            type(searchInput(), 'آموزش');
+            click(byName('Find and replace'));
+            type(replacementField(), 'یادگیری');
+
+            click(byName('Replace'));
+            click(byName('Replace'));
+
+            expect(editor().state.doc.toString()).toContain(
+                'یادگیری نخست، یادگیری دوم، آموزش سوم',
+            );
+        });
+
+        it('takes the offer to undo away when the text is left', async () => {
+            const dismiss = vi.spyOn(toast, 'dismiss');
+            await open();
+            pressInText('f');
+            type(searchInput(), 'آموزش');
+            click(byName('Find and replace'));
+            type(replacementField(), 'یادگیری');
+            click(byName('Replace all'));
+            expect(dismiss).not.toHaveBeenCalled();
+
+            view?.unmount();
+            view = undefined;
+
+            expect(dismiss).toHaveBeenCalledOnce();
+        });
+
+        it('starts without the search bar when the text is opened anew', async () => {
+            await open(({ method }) =>
+                method === 'PUT'
+                    ? Response.json({ current: null }, { status: 409 })
+                    : null,
+            );
+            typeText(MINE);
+            pressInText('f');
+            expect(searchInput()).not.toBeNull();
+            pressInText('s');
+            await settle();
+            click(byName('Close the text'));
+            await settle(20);
+            expect(textOf(document.body)).toContain('This text does not exist');
+
+            click(byName('Restore'));
+            await settle();
+
+            expect(editor().state.doc.toString()).toBe(MINE + SAVED);
+            expect(searchInput()).toBeNull();
+        });
+
+        it('offers no replacing while the text is locked', async () => {
+            keepDraft(MINE + SAVED);
+            await open();
+            pressInText('f');
+
+            expect(byName('Find and replace')).toBeNull();
+        });
+    });
+
+    it('opens the search with the key for the next match', async () => {
+        await open();
+
+        pressInText('g');
+
+        expect(searchInput()).not.toBeNull();
+        type(searchInput(), 'آموزش');
+        select(0);
+        pressInText('g');
+        expect(selected()).toBe('آموزش');
+    });
+
+    describe('going to a line', () => {
+        it('reads Persian digits and gives the focus back to the text', async () => {
+            await open();
+            act(() => {
+                editor().contentDOM.dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                        altKey: true,
+                        bubbles: true,
+                        cancelable: true,
+                        ctrlKey: true,
+                        key: 'g',
+                    }),
+                );
+            });
+            const field =
+                document.body.querySelector<HTMLInputElement>(
+                    ':scope form input',
+                );
+            type(field, '۹');
+            expect(byName('Go')).toHaveProperty('disabled', true);
+            type(field, '۳');
+            act(() => {
+                field?.form?.requestSubmit();
+            });
+
+            expect(selectedAt()).toBe(SAVED.indexOf('آموزش'));
+            expect(document.body.querySelector('form')).toBeNull();
+            expect(document.activeElement).toBe(editor().contentDOM);
+        });
+    });
+
+    it('puts the cursor back in the text after restoring kept changes', async () => {
+        keepDraft(MINE + SAVED);
+        await open();
+
+        click(byName('Restore'));
+
+        expect(document.activeElement).toBe(editor().contentDOM);
+    });
+
+    it('puts the cursor back in the text after the saved version is chosen', async () => {
+        await open(({ method }) =>
+            method === 'PUT'
+                ? Response.json(
+                      { current: { sha256: 'c'.repeat(64), text: 'دیگر' } },
+                      { status: 409 },
+                  )
+                : null,
+        );
+        typeText(MINE);
+        pressInText('s');
+        await settle();
+
+        click(byName('Use the saved version'));
+        await settle(20);
+
+        expect(editor().state.doc.toString()).toBe('دیگر');
+        expect(document.activeElement).toBe(editor().contentDOM);
+    });
+
+    describe('the order of the book', () => {
+        it('is plain text without formatting, with one line that explains it', async () => {
+            await open(() => null, MANIFEST_FILE);
+
+            pressInText('b');
+
+            expect(editor().state.doc.toString()).toBe(SAVED);
+            expect(byName('Bold')).toBeNull();
+            expect(textOf(document.body)).toContain(
+                'This list decides which chapters are in the book',
+            );
+            expect(
+                document.body
+                    .querySelector('[data-slot="code-editor"]')
+                    ?.getAttribute('dir'),
+            ).toBe('ltr');
+        });
     });
 });

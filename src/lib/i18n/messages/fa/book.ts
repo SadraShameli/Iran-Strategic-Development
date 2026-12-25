@@ -1,6 +1,8 @@
 import type { bookMessages } from '~/lib/i18n/messages/en/book';
 import type { Translated } from '~/lib/i18n/messages/Translated';
 
+import { leftToRight } from '~/lib/i18n/bidi';
+
 export const persianBookMessages: Translated<typeof bookMessages> = {
     download: {
         cancel: 'انصراف',
@@ -9,11 +11,12 @@ export const persianBookMessages: Translated<typeof bookMessages> = {
         firstPage: 'از صفحه',
         label: 'دریافت یا چاپ',
         lastPage: 'تا صفحه',
-        pageRange: 'چند صفحه به انتخاب شما…',
+        pageRange: 'انتخاب صفحه‌ها…',
         pdf: 'دریافت PDF',
         print: 'چاپ…',
         printFrame: 'چاپ کتاب',
         rangeDescription: 'شماره صفحه‌ها همان شماره‌های کتاب می‌ماند.',
+        rangeOrder: 'صفحه آغاز نمی‌تواند پس از صفحه پایان باشد.',
         rangeTitle: 'دریافت صفحه‌ها',
         thisChapter: 'این فصل ({pages})',
         thisNote: 'این یادداشت ({pages})',
@@ -25,7 +28,7 @@ export const persianBookMessages: Translated<typeof bookMessages> = {
         loading: 'در حال نشانه‌گذاری…',
         matches: '{count, plural, other {{value} مورد}}',
         next: 'مورد بعدی',
-        none: 'در صفحه‌ها چیزی پیدا نشد',
+        none: 'در صفحه‌ها موردی پیدا نشد',
         position: '{index} از {total}',
         previous: 'مورد قبلی',
         tooMany: 'تعداد موردها برای نشانه‌گذاری زیاد است',
@@ -38,6 +41,7 @@ export const persianBookMessages: Translated<typeof bookMessages> = {
         spread: 'دو صفحه کنار هم',
     },
     pages: {
+        allowed: 'صفحه‌ای از ۱ تا {last} انتخاب کنید.',
         label: 'جابه‌جایی میان صفحه‌ها',
         next: 'صفحه بعد',
         nextChapter: 'فصل بعد',
@@ -45,6 +49,8 @@ export const persianBookMessages: Translated<typeof bookMessages> = {
         previous: 'صفحه قبل',
         previousChapter: 'فصل قبل',
         total: 'از {total}',
+        unknown:
+            'این نشانی به صفحه‌ای می‌رود که در کتاب نیست. کتاب از صفحه ۱ تا {last} است.',
     },
     scope: {
         all: 'همه',
@@ -52,6 +58,7 @@ export const persianBookMessages: Translated<typeof bookMessages> = {
         chapter: 'فصل',
         chapterTitle: 'نمایش صفحه‌های همین فصل',
         label: 'صفحه‌های نمایش‌داده‌شده',
+        only: 'فقط همین فصل: صفحه {pages}',
     },
     shortcuts: {
         automaticZoom: 'بزرگ‌نمایی خودکار',
@@ -63,7 +70,7 @@ export const persianBookMessages: Translated<typeof bookMessages> = {
         lastPage: 'صفحه آخر',
         leaveFullscreen: 'خروج از حالت تمام‌صفحه',
         nextChapter: 'فصل بعد',
-        nextPage: 'صفحه بعد (کتاب از راست به چپ خوانده می‌شود)',
+        nextPage: 'صفحه بعد',
         pages: 'صفحه‌ها',
         pinch: 'دو انگشت',
         pinchZoom: 'بزرگ‌نمایی در محل نشانگر با صفحه لمسی',
@@ -79,11 +86,13 @@ export const persianBookMessages: Translated<typeof bookMessages> = {
         zoomOut: 'کوچک‌تر',
     },
     thumbnails: {
+        hint: 'برای باز کردن هر صفحه آن را انتخاب کنید.',
         label: 'پیش‌نمای صفحه‌ها',
         page: 'صفحه {page}',
     },
     title: 'کتاب',
     toolbar: {
+        dimmed: 'صفحه کم‌نور',
         editPage: 'ویرایش این صفحه',
         exitFullscreen: 'خروج از حالت تمام‌صفحه',
         fullscreen: 'تمام‌صفحه',
@@ -95,13 +104,12 @@ export const persianBookMessages: Translated<typeof bookMessages> = {
     },
     viewer: {
         failed: 'نمایش PDF ممکن نشد',
-        httpError: 'پرونده PDF بارگیری نشد (خطای HTTP {status}).',
+        loading: 'در حال بارگذاری',
         notCompiled: 'هنوز PDF نیست',
         notCompiledHint:
             'خطاهای فهرست‌شده در «نمای کلی» را برطرف کنید تا نخستین PDF اینجا نمایش داده شود.',
-        notUpdated: 'PDF به‌روز نشد و هنوز صفحه‌های قبلی را می‌بینید.',
+        notUpdated: `${leftToRight('PDF')} به‌روز نشد و هنوز صفحه‌های قبلی را می‌بینید.`,
         retry: 'تلاش دوباره',
-        updating: 'در حال به‌روزرسانی',
     },
     zoom: {
         automatic: 'خودکار',
@@ -110,7 +118,7 @@ export const persianBookMessages: Translated<typeof bookMessages> = {
         in: 'بزرگ‌تر',
         label: 'بزرگ‌نمایی',
         level: 'میزان بزرگ‌نمایی',
+        now: 'اکنون {percent}',
         out: 'کوچک‌تر',
-        percent: '{value}٪',
     },
 };
