@@ -67,7 +67,7 @@ The front page is public. The dashboard, the book and the research archive need 
 
 A log-in lasts 30 days. After 10 tries in 15 minutes an address has to wait.
 
-**Update:** push to the branch Dokploy follows and deploy again. Only a changed program needs a deploy; texts change on the site. The site is briefly offline while its container is replaced, and stays offline when `migrate` fails, so read the deployment log.
+**Update:** every merge to `release` goes live by itself. GitHub calls the webhook of the service, so turn on **Auto Deploy** in Dokploy and add the address it shows to the repository, for push events with content type `application/json`. There are no versions, tags or releases. Texts change on the site and need no deploy. The site is briefly offline while its container is replaced, and stays offline when `migrate` fails, so read the deployment log.
 
 **New research** comes from a Google Drive export with `bun run cli corpus import <folder or .zip>`. It needs Pandoc, which the image does not have, so run it from a checkout. The database is not on the internet; reach it through SSH. This prints its address on the server:
 
