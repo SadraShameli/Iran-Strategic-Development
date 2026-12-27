@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import { Persian } from '~/components/book/Persian';
+import { OpeningShape } from '~/components/moving/LongWait';
 import {
     ListPlace,
     useListHref,
@@ -388,11 +389,9 @@ function HitOption({
 function LoadingResults() {
     const t = useTranslations('research.search');
     return (
-        <div
-            aria-busy="true"
-            aria-label={t('searching')}
+        <OpeningShape
             className="min-h-0 flex-1 overflow-hidden border-t"
-            role="status"
+            said={t('searching')}
         >
             <div className="flex max-w-4xl flex-col gap-6 px-(--card-spacing) py-4">
                 {SKELETON_GROUPS.map((lines, group) => (
@@ -411,7 +410,7 @@ function LoadingResults() {
                     </div>
                 ))}
             </div>
-        </div>
+        </OpeningShape>
     );
 }
 

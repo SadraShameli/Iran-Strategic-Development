@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { OpeningShape } from '~/components/moving/LongWait';
 import { Skeleton } from '~/components/ui/skeleton';
 
 const SKELETON_ROWS = 12;
@@ -9,11 +10,9 @@ const SKELETON_ROWS = 12;
 export function LoadingDocuments() {
     const t = useTranslations('research.archive');
     return (
-        <div
-            aria-busy="true"
-            aria-label={t('loading')}
+        <OpeningShape
             className="@container min-h-0 flex-1 overflow-hidden"
-            role="status"
+            said={t('loading')}
         >
             <div className="flex gap-2 px-(--card-spacing) py-3">
                 <Skeleton className="h-8 w-full @2xl:w-64" />
@@ -29,7 +28,7 @@ export function LoadingDocuments() {
                     <Skeleton className="hidden h-4 w-12 @2xl:block" />
                 </div>
             ))}
-        </div>
+        </OpeningShape>
     );
 }
 

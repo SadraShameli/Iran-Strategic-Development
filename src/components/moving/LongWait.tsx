@@ -5,7 +5,10 @@ import { type ComponentProps, useEffect, useState } from 'react';
 
 const SAID_AFTER_MS = 700;
 
-export function LongWait({ isWaiting }: Readonly<{ isWaiting: boolean }>) {
+export function LongWait({
+    isWaiting,
+    said,
+}: Readonly<{ isWaiting: boolean; said?: string | undefined }>) {
     const t = useTranslations('common');
     const [isLong, setIsLong] = useState(false);
     useEffect(() => {
@@ -20,15 +23,18 @@ export function LongWait({ isWaiting }: Readonly<{ isWaiting: boolean }>) {
     }, [isWaiting]);
     return (
         <span className="sr-only" role="status">
-            {isLong ? t('opening') : null}
+            {isLong ? (said ?? t('opening')) : null}
         </span>
     );
 }
 
-export function OpeningShape(props: ComponentProps<'div'>) {
+export function OpeningShape({
+    said,
+    ...props
+}: ComponentProps<'div'> & { readonly said?: string }) {
     return (
         <>
-            <LongWait isWaiting />
+            <LongWait isWaiting said={said} />
             <div aria-busy {...props} />
         </>
     );

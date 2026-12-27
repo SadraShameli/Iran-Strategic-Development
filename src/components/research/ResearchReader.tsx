@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
 import { FailedLoad } from '~/components/failure/FailedLoad';
+import { OpeningShape } from '~/components/moving/LongWait';
 import { documentView } from '~/components/research/documentView';
 import {
     BackButton,
@@ -139,12 +140,7 @@ function LoadingDocument({
 }: Readonly<{ back: BackLink; isTocBeside: boolean }>) {
     const t = useTranslations('research.reader');
     return (
-        <div
-            aria-busy="true"
-            aria-label={t('loading')}
-            className="flex min-h-0 flex-1"
-            role="status"
-        >
+        <OpeningShape className="flex min-h-0 flex-1" said={t('loading')}>
             <div className="flex min-w-0 flex-1 flex-col">
                 <ReaderBar back={back}>
                     <Skeleton className="h-8 w-28" />
@@ -179,6 +175,6 @@ function LoadingDocument({
                     </div>
                 </div>
             ) : null}
-        </div>
+        </OpeningShape>
     );
 }

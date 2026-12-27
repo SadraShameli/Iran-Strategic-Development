@@ -165,11 +165,8 @@ describe('ResearchSearchPanel', () => {
 
             expect(options()).toHaveLength(0);
             expect(textOf(document.body)).not.toContain('6 matches');
-            expect(
-                document.querySelector(
-                    '[aria-label="Searching the documents"]',
-                ),
-            ).not.toBeNull();
+            const shape = document.querySelector('[aria-busy="true"]');
+            expect(shape?.previousElementSibling?.role).toBe('status');
             view?.unmount();
         }
     });
