@@ -50,6 +50,7 @@ describe('useReaderScroll', () => {
 
     beforeEach(() => {
         vi.stubGlobal('IntersectionObserver', vi.fn());
+        Element.prototype.scrollIntoView = vi.fn();
         vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
             function (this: Element) {
                 const section = this.closest('[data-chunk]');
