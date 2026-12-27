@@ -292,3 +292,14 @@ test('a screen reader meets the headings of the page with their text', async ({
             ),
         );
 });
+
+test('the book opens at the asked page for a reader who wants less motion', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openBook(page, '?page=3');
+
+    await expect(visiblePage(page, 3)).toBeInViewport();
+    await expect(visiblePage(page, 2)).not.toBeInViewport();
+    await expect(pageInput(page)).toHaveValue('3');
+});
