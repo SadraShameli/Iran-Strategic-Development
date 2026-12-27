@@ -31,6 +31,39 @@ test('a dashboard page shows its shape before the server answers', async ({
     ).toBeVisible();
 });
 
+for (const path of ['/en/book', '/en/dashboard', '/en/edit', '/en/search']) {
+    test(`a long wait behind the shape of ${path} is told`, async ({
+        page,
+    }) => {
+        await page.goto('/en/research');
+        const link = page.locator(`a[href="${path}"]`).first();
+        await expect(link).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        const answer = Promise.withResolvers<undefined>();
+        await page.route(
+            (url) => url.pathname === path,
+            async (route) => {
+                await answer.promise;
+                await route.continue();
+            },
+        );
+
+        await link.click();
+
+        const main = page.locator('main');
+        await expect(main.locator('.appear-late')).toBeVisible();
+        const told = main
+            .getByRole('status')
+            .filter({ hasText: 'The page is opening' });
+        await expect(told).toHaveCount(1);
+        await expect(
+            main.locator('[aria-busy="true"] [role="status"]'),
+        ).toHaveCount(0);
+        answer.resolve(undefined);
+        await expect(told).toHaveCount(0);
+    });
+}
+
 test('of two early presses on what opens only the last one opens', async ({
     page,
 }) => {

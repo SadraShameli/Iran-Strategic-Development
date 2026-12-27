@@ -4,6 +4,7 @@ import { SearchXIcon, TextSearchIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { MouseEvent } from 'react';
 
+import { LongWait } from '~/components/moving/LongWait';
 import { NothingFound } from '~/components/state/NothingFound';
 import { StateMessage } from '~/components/state/StateMessage';
 import { Button } from '~/components/ui/button';
@@ -68,18 +69,21 @@ export function SearchState({
 
 function LoadingResults() {
     return (
-        <SkeletonRows
-            barClassName="h-5"
-            className="gap-2"
-            renderRow={(bar) => (
-                <Item className="gap-3 bg-card" variant="outline">
-                    <ItemHeader>
-                        <Skeleton className="h-4 w-28" />
-                        <Skeleton className="h-5 w-16 rounded-full" />
-                    </ItemHeader>
-                    {bar}
-                </Item>
-            )}
-        />
+        <>
+            <LongWait isWaiting />
+            <SkeletonRows
+                barClassName="h-5"
+                className="gap-2"
+                renderRow={(bar) => (
+                    <Item className="gap-3 bg-card" variant="outline">
+                        <ItemHeader>
+                            <Skeleton className="h-4 w-28" />
+                            <Skeleton className="h-5 w-16 rounded-full" />
+                        </ItemHeader>
+                        {bar}
+                    </Item>
+                )}
+            />
+        </>
     );
 }

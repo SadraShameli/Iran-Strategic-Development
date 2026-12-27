@@ -1,11 +1,9 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
-import { type ReactNode, useEffect, useState, useTransition } from 'react';
+import { type ReactNode, useEffect, useTransition } from 'react';
 
+import { LongWait } from '~/components/moving/LongWait';
 import { MoveContext } from '~/lib/i18n/moving';
-
-const SAID_AFTER_MS = 700;
 
 export function MovingProvider({
     children,
@@ -14,7 +12,7 @@ export function MovingProvider({
     return (
         <MoveContext value={startMoving}>
             {isMoving ? <LeavingMark /> : null}
-            <MovingSaid isMoving={isMoving} />
+            <LongWait isWaiting={isMoving} />
             {children}
         </MoveContext>
     );
@@ -29,24 +27,4 @@ function LeavingMark(): null {
         };
     }, []);
     return null;
-}
-
-function MovingSaid({ isMoving }: Readonly<{ isMoving: boolean }>) {
-    const t = useTranslations('common');
-    const [isLong, setIsLong] = useState(false);
-    useEffect(() => {
-        if (!isMoving) return;
-        const timer = setTimeout(() => {
-            setIsLong(true);
-        }, SAID_AFTER_MS);
-        return () => {
-            clearTimeout(timer);
-            setIsLong(false);
-        };
-    }, [isMoving]);
-    return (
-        <span className="sr-only" role="status">
-            {isLong ? t('opening') : null}
-        </span>
-    );
 }

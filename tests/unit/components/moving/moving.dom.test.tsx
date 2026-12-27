@@ -3,7 +3,14 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
+import { OpeningBook } from '~/components/book/OpeningBook';
+import {
+    OpeningEditor,
+    OpeningPicker,
+} from '~/components/editor/OpeningEditor';
 import { MovingProvider } from '~/components/moving/MovingProvider';
+import { OpeningOverview } from '~/components/overview/OpeningOverview';
+import { OpeningSearch } from '~/components/search/OpeningSearch';
 import { Locale } from '~/lib/i18n/Locale';
 import { useMove } from '~/lib/i18n/moving';
 import type * as NavigationModule from '~/lib/i18n/navigation';
@@ -101,6 +108,32 @@ describe('going to another page', () => {
         });
         expect(dataset.leaving).toBeUndefined();
         expect(textOf(said)).toBe('');
+    });
+
+    it.each([
+        ['the book', <OpeningBook key="book" />],
+        ['the overview', <OpeningOverview key="overview" />],
+        ['the search', <OpeningSearch key="search" />],
+        ['a text', <OpeningEditor key="text" />],
+        ['the list of texts', <OpeningPicker key="picker" />],
+    ])('tells a long wait behind the shape of %s', (_, shape) => {
+        view = mount(shape);
+        const said = view.container.querySelectorAll('[role="status"]');
+        expect(said).toHaveLength(1);
+        expect(said[0]?.closest('[aria-busy="true"]')).toBeNull();
+        expect(
+            view.container.querySelector('[aria-busy="true"]'),
+        ).not.toBeNull();
+
+        act(() => {
+            vi.advanceTimersByTime(699);
+        });
+        expect(textOf(said[0])).toBe('');
+        act(() => {
+            vi.advanceTimersByTime(1);
+        });
+
+        expect(textOf(said[0])).toBe('The page is opening');
     });
 
     it.each([

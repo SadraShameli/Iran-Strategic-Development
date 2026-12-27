@@ -1,3 +1,4 @@
+import { OpeningShape } from '~/components/moving/LongWait';
 import { Skeleton } from '~/components/ui/skeleton';
 
 const CARD_PLACEHOLDERS = ['pages', 'words', 'chapters', 'build'];
@@ -12,10 +13,7 @@ export function OpeningOverview() {
 
 export function OverviewShapes() {
     return (
-        <div
-            aria-busy
-            className="@container/main flex flex-1 flex-col gap-4 page-inset"
-        >
+        <OpeningShape className="@container/main flex flex-1 flex-col gap-4 page-inset">
             <Skeleton className="h-12.5 w-80 max-w-full" />
             <div className="grid grid-cols-2 gap-3 @3xl/main:grid-cols-4">
                 {CARD_PLACEHOLDERS.map((key) => (
@@ -27,6 +25,6 @@ export function OverviewShapes() {
                 <Skeleton className="h-128 rounded-xl" />
             </div>
             <Skeleton className="h-96 rounded-xl" />
-        </div>
+        </OpeningShape>
     );
 }
