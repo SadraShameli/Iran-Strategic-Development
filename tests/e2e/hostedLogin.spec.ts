@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { splitLocale } from '~/lib/i18n/localePath';
+import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
 
 import { HOSTED_ADDRESS } from './isolation';
 import {
@@ -123,6 +123,46 @@ test('a missing page of the dashboard keeps its 404', async ({ page }) => {
     const response = await page.goto('/en/book/nowhere');
 
     expect(response?.status()).toBe(404);
+});
+
+for (const { address, tree } of [
+    { address: '/research?doc=countries%2Fjapan', tree: '/fa/research' },
+    { address: '/en/research?doc=countries%2Fjapan', tree: '/en/research' },
+]) {
+    test(`the router learns the search of ${address}`, async ({ page }) => {
+        const { locale } = splitLocale(address);
+        await page.goto(localizedPath('/login', locale));
+        await logIn(page);
+        await expect(page).toHaveURL(/\/dashboard$/u);
+
+        const response = await page.request.get(address, {
+            headers: { RSC: '1' },
+        });
+        const { search } = new URL(address, HOSTED_ADDRESS);
+        const headers = response.headers();
+
+        expect(headers['x-nextjs-rewritten-path'] ?? tree).toBe(tree);
+        expect(
+            `?${headers['x-nextjs-rewritten-query'] ?? search.slice(1)}`,
+        ).toBe(search);
+    });
+}
+
+test('a Persian link opens the document it names', async ({ page }) => {
+    await page.goto('/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/dashboard$/u);
+    await page.evaluate(() => {
+        Object.assign(globalThis, { isSamePage: true });
+    });
+    await page.locator('a[href="/research"]').first().click();
+    await page.locator('a[href*="doc=countries/japan"]').first().click();
+
+    await expect(page).toHaveURL(/doc=countries(?:%2F|\/)japan/u);
+    await expect(
+        page.getByRole('heading', { level: 2, name: 'ژاپن' }),
+    ).toBeVisible();
+    expect(await page.evaluate(() => 'isSamePage' in globalThis)).toBe(true);
 });
 
 test('a private address with a dot is remembered like any other', async ({
