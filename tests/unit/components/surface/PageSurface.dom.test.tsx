@@ -5,7 +5,8 @@ import { Activity } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mount, type Mounted } from '~tests/unit/components/dom';
 
-import { PageSurface, Surface } from '~/components/surface/PageSurface';
+import { PageSurface } from '~/components/surface/PageSurface';
+import { Surface } from '~/components/surface/Surface';
 
 const STYLES = 'src/styles';
 

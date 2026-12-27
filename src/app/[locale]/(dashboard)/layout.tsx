@@ -22,7 +22,8 @@ import {
     SearchPaletteProvider,
 } from '~/components/search/SearchPalette';
 import { SnapshotProvider } from '~/components/snapshot/SnapshotProvider';
-import { PageSurface, Surface } from '~/components/surface/PageSurface';
+import { PageSurface } from '~/components/surface/PageSurface';
+import { Surface } from '~/components/surface/Surface';
 import { SidebarInset, SidebarProvider } from '~/components/ui/sidebar';
 import { FRAME_TEXTS, pickTexts } from '~/lib/i18n/textGroups';
 import { Access } from '~/server/access/member';
