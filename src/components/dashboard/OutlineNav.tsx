@@ -123,24 +123,21 @@ export function OutlineNav({ activePage, snapshot }: OutlineNavProps) {
         () => new Set(activity.key === null ? [] : [activity.key]),
     );
 
-    useEffect(() => {
-        if (activePart === null) return;
-        setOpenParts((open) =>
-            open.has(activePart) ? open : new Set([...open, activePart]),
-        );
-    }, [activePart]);
-
     const [openSections, setOpenSections] = useState<ReadonlySet<string>>(
         new Set(),
     );
 
     const { key: activeKey } = activity;
-    useEffect(() => {
-        if (activeKey === null) return;
-        setOpenLeaves((open) =>
-            open.has(activeKey) ? open : new Set([...open, activeKey]),
-        );
-    }, [activeKey]);
+    const [followed, setFollowed] = useState({ activeKey, activePart });
+    if (followed.activeKey !== activeKey || followed.activePart !== activePart) {
+        setFollowed({ activeKey, activePart });
+        if (followed.activePart !== activePart) {
+            setOpenParts((open) => withActive(open, activePart));
+        }
+        if (followed.activeKey !== activeKey) {
+            setOpenLeaves((open) => withActive(open, activeKey));
+        }
+    }
 
     const onToggle = useCallback((part: string, isOpen: boolean) => {
         setOpenParts((open) => withRow(open, part, isOpen));
@@ -637,4 +634,13 @@ function showHere(list: HTMLElement | null): void {
     } else if (place.bottom > bottom - ROOM_AROUND_PX) {
         scroller.scrollTop += place.bottom - bottom + ROOM_AROUND_PX;
     }
+}
+
+function withActive(
+    open: ReadonlySet<string>,
+    active: null | string,
+): ReadonlySet<string> {
+    return active === null || open.has(active)
+        ? open
+        : withRow(open, active, true);
 }
