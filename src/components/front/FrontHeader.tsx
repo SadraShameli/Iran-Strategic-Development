@@ -1,8 +1,9 @@
 'use client';
 
+import type { ComponentProps } from 'react';
+
 import { MailIcon, MenuIcon, UserRoundIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type ComponentProps } from 'react';
 
 import { AccountMenu } from '~/components/access/AccountMenu';
 import { MENU_PANEL, MENU_ROW } from '~/components/access/menuLook';

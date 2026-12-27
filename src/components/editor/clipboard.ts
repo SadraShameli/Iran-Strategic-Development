@@ -1,4 +1,5 @@
-import { type EditorState, type Extension } from '@codemirror/state';
+import type { EditorState, Extension } from '@codemirror/state';
+
 import { EditorView } from '@codemirror/view';
 
 import { shownText } from '~/components/editor/shownText';

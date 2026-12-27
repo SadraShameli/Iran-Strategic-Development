@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
+import type { BookNode } from '~/lib/book/editing/bookStructure';
+
 import { Persian } from '~/components/book/Persian';
 import {
     type EntryDialogProps,
@@ -22,7 +24,6 @@ import {
     SelectValue,
 } from '~/components/ui/select';
 import { useBookEdits } from '~/hooks/useBookEdits';
-import { type BookNode } from '~/lib/book/editing/bookStructure';
 import { fileIdentity } from '~/lib/book/editing/entryIdentity';
 import {
     expectationOf,

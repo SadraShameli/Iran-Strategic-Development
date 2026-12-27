@@ -22,11 +22,11 @@ import {
     writeResearchArchive,
 } from '~tests/unit/lib/book/research/researchFixtures';
 
+import type { ResearchRecord } from '~/lib/book/research/researchRecord';
 import type { ResearchSearchRequest } from '~/lib/book/research/researchSearch';
 
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import { FileChange } from '~/lib/book/corpus/researchArchive';
-import { type ResearchRecord } from '~/lib/book/research/researchRecord';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { sha256Of } from '~/server/book/atomicFiles';

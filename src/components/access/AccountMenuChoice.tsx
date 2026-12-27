@@ -3,13 +3,14 @@ import type { LucideIcon } from 'lucide-react';
 import { ChevronDownIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 
+import type { TextDirection } from '~/lib/i18n/Locale';
+
 import { MENU_ROW } from '~/components/access/menuLook';
 import {
     DropdownMenuItem,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
 } from '~/components/ui/dropdown-menu';
-import { type TextDirection } from '~/lib/i18n/Locale';
 
 export interface AccountMenuOption {
     readonly direction?: TextDirection;

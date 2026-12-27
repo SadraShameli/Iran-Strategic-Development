@@ -1,5 +1,7 @@
 'use client';
 
+import type { ComponentProps, ReactNode } from 'react';
+
 import {
     AtSignIcon,
     GlobeIcon,
@@ -9,7 +11,6 @@ import {
     MailIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type ComponentProps, type ReactNode } from 'react';
 
 import type { DashboardAccount } from '~/components/access/dashboardAccount';
 

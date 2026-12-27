@@ -37,6 +37,7 @@ import {
     tooltips,
 } from '@codemirror/view';
 
+import type { TextDirection } from '~/lib/i18n/Locale';
 import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import type { MessageKey, Translator } from '~/lib/i18n/Translator';
 
@@ -56,7 +57,6 @@ import {
     MarkdownCommand,
     planCommand,
 } from '~/lib/book/editing/markdownCommands';
-import { type TextDirection } from '~/lib/i18n/Locale';
 
 export enum EditorContent {
     BookOrder = 'book-order',

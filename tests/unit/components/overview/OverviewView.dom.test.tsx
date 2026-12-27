@@ -2,13 +2,14 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { goTo } from '~tests/stubs/addressBar';
 
+import type { BookSnapshot } from '~/lib/book/snapshot';
+
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { OverviewCharts } from '~/components/overview/OverviewCharts';
 import { OverviewView } from '~/components/overview/OverviewView';
 import { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 import { SnapshotContext } from '~/components/snapshot/SnapshotProvider';
-import { type BookSnapshot } from '~/lib/book/snapshot';
 import { leftToRight } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 

@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 
+import type { NavNode } from '~/lib/book/outlineTree';
+
 import {
     type BrowseState,
     browseStep,
@@ -14,7 +16,6 @@ import {
     visibleRows,
     withRow,
 } from '~/lib/book/outlinePicker';
-import { type NavNode } from '~/lib/book/outlineTree';
 
 interface Choice extends BrowseState {
     readonly hitId: null | string;

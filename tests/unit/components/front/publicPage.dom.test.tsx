@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { StoryState } from '~/components/front/StoryState';
 import type { ShownPlan } from '~/lib/front/frontPlan';
 
 import { ContactForm } from '~/components/contact/ContactForm';
@@ -9,7 +10,6 @@ import { FrontHeader } from '~/components/front/FrontHeader';
 import { Hero } from '~/components/front/Hero';
 import { PlanParts } from '~/components/front/PlanParts';
 import { StoryProvider, useStory } from '~/components/front/StoryProvider';
-import { type StoryState } from '~/components/front/StoryState';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 

@@ -1,5 +1,6 @@
+import type { z } from 'zod';
+
 import 'server-only';
-import { type z } from 'zod';
 
 import { errorResponse } from '~/app/api/book/http';
 import { isOwnSite } from '~/lib/book/localAccess';

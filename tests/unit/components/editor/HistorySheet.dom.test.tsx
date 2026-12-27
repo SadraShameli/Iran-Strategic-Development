@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { type FileVersion } from '~/components/editor/BookApi';
+import type { FileVersion } from '~/components/editor/BookApi';
+
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import {
     HistorySheet,
