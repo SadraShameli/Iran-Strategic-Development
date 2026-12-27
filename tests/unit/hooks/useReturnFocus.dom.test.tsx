@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { focus, mount, type Mounted } from '~tests/unit/components/dom';
 
 import { useReturnFocus } from '~/hooks/useReturnFocus';
@@ -63,6 +63,13 @@ describe('the focus after a window closes', () => {
         const { field, opener } = open();
         close(field);
         expect(document.activeElement).toBe(opener);
+    });
+
+    it('leaves the page where it was scrolled to', () => {
+        const { field, opener } = open();
+        const focused = vi.spyOn(opener ?? document.body, 'focus');
+        close(field);
+        expect(focused).toHaveBeenCalledWith({ preventScroll: true });
     });
 
     it('returns to what opened it when nothing has the focus', () => {
