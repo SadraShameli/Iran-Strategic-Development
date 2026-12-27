@@ -38,5 +38,5 @@
         ".next-e2e/types/**/*.ts",
         ".next-e2e/dev/types/**/*.ts"
     ],
-    "exclude": ["node_modules", "generated", ".next-e2e"]
+    "exclude": ["node_modules", "generated", "scripts", ".next-e2e"]
 }

@@ -98,7 +98,7 @@ The last line restores the backup.
 - `src/app/` and `src/components/` contain the website, `src/server/book/` the services behind it, and `src/lib/book/` the rules without any input or output.
 - `src/server/db/schema.ts` describes the database, and `drizzle/` holds its migrations.
 - `src/cli/` contains the administrator's commands: `accounts`, `content import`, `corpus import` and `tools doctor`.
-- `scripts/compileSite.ts` turns the built site into one program.
+- `scripts/compileSite.ts` turns the built site into one program, with only the packages and files the server uses. `scripts/prepareRuntime.ts` runs first in it.
 - `typst/` and `fonts/` contain the Persian typesetting.
 
 ## Status

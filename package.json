@@ -29,7 +29,7 @@
         "test": "vitest run",
         "test:e2e": "playwright test",
         "test:watch": "vitest",
-        "typecheck": "bun run next typegen && bun check --no-script",
+        "typecheck": "bun run next typegen && bun check --no-script && bun check --no-script --project scripts",
         "verify": "bun run format:write && bun run lint:fix && bun run stylelint:fix && bun run --parallel typecheck knip test",
         "verify:build": "SKIP_ENV_VALIDATION=1 bun run build"
     },
@@ -82,6 +82,7 @@
         "@next/eslint-plugin-next": "^16.5.3",
         "@playwright/test": "^1.66.1",
         "@tailwindcss/postcss": "^4.3.5",
+        "@types/bun": "^1.5.0",
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
