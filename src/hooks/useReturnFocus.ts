@@ -25,8 +25,9 @@ export function useReturnFocus(whenGone?: string): ReturnFocus {
                 whenGone !== undefined && opener.current?.isConnected === false
                     ? document.querySelector(whenGone)
                     : opener.current;
-            if (target instanceof HTMLElement) target.focus();
             opener.current = null;
+            if (isFocusElsewhere(event.currentTarget)) return;
+            if (target instanceof HTMLElement) target.focus();
         },
         [whenGone],
     );
@@ -40,4 +41,10 @@ export function useReturnFocus(whenGone?: string): ReturnFocus {
         [remember, restore],
     );
     return { handlers, remember, restore };
+}
+
+function isFocusElsewhere(closing: EventTarget | null): boolean {
+    const { activeElement, body } = document;
+    if (activeElement === null || activeElement === body) return false;
+    return !(closing instanceof Node && closing.contains(activeElement));
 }
