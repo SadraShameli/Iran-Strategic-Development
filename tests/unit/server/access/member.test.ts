@@ -53,9 +53,14 @@ describe('entryFor', () => {
 
     it('names the member in reports, and nobody without one', async () => {
         vi.stubEnv('NODE_ENV', 'production');
-        await entryFor(HEADERS);
-        getSession.mockResolvedValue(null);
-        await entryFor(HEADERS);
+        vi.resetModules();
+        const [login, member] = await Promise.all([
+            import('~tests/stubs/betterAuth'),
+            import('~/server/access/member'),
+        ]);
+        await member.entryFor(HEADERS);
+        login.getSession.mockResolvedValue(null);
+        await member.entryFor(HEADERS);
 
         expect(nameMember.mock.calls).toEqual([[SIGNED_IN.user.id]]);
     });
