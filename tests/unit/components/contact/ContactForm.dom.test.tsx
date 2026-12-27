@@ -130,7 +130,7 @@ describe('ContactForm', () => {
             render(Locale.Persian);
             expect(way()).toBeNull();
             fill({ [name]: 'Hello.' });
-            expect(way()).toBe('auto');
+            expect(way()).toBe('ltr');
             type(field(name), '۱. ');
             expect(way()).toBeNull();
             type(field(name), 'Hello.');

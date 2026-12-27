@@ -19,7 +19,7 @@ import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { Spinner } from '~/components/ui/spinner';
 import { Textarea } from '~/components/ui/textarea';
-import { useTypedDirection } from '~/hooks/useTypedDirection';
+import { useWrittenDirection } from '~/hooks/useWrittenDirection';
 import { useFormat } from '~/lib/i18n/useFormat';
 import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactLimits';
 import type { ContactMessage } from '~/lib/site/contactMessage';
@@ -33,8 +33,7 @@ const LIMITS: ReadonlyMap<FieldName, number> = new Map([
     ['name', NAME_LIMIT],
 ]);
 const NOTHING_WRONG: Excesses = new Map();
-const WRITTEN =
-    '[&:dir(ltr)]:[unicode-bidi:plaintext] [&:dir(rtl)]:[unicode-bidi:isolate]';
+const WRITTEN = 'ltr:[unicode-bidi:plaintext]';
 
 export function ContactForm() {
     const t = useTranslations('contact.form');
@@ -47,8 +46,8 @@ export function ContactForm() {
     const [sentFrom, setSentFrom] = useState<null | string>(null);
 
     const messageId = useRef<null | string>(null);
-    const nameField = useTypedDirection();
-    const messageField = useTypedDirection();
+    const nameField = useWrittenDirection();
+    const messageField = useWrittenDirection();
     const [isWritingAgain, setIsWritingAgain] = useState(false);
 
     useEffect(() => {

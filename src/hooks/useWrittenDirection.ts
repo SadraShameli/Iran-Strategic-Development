@@ -5,19 +5,21 @@ import {
     useSyncExternalStore,
 } from 'react';
 
-import { typedDirection } from '~/components/search/typedDirection';
+import { TextDirection } from '~/lib/i18n/Locale';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
-interface TypedDirection {
+interface WrittenDirection {
     readonly element: Field | null;
     readonly props: {
-        readonly dir: 'auto' | undefined;
+        readonly dir: TextDirection.LeftToRight | undefined;
         readonly ref: RefCallback<Field>;
     };
 }
 
-export function useTypedDirection(): TypedDirection {
+const STARTS_LEFT_TO_RIGHT = /^\P{L}*[\p{L}--\p{Script=Arabic}]/v;
+
+export function useWrittenDirection(): WrittenDirection {
     const [element, setElement] = useState<Field | null>(null);
     const subscribe = useCallback(
         (listener: () => void) => {
@@ -28,10 +30,16 @@ export function useTypedDirection(): TypedDirection {
         },
         [element],
     );
-    const dir = useSyncExternalStore(
+    const isLeftToRight = useSyncExternalStore(
         subscribe,
-        () => typedDirection(element?.value ?? ''),
-        () => undefined,
+        () => STARTS_LEFT_TO_RIGHT.test(element?.value ?? ''),
+        () => false,
     );
-    return { element, props: { dir, ref: setElement } };
+    return {
+        element,
+        props: {
+            dir: isLeftToRight ? TextDirection.LeftToRight : undefined,
+            ref: setElement,
+        },
+    };
 }

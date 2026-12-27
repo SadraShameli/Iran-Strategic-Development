@@ -292,10 +292,10 @@ test.describe('the contact page', () => {
             page.locator('main textarea[name="message"]'),
         ]) {
             for (const [text, way] of [
-                ['', 'rtl isolate'],
-                ['۱. ', 'rtl isolate'],
+                ['', 'rtl normal'],
+                ['۱. ', 'rtl normal'],
                 ['Hello there.', 'ltr plaintext'],
-                ['سلام.', 'rtl isolate'],
+                ['سلام.', 'rtl normal'],
             ] as const) {
                 await field.fill(text);
                 await expect.poll(() => wayOf(field)).toBe(way);
