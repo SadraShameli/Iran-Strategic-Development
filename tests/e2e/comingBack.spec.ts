@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 
-import { expect, openBook, pageInput, test } from './support';
+import { MEMBER } from './sampleSite';
+import { expect, openBook, pageInput, test, VISITOR } from './support';
 
 const PAST_EVERY_DELAY_MS = 1000;
 const WORD = 'خاک';
@@ -256,3 +257,73 @@ for (const [name, open, role] of [
         );
     });
 }
+
+test.describe('without a login', () => {
+    test.use({ storageState: VISITOR });
+
+    const toContact = (page: Page) =>
+        page.getByRole('banner').getByRole('link', { name: 'Contact' }).click();
+    const toLogin = async (page: Page) => {
+        await page
+            .getByRole('button', { name: 'Account and settings' })
+            .click();
+        await page.getByRole('menuitem', { name: 'Log in' }).click();
+    };
+
+    test('the login keeps the email but not the password', async ({ page }) => {
+        await page.goto('/en/login');
+        const main = page.getByRole('main');
+        const email = main.locator('input[name="email"]');
+        const password = main.locator('input[name="password"]');
+        await email.fill(MEMBER.email);
+        await password.fill(MEMBER.password);
+
+        await toContact(page);
+        await expect(page).toHaveURL(/\/en\/contact$/u);
+        await page.goBack();
+
+        await expect(page).toHaveURL(/\/en\/login$/u);
+        await expect(email).toHaveValue(MEMBER.email);
+        await expect(password).toHaveValue('');
+    });
+
+    test('the contact page keeps a message until it is sent, and then starts again', async ({
+        page,
+    }) => {
+        await page.route('**/api/contact', (route) =>
+            route.fulfill({ json: { sent: true } }),
+        );
+        await page.goto('/en/contact');
+        const field = (name: string) =>
+            page
+                .getByRole('main')
+                .locator(`:is(input, textarea)[name="${name}"]`);
+        const typed = [
+            ['name', MEMBER.name],
+            ['email', MEMBER.email],
+            ['message', 'A question about the garden.'],
+        ] as const;
+        for (const [name, text] of typed) await field(name).fill(text);
+
+        await toLogin(page);
+        await expect(page).toHaveURL(/\/en\/login$/u);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/en\/contact$/u);
+        for (const [name, text] of typed) {
+            await expect(field(name)).toHaveValue(text);
+        }
+
+        await page.getByRole('button', { name: 'Send message' }).click();
+        const sent = page.getByRole('heading', {
+            name: 'Your message was received',
+        });
+        await expect(sent).toBeVisible();
+        await toLogin(page);
+        await expect(page).toHaveURL(/\/en\/login$/u);
+        await page.goBack();
+
+        await expect(page).toHaveURL(/\/en\/contact$/u);
+        await expect(field('message')).toHaveValue('');
+        await expect(sent).toBeHidden();
+    });
+});
