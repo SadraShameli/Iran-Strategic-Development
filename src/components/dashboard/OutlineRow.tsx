@@ -146,7 +146,7 @@ export function RowChevron({ isOpen }: Readonly<{ isOpen: boolean }>) {
         <ChevronRightIcon
             className={cn(
                 'size-4 transition-transform',
-                isOpen ? 'rotate-90' : 'rotate-180',
+                isOpen ? 'rotate-90' : 'rtl:rotate-180',
             )}
         />
     );

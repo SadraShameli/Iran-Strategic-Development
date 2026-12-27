@@ -4,6 +4,7 @@ import { cn } from 'cn';
 import { Tooltip as TooltipPrimitive } from 'radix-ui';
 import * as React from 'react';
 
+import { MarkedText } from '~/components/book/MarkedText';
 import { ShortcutKeys } from '~/components/ui/kbd';
 import { keysOfShortcut } from '~/lib/i18n/keyPress';
 
@@ -120,13 +121,15 @@ function IconTooltip({
             </TooltipTrigger>
             <TooltipContent {...props}>
                 <span className="flex items-center gap-2 font-medium">
-                    {label}
+                    <MarkedText text={label} />
                     {shortcut ? (
                         <ShortcutKeys keys={keysOfShortcut(shortcut)} />
                     ) : null}
                 </span>
                 {description ? (
-                    <span className="opacity-80">{description}</span>
+                    <span className="opacity-80">
+                        <MarkedText text={description} />
+                    </span>
                 ) : null}
             </TooltipContent>
         </Tooltip>

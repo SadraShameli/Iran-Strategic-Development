@@ -22,7 +22,6 @@ import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { Button } from '~/components/ui/button';
 import { type BookNode, bookStructure } from '~/lib/book/editing/bookStructure';
 import { EntryKind } from '~/lib/book/snapshot';
-import { isolated } from '~/lib/i18n/bidi';
 
 import { fakeBookServer, type SentRequest } from './fakeBookServer';
 
@@ -199,7 +198,7 @@ describe('EntryActions', () => {
         click(menuItem('Rename'));
         const [label, title] = [
             ...document.body.querySelectorAll<HTMLInputElement>(
-                ':scope [role="dialog"] input',
+                ':scope [role="dialog"] input[lang="fa"]',
             ),
         ];
         expect(label?.value).toBe('یادداشت گیاه‌شناختی');
@@ -278,7 +277,7 @@ describe('EntryActions', () => {
         expect(confirmation).toContain(
             'The name of the part and its planned chapter are not kept',
         );
-        expect(confirmation).toContain(`choose “${isolated('Undo')}”`);
+        expect(confirmation).toContain('choose “Undo”');
         expect(confirmation).not.toContain('No text is deleted');
     });
 

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import { shownIn } from '~tests/stubs/shownIn';
+import {
+    sampleSnapshot,
+    translatedSnapshot,
+} from '~tests/unit/components/fixtures';
 
 import { bookStructure } from '~/lib/book/editing/bookStructure';
 import {
@@ -17,6 +21,7 @@ import {
     visibleRows,
 } from '~/lib/book/outlinePicker';
 import { NavKind, navTree } from '~/lib/book/outlineTree';
+import { Locale } from '~/lib/i18n/Locale';
 
 const tree = navTree(bookStructure(sampleSnapshot()));
 const entries = pickerEntries(tree);
@@ -95,6 +100,25 @@ describe('stepNode', () => {
 });
 
 describe('searchOutline', () => {
+    it('finds a translated chapter by either name and shows the translated one', () => {
+        const english = navTree(
+            bookStructure(shownIn(Locale.English, translatedSnapshot())),
+        );
+
+        for (const query of [
+            'garden 6',
+            'Chapter 6',
+            'پشت‌بام سبز',
+            'فصل ششم',
+        ]) {
+            const [hit] = searchOutline(english, query);
+            expect(hit?.node.title).toBe('Garden 6');
+            expect(hit?.title.map(({ text }) => text).join('')).toBe(
+                'Garden 6',
+            );
+        }
+    });
+
     it('finds headings at every level, with the path that leads to them', () => {
         const hit = searchOutline(tree, 'پشت').find(
             ({ node }) => node.kind === NavKind.Subsection,

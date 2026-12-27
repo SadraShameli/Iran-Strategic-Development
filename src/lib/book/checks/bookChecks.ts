@@ -496,7 +496,7 @@ function referenceDetail(
     const { kind, number, text } = reference;
     if (now !== undefined) {
         return {
-            values: { now, reference: text },
+            values: { kind, now, number, reference: text },
             variant: BookFindingVariant.ReferenceNow,
         };
     }

@@ -106,10 +106,10 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
     useEffect(() => {
         if (view) {
             showProblems(view, state.problems, (problem) =>
-                findingText(problem, checks),
+                findingText(problem, checks, snapshot),
             );
         }
-    }, [checks, state.problems, view]);
+    }, [checks, snapshot, state.problems, view]);
 
     useEffect(() => {
         if (view && line !== null) goToLine(view, line);
@@ -357,6 +357,7 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
             </div>
             {areProblemsOpen && state.problems.length > 0 ? (
                 <FindingsList
+                    book={snapshot}
                     canFixLetters={affordances.canFixLetters}
                     id={problemsId}
                     onFixLetters={() => {

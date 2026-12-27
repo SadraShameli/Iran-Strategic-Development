@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 
-import { Persian } from '~/components/book/Persian';
+import { BookText } from '~/components/book/BookText';
 import { BookChecks } from '~/components/overview/BookChecks';
 import { BuildDiagnostics } from '~/components/overview/BuildDiagnostics';
 import { CHAPTERS_ANCHOR } from '~/components/overview/chapterFilter';
@@ -51,28 +51,27 @@ export function OverviewView() {
     return (
         <div className="@container/main flex flex-1 flex-col gap-4 page-inset">
             <header className="flex flex-col items-start gap-0.5">
-                <Persian
-                    as="div"
-                    className="flex flex-wrap items-baseline gap-x-2.5 ltr:justify-end ltr:text-end"
-                >
+                <div className="flex flex-wrap items-baseline gap-x-2.5">
                     {snapshot.book.title === '' ? null : (
-                        <Persian as="h2" className="text-xl font-semibold">
-                            {snapshot.book.title}
-                        </Persian>
+                        <BookText
+                            as="h2"
+                            className="text-xl font-semibold"
+                            text={snapshot.book.title}
+                        />
                     )}
                     {snapshot.book.volume ? (
-                        <span className="text-sm text-muted-foreground">
-                            {snapshot.book.volume}
-                        </span>
+                        <BookText
+                            className="text-sm text-muted-foreground"
+                            text={snapshot.book.volume}
+                        />
                     ) : null}
-                </Persian>
+                </div>
                 {snapshot.book.subtitle ? (
-                    <Persian
+                    <BookText
                         as="p"
-                        className="text-sm text-muted-foreground ltr:text-end"
-                    >
-                        {snapshot.book.subtitle}
-                    </Persian>
+                        className="text-sm text-muted-foreground"
+                        text={snapshot.book.subtitle}
+                    />
                 ) : null}
             </header>
             <SectionCards

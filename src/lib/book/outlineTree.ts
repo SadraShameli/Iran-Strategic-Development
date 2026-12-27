@@ -7,6 +7,7 @@ import {
     leafScope,
 } from '~/lib/book/editing/bookStructure';
 import { EntryKind, type SnapshotSection } from '~/lib/book/snapshot';
+import type { Translations } from '~/lib/book/translations';
 
 export enum NavKind {
     Chapter = 'chapter',
@@ -21,10 +22,12 @@ export interface NavNode {
     readonly id: string;
     readonly kind: NavKind;
     readonly label: string;
+    readonly labels?: Translations | undefined;
     readonly page: number;
     readonly planned: boolean;
     readonly scope: BookScope | null;
     readonly title: string;
+    readonly titles?: Translations | undefined;
     readonly top: null | number;
 }
 
@@ -46,10 +49,12 @@ export function navTree(structure: readonly BookNode[]): NavNode[] {
                   id: `part-${String(node.part.number)}`,
                   kind: NavKind.Part,
                   label: node.part.label,
+                  labels: node.part.labels,
                   page: node.part.page,
                   planned: false,
                   scope: null,
                   title: node.part.title,
+                  titles: node.part.titles,
                   top: null,
               }
             : leafNode(node),
@@ -91,10 +96,12 @@ function leafNode(leaf: BookLeaf): NavNode {
         id: key,
         kind: leaf.kind === EntryKind.Note ? NavKind.Note : NavKind.Chapter,
         label: entry.label,
+        labels: entry.labels,
         page: entry.pages.start,
         planned: entry.planned,
         scope: leafScope(leaf),
         title: entry.title,
+        titles: entry.titles,
         top: null,
     };
 }

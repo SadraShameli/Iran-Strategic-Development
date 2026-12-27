@@ -6,7 +6,9 @@ import type { Translated } from '~/lib/i18n/messages/Translated';
 export const persianCommonMessages: Translated<typeof commonMessages> = {
     close: 'بستن',
     entry: {
+        chapterNumber: 'فصل {number}',
         note: 'یادداشت',
+        partNumber: 'بخش {number}',
         planned: 'در برنامه',
     },
     failure: {

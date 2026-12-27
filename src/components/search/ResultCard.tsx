@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { Persian } from '~/components/book/Persian';
+import { BookText } from '~/components/book/BookText';
 import { HighlightedSnippet } from '~/components/search/HighlightedSnippet';
 import { BLOCK_KIND_LABELS } from '~/components/search/searchChoices';
 import { snippetDirection } from '~/components/search/snippetDirection';
@@ -48,9 +48,10 @@ export function ResultCard({
                 >
                     <span className="flex min-w-0 flex-wrap items-center gap-x-2">
                         {leaf ? (
-                            <Persian className="font-medium text-foreground">
-                                {leafEntry(leaf).label}
-                            </Persian>
+                            <BookText
+                                className="font-medium text-foreground"
+                                text={leafEntry(leaf).label}
+                            />
                         ) : null}
                         <bdi>{format.pageRange(hit.pages)}</bdi>
                     </span>

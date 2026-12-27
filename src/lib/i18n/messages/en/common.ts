@@ -3,7 +3,9 @@ import { problemMessages } from '~/lib/i18n/messages/en/problem';
 export const commonMessages = {
     close: 'Close',
     entry: {
+        chapterNumber: 'Chapter {number}',
         note: 'Note',
+        partNumber: 'Part {number}',
         planned: 'Planned',
     },
     failure: {
