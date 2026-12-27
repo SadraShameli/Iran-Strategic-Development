@@ -3,8 +3,13 @@
 :root:has([data-surface='front']) {
     --front-gutter: clamp(1rem, 5.5vw, 5rem);
 
-    scroll-behavior: smooth;
     scroll-padding-top: 4rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:has([data-surface='front']) {
+        scroll-behavior: smooth;
+    }
 }
 
 .front-canvas {
@@ -825,18 +830,5 @@ a:hover .front-logo-brief .front-logo-guide {
         filter: blur(8px);
         opacity: 0;
         transform: translateY(22px);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    :root:has([data-surface='front']) {
-        scroll-behavior: auto;
-    }
-
-    [data-surface='front'] *,
-    [data-surface='front'] *::before,
-    [data-surface='front'] *::after {
-        animation: none !important;
-        transition-duration: 0.01ms !important;
     }
 }
