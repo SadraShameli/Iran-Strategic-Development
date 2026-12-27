@@ -169,6 +169,18 @@ describe('presses before the page has its code', () => {
             expect(done).toHaveBeenCalledExactlyOnceWith('search');
         });
 
+        it('are kept too when the page itself came later than 20 seconds', () => {
+            vi.advanceTimersByTime(LONGEST_WAIT);
+            start();
+
+            press(part('<button id="search">Search</button>'));
+            expect(message()?.hidden).toBe(true);
+            answers = () => true;
+            vi.advanceTimersByTime(100);
+
+            expect(done).toHaveBeenCalledExactlyOnceWith('search');
+        });
+
         it('are done in whole when the part got its code while the button was down', () => {
             start();
             const menu = part('<button id="menu">Menu</button>');
@@ -391,19 +403,6 @@ describe('presses before the page has its code', () => {
         shape.remove();
         start();
         expect(message()?.hidden).toBe(true);
-    });
-
-    it('wait again for a part once a page that was very late is there', () => {
-        const menu = part('<button id="menu">Menu</button>');
-        vi.advanceTimersByTime(LONGEST_WAIT);
-        start();
-        vi.spyOn(menu, 'dispatchEvent').mockReturnValueOnce(true);
-
-        press(menu);
-        expect(message()?.hidden).toBe(true);
-        vi.advanceTimersByTime(200);
-
-        expect(done).toHaveBeenCalledTimes(1);
     });
 
     it('leave a script that fails later to the part that asked for it', () => {
