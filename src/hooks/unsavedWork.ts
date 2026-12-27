@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent } from 'react';
 const holders = new Set<() => boolean>();
 
 export function hasUnsavedWork(): boolean {
-    return holders.values().some((isUnsaved) => isUnsaved());
+    return [...holders].some((isUnsaved) => isUnsaved());
 }
 
 export function useUnsavedWork(isUnsaved: () => boolean): void {
