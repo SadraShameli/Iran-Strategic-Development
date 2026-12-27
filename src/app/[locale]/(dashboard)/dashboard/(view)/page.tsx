@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { getTranslations } from 'next-intl/server';
 
+import { FreshVisit } from '~/components/dashboard/FreshVisit';
 import { OverviewView } from '~/components/overview/OverviewView';
 import { requireMember } from '~/server/access/requireMember';
 
@@ -12,5 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function OverviewPage() {
     await requireMember();
-    return <OverviewView />;
+    return (
+        <FreshVisit>
+            <OverviewView />
+        </FreshVisit>
+    );
 }

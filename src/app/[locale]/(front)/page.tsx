@@ -59,7 +59,7 @@ export default function FrontPage() {
                         </Suspense>
                     </Lands>
                 </section>
-                <Suspense>
+                <Suspense fallback={<section id={FrontSection.Plan} />}>
                     <PlanSection plan={plan} />
                 </Suspense>
                 <section data-story="section" id={FrontSection.Horizons}>

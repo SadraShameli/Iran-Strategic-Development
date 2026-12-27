@@ -4,6 +4,8 @@ import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { searchedWord } from '~/app/[locale]/(dashboard)/openNames';
+import { FreshVisit } from '~/components/dashboard/FreshVisit';
+import { OpeningSearch } from '~/components/search/OpeningSearch';
 import { SearchView } from '~/components/search/SearchView';
 import { tabTitle } from '~/lib/site/tabTitle';
 import { requireMember } from '~/server/access/requireMember';
@@ -21,8 +23,10 @@ export async function generateMetadata({
 export default async function SearchPage() {
     await requireMember();
     return (
-        <Suspense>
-            <SearchView />
+        <Suspense fallback={<OpeningSearch />}>
+            <FreshVisit>
+                <SearchView />
+            </FreshVisit>
         </Suspense>
     );
 }

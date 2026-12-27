@@ -1,9 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import {
-    type PlanPresence,
-    WhenPlanned,
-} from '~/components/front/WhenPlanned';
+import { type PlanPresence, WhenPlanned } from '~/components/front/WhenPlanned';
 
 import { mount, type Mounted, settle, textOf } from '../dom';
 

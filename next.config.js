@@ -25,6 +25,7 @@ const config = {
     outputFileTracingExcludes: {
         'next-server': ['**/node_modules/@img/**', '**/node_modules/sharp/**'],
     },
+    partialPrefetching: true,
     poweredByHeader: false,
     reactCompiler: true,
     rewrites: () => Promise.resolve({ afterFiles: FILES }),
