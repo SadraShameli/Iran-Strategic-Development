@@ -99,6 +99,7 @@ describe('a line that says something else than it seems', () => {
             '--dry-run is a switch and takes no value. Leave it out for no.',
         ],
         ['texts load x --count', '--count needs a value.'],
+        ['texts load x --count=', '--count needs a value.'],
         ['texts load --count --dry-run', '--count needs a value.'],
         ['texts load x --kind old', '--kind takes one of these: all, new.'],
         [
