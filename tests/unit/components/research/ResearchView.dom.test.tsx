@@ -1,6 +1,15 @@
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
 
+import { documentView } from '~/components/research/documentView';
 import { ResearchView } from '~/components/research/ResearchView';
 import { rememberedPlace, rememberPlace } from '~/lib/history/historyEntry';
 import { KeptPlace } from '~/lib/scroll/keptPlace';
@@ -54,6 +63,8 @@ describe('ResearchView', () => {
     let view: Mounted | undefined;
     let width = WIDE;
     let indexStatus = 200;
+
+    beforeAll(() => documentView.load());
 
     beforeEach(() => {
         vi.useFakeTimers();
