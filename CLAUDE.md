@@ -37,11 +37,12 @@ The checks in `src/lib/book/checks` enforce these, and the editor shows their fi
 
 - `bun run db:up`, `bun run db:migrate`, `bun run dev`: the local database and the site.
 - `bun run db:generate`: a migration after a change in `src/server/db/schema.ts`.
-- `bun run build:site`: the site as one compiled program in `.next/site`, as in production. It reads its own files from inside the program, which is read-only. `scripts/prepareRuntime.ts` runs before the server: the compiler locks the built-in `Date`, which Next.js has to watch, and it can only interpret the code that Zod writes, so Zod gets `jitless`. Never import `zod/compile`.
+- `bun run build`: the site as one compiled program in `.next/site`, as in production. It reads its own files from inside the program, which is read-only. `scripts/program/prepare-runtime.ts` runs before the server: the compiler locks the built-in `Date`, which Next.js has to watch, and it can only interpret the code that Zod writes, so Zod gets `jitless`. Never import `zod/compile`.
 - `bun run cli accounts list | add | password | remove`: who can log in. A password is asked for; never pass one as an argument.
 - `bun run cli content import <folder> [--dry-run] [--yes]`: load a folder with `book/`, `research/` or both.
 - `bun run cli corpus import <folder or .zip> [--titles <file>] [--dry-run] [--yes]`: import a Google Drive export into the research archive.
-- `bun run check:bundles`: after a production build, by hand and before a release, never on a commit: is every page within its limit in `bundle-budgets.json`? With `--write` it sets the limits to what the build has now; look at the difference first.
+- `bun run weight`: after a production build, by hand and before a release, never on a commit: is every page within its limit in `weight-budgets.json`? `bun run weight:save` sets the limits to what the build has now; look at the difference first.
+- `bun run check` only looks, `bun run fix` repairs, `bun run verify` does both. The scripts, the lint rules, the formatting, the strict TypeScript settings and `scripts/program` are the same in all sites of the maintainer: change them everywhere or not at all.
 - `bun run cli tools doctor`: check the programs the research import needs.
 
 ## Code

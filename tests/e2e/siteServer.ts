@@ -98,7 +98,7 @@ export class SiteServer {
         databaseUrl: string,
         output: string,
     ): Promise<SiteServer> {
-        await run('bun', ['run', 'build:site'], {
+        await run('bun', ['run', 'build'], {
             cwd: repositoryRoot,
             env: environmentOf(HOSTED, databaseUrl, output),
             maxBuffer: BUILD_LOG_BYTES,

@@ -11,7 +11,7 @@ beforeEach(async () => {
     vi.resetModules();
     vi.stubGlobal('__zod_globalConfig', {});
     vi.stubGlobal('Date', NativeDate);
-    await import('../../scripts/prepareRuntime');
+    await import('../../scripts/program/prepare-runtime');
     Reflect.deleteProperty(load.cache, CLOCK_WATCH);
     load(CLOCK_WATCH);
 });

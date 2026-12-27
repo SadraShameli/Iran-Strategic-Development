@@ -18,7 +18,9 @@ function compiledIn(texts: object): object {
     return Object.fromEntries(
         Object.entries(texts).map(([name, text]: [string, object | string]) => [
             name,
-            typeof text === 'string' ? compile(text) : compiledIn(text),
+            typeof text === 'string'
+                ? structuredClone(compile(text))
+                : compiledIn(text),
         ]),
     );
 }

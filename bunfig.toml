@@ -1,3 +1,9 @@
+[install]
+exact = true
+
+[run]
+bun = true
+
 [fmt]
 ignorePatterns = [
     ".cache/",
@@ -17,10 +23,10 @@ ignorePatterns = [
 ]
 printWidth = 80
 singleQuote = true
+sortImports = true
 tabWidth = 4
 
 [fmt.sortTailwindcss]
-functions = ["clsx", "cva", "cn"]
 stylesheet = "./src/styles/globals.css"
 
 [lint]
@@ -116,6 +122,7 @@ ignorePatterns = [".cache/", ".next-e2e/", "build/", "content/", "coverage/", "d
 "@typescript-eslint/prefer-return-this-type" = "error"
 "@typescript-eslint/prefer-string-starts-ends-with" = "error"
 "@typescript-eslint/related-getter-setter-pairs" = "error"
+"@typescript-eslint/require-array-sort-compare" = ["error", { ignoreStringArrays = true }]
 "@typescript-eslint/require-await" = "off"
 "@typescript-eslint/restrict-plus-operands" = ["error", { allowAny = false, allowBoolean = false, allowNullish = false, allowNumberAndString = false, allowRegExp = false }]
 "@typescript-eslint/restrict-template-expressions" = ["error", { allowBoolean = true, allowNumber = true }]
@@ -443,6 +450,14 @@ files = ["**/*.{js,mjs,cjs}"]
 "prefer-const" = "off"
 "prefer-rest-params" = "off"
 "prefer-spread" = "off"
+
+[[lint.overrides]]
+files = ["**/tests/**/*.{ts,tsx}", "**/*.{test,spec}.{ts,tsx}", "**/e2e/**/*.{ts,tsx}"]
+
+[lint.overrides.rules]
+"react/globals" = "off"
+"react/immutability" = "off"
+"react/rules-of-hooks" = "off"
 
 [[lint.overrides]]
 files = ["**/tests/**/*.{ts,tsx}", "**/*.{test,spec}.{ts,tsx}", "**/e2e/**/*.{ts,tsx}"]

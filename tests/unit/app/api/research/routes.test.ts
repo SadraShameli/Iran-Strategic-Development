@@ -90,7 +90,9 @@ describe('research API routes', () => {
         expect(same.headers.get('etag')).toBe(etag);
 
         library.index.mockResolvedValue({
-            kinds: [{ documents: [], kind: DocumentKind.Country }],
+            kinds: [
+                { documents: [], kind: DocumentKind.Country, label: 'Country' },
+            ],
         });
         await expect(status(again())).resolves.toBe(200);
     });

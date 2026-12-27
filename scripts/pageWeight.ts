@@ -3,9 +3,9 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { z } from 'zod';
 
-import { budgetOf, bundleProblems, type RouteBundle } from './bundleBudget';
+import { budgetOf, bundleProblems, type RouteBundle } from './weightBudget';
 
-const BUDGETS = 'bundle-budgets.json';
+const BUDGETS = 'weight-budgets.json';
 const MARGIN = 1.04;
 const output = process.env.NEXT_DIST_DIR ?? '.next';
 
@@ -42,7 +42,7 @@ const routes = stats.map(({ firstLoadChunkPaths, route }): RouteBundle => {
     };
 });
 
-if (process.argv.includes('--write')) {
+if (process.argv.includes('--save')) {
     const measured = routes
         .map(
             ({ kilobytes, route }) =>

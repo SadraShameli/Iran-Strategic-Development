@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isReadByServer } from '../../scripts/siteFiles';
+import { isReadByServer } from '../../../scripts/program/site-files';
 
 describe('the files inside the compiled site', () => {
     it.each([

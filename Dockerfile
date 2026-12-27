@@ -10,9 +10,9 @@ RUN apt-get update \
     && apt-get install --yes --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=typst /bin/typst /usr/local/bin/typst
-COPY package.json bun.lock ./
+COPY package.json bun.lock bunfig.toml ./
 RUN --mount=type=cache,target=/root/.bun/install/cache \
-    bun install --frozen-lockfile --ignore-scripts
+    bun install --frozen-lockfile
 COPY typst ./typst
 RUN grep --no-filename '^#import "@preview/' typst/*.typ \
     | typst compile --package-cache-path typst-packages --format pdf - /dev/null
@@ -23,7 +23,7 @@ RUN --mount=type=cache,target=/app/.next/cache \
     BETTER_AUTH_SECRET="$(head -c 32 /dev/urandom | base64)" \
     BETTER_AUTH_URL="$SITE_ADDRESS" \
     DATABASE_URL=postgresql://build@localhost/build \
-    bun run build:site
+    bun run build
 RUN bun build --target=bun --conditions=react-server --outdir=dist/server \
     --entry-naming='[name].js' src/server/db/migrate.ts src/cli/accounts.ts \
     src/cli/content.ts

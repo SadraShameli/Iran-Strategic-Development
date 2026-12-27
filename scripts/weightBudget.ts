@@ -50,7 +50,7 @@ function sizeProblems(
     budget: number | undefined,
 ): string[] {
     if (budget === undefined) {
-        return [`${route} has no budget in bundle-budgets.json`];
+        return [`${route} has no budget in weight-budgets.json`];
     }
     return kilobytes > budget
         ? [

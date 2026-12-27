@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { budgetOf, bundleProblems } from '../../../scripts/bundleBudget';
+import { budgetOf, bundleProblems } from '../../../scripts/weightBudget';
 
 function page(route: string, kilobytes: number, source = '') {
     return { kilobytes, route, source: [source] };
@@ -21,7 +21,7 @@ describe('the budget of a page', () => {
             }),
         ).toEqual([
             '/login loads 130.4 kB, over its 125 kB',
-            '/new has no budget in bundle-budgets.json',
+            '/new has no budget in weight-budgets.json',
             '/old has a budget and no longer exists',
         ]);
     });

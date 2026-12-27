@@ -1,3 +1,5 @@
+import { config } from 'zod';
+
 const NativeDate = Date;
 const isInstance = Function.prototype[Symbol.hasInstance];
 const statics = Object.getOwnPropertyDescriptors(NativeDate);
@@ -18,4 +20,4 @@ Object.defineProperties(RuntimeDate, {
 const clock = new Proxy(RuntimeDate, { apply: () => NativeDate() });
 Object.defineProperty(globalThis, 'Date', { value: clock });
 
-Object.assign(globalThis, { __zod_globalConfig: { jitless: true } });
+config({ jitless: true });

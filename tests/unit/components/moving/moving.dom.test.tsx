@@ -42,7 +42,7 @@ const { Link } = await vi.importActual<
 
 describe('going to another page', () => {
     let view: Mounted | undefined;
-    const page = { arrive: vi.fn<() => void>() };
+    const page: { arrive: () => void } = { arrive: vi.fn() };
 
     beforeEach(() => {
         vi.useFakeTimers();
