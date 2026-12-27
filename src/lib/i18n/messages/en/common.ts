@@ -32,6 +32,10 @@ export const commonMessages = {
     },
     language: 'Language',
     loading: 'Loading',
+    missingPart: {
+        hint: 'Part of this page did not arrive, so some buttons may not work. Reload the page to try again.',
+        reload: 'Reload',
+    },
     notifications: 'Notifications',
     problem: problemMessages,
     sidebar: {

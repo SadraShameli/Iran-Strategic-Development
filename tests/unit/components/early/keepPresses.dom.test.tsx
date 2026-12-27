@@ -1,0 +1,171 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { keepPresses } from '~/components/early/keepPresses';
+import { MISSING_PART_ID, PRESSES_READY } from '~/components/early/missingPart';
+
+const LONGEST_WAIT = 20_000;
+
+describe('presses before the page has its code', () => {
+    let listeners = new AbortController();
+    const done = vi.fn<(id: string) => void>();
+    const reload = vi.fn();
+
+    function part(markup: string): HTMLElement {
+        document.body.insertAdjacentHTML('beforeend', markup);
+        const element = document.body.lastElementChild;
+        if (!(element instanceof HTMLElement)) throw new Error('no part');
+        if (element instanceof HTMLInputElement) return element;
+        element.addEventListener('click', (event) => {
+            event.preventDefault();
+            done(element.id);
+        });
+        return element;
+    }
+
+    function press(
+        element: Element | null,
+        keys: MouseEventInit = {},
+    ): MouseEvent {
+        const event = new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            ...keys,
+        });
+        Object.defineProperty(event, 'isTrusted', { value: true });
+        element?.dispatchEvent(event);
+        return event;
+    }
+
+    function start(): void {
+        document.dispatchEvent(new Event(PRESSES_READY));
+        vi.advanceTimersByTime(10);
+    }
+
+    function message(): HTMLElement | null {
+        return document.querySelector<HTMLElement>(`#${MISSING_PART_ID}`);
+    }
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        listeners = new AbortController();
+        for (const target of [globalThis, document]) {
+            const listen = target.addEventListener.bind(target);
+            vi.spyOn(target, 'addEventListener').mockImplementation(
+                (type: string, listener: unknown, options?: unknown) => {
+                    if (typeof listener !== 'function') return;
+                    listen(type, listener as EventListener, {
+                        ...(typeof options === 'object' ? options : {}),
+                        signal: listeners.signal,
+                    });
+                },
+            );
+        }
+        document.body.innerHTML = `<div hidden id="${MISSING_PART_ID}"><button data-reload type="button">Reload</button><button data-close type="button">Close</button></div>`;
+        keepPresses({
+            missingPartId: MISSING_PART_ID,
+            readyEvent: PRESSES_READY,
+        });
+    });
+
+    afterEach(() => {
+        listeners.abort();
+        vi.clearAllTimers();
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+        document.body.replaceChildren();
+        done.mockReset();
+        reload.mockReset();
+    });
+
+    it('are done once the code is there, each only once', () => {
+        const menu = part('<button id="menu">Menu</button>');
+        const opened = vi.fn();
+        menu.addEventListener('pointerdown', opened);
+        press(menu);
+        press(menu);
+        expect(done).not.toHaveBeenCalled();
+
+        start();
+
+        expect(opened).toHaveBeenCalledTimes(1);
+        expect(done).toHaveBeenCalledExactlyOnceWith('menu');
+    });
+
+    it('are done in their turn, a link after the press before it', () => {
+        const link = part('<a href="#plan" id="plan">Plan</a>');
+        press(part('<button id="theme">Theme</button>'));
+        press(link);
+        expect(done).not.toHaveBeenCalled();
+
+        start();
+
+        expect(done.mock.calls.flat()).toEqual(['theme', 'plan']);
+    });
+
+    it('leave a link alone while nothing waits', () => {
+        press(part('<a href="#plan" id="plan">Plan</a>'));
+
+        expect(done).toHaveBeenCalledExactlyOnceWith('plan');
+    });
+
+    it('send a form that was filled in, but open nothing over what a person writes', () => {
+        const form = part(
+            '<form id="form" method="post"><input name="name"><button type="submit">Send</button></form>',
+        );
+        press(part('<button id="menu">Menu</button>'));
+        press(form.querySelector('button'));
+        form.querySelector('input')?.focus();
+
+        start();
+
+        expect(done.mock.calls.flat()).toEqual(['form']);
+    });
+
+    it('never touch what is typed', () => {
+        part('<input id="name">');
+        const typed = new KeyboardEvent('keydown', {
+            bubbles: true,
+            cancelable: true,
+            key: 'a',
+        });
+        document.querySelector('#name')?.dispatchEvent(typed);
+
+        expect(typed.defaultPrevented).toBe(false);
+    });
+
+    it('say after 20 seconds that a part is missing, and at each press after that', () => {
+        const menu = part('<button id="menu">Menu</button>');
+        press(menu);
+        vi.advanceTimersByTime(LONGEST_WAIT - 1);
+        expect(message()?.hidden).toBe(true);
+        vi.advanceTimersByTime(1);
+        expect(message()?.hidden).toBe(false);
+
+        press(message()?.querySelector('[data-close]') ?? null);
+        expect(message()?.hidden).toBe(true);
+        press(menu);
+        expect(message()?.hidden).toBe(false);
+        expect(done).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['', false],
+        ['سلام', true],
+    ])(
+        'ask before a reload that would lose what is written ("%s": %s)',
+        (text, isHeld) => {
+            vi.stubGlobal('location', { reload });
+            part('<textarea id="message"></textarea>');
+            const field = document.querySelector('textarea');
+            if (field) field.value = text;
+
+            press(message()?.querySelector('[data-reload]') ?? null);
+
+            expect(reload).toHaveBeenCalledTimes(1);
+            const leaving = new Event('beforeunload', { cancelable: true });
+            globalThis.dispatchEvent(leaving);
+            expect(leaving.defaultPrevented).toBe(isHeld);
+        },
+    );
+});

@@ -8,6 +8,10 @@ import { ThemeProvider } from 'next-themes';
 import { notFound } from 'next/navigation';
 
 import { geist, vazirmatn } from '~/app/fonts';
+import {
+    EarlyPresses,
+    EarlyPressesAnswer,
+} from '~/components/early/EarlyPresses';
 import { KeptPage } from '~/components/i18n/KeptPage';
 import { ThemeColor } from '~/components/ThemeColor';
 import { DirectionProvider } from '~/components/ui/direction';
@@ -63,6 +67,7 @@ export default async function RootLayout({
             suppressHydrationWarning
         >
             <body className="font-sans antialiased">
+                <EarlyPresses />
                 <ThemeProvider
                     attribute="class"
                     defaultTheme="system"
@@ -91,6 +96,7 @@ export default async function RootLayout({
                             containerAriaLabel={t('notifications')}
                             dir={direction}
                         />
+                        <EarlyPressesAnswer />
                     </DirectionProvider>
                 </ThemeProvider>
             </body>

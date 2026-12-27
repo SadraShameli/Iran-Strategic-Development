@@ -37,6 +37,10 @@ export const persianCommonMessages: Translated<typeof commonMessages> = {
     },
     language: 'زبان',
     loading: 'در حال بارگذاری',
+    missingPart: {
+        hint: 'بخشی از این صفحه نرسیده است و شاید بعضی دکمه‌ها کار نکنند. برای تلاش دوباره صفحه را تازه کنید.',
+        reload: 'تازه کردن صفحه',
+    },
     notifications: 'اعلان‌ها',
     problem: persianProblemMessages,
     sidebar: {

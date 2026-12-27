@@ -36,6 +36,10 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
     },
     language: 'Taal',
     loading: 'Bezig met laden',
+    missingPart: {
+        hint: 'Een deel van deze pagina is niet aangekomen, dus sommige knoppen werken misschien niet. Laad de pagina opnieuw om het nog eens te proberen.',
+        reload: 'Opnieuw laden',
+    },
     notifications: 'Meldingen',
     problem: dutchProblemMessages,
     sidebar: {
