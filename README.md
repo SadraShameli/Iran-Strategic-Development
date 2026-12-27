@@ -32,7 +32,7 @@ The front page is public. The dashboard, the book and the research archive need 
 The image holds the site as one program, which `bun run build:site` compiles to machine code. This Bun compiler is still experimental and builds only for the kind of computer it runs on. Bun itself stays in the image for the migrations and the commands below.
 
 1. Point the DNS A record of the host name at the server. Add no AAAA record: Docker often hides the address of IPv6 visitors, and the limits on logins and contact messages then count them all as one visitor. Ports 80 and 443 must reach Dokploy's Traefik.
-2. In Dokploy, create a **Compose** service of type **Docker Compose** (not Stack), connect this repository and set **Compose Path** to `./docker-compose.dokploy.yml`. Leave the **Domains** tab empty, because [docker-compose.production.yml](docker-compose.production.yml) holds the routes, and turn **Isolated Deployments** on. The site then shares a network with Traefik alone, and the database is not on it.
+2. In Dokploy, create a **Compose** service of type **Docker Compose** (not Stack), connect this repository and set **Compose Path** to `./docker-compose.dokploy.yml`. Leave the **Domains** tab empty, because [docker-compose.production.yml](docker-compose.production.yml) holds the routes, and turn **Isolated Deployments** on. The site then shares a network with Traefik alone, and the database is not on it. Traefik also packs the pages, in Brotli with gzip for old browsers; the labels are meant for Traefik 3.8.3, so look at the version of an older server first.
 3. Fill in the **Environment** tab. A deploy stops with a message when a value is missing.
 
     | Variable             | Value                                                                  |
