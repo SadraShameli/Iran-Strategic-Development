@@ -4,6 +4,8 @@ import { PerBookRoot } from '~/app/api/book/PerBookRoot';
 import { SnapshotStore } from '~/server/book/SnapshotStore';
 
 const CLIENT_CLOSED_REQUEST = 499;
+export const KEPT_BUT_RECHECKED = 'private, no-cache';
+
 const NEVER_KEPT = { 'Cache-Control': 'no-store' };
 const WEAK_PREFIX = /^W\//u;
 
