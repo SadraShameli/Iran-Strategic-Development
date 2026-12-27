@@ -8,11 +8,11 @@ import { FailedLoad } from '~/components/failure/FailedLoad';
 import { ChapterLengths } from '~/components/overview/ChapterLengths';
 import { overviewPlots } from '~/components/overview/LazyPlots';
 import { PartsProgress } from '~/components/overview/PartsProgress';
+import { retryPart } from '~/hooks/retryPart';
 import { useLazyPart } from '~/hooks/useLazyPart';
 import { chapterLengths } from '~/lib/book/overview/chapterLengths';
 import { partProgress } from '~/lib/book/overview/partProgress';
 import { PartState } from '~/lib/request/LazyPart';
-import { reloadPage } from '~/lib/request/reloadPage';
 
 export function OverviewCharts({
     snapshot,
@@ -23,7 +23,14 @@ export function OverviewCharts({
     const isWritten = chapters.some(({ words }) => words > 0);
     if (!isWritten && parts.length === 0) return null;
     if (plots.state === PartState.Failed) {
-        return <FailedLoad failure={null} onRetry={reloadPage} />;
+        return (
+            <FailedLoad
+                failure={null}
+                onRetry={() => {
+                    void retryPart(overviewPlots);
+                }}
+            />
+        );
     }
     return (
         <div className="grid gap-4 @4xl/main:auto-cols-fr @4xl/main:grid-flow-col @4xl/main:grid-rows-[auto_1fr]">

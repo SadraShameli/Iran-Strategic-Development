@@ -91,7 +91,11 @@ describe('the code of the reader', () => {
         vi.stubGlobal('location', { reload });
         const button = alert?.querySelector('button') ?? null;
         expect(textOf(button)).toBe('Try again');
+        code.answer = Promise.withResolvers();
+        code.answer.reject(new Error('replaced by a newer version'));
         click(button);
+        await settle(10);
+        expect(code.asked).toBe(2);
         expect(reload).toHaveBeenCalledTimes(1);
     });
 

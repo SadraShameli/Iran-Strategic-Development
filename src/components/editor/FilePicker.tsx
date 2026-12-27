@@ -15,7 +15,7 @@ import type { BookFiles } from '~/components/editor/BookApi';
 
 import { useEditing } from '~/components/editor/EditingProvider';
 import { freeze } from '~/components/editor/frozenTarget';
-import { preloadChapterEditor } from '~/components/editor/LazyChapterEditor';
+import { chapterEditor } from '~/components/editor/LazyChapterEditor';
 import { OpeningRows } from '~/components/editor/OpeningEditor';
 import {
     StructureDialogKind,
@@ -145,10 +145,10 @@ export function FilePicker() {
                             filter={matchingRow}
                             label={t('picker.search')}
                             onFocus={() => {
-                                void preloadChapterEditor();
+                                void chapterEditor.load();
                             }}
                             onPointerEnter={() => {
-                                void preloadChapterEditor();
+                                void chapterEditor.load();
                             }}
                         >
                             <CommandInput

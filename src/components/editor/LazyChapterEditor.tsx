@@ -2,9 +2,19 @@
 
 import dynamic from 'next/dynamic';
 
+import type { ChapterEditorProps } from '~/components/editor/ChapterEditor';
+
 import { OpeningEditor } from '~/components/editor/OpeningEditor';
 import { FailedFile } from '~/components/editor/UnopenedFile';
-import { reloadPage } from '~/lib/request/reloadPage';
+import { retryPart } from '~/hooks/retryPart';
+import { useLazyPart } from '~/hooks/useLazyPart';
+import { LazyPart, PartState } from '~/lib/request/LazyPart';
+
+export const chapterEditor = new LazyPart(async () => {
+    const { HydratedEditor } =
+        await import('~/components/editor/HydratedEditor');
+    return HydratedEditor;
+});
 
 export const LazyChapterEditor = dynamic(
     async () => {
@@ -13,18 +23,26 @@ export const LazyChapterEditor = dynamic(
                 await import('~/components/editor/HydratedEditor');
             return HydratedEditor;
         } catch {
-            return UnloadedEditor;
+            return RetriedEditor;
         }
     },
     { loading: OpeningEditor },
 );
 
-export async function preloadChapterEditor(): Promise<void> {
-    try {
-        await import('~/components/editor/HydratedEditor');
-    } catch {}
-}
-
-function UnloadedEditor() {
-    return <FailedFile failure={null} hasDraft={false} onRetry={reloadPage} />;
+function RetriedEditor(props: ChapterEditorProps) {
+    const editor = useLazyPart(chapterEditor);
+    if (editor.state === PartState.Ready) {
+        const { part: Editor } = editor;
+        return <Editor {...props} />;
+    }
+    if (editor.state === PartState.Loading) return <OpeningEditor />;
+    return (
+        <FailedFile
+            failure={null}
+            hasDraft={false}
+            onRetry={() => {
+                void retryPart(chapterEditor);
+            }}
+        />
+    );
 }

@@ -35,6 +35,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         secondsAgo: '{value} sec. geleden',
     },
     language: 'Taal',
+    loading: 'Bezig met laden',
     notifications: 'Meldingen',
     problem: dutchProblemMessages,
     sidebar: {

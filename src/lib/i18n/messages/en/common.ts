@@ -31,6 +31,7 @@ export const commonMessages = {
         secondsAgo: '{value} sec ago',
     },
     language: 'Language',
+    loading: 'Loading',
     notifications: 'Notifications',
     problem: problemMessages,
     sidebar: {

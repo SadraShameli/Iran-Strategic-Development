@@ -36,6 +36,7 @@ export const persianCommonMessages: Translated<typeof commonMessages> = {
         secondsAgo: '{value} ثانیه پیش',
     },
     language: 'زبان',
+    loading: 'در حال بارگذاری',
     notifications: 'اعلان‌ها',
     problem: persianProblemMessages,
     sidebar: {

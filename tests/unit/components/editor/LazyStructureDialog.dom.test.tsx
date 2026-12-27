@@ -16,7 +16,7 @@ vi.mock('~/components/editor/StructureDialog', () => {
     throw new Error('replaced by a newer version of the site');
 });
 
-describe('a window that cannot be fetched', () => {
+describe('a window that is waited for and cannot be fetched', () => {
     let view: Mounted | undefined;
 
     afterEach(() => {
@@ -42,6 +42,9 @@ describe('a window that cannot be fetched', () => {
             opener?.focus();
         });
         click(opener);
+        expect(textOf(document.querySelector('[aria-busy="true"]'))).toContain(
+            'Loading',
+        );
         await act(() => structureDialog.load());
         await settle();
         return opener;
@@ -59,6 +62,7 @@ describe('a window that cannot be fetched', () => {
                 (button) => textOf(button) === 'Try again',
             ) ?? null,
         );
+        await settle(10);
 
         expect(reload).toHaveBeenCalledTimes(1);
     });

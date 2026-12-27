@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useRef } from 'react';
 
 import type { StructureDialogProps } from '~/components/editor/StructureDialog';
 
@@ -12,9 +13,10 @@ import {
     DialogHeader,
     DialogTitle,
 } from '~/components/ui/dialog';
+import { Spinner } from '~/components/ui/spinner';
+import { retryPart } from '~/hooks/retryPart';
 import { useLazyPart } from '~/hooks/useLazyPart';
 import { LazyPart, PartState } from '~/lib/request/LazyPart';
-import { reloadPage } from '~/lib/request/reloadPage';
 
 export const structureDialog = new LazyPart(async () => {
     const { StructureDialog } =
@@ -25,28 +27,47 @@ export const structureDialog = new LazyPart(async () => {
 export function LazyStructureDialog(props: StructureDialogProps) {
     const t = useTranslations('common');
     const dialog = useLazyPart(structureDialog);
+    const isClosing = useRef(false);
     if (dialog.state === PartState.Ready) {
         const { part: Shown } = dialog;
         return <Shown {...props} />;
     }
-    if (dialog.state === PartState.Loading) return null;
+    const hasFailed = dialog.state === PartState.Failed;
     return (
         <Dialog
             onOpenChange={(isOpen) => {
-                if (!isOpen) props.onClose();
+                if (isOpen) return;
+                isClosing.current = true;
+                props.onClose();
             }}
             open
         >
             <DialogContent
+                aria-busy={!hasFailed}
                 aria-describedby={undefined}
-                onCloseAutoFocus={props.onCloseAutoFocus}
+                onCloseAutoFocus={(event) => {
+                    if (isClosing.current) props.onCloseAutoFocus(event);
+                    else event.preventDefault();
+                }}
             >
                 <DialogHeader>
-                    <DialogTitle>{t('failure.notLoaded')}</DialogTitle>
+                    <DialogTitle>
+                        {t(hasFailed ? 'failure.notLoaded' : 'loading')}
+                    </DialogTitle>
                 </DialogHeader>
-                <DialogFooter>
-                    <Button onClick={reloadPage}>{t('problem.retry')}</Button>
-                </DialogFooter>
+                {hasFailed ? (
+                    <DialogFooter>
+                        <Button
+                            onClick={() => {
+                                void retryPart(structureDialog);
+                            }}
+                        >
+                            {t('problem.retry')}
+                        </Button>
+                    </DialogFooter>
+                ) : (
+                    <Spinner className="mx-auto my-6" />
+                )}
             </DialogContent>
         </Dialog>
     );
