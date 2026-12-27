@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 
 import { usePublishOpenDocument } from '~/components/dashboard/OpenDocument';
+import { documentView } from '~/components/research/documentView';
 import {
     ResearchBrowser,
     ResearchPanel,
@@ -17,6 +18,7 @@ import {
 import { MissingArchive } from '~/components/research/ResearchMessage';
 import { ResearchReader } from '~/components/research/ResearchReader';
 import { useElementWidth } from '~/hooks/useElementWidth';
+import { useIdleLoad } from '~/hooks/useLazyPart';
 import { LoadState } from '~/hooks/useLoaded';
 import { useResearchIndex } from '~/hooks/useResearchIndex';
 import {
@@ -50,6 +52,7 @@ export function ResearchView() {
     const [query, setQuery] = useState(location.query);
     const [mode, setMode] = useState(location.mode);
     const search = useResearchSearch(query, mode);
+    useIdleLoad(documentView);
     const written = useRef<SettledSearch>({
         mode: location.mode,
         query: location.query,
@@ -112,6 +115,8 @@ export function ResearchView() {
     return (
         <div
             className="flex h-[calc(100svh-var(--header-height))] overflow-hidden bg-background md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl"
+            onFocus={loadReader}
+            onPointerOver={loadReader}
             ref={measure}
         >
             <ResearchBrowser
@@ -177,6 +182,10 @@ function isSameSearch(first: SettledSearch, second: SettledSearch): boolean {
 function listPlace(doc: null | string, width: number): ListPlace {
     if (doc === null) return ListPlace.Page;
     return width >= ALL_COLUMNS_PX ? ListPlace.Beside : ListPlace.Hidden;
+}
+
+function loadReader(): void {
+    void documentView.load();
 }
 
 function panelFor({ query }: ResearchLocation): ResearchPanel {

@@ -14,6 +14,10 @@ const config = defineConfig({
                 find: /^~\//u,
                 replacement: new URL('src/', import.meta.url).pathname,
             },
+            {
+                find: /^~tests\//u,
+                replacement: new URL('tests/', import.meta.url).pathname,
+            },
         ],
     },
     test: {

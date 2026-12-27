@@ -6,6 +6,7 @@ import type { Diagnostic } from '~/lib/book/snapshot';
 import { type FindingDetail, Severity } from '~/lib/book/checks/Check';
 import { ManifestIssueCode } from '~/lib/book/checks/manifestIssueCodes';
 import { EntryKind } from '~/lib/book/snapshot';
+import { isRecord } from '~/lib/guards';
 
 export interface BookManifest {
     readonly entries: readonly ManifestEntry[];
@@ -283,10 +284,6 @@ function detailOf(document: Document, issue: z.core.$ZodIssue): FindingDetail {
 
 function fieldIn(path: readonly PropertyKey[]): string | undefined {
     return path.findLast((step) => typeof step === 'string');
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function listedFiles(

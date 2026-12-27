@@ -1,10 +1,19 @@
 import { EditorView } from '@codemirror/view';
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
 
 import { ChapterEditor } from '~/components/editor/ChapterEditor';
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { EntryActions } from '~/components/editor/EntryActions';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { bookLeaves, bookStructure } from '~/lib/book/editing/bookStructure';
 import { titleOf } from '~/lib/book/editing/structurePlaces';
@@ -62,6 +71,8 @@ function renames(sent: readonly SentRequest[]): SentRequest[] {
 }
 
 describe('renaming the chapter that is open in the editor', () => {
+    beforeAll(() => structureDialog.load());
+
     let view: Mounted | undefined;
 
     beforeEach(() => {

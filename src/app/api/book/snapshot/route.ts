@@ -51,6 +51,13 @@ async function snapshotResponse(
             { hasBody },
         );
     }
+    if (!store.isReadable(raw)) {
+        return errorResponse(
+            503,
+            'The stored book cannot be read; it is replaced by the next build.',
+            { hasBody },
+        );
+    }
     const headers = { 'Cache-Control': KEPT_BUT_RECHECKED, ETag: raw.etag };
     if (isEtagMatch(request, raw.etag)) {
         return new Response(null, { headers, status: 304 });

@@ -20,7 +20,11 @@ const config = {
     agentRules: false,
     cacheComponents: true,
     distDir: process.env.NEXT_DIST_DIR ?? '.next',
-    experimental: { agentUpgrade: false, isrFlushToDisk: false },
+    experimental: {
+        agentUpgrade: false,
+        devMemoryThresholdRestart: false,
+        isrFlushToDisk: false,
+    },
     images: { unoptimized: true },
     outputFileTracingExcludes: {
         'next-server': ['**/node_modules/@img/**', '**/node_modules/sharp/**'],

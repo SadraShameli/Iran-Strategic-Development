@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { bookStructure } from '~/lib/book/editing/bookStructure';
 import { expectationOf } from '~/lib/book/editing/structureEdits';
 import { EntryKind } from '~/lib/book/snapshot';
-
-import { sampleSnapshot } from '../../../components/fixtures';
 
 const structure = bookStructure(sampleSnapshot());
 const nodes = structure.flatMap((node) =>

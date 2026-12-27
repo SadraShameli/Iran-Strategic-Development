@@ -83,7 +83,7 @@ function Header({
             </Button>
             <div className="front-gutter flex h-16 items-center gap-1 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
                 <Link
-                    className="me-auto flex min-w-0 items-center lg:me-0 lg:justify-self-start pointer-coarse:min-h-11"
+                    className="me-auto flex min-w-0 items-center lg:me-0 lg:max-w-full lg:justify-self-start pointer-coarse:min-h-11"
                     href="/"
                 >
                     <Wordmark />

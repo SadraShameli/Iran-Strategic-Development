@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { withoutDirectionMarks } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 import { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { placeOrder, placeText } from '~/lib/i18n/placeText';
 import { textIn } from '~/lib/i18n/textIn';
-
-import { sampleSnapshot } from '../../components/fixtures';
 
 const VISION = 'content/book/part-2/vision.md';
 const MANIFEST = 'content/book/book.yml';

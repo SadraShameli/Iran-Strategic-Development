@@ -4,6 +4,8 @@ import { SendIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 
+import type { ContactMessage } from '~/lib/site/contactMessage';
+
 import { EmailLink } from '~/components/contact/EmailLink';
 import { MessageSent } from '~/components/contact/MessageSent';
 import {
@@ -20,11 +22,7 @@ import { Label } from '~/components/ui/label';
 import { Spinner } from '~/components/ui/spinner';
 import { Textarea } from '~/components/ui/textarea';
 import { useFormat } from '~/lib/i18n/useFormat';
-import {
-    contactMessageSchema,
-    MESSAGE_LIMIT,
-    NAME_LIMIT,
-} from '~/lib/site/contactMessage';
+import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactLimits';
 
 type Excesses = ReadonlyMap<FieldName, number>;
 type FieldName = 'email' | 'message' | 'name';
@@ -69,9 +67,12 @@ export function ContactForm() {
     const submit = async (filled: HTMLFormElement) => {
         if (isBusy) return;
         const data = new FormData(filled);
-        const parsed = contactMessageSchema.safeParse(Object.fromEntries(data));
         setProblem(null);
-        if (!parsed.success) {
+        setIsBusy(true);
+        const schema = await loadSchema();
+        const parsed = schema?.safeParse(Object.fromEntries(data));
+        if (parsed?.success === false) {
+            setIsBusy(false);
             const paths = new Set(
                 parsed.error.issues.map(({ path }) => path[0]),
             );
@@ -88,16 +89,16 @@ export function ContactForm() {
             return;
         }
         setWrong(NOTHING_WRONG);
-        setIsBusy(true);
+        const message = parsed?.data ?? writtenIn(data);
         const found = await sendMessage({
-            ...parsed.data,
+            ...message,
             website: formText(data, 'website'),
         });
         setIsBusy(false);
         setProblem(found);
         if (found !== null) return;
         setIsWritingAgain(false);
-        setSentFrom(parsed.data.email);
+        setSentFrom(message.email);
     };
 
     const change = (name: FieldName, text: string) => {
@@ -130,6 +131,9 @@ export function ContactForm() {
                 className="mt-9 grid gap-5"
                 method="post"
                 noValidate
+                onFocus={() => {
+                    void loadSchema();
+                }}
                 onSubmit={(event) => {
                     event.preventDefault();
                     void submit(event.currentTarget);
@@ -244,4 +248,22 @@ export function ContactForm() {
 
 function excessOf(name: FieldName, text: string): number {
     return Math.max(0, text.trim().length - (LIMITS.get(name) ?? Infinity));
+}
+
+async function loadSchema() {
+    try {
+        const { contactMessageSchema } =
+            await import('~/lib/site/contactMessage');
+        return contactMessageSchema;
+    } catch {
+        return null;
+    }
+}
+
+function writtenIn(data: FormData): ContactMessage {
+    return {
+        email: formText(data, 'email').trim(),
+        message: formText(data, 'message').trim(),
+        name: formText(data, 'name').trim(),
+    };
 }

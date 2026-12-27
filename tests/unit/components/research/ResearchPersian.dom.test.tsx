@@ -17,7 +17,7 @@ import { textIn } from '~/lib/i18n/textIn';
 import { click, mount, type Mounted, textOf } from '../dom';
 import { sampleDocument } from './researchSample';
 
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 

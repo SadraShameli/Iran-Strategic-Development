@@ -23,8 +23,8 @@ import {
     type,
 } from '../dom';
 
-vi.mock('~/lib/access/authClient', () => ({
-    authClient: { getSession: () => Promise.resolve({ data: null }) },
+vi.mock('~/lib/access/loginRequests', () => ({
+    hasSession: () => Promise.resolve(false),
 }));
 
 const PLAN: ShownPlan = {

@@ -318,7 +318,7 @@ describe('the chapters outside the parts', () => {
 });
 
 function counting() {
-    const seen: { tell?: (isSeen: boolean) => void } = {};
+    const seen: { tell?: (share: number) => void } = {};
     const frames: FrameRequestCallback[] = [];
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
@@ -332,9 +332,9 @@ function counting() {
             readonly disconnect = vi.fn();
             readonly observe = vi.fn();
             constructor(tell: (entries: unknown[]) => void) {
-                seen.tell = (isIntersecting) => {
+                seen.tell = (intersectionRatio) => {
                     act(() => {
-                        tell([{ isIntersecting }]);
+                        tell([{ intersectionRatio }]);
                     });
                 };
             }
@@ -348,18 +348,28 @@ function counting() {
 describe('the counting number', () => {
     it('is zero before it comes into view and only goes up', () => {
         const { frames, seen, shown } = counting();
-        seen.tell?.(false);
+        seen.tell?.(0);
         expect(shown()).toBe('0');
 
-        seen.tell?.(true);
+        seen.tell?.(1);
         expect(frames).toHaveLength(1);
         expect(shown()).toBe('0');
     });
 
     it('stays as it is when the reader already sees it', () => {
         const { frames, seen, shown } = counting();
-        seen.tell?.(true);
+        seen.tell?.(1);
 
+        expect(frames).toHaveLength(0);
+        expect(shown()).toBe('153');
+    });
+
+    it('does not jump to zero when a part of it is already seen', () => {
+        const { frames, seen, shown } = counting();
+        seen.tell?.(0.4);
+        expect(shown()).toBe('153');
+
+        seen.tell?.(1);
         expect(frames).toHaveLength(0);
         expect(shown()).toBe('153');
     });

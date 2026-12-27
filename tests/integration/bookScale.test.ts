@@ -4,11 +4,8 @@ import { HALF_SPACE } from '~/lib/book/characters';
 import { chapterLabel, partLabel } from '~/lib/book/labels';
 import { Outline } from '~/lib/book/outline';
 import { resolveSelector, SelectorKind } from '~/lib/book/selector';
-import {
-    type BookSnapshot,
-    bookSnapshotSchema,
-    EntryKind,
-} from '~/lib/book/snapshot';
+import { type BookSnapshot, EntryKind } from '~/lib/book/snapshot';
+import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 
 import {
     type BookProject,

@@ -26,7 +26,7 @@ vi.mock('next-intl/server', () => ({
 vi.resetModules();
 const [{ requireMember }, { getSession, SIGNED_IN }] = await Promise.all([
     import('~/server/access/requireMember'),
-    import('../../../stubs/betterAuth'),
+    import('~tests/stubs/betterAuth'),
 ]);
 
 afterAll(() => {

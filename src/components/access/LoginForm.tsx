@@ -10,7 +10,7 @@ import { focusField, formText } from '~/components/front/publicForm';
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Spinner } from '~/components/ui/spinner';
-import { authClient } from '~/lib/access/authClient';
+import { signIn } from '~/lib/access/loginRequests';
 import { Link } from '~/lib/i18n/navigation';
 import { CONTACT_PATH } from '~/lib/site/contact';
 
@@ -141,8 +141,8 @@ async function signInProblem(
     password: string,
 ): Promise<null | Problem> {
     try {
-        const { error } = await authClient.signIn.email({ email, password });
-        return error ? (PROBLEMS.get(error.status) ?? 'failed') : null;
+        const { ok, status } = await signIn(email, password);
+        return ok ? null : (PROBLEMS.get(status) ?? 'failed');
     } catch {
         return 'failed';
     }

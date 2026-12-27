@@ -1,12 +1,20 @@
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
 
 import { ContactForm } from '~/components/contact/ContactForm';
 import { leftToRight } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import { CONTACT_EMAIL } from '~/lib/site/contact';
-import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactMessage';
+import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactLimits';
 
 import { click, mount, type Mounted, settle, textOf, type } from '../dom';
 
@@ -17,6 +25,10 @@ const NAME = 'مینا';
 describe('ContactForm', () => {
     let view: Mounted | undefined;
     const send = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
+
+    beforeAll(async () => {
+        await import('~/lib/site/contactMessage');
+    });
 
     beforeEach(() => {
         send.mockReset();
@@ -65,7 +77,7 @@ describe('ContactForm', () => {
         return textOf(problem);
     }
 
-    function submit(): void {
+    async function submit(): Promise<void> {
         act(() => {
             view?.container
                 .querySelector('form')
@@ -73,6 +85,7 @@ describe('ContactForm', () => {
                     new Event('submit', { bubbles: true, cancelable: true }),
                 );
         });
+        await settle();
     }
 
     function submitButton(): HTMLButtonElement | null | undefined {
@@ -114,10 +127,10 @@ describe('ContactForm', () => {
         ],
     ])(
         'explains every empty field in %s and sends nothing',
-        (locale, texts) => {
+        async (locale, texts) => {
             render(locale);
 
-            submit();
+            await submit();
 
             expect(['name', 'email', 'message'].map(problemOf)).toEqual(texts);
             expect(field('name').getAttribute('aria-invalid')).toBe('true');
@@ -132,11 +145,11 @@ describe('ContactForm', () => {
         ['message', { message: ' '.repeat(3) }],
         ['message', { message: 'x'.repeat(MESSAGE_LIMIT + 1) }],
         ['name', { name: 'x'.repeat(NAME_LIMIT + 1) }],
-    ])('moves to the first wrong field, %s, for %o', (name, values) => {
+    ])('moves to the first wrong field, %s, for %o', async (name, values) => {
         render();
         fill(values);
 
-        submit();
+        await submit();
 
         expect(document.activeElement).toBe(field(name));
         expect(send).not.toHaveBeenCalled();
@@ -160,10 +173,10 @@ describe('ContactForm', () => {
         ],
     ])(
         'says in %s how much is too long, and counts along',
-        (locale, one, twelve) => {
+        async (locale, one, twelve) => {
             render(locale);
             fill({ message: 'x'.repeat(MESSAGE_LIMIT + 12) });
-            submit();
+            await submit();
             expect(problemOf('message')).toBe(twelve);
 
             type(field('message'), 'x'.repeat(MESSAGE_LIMIT + 1));
@@ -174,9 +187,9 @@ describe('ContactForm', () => {
         },
     );
 
-    it('takes a complaint back as soon as that field changes', () => {
+    it('takes a complaint back as soon as that field changes', async () => {
         render();
-        submit();
+        await submit();
 
         type(field('name'), 'M');
 
@@ -189,8 +202,7 @@ describe('ContactForm', () => {
         render();
         fill({ email: ` ${EMAIL} `, name: ` ${NAME} ` });
 
-        submit();
-        await settle();
+        await submit();
 
         expect(send.mock.calls[0]?.[0]).toBe('/api/contact');
         expect(send.mock.calls[0]?.[1].method).toBe('POST');
@@ -211,8 +223,7 @@ describe('ContactForm', () => {
         fill();
         type(trap, 'https://spam.example');
 
-        submit();
-        await settle();
+        await submit();
 
         expect(sent()).toMatchObject({ website: 'https://spam.example' });
     });
@@ -223,10 +234,10 @@ describe('ContactForm', () => {
         render();
         fill();
 
-        submit();
+        await submit();
         expect(textOf(submitButton())).toContain('Sending…');
         expect(submitButton()?.getAttribute('aria-disabled')).toBe('true');
-        submit();
+        await submit();
         expect(
             ['name', 'email', 'message'].map((name) => field(name).readOnly),
         ).toEqual([true, true, true]);
@@ -245,8 +256,7 @@ describe('ContactForm', () => {
         async (locale, heading, again) => {
             render(locale);
             fill();
-            submit();
-            await settle();
+            await submit();
 
             expect(textOf(document.activeElement)).toBe(heading);
             expect(textOf(view?.container)).not.toContain(
@@ -298,8 +308,7 @@ describe('ContactForm', () => {
             render(locale);
             fill();
 
-            submit();
-            await settle();
+            await submit();
             const alert = view?.container.querySelector('[role="alert"]');
 
             expect(textOf(alert)).toBe(text);
@@ -319,15 +328,13 @@ describe('ContactForm', () => {
         send.mockRejectedValueOnce(new TypeError('Failed to fetch'));
         render();
         fill();
-        submit();
-        await settle();
+        await submit();
         expect(
             textOf(view?.container.querySelector('[role="alert"]')),
         ).toContain('Your message was not sent.');
         expect(submitButton()?.getAttribute('aria-disabled')).toBe('false');
 
-        submit();
-        await settle();
+        await submit();
 
         expect(send).toHaveBeenCalledTimes(2);
         expect(textOf(view?.container)).toContain('Your message was sent');
