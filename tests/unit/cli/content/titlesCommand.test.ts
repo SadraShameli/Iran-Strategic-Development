@@ -44,6 +44,7 @@ const outputs = [process.stdout, process.stderr].map((stream) =>
 const printed: string[] = [];
 
 beforeEach(() => {
+    process.exitCode = 0;
     printed.length = 0;
     run.mockReset().mockResolvedValue(RESULT);
     closeDatabase.mockClear();
@@ -56,8 +57,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    process.exitCode = 0;
     for (const output of outputs) output.mockReset();
-    process.exitCode = undefined;
 });
 
 afterAll(() => {
@@ -98,7 +99,7 @@ describe('content titles', () => {
             file: '/titles.yml',
         });
         expect(printed.join('')).toContain('Wrote 2 titles to the book');
-        expect(process.exitCode).toBeUndefined();
+        expect(process.exitCode).toBe(0);
     });
 
     it('never writes with --dry-run', async () => {
@@ -111,7 +112,7 @@ describe('content titles', () => {
             file: '/titles.yml',
         });
         expect(printed.join('')).toContain('nothing was written');
-        expect(process.exitCode).toBeUndefined();
+        expect(process.exitCode).toBe(0);
     });
 
     it('is content when there is nothing left to fill in', async () => {
@@ -120,7 +121,7 @@ describe('content titles', () => {
         await runCommand(group, { rawArgs: ['titles', '/titles.yml'] });
 
         expect(printed.join('')).toContain('Nothing to fill in');
-        expect(process.exitCode).toBeUndefined();
+        expect(process.exitCode).toBe(0);
     });
 
     it('fails with the reason', async () => {
