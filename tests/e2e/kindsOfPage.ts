@@ -15,6 +15,7 @@ export interface Kind {
 export const PUBLIC_KINDS: readonly Kind[] = [
     { name: 'the front page', path: '/', shown: '[data-story="plan"]' },
     { name: 'the contact page', path: '/contact', shown: 'main form' },
+    { name: 'the privacy page', path: '/privacy', shown: 'main h2' },
     { name: 'the login', path: '/login', shown: 'input[name="password"]' },
     { name: 'a missing page', path: '/nothing-here', shown: 'main h1' },
 ];

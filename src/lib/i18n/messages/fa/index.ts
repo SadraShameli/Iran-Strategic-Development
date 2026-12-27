@@ -8,6 +8,7 @@ import { persianDashboardMessages } from '~/lib/i18n/messages/fa/dashboard';
 import { persianEditorMessages } from '~/lib/i18n/messages/fa/editor';
 import { persianFrontMessages } from '~/lib/i18n/messages/fa/front';
 import { persianOverviewMessages } from '~/lib/i18n/messages/fa/overview';
+import { persianPrivacyMessages } from '~/lib/i18n/messages/fa/privacy';
 import { persianResearchMessages } from '~/lib/i18n/messages/fa/research';
 import { persianSearchMessages } from '~/lib/i18n/messages/fa/search';
 import { persianSnapshotMessages } from '~/lib/i18n/messages/fa/snapshot';
@@ -24,6 +25,7 @@ export const persianMessages: Translated<typeof englishMessages> = {
     editor: persianEditorMessages,
     front: persianFrontMessages,
     overview: persianOverviewMessages,
+    privacy: persianPrivacyMessages,
     research: persianResearchMessages,
     search: persianSearchMessages,
     snapshot: persianSnapshotMessages,

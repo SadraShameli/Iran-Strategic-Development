@@ -22,6 +22,7 @@ export const contactMessages = {
         nameProblem: 'Enter your name.',
         nameTooLong:
             'The name is {count, plural, one {{excess} character} other {{excess} characters}} too long. There is room for {limit}.',
+        privacy: 'Read what we <privacy>keep about you</privacy>.',
         send: 'Send message',
         sending: 'Sending…',
         tooMany:

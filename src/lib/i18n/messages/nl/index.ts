@@ -8,6 +8,7 @@ import { dutchDashboardMessages } from '~/lib/i18n/messages/nl/dashboard';
 import { dutchEditorMessages } from '~/lib/i18n/messages/nl/editor';
 import { dutchFrontMessages } from '~/lib/i18n/messages/nl/front';
 import { dutchOverviewMessages } from '~/lib/i18n/messages/nl/overview';
+import { dutchPrivacyMessages } from '~/lib/i18n/messages/nl/privacy';
 import { dutchResearchMessages } from '~/lib/i18n/messages/nl/research';
 import { dutchSearchMessages } from '~/lib/i18n/messages/nl/search';
 import { dutchSnapshotMessages } from '~/lib/i18n/messages/nl/snapshot';
@@ -24,6 +25,7 @@ export const dutchMessages: Translated<typeof englishMessages> = {
     editor: dutchEditorMessages,
     front: dutchFrontMessages,
     overview: dutchOverviewMessages,
+    privacy: dutchPrivacyMessages,
     research: dutchResearchMessages,
     search: dutchSearchMessages,
     snapshot: dutchSnapshotMessages,

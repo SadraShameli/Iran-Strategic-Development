@@ -31,7 +31,12 @@ describe('what search engines are told', () => {
         const pages = sitemap();
 
         expect(pages.map(({ url }) => url).toSorted()).toEqual(
-            ['/', '/contact', '/en', '/en/contact', '/nl', '/nl/contact']
+            ['', '/en', '/nl']
+                .flatMap((language) => [
+                    language || '/',
+                    `${language}/contact`,
+                    `${language}/privacy`,
+                ])
                 .map(inSite)
                 .toSorted(),
         );

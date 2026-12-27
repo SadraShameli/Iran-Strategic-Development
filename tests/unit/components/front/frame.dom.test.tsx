@@ -19,7 +19,7 @@ import { StoryProvider, useStory } from '~/components/front/StoryProvider';
 import type { StoryState } from '~/components/front/StoryState';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
-import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
+import { CONTACT_PATH, INSTAGRAM_URL, PRIVACY_PATH } from '~/lib/site/contact';
 
 const address = vi.hoisted(() => ({ pathname: '/' }));
 
@@ -308,6 +308,7 @@ describe('the frame of the public pages', () => {
                         textIn(locale, 'front.nav')(name),
                         `/#${name}`,
                     ]),
+                    [textIn(locale, 'front.closing')('privacy'), PRIVACY_PATH],
                     [members, '/login'],
                 ]);
             },

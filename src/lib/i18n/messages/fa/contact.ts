@@ -26,6 +26,8 @@ export const persianContactMessages: Translated<typeof contactMessages> = {
         nameProblem: 'نام خود را بنویسید.',
         nameTooLong:
             '{count, plural, other {نام {excess} حرف بلندتر از اندازه است. حداکثر {limit} حرف جا می‌گیرد.}}',
+        privacy:
+            'بخوانید <privacy>چه چیزی را درباره شما نگه می‌داریم</privacy>.',
         send: 'ارسال پیام',
         sending: 'در حال ارسال…',
         tooMany:

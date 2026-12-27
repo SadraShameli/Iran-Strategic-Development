@@ -19,6 +19,7 @@ export const CHOICES = {
         'index',
         'missing',
         'pdf',
+        'privacy',
         'restore',
         'snapshot',
         'start',

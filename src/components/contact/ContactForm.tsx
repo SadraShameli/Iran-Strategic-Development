@@ -20,7 +20,9 @@ import { Label } from '~/components/ui/label';
 import { Spinner } from '~/components/ui/spinner';
 import { Textarea } from '~/components/ui/textarea';
 import { useWrittenDirection } from '~/hooks/useWrittenDirection';
+import { Link } from '~/lib/i18n/navigation';
 import { useFormat } from '~/lib/i18n/useFormat';
+import { PRIVACY_PATH } from '~/lib/site/contact';
 import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactLimits';
 import type { ContactMessage } from '~/lib/site/contactMessage';
 
@@ -246,6 +248,18 @@ export function ContactForm() {
                     )}
                     {t(isBusy ? 'sending' : 'send')}
                 </Button>
+                <p className="text-sm text-muted-foreground">
+                    {t.rich('privacy', {
+                        privacy: (chunks) => (
+                            <Link
+                                className="underline underline-offset-4 hover:text-foreground"
+                                href={PRIVACY_PATH}
+                            >
+                                {chunks}
+                            </Link>
+                        ),
+                    })}
+                </p>
                 {problem === null ? null : (
                     <FormProblem>
                         <p>

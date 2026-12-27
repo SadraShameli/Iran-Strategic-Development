@@ -352,6 +352,8 @@ describe('proxy in production', () => {
             '/contact',
             '/en/contact',
             '/nl/contact',
+            '/privacy',
+            '/nl/privacy',
         ]) {
             expect(
                 call(path, { host: 'book.example' }).headers.get('location'),

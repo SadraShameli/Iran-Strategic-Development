@@ -7,6 +7,7 @@ export const dutchFrontMessages: Translated<typeof frontMessages> = {
         contact: 'Contact',
         founder: 'Oprichter en directeur: Aliakbar Shameli',
         members: 'Inloggen voor leden',
+        privacy: 'Privacy',
         quote: '<mark>De toekomst van Iran</mark> krijgt vorm in de kwaliteit van de mensen die <mark>het onderwijs van vandaag</mark> voortbrengt.',
         rights: 'Alle rechten voorbehouden.',
         tagline: 'De ontwikkeling van Iran begint bij onderwijs',

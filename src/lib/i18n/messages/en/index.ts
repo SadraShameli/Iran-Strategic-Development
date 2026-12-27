@@ -7,6 +7,7 @@ import { dashboardMessages } from '~/lib/i18n/messages/en/dashboard';
 import { editorMessages } from '~/lib/i18n/messages/en/editor';
 import { frontMessages } from '~/lib/i18n/messages/en/front';
 import { overviewMessages } from '~/lib/i18n/messages/en/overview';
+import { privacyMessages } from '~/lib/i18n/messages/en/privacy';
 import { researchMessages } from '~/lib/i18n/messages/en/research';
 import { searchMessages } from '~/lib/i18n/messages/en/search';
 import { snapshotMessages } from '~/lib/i18n/messages/en/snapshot';
@@ -22,6 +23,7 @@ export const englishMessages = {
     editor: editorMessages,
     front: frontMessages,
     overview: overviewMessages,
+    privacy: privacyMessages,
     research: researchMessages,
     search: searchMessages,
     snapshot: snapshotMessages,

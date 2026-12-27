@@ -9,7 +9,7 @@ const HEIGHT = 900;
 const WIDTHS = [640, 768, 900, 1024, 1100, 1280];
 export const EVERY_WIDTH = [320, 390, ...WIDTHS, 1440];
 const LONGEST_AND_OTHER_WAY = [Locale.Dutch, Locale.Persian];
-const PUBLIC_PAGES = ['/', '/contact', '/login'];
+const PUBLIC_PAGES = ['/', '/contact', '/privacy', '/login'];
 const PRIVATE_PAGES = ['/dashboard', '/book', '/edit', '/research', '/search'];
 const softly = expect.configure({ soft: true });
 

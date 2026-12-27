@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { DashboardRoute } from '~/components/dashboard/navigation';
 import { HOME_PATH, LOGIN_PATH } from '~/lib/access/privateRoutes';
 import { EDIT_PATH } from '~/lib/book/editing/editTargets';
-import { CONTACT_PATH } from '~/lib/site/contact';
+import { CONTACT_PATH, PRIVACY_PATH } from '~/lib/site/contact';
 
 const PAGES = path.join(process.cwd(), 'src/app/[locale]');
 const PAGE_FILE = 'page.tsx';
@@ -37,6 +37,7 @@ describe('the addresses the site links to', () => {
         EDIT_PATH,
         HOME_PATH,
         LOGIN_PATH,
+        PRIVACY_PATH,
     ])('have a page: %s', (address) => {
         expect(pages).toContain(address);
     });

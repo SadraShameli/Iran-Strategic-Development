@@ -14,7 +14,7 @@ import { type PlanPresence, WhenPlanned } from '~/components/front/WhenPlanned';
 import { Button } from '~/components/ui/button';
 import { HOME_PATH, LOGIN_PATH } from '~/lib/access/privateRoutes';
 import { Link, usePathname } from '~/lib/i18n/navigation';
-import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
+import { CONTACT_PATH, INSTAGRAM_URL, PRIVACY_PATH } from '~/lib/site/contact';
 
 const TEXT_LINK =
     '-mx-2 px-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground pointer-coarse:min-w-11';
@@ -123,6 +123,19 @@ export function FrontFooter({
                 <span className="me-auto">{t('volume')}</span>
                 <div className="flex flex-wrap items-center gap-x-7 gap-y-1">
                     <span>{t('rights')}</span>
+                    <Button
+                        asChild
+                        className={TEXT_LINK}
+                        size="sm"
+                        variant="link"
+                    >
+                        <Link
+                            aria-current={currentOn(PRIVACY_PATH)}
+                            href={PRIVACY_PATH}
+                        >
+                            {t('privacy')}
+                        </Link>
+                    </Button>
                     <LanguageMenu className={CHOICE} />
                     <ThemeMenu className={CHOICE} />
                     <Button
