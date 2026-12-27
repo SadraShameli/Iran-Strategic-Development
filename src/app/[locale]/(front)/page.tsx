@@ -17,6 +17,7 @@ import { PlanParts } from '~/components/front/PlanParts';
 import { Evening, School } from '~/components/front/School';
 import { FrontSection } from '~/components/front/sections';
 import { StoryCanvas } from '~/components/front/StoryCanvas';
+import { PageTexts } from '~/components/i18n/PageTexts';
 import { shownPlan } from '~/lib/front/frontPlan';
 import { pageAlternates } from '~/server/front/pageAlternates';
 import { hasRequestedPlan, requestedPlan } from '~/server/front/requestedPlan';
@@ -32,7 +33,7 @@ export default function FrontPage() {
     const plan = requestedPlan();
     const hasPlan = hasRequestedPlan();
     return (
-        <>
+        <PageTexts page="front">
             <StoryCanvas layers={layersOf(plan)} />
             <FrontHeader contentId={CONTENT_ID} hasPlan={hasPlan} hasStory />
             <main
@@ -81,7 +82,7 @@ export default function FrontPage() {
                 </section>
             </main>
             <Closing />
-        </>
+        </PageTexts>
     );
 }
 

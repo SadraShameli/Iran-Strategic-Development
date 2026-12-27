@@ -19,6 +19,7 @@ import { DirectionProvider } from '~/components/ui/direction';
 import { Toaster } from '~/components/ui/sonner';
 import { TooltipProvider } from '~/components/ui/tooltip';
 import { directionOf, isLocale, type Locale, LOCALES } from '~/lib/i18n/Locale';
+import { pickTexts, SITE_TEXTS } from '~/lib/i18n/textGroups';
 import { shareCard } from '~/lib/site/shareCard';
 import { siteOrigin } from '~/server/front/siteOrigin';
 
@@ -53,7 +54,7 @@ export default async function RootLayout({
 }: LayoutProps<'/[locale]'>) {
     const { locale: segment } = await params;
     if (!isLocale(segment)) notFound();
-    const [locale, { access, common, front }, t] = await Promise.all([
+    const [locale, messages, t] = await Promise.all([
         getLocale(),
         getMessages(),
         getTranslations('common'),
@@ -80,14 +81,7 @@ export default async function RootLayout({
                     <DirectionProvider dir={direction}>
                         <TooltipProvider delayDuration={200}>
                             <NextIntlClientProvider
-                                messages={{
-                                    access,
-                                    common,
-                                    front: {
-                                        closing: front.closing,
-                                        nav: front.nav,
-                                    },
-                                }}
+                                messages={pickTexts(messages, SITE_TEXTS)}
                             >
                                 <MovingProvider>{children}</MovingProvider>
                             </NextIntlClientProvider>
