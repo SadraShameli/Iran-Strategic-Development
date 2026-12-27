@@ -41,6 +41,7 @@ The checks in `src/lib/book/checks` enforce these, and the editor shows their fi
 - `bun run cli accounts list | add | password | remove`: who can log in. A password is asked for; never pass one as an argument.
 - `bun run cli content import <folder> [--dry-run] [--yes]`: load a folder with `book/`, `research/` or both.
 - `bun run cli corpus import <folder or .zip> [--titles <file>] [--dry-run] [--yes]`: import a Google Drive export into the research archive.
+- `bun run check:bundles`: after a production build, by hand and before a release, never on a commit: is every page within its limit in `bundle-budgets.json`? With `--write` it sets the limits to what the build has now; look at the difference first.
 - `bun run cli tools doctor`: check the programs the research import needs.
 
 ## Code

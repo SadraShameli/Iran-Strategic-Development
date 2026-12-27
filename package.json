@@ -8,6 +8,7 @@
         "build": "bun run next build",
         "build:site": "NEXT_STANDALONE=1 bun run build && bun scripts/compileSite.ts",
         "check": "bun run format:write && bun run --parallel lint stylelint typecheck knip",
+        "check:bundles": "bun scripts/checkBundles.ts",
         "cli": "bun --conditions react-server ./src/cli/index.ts",
         "db:down": "docker compose down",
         "db:generate": "bunx --bun --no-install drizzle-kit generate",
