@@ -13,11 +13,8 @@ x-service-defaults: &service-defaults
 
 x-app: &app
     <<: *service-defaults
-    build:
-        context: .
-        args:
-            SITE_ADDRESS: https://${BOOK_HOST:?set the public host name, such as book.example.org}
     image: localhost/iran-strategic-development/web:current
+    pull_policy: never
     init: true
     read_only: true
     cap_drop:
@@ -30,6 +27,10 @@ x-app: &app
 services:
     migrate:
         <<: *app
+        build:
+            context: .
+            args:
+                SITE_ADDRESS: https://${BOOK_HOST:?set the public host name, such as book.example.org}
         command: ['bun', 'server/migrate.js']
         environment:
             <<: *app-environment
