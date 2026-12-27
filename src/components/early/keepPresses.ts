@@ -220,16 +220,33 @@ export function keepPresses({
         loseScript(script.getAttribute('src') ?? script.src);
     };
 
-    const hasFailedBefore = ({ src }: HTMLScriptElement) =>
-        performance
-            .getEntriesByName(src, 'resource')
-            .some(
-                (entry) =>
-                    'decodedBodySize' in entry && entry.decodedBodySize === 0,
-            );
+    const earlier = document.querySelectorAll<HTMLScriptElement>(
+        `script[src*="${SITE_SCRIPTS}"]`,
+    );
+
+    const entriesOf = ({ src }: HTMLScriptElement) =>
+        performance.getEntriesByName(src, 'resource');
+
+    const hasFailed = (script: HTMLScriptElement) =>
+        entriesOf(script).some(
+            (entry) =>
+                'responseStatus' in entry &&
+                (entry.responseStatus === 0 ||
+                    Number(entry.responseStatus) >= 400),
+        );
+
+    const hasNeverCome = (script: HTMLScriptElement) =>
+        entriesOf(script).length === 0;
+
+    const lookBack = (isLost: (script: HTMLScriptElement) => boolean) => {
+        for (const script of earlier) {
+            if (script.isConnected && isLost(script)) giveUp(script);
+        }
+    };
 
     const start = () => {
         isReady = true;
+        isMissing = false;
         endsAt = performance.now() + LONGEST_WAIT_MS;
         const message = missingPart();
         if (message) message.hidden = true;
@@ -254,10 +271,9 @@ export function keepPresses({
         { capture: true },
     );
     addEventListener('DOMContentLoaded', explainShape);
-    for (const script of document.querySelectorAll<HTMLScriptElement>(
-        `script[src*="${SITE_SCRIPTS}"]`,
-    )) {
-        if (hasFailedBefore(script)) giveUp(script);
-    }
+    addEventListener('load', () => {
+        lookBack(hasNeverCome);
+    });
+    lookBack(hasFailed);
     setTimeout(fail, LONGEST_WAIT_MS);
 }

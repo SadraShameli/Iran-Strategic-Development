@@ -317,35 +317,66 @@ describe('presses before the page has its code', () => {
         expect(fetched).toEqual([SCRIPT]);
     });
 
-    it('fetch a script again that failed before anybody listened', () => {
-        const sizes = { [SCRIPT]: 0, '/_next/static/chunks/whole.js': 512 };
-        for (const src of Object.keys(sizes)) {
-            const script = document.createElement('script');
-            script.type = 'text/plain';
-            script.src = src;
-            document.body.append(script);
-        }
-        vi.spyOn(performance, 'getEntriesByName').mockImplementation(
-            (name) =>
-                Object.entries(sizes)
-                    .filter(([src]) => name.endsWith(src))
-                    .map(([, decodedBodySize]) => ({
-                        decodedBodySize,
-                    })) as never,
-        );
+    describe('scripts from before anybody listened', () => {
+        const CHUNKS = '/_next/static/chunks';
 
-        keepPresses({
-            missingPartId: MISSING_PART_ID,
-            readyEvent: PRESSES_READY,
+        function listenLate(
+            entries: Record<string, readonly Record<string, number>[]>,
+        ): void {
+            for (const name of Object.keys(entries)) {
+                const script = document.createElement('script');
+                script.type = 'text/plain';
+                script.src = `${CHUNKS}/${name}`;
+                document.body.append(script);
+            }
+            vi.spyOn(performance, 'getEntriesByName').mockImplementation(
+                (address) =>
+                    (entries[address.split('/').at(-1) ?? ''] ?? []) as never,
+            );
+            keepPresses({
+                missingPartId: MISSING_PART_ID,
+                readyEvent: PRESSES_READY,
+            });
+        }
+
+        const standing = () =>
+            [...document.querySelectorAll('script')].map(({ src }) =>
+                src.split('/').at(-1),
+            );
+
+        it('are fetched again at once where the browser says that they failed', () => {
+            listenLate({
+                'broken.js': [{ responseStatus: 502 }],
+                'dropped.js': [{ responseStatus: 0 }],
+                'whole.js': [{ responseStatus: 200 }],
+            });
+
+            expect(fetched).toEqual([
+                `${CHUNKS}/broken.js`,
+                `${CHUNKS}/dropped.js`,
+            ]);
+            expect(standing()).toEqual(['whole.js']);
         });
 
-        expect(fetched).toEqual([SCRIPT]);
-        expect(
-            document.querySelectorAll('script[src$="page.js"]'),
-        ).toHaveLength(0);
-        expect(
-            document.querySelectorAll('script[src$="whole.js"]'),
-        ).toHaveLength(1);
+        it('are fetched again once the page has loaded where the browser knows nothing of them', () => {
+            listenLate({ 'dropped.js': [], 'whole.js': [{}] });
+            expect(fetched).toEqual([]);
+
+            globalThis.dispatchEvent(new Event('load'));
+
+            expect(fetched).toEqual([`${CHUNKS}/dropped.js`]);
+            expect(standing()).toEqual(['whole.js']);
+        });
+
+        it('stay when they come from the cache of a browser that gives no size and no status', () => {
+            const fromCache = { decodedBodySize: 0, transferSize: 0 };
+            listenLate({ 'whole.js': [fromCache] });
+
+            globalThis.dispatchEvent(new Event('load'));
+
+            expect(fetched).toEqual([]);
+            expect(standing()).toEqual(['whole.js']);
+        });
     });
 
     it('say at once that a part is missing where the page stands as a grey shape', () => {
@@ -360,6 +391,19 @@ describe('presses before the page has its code', () => {
         shape.remove();
         start();
         expect(message()?.hidden).toBe(true);
+    });
+
+    it('wait again for a part once a page that was very late is there', () => {
+        const menu = part('<button id="menu">Menu</button>');
+        vi.advanceTimersByTime(LONGEST_WAIT);
+        start();
+        vi.spyOn(menu, 'dispatchEvent').mockReturnValueOnce(true);
+
+        press(menu);
+        expect(message()?.hidden).toBe(true);
+        vi.advanceTimersByTime(200);
+
+        expect(done).toHaveBeenCalledTimes(1);
     });
 
     it('leave a script that fails later to the part that asked for it', () => {
