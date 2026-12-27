@@ -1,5 +1,6 @@
 import { availableParallelism, totalmem } from 'node:os';
 
+import { withSentryConfig } from '@sentry/nextjs/config';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 import './src/env.js';
@@ -48,6 +49,7 @@ const config = {
         devMemoryThresholdRestart: false,
         isrFlushToDisk: false,
         staleTimes: { static: 30 },
+        turbopackPluginRuntimeStrategy: 'childProcesses',
         turbopackRustReactCompiler: true,
     },
     headers: () => Promise.resolve(LASTING_FONTS),
@@ -75,6 +77,18 @@ const withNextIntl = createNextIntlPlugin({
     requestConfig: './src/lib/i18n/request.ts',
 });
 
-const nextConfig = withNextIntl(config);
+const reportsTo = process.env.NEXT_PUBLIC_SENTRY_DSN ?? '';
 
-export default nextConfig;
+const nextConfig = withNextIntl({
+    ...config,
+    env: { NEXT_PUBLIC_SENTRY_DSN: reportsTo },
+});
+
+export default reportsTo === ''
+    ? nextConfig
+    : withSentryConfig(nextConfig, {
+          buildTimeInstrumentation: false,
+          release: { inject: false, setCommits: false },
+          sourcemaps: { delete: true },
+          telemetry: false,
+      });

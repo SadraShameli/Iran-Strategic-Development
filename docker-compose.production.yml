@@ -16,7 +16,12 @@ x-app: &app
     build:
         context: .
         args:
+            NEXT_PUBLIC_SENTRY_DSN: ${SENTRY_DSN:-}
+            SENTRY_ORG: ${SENTRY_ORG:-}
+            SENTRY_PROJECT: ${SENTRY_PROJECT:-}
             SITE_ADDRESS: https://${BOOK_HOST:?set the public host name, such as book.example.org}
+        secrets:
+            - SENTRY_AUTH_TOKEN
     image: localhost/iran-strategic-development/web:current
     init: true
     read_only: true
@@ -161,6 +166,10 @@ networks:
     edge:
         external: true
         name: ${APP_NAME}
+
+secrets:
+    SENTRY_AUTH_TOKEN:
+        environment: SENTRY_AUTH_TOKEN
 
 volumes:
     book_output:

@@ -1,0 +1,382 @@
+import type { BunOptions, ErrorEvent as ErrorReport } from '@sentry/bun';
+import { describe, expect, it } from 'vitest';
+
+import {
+    cleanAddress,
+    cleanLogLine,
+    cleanReport,
+    cleanSpan,
+    cleanText,
+    codeOf,
+    holdsData,
+    reportOptions,
+    visitorAddress,
+    withAbsoluteFilename,
+} from '~/lib/observability/scrub';
+
+type SpanReport = Parameters<NonNullable<BunOptions['beforeSendSpan']>>[0];
+
+const PRIVATE = {
+    address: 'Verzonnenstraat 12',
+    cookie: 'invented-session-value',
+    email: 'noor.voorbeeld@example.test',
+    key: 'inventedKey0123456789abcdef',
+    name: 'Noor van Voorbeeld',
+    persian: 'متن پنهان کتاب',
+    phone: '06 12 34 56 78',
+} as const;
+const VISITOR = '192.0.2.44';
+
+function reportWith(more: Partial<ErrorReport> = {}): ErrorReport {
+    return { event_id: 'invented', type: undefined, ...more };
+}
+
+function spanWith(more: Partial<SpanReport> = {}): SpanReport {
+    return {
+        attributes: {},
+        is_segment: true,
+        name: 'GET /:locale/book',
+        span_id: 'invented',
+        start_timestamp: 1,
+        status: 'ok',
+        trace_id: 'invented',
+        ...more,
+    };
+}
+
+const FULL = reportWith({
+    breadcrumbs: [{ message: PRIVATE.name }],
+    contexts: {
+        app: { app_name: PRIVATE.name },
+        runtime: { name: 'bun', version: '1.5.0' },
+    },
+    exception: {
+        values: [
+            {
+                stacktrace: {
+                    frames: [
+                        {
+                            context_line: PRIVATE.name,
+                            filename: 'app:///.next/server/a.js?key=1',
+                            function: 'openBook',
+                            lineno: 12,
+                            vars: { phone: PRIVATE.phone },
+                        },
+                    ],
+                },
+                type: 'TypeError',
+                value: `No chapter ${PRIVATE.persian} for ${PRIVATE.email}`,
+            },
+        ],
+    },
+    extra: { body: PRIVATE.address },
+    logentry: { message: PRIVATE.phone, params: [PRIVATE.name] },
+    message: PRIVATE.name,
+    release: '20261227-0123abc',
+    request: {
+        cookies: { session: PRIVATE.cookie },
+        data: PRIVATE.name,
+        headers: { cookie: PRIVATE.cookie },
+        method: 'POST',
+        query_string: `q=${PRIVATE.persian}`,
+        url: `https://book.example.test/book?q=${PRIVATE.persian}`,
+    },
+    sdkProcessingMetadata: {
+        dynamicSamplingContext: {
+            public_key: 'invented',
+            trace_id: 'invented',
+            transaction: `GET /${PRIVATE.key}`,
+        },
+        normalizedRequest: {
+            headers: {
+                cookie: PRIVATE.cookie,
+                'x-forwarded-for': `198.51.100.1, ${VISITOR}`,
+            },
+        },
+    },
+    server_name: 'private-server',
+    tags: { person: PRIVATE.name, program: 'web', tag: 'book' },
+    transaction: 'GET /[locale]/(dashboard)/book/(view)',
+    user: {
+        email: PRIVATE.email,
+        id: 'k3Jx0Zq',
+        ip_address: '198.51.100.9',
+        username: PRIVATE.name,
+    },
+});
+
+describe('a report', () => {
+    it.each([true, false])(
+        'holds nothing private, with words: %s',
+        (hasWords) => {
+            const text = JSON.stringify(cleanReport(FULL, { hasWords }));
+            for (const secret of Object.values(PRIVATE)) {
+                expect(text).not.toContain(secret);
+            }
+            expect(text).not.toContain('private-server');
+        },
+    );
+
+    it('says what broke, where, in which version and at whose', () => {
+        expect(cleanReport(FULL, { hasWords: false })).toMatchObject({
+            contexts: { runtime: { name: 'bun', version: '1.5.0' } },
+            exception: {
+                values: [
+                    {
+                        stacktrace: {
+                            frames: [
+                                {
+                                    filename: 'app:///.next/server/a.js',
+                                    function: 'openBook',
+                                    lineno: 12,
+                                },
+                            ],
+                        },
+                        type: 'TypeError',
+                    },
+                ],
+            },
+            release: '20261227-0123abc',
+            tags: { program: 'web', tag: 'book' },
+            transaction: 'GET /[locale]/(dashboard)/book/(view)',
+        });
+    });
+
+    it('knows a person by the account and the address, and by nothing else', () => {
+        expect(cleanReport(FULL, { hasWords: true }).user).toEqual({
+            id: 'k3Jx0Zq',
+            ip_address: VISITOR,
+        });
+        expect(cleanReport(reportWith(), { hasWords: true }).user).toEqual({});
+    });
+
+    it('reads the address from the one header its project names', () => {
+        const { user } = cleanReport(
+            {
+                ...FULL,
+                sdkProcessingMetadata: {
+                    normalizedRequest: {
+                        headers: {
+                            'x-forwarded-for': '198.51.100.1',
+                            'x-visitor-ip': VISITOR,
+                        },
+                    },
+                },
+            },
+            { addressHeader: 'x-visitor-ip', hasWords: true },
+        );
+
+        expect(user?.ip_address).toBe(VISITOR);
+    });
+
+    it('has no words and no address of a page where words stay here', () => {
+        const report = cleanReport(
+            { ...FULL, transaction: '/book/noor' },
+            { hasWords: false },
+        );
+
+        expect(report.exception?.values?.[0]).not.toHaveProperty('value');
+        expect(report).not.toHaveProperty('message');
+        expect(report.request).toEqual({ method: 'POST' });
+        expect(report.transaction).toBe('*');
+    });
+});
+
+describe('an error of a database or a check of input', () => {
+    const refused = Object.assign(new Error('duplicate key'), {
+        detail: `Key (name)=(${PRIVATE.name}) already exists.`,
+    });
+
+    it.each([
+        ['the refusal itself', refused],
+        ['one around it', new Error('Failed', { cause: refused })],
+        [
+            'a broken address',
+            Object.assign(new TypeError('Invalid URL'), {
+                input: `postgres://site:${PRIVATE.key}@database`,
+            }),
+        ],
+        [
+            'a refused input',
+            Object.assign(new Error('[]'), { issues: [{ input: 'noor' }] }),
+        ],
+    ])('leaves without its words: %s', (_, error) => {
+        expect(holdsData(error)).toBe(true);
+    });
+
+    it.each([
+        [
+            'of what began it',
+            Object.assign(new Error('Failed'), {
+                cause: Object.assign(new Error('full'), { code: 'ENOSPC' }),
+                code: 'INTERNAL',
+            }),
+            'ENOSPC',
+        ],
+        [
+            'and nothing that could be a text',
+            Object.assign(new Error('Failed'), { code: 'for Noor' }),
+            undefined,
+        ],
+        ['when it has one', new Error('Failed'), undefined],
+    ])('is known by its code, %s', (_, error, code) => {
+        expect(codeOf(error)).toBe(code);
+    });
+
+    it('is no other error, also when it goes round', () => {
+        const error = new Error('no place');
+        error.cause = error;
+
+        expect(holdsData(error)).toBe(false);
+        expect(holdsData('text')).toBe(false);
+    });
+
+    it.each([
+        [new Error('Failed', { cause: refused }), undefined],
+        [new Error('Failed'), 'Failed'],
+    ])('is told from the error that was thrown', async (thrown, words) => {
+        const { beforeSend } = reportOptions({
+            dsn: 'https://invented@errors.example.test/1',
+            hasWords: true,
+            program: 'web',
+        });
+        const sent = await beforeSend?.(
+            reportWith({
+                exception: { values: [{ type: 'Error', value: 'Failed' }] },
+            }),
+            { originalException: thrown },
+        );
+
+        expect(sent?.exception?.values?.[0]?.value).toBe(words);
+    });
+});
+
+describe('a text', () => {
+    it.each([
+        ['a name', `Unknown reader ${PRIVATE.name} here`, PRIVATE.name],
+        ['a name in a field', 'first_name=noor, other', 'noor'],
+        ['a quoted name', "No reader 'Noor'", 'Noor'],
+        ['a phone number', `Call ${PRIVATE.phone} now`, '34 56'],
+        ['an email address', `Mail to ${PRIVATE.email}`, 'voorbeeld'],
+        ['an address', `Send to ${PRIVATE.address}`, 'Verzonnenstraat'],
+        ['a loose key', `Token ${PRIVATE.key} is old`, PRIVATE.key],
+        ['a cookie', `Cookie: session=${PRIVATE.cookie}`, PRIVATE.cookie],
+        ['an internet address', `Refused by ${VISITOR}`, '192.0.2'],
+        ['a longer internet address', 'Refused by 2001:db8::44', 'db8'],
+        ['a Persian text', `No ${PRIVATE.persian} here`, 'پنهان'],
+        ['Persian digits', 'Page ۱۲ is gone', '۱۲'],
+        [
+            'a private link',
+            `At https://book.example.test/reset?token=${PRIVATE.key}`,
+            PRIVATE.key,
+        ],
+        [
+            'a question to the database',
+            'select "secret_field" from "account" where "id" = 1 - no rows',
+            'secret_field',
+        ],
+    ])('loses %s', (_, text, secret) => {
+        expect(text).toContain(secret);
+        expect(cleanText(text)).not.toContain(secret);
+    });
+
+    it.each([
+        "Cannot read properties of undefined (reading 'items')",
+        'The book has no state after 12 tries',
+        'connect ECONNREFUSED',
+    ])('keeps "%s"', (text) => {
+        expect(cleanText(text)).toBe(text);
+    });
+
+    it('keeps the English words around a Persian one', () => {
+        expect(cleanText('The part فصل دوم of the book is gone')).toBe(
+            'The part [text] of the book is gone',
+        );
+    });
+
+    it('is never longer than 1,000 characters', () => {
+        expect(cleanText('ab '.repeat(5000))).toHaveLength(1000);
+    });
+});
+
+describe('a line of the log', () => {
+    it.each([
+        [
+            'No postgres://site:secret@database/book?ssl=1 here',
+            'No postgres://database/book?* here',
+        ],
+        ['At /reset?token=secret now', 'At /reset?* now'],
+        ['The disk is full', 'The disk is full'],
+    ])('loses what opens a door: %s', (line, clean) => {
+        expect(cleanLogLine(line)).toBe(clean);
+    });
+});
+
+describe('an address', () => {
+    it.each([
+        ['/book/1234/?key=a', '/book/*/'],
+        ['https://book.example.test/research/#top', '/research/'],
+        ['/afmelden/noor%40example.test', '/afmelden/*'],
+        ['/api/v1/print', '/api/v1/print'],
+        ['/[locale]/book', '/[locale]/book'],
+        ['https://book.example.test', '/'],
+    ])('%s becomes %s', (address, clean) => {
+        expect(cleanAddress(address)).toBe(clean);
+    });
+});
+
+describe('the address of a visitor', () => {
+    it.each([
+        [VISITOR, VISITOR],
+        [`198.51.100.1, ${VISITOR}`, VISITOR],
+        ['', null],
+        [null, null],
+        [undefined, null],
+    ])('is the last one the proxy names: %s', (forwarded, address) => {
+        expect(visitorAddress(forwarded)).toBe(address);
+    });
+});
+
+describe('a measured step', () => {
+    it('holds nothing of a person', () => {
+        const span = spanWith({
+            attributes: {
+                'browser.web_vital.lcp.element': PRIVATE.name,
+                'browser.web_vital.lcp.value': 1200,
+                'client.address': VISITOR,
+                'db.query.text': PRIVATE.name,
+                'url.full': `https://book.example.test/?q=${PRIVATE.key}`,
+                'user.id': 'k3Jx0Zq',
+            },
+        });
+
+        expect(cleanSpan(span, true).attributes).toEqual({
+            'browser.web_vital.lcp.value': 1200,
+        });
+    });
+
+    it.each([
+        ['GET /:locale/book', false, 'GET /:locale/book'],
+        ['/book/noor', false, '*'],
+        ['/book/1234', true, '/book/*'],
+    ])('is named after its page: %s', (name, hasWords, clean) => {
+        expect(cleanSpan(spanWith({ name }), hasWords).name).toBe(clean);
+    });
+
+    it('never shows a question to the database', () => {
+        const span = spanWith({
+            attributes: { 'sentry.op': 'db.query' },
+            name: 'select noor',
+        });
+
+        expect(cleanSpan(span, true).name).toBe('db.query');
+    });
+});
+
+it.each([
+    ['./.next/server/chunks/a.js', 'app:///.next/server/chunks/a.js'],
+    ['/app/server.js', '/app/server.js'],
+    ['native', 'native'],
+])('turns %s into a place Sentry finds the source of', (from, to) => {
+    expect(withAbsoluteFilename({ filename: from }).filename).toBe(to);
+});
