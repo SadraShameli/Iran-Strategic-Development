@@ -28,6 +28,7 @@ export const persianCommonMessages: Translated<typeof commonMessages> = {
             'این متن بیش از حد بلند است. آن را کوتاه‌تر کنید و دوباره تلاش کنید.',
     },
     format: {
+        dateTime: '{date}، {time}',
         hoursAgo: '{count, plural, other {{value} ساعت پیش}}',
         justNow: 'همین حالا',
         minutesAgo: '{value} دقیقه پیش',

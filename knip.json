@@ -5,7 +5,10 @@
         "scripts/program/prepare-runtime.ts",
         "src/cli/accounts.ts",
         "src/cli/content.ts",
+        "src/cli/email.ts",
         "src/components/ui/**/*.tsx",
+        "tests/previews/*.tsx",
         "tests/stubs/**/*.ts"
-    ]
+    ],
+    "ignoreDependencies": ["@react-email/ui"]
 }

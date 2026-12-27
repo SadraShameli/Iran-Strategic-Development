@@ -324,7 +324,7 @@ test.describe('the contact page', () => {
 
     for (const { status, text } of [
         { status: 429, text: 'Too many messages have been sent.' },
-        { status: 502, text: 'Your message was not sent.' },
+        { status: 500, text: 'Your message was not sent.' },
     ]) {
         test(`explains an answer with status ${String(status)}`, async ({
             page,
@@ -343,19 +343,20 @@ test.describe('the contact page', () => {
         const sent: unknown[] = [];
         await page.route(CONTACT_API, async (route) => {
             sent.push(route.request().postDataJSON());
-            await route.fulfill({ json: { sent: true } });
+            await route.fulfill({ json: { received: true } });
         });
         await page.goto('/en/contact');
         await writeMessage(page);
 
         const heading = page.getByRole('heading', {
-            name: 'Your message was sent',
+            name: 'Your message was received',
         });
         await expect(heading).toBeFocused();
         await expect(page.getByText(/reader@example\.org/u)).toBeVisible();
         expect(sent).toEqual([
             {
                 email: 'reader@example.org',
+                id: expect.any(String),
                 message: 'A question about the garden.',
                 name: 'Reader',
                 website: '',

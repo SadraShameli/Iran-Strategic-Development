@@ -38,7 +38,7 @@ export const persianContactMessages: Translated<typeof contactMessages> = {
     lead: 'پرسش، نقد یا پیشنهاد خود را درباره طرح اصلاح نظام آموزشی ایران برای ما بنویسید.',
     sent: {
         again: 'نوشتن پیام دیگر',
-        heading: 'پیام شما فرستاده شد',
+        heading: 'پیام شما دریافت شد',
         text: 'از پیام شما سپاسگزاریم. پاسخ را به این نشانی می‌فرستیم:',
     },
     title: 'تماس',

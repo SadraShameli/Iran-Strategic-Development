@@ -34,7 +34,7 @@ export const contactMessages = {
     lead: 'Send your question, criticism or suggestion about the plan to reform Iran’s education system.',
     sent: {
         again: 'Write another message',
-        heading: 'Your message was sent',
+        heading: 'Your message was received',
         text: 'Thank you for writing. We will reply to this address:',
     },
     title: 'Contact',

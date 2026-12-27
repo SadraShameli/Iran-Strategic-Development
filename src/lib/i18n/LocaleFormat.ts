@@ -27,21 +27,19 @@ export interface Span {
 
 export class LocaleFormat {
     readonly #counts: Intl.NumberFormat;
-    readonly #dateStyle: Intl.DateTimeFormatOptions;
     readonly #plain: Intl.NumberFormat;
     readonly #t: Translator<'common.format'>;
     readonly #tag: string;
+    readonly #timeStyle: Intl.DateTimeFormatOptions;
 
     constructor(locale: Locale, t: Translator<'common.format'>) {
         this.#t = t;
         this.#tag = TAGS[locale];
         this.#counts = new Intl.NumberFormat(this.#tag);
         this.#plain = new Intl.NumberFormat(this.#tag, { useGrouping: false });
-        this.#dateStyle = {
-            day: 'numeric',
+        this.#timeStyle = {
             hour: HOUR_STYLES[locale],
             minute: '2-digit',
-            month: 'short',
         };
     }
 
@@ -65,16 +63,19 @@ export class LocaleFormat {
     dateTime(iso: string, now: number, timeZone?: string): string {
         const then = Date.parse(iso);
         const zone = timeZone === undefined ? {} : { timeZone };
-        const years = new Intl.DateTimeFormat(this.#tag, {
-            ...zone,
-            year: 'numeric',
-        });
+        const inZone = (style: Intl.DateTimeFormatOptions) =>
+            new Intl.DateTimeFormat(this.#tag, { ...style, ...zone });
+        const years = inZone({ year: 'numeric' });
         const isThisYear = years.format(then) === years.format(now);
-        return new Intl.DateTimeFormat(this.#tag, {
-            ...this.#dateStyle,
-            ...zone,
+        const dates = inZone({
+            day: 'numeric',
+            month: 'short',
             ...(!isThisYear && { year: 'numeric' }),
-        }).format(then);
+        });
+        return this.#t('dateTime', {
+            date: dates.format(then),
+            time: inZone(this.#timeStyle).format(then),
+        });
     }
 
     number(value: number): string {

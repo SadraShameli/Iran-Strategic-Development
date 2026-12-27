@@ -34,14 +34,15 @@ it('leaves the check to the server when its own cannot be fetched', async () => 
     });
     await settle(10);
 
-    expect(send.mock.calls.map(([, { body }]) => body)).toEqual([
-        JSON.stringify({
-            email: 'mina@example.org',
-            message: 'سلام',
-            name: 'مینا',
-            website: '',
-        }),
-    ]);
-    expect(textOf(view.container)).toContain('Your message was sent');
+    expect(send).toHaveBeenCalledOnce();
+    const body = send.mock.calls[0]?.[1].body;
+    expect(typeof body === 'string' ? JSON.parse(body) : null).toEqual({
+        email: 'mina@example.org',
+        id: expect.any(String) as string,
+        message: 'سلام',
+        name: 'مینا',
+        website: '',
+    });
+    expect(textOf(view.container)).toContain('Your message was received');
     view.unmount();
 });
