@@ -19,7 +19,7 @@ const FILES = [
 const config = {
     agentRules: false,
     distDir: process.env.NEXT_DIST_DIR ?? '.next',
-    experimental: { agentUpgrade: false },
+    experimental: { agentUpgrade: false, devMemoryThresholdRestart: false },
     images: { unoptimized: true },
     outputFileTracingExcludes: {
         'next-server': ['**/node_modules/@img/**', '**/node_modules/sharp/**'],
