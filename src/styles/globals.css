@@ -159,7 +159,6 @@
     --color-card-foreground: var(--card-foreground);
     --color-destructive: var(--destructive);
     --color-faint: var(--faint);
-    --color-focus: var(--focus);
     --color-foreground: var(--foreground);
     --color-highlight: var(--highlight);
     --color-highlight-foreground: var(--highlight-foreground);
@@ -207,7 +206,6 @@
     --card-foreground: #09090b;
     --destructive: #b91c1c;
     --faint: #8c8c96;
-    --focus: #5965f2bf;
     --font-vazirmatn: 'Vazirmatn', 'Vazirmatn Fallback';
     --foreground: #09090b;
     --ground: var(--background);
@@ -249,7 +247,6 @@
     --card-foreground: #fafafa;
     --destructive: #f87171;
     --faint: #64646e;
-    --focus: #7c86ffbf;
     --foreground: #fafafa;
     --highlight: oklch(0.795 0.162 86.047 / 45%);
     --highlight-foreground: oklch(0.985 0 0);
@@ -280,11 +277,11 @@
 @layer base {
     * {
         border-color: var(--color-border);
-        outline-color: var(--color-focus);
+        outline-color: var(--color-ring);
     }
 
     :focus-visible {
-        outline: 3px solid var(--color-focus);
+        outline: 3px solid var(--color-ring);
         outline-offset: 2px;
     }
 

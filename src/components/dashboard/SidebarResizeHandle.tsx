@@ -129,7 +129,7 @@ export function SidebarResizeHandle() {
             >
                 <span
                     aria-hidden
-                    className="absolute inset-y-0 w-px transition-colors group-hover/handle:bg-input group-data-[resizing=true]/sidebar-wrapper:bg-ring after:absolute after:inset-x-[-1.5px] after:inset-y-0 after:transition-colors group-data-[resizing=true]/sidebar-wrapper:after:bg-focus"
+                    className="absolute inset-y-0 w-px transition-colors group-hover/handle:bg-input group-data-[resizing=true]/sidebar-wrapper:bg-ring after:absolute after:inset-x-[-1.5px] after:inset-y-0 after:transition-colors group-data-[resizing=true]/sidebar-wrapper:after:bg-ring"
                 />
                 <span
                     aria-hidden

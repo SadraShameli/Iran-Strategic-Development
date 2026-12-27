@@ -208,10 +208,6 @@ function lookAtFocus(
                 probe.remove();
                 return outlineColor;
             };
-            const opaque = (color: string) =>
-                color
-                    .replace(/^rgba\((.*), [^,]+\)$/, 'rgb($1)')
-                    .replace(/ \/ [^)]+\)$/, ')');
             const faultsOfRing = () => {
                 const [ring] = rings;
                 if (ring === undefined) {
@@ -224,7 +220,7 @@ function lookAtFocus(
                     wanted === null ||
                     element.matches('[aria-invalid="true"]') ||
                     element.closest('[data-invalid="true"]') !== null ||
-                    opaque(wanted) === opaque(outlineColor);
+                    wanted === outlineColor;
                 const grow = ring.isInside
                     ? 0
                     : Number(outlineWidth.replace('px', '')) +

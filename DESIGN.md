@@ -252,7 +252,7 @@ Grids of equal items share borders like table cells. A 1px square grid with slow
 
 ## Components
 
-All controls come from `src/components/ui` (shadcn). Focus is one 3px ring in the focus token (`--focus`, 75% of the ring blue), with a matching border on controls that have one. Plain links and other elements get it from the base layer as an outline with 2px of room, so they need no focus classes and never `outline-none`. An invalid field has a full red border and keeps the blue ring while it has the focus. Disabled controls drop to 50% opacity.
+All controls come from `src/components/ui` (shadcn). Focus is one 3px ring in the ring blue (`--ring`, at full strength, so that it is at least 3 to 1 on every background), with a matching border on controls that have one. Plain links and other elements get it from the base layer as an outline with 2px of room, so they need no focus classes and never `outline-none`. An invalid field has a full red border and keeps the blue ring while it has the focus. Disabled controls drop to 50% opacity.
 
 ### Buttons
 

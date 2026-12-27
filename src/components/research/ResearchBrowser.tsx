@@ -37,7 +37,7 @@ export interface ResearchBrowserProps {
 
 const PANELS: ReadonlySet<string> = new Set(Object.values(ResearchPanel));
 const PANEL_CLASS =
-    'relative flex min-h-0 flex-col focus-visible:outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:z-20 focus-visible:after:rounded-lg focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-focus data-[state=inactive]:hidden';
+    'relative flex min-h-0 flex-col focus-visible:outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:z-20 focus-visible:after:rounded-lg focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-ring data-[state=inactive]:hidden';
 const ROOMY = '@max-xs:hidden';
 
 export function ResearchBrowser({
