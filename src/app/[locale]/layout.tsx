@@ -6,8 +6,9 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import { ThemeProvider } from 'next-themes';
 import { notFound } from 'next/navigation';
+import { preload } from 'react-dom';
 
-import { geist, vazirmatn } from '~/app/fonts';
+import { geist } from '~/app/fonts';
 import {
     EarlyPresses,
     EarlyPressesAnswer,
@@ -20,6 +21,7 @@ import { Toaster } from '~/components/ui/sonner';
 import { TooltipProvider } from '~/components/ui/tooltip';
 import { directionOf, isLocale, type Locale, LOCALES } from '~/lib/i18n/Locale';
 import { pickTexts, SITE_TEXTS } from '~/lib/i18n/textGroups';
+import { firstFonts } from '~/lib/site/firstFonts';
 import { shareCard } from '~/lib/site/shareCard';
 import { siteOrigin } from '~/server/front/siteOrigin';
 
@@ -60,9 +62,16 @@ export default async function RootLayout({
         getTranslations('common'),
     ]);
     const direction = directionOf(locale);
+    for (const font of firstFonts(locale)) {
+        preload(font, {
+            as: 'font',
+            crossOrigin: 'anonymous',
+            type: 'font/woff2',
+        });
+    }
     return (
         <html
-            className={`${geist.variable} ${vazirmatn.variable}`}
+            className={geist.variable}
             data-scroll-behavior="smooth"
             dir={direction}
             lang={locale}

@@ -406,6 +406,23 @@ test('the script policy of the server blocks nothing the site needs', async ({
     expect(refused).toEqual([]);
 });
 
+test('only the Persian pages ask for the Persian letters ahead, and keep them', async ({
+    page,
+}) => {
+    const ahead = page.locator('link[rel="preload"][as="font"]');
+    await page.goto('/en');
+    await expect(ahead).toHaveCount(0);
+
+    await page.goto('/');
+    await expect(ahead).toHaveCount(2);
+    const font = await page.request.get(
+        (await ahead.first().getAttribute('href')) ?? '',
+    );
+
+    expect(font.status()).toBe(200);
+    expect(font.headers()['cache-control']).toContain('immutable');
+});
+
 test('an address that does not exist answers with 404', async ({ page }) => {
     const response = await page.goto('/en/nowhere');
 

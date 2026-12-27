@@ -14,6 +14,18 @@ const FILES = [
     })),
 ];
 
+const LASTING_FONTS = [
+    {
+        headers: [
+            {
+                key: 'Cache-Control',
+                value: 'public, max-age=31536000, immutable',
+            },
+        ],
+        source: '/fonts/:path*',
+    },
+];
+
 const MEMORY_PER_WORKER = 4 * 1024 ** 3;
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -37,6 +49,7 @@ const config = {
         staleTimes: { static: 30 },
         turbopackRustReactCompiler: true,
     },
+    headers: () => Promise.resolve(LASTING_FONTS),
     images: { unoptimized: true },
     logging: isProduction ? undefined : { browserToTerminal: true },
     outputFileTracingExcludes: {

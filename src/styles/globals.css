@@ -97,6 +97,59 @@
     --container-text: 45rem;
 }
 
+@font-face {
+    ascent-override: 111%;
+    descent-override: 45.2%;
+    font-display: swap;
+    font-family: Vazirmatn;
+    font-style: normal;
+    font-weight: 400;
+    line-gap-override: 0%;
+    src: url('/fonts/vazirmatn-33.003/Regular.woff2') format('woff2');
+}
+
+@font-face {
+    ascent-override: 111%;
+    descent-override: 45.2%;
+    font-display: swap;
+    font-family: Vazirmatn;
+    font-style: normal;
+    font-weight: 500;
+    line-gap-override: 0%;
+    src: url('/fonts/vazirmatn-33.003/Medium.woff2') format('woff2');
+}
+
+@font-face {
+    ascent-override: 111%;
+    descent-override: 45.2%;
+    font-display: swap;
+    font-family: Vazirmatn;
+    font-style: normal;
+    font-weight: 600;
+    line-gap-override: 0%;
+    src: url('/fonts/vazirmatn-33.003/SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+    ascent-override: 111%;
+    descent-override: 45.2%;
+    font-display: swap;
+    font-family: Vazirmatn;
+    font-style: normal;
+    font-weight: 700;
+    line-gap-override: 0%;
+    src: url('/fonts/vazirmatn-33.003/Bold.woff2') format('woff2');
+}
+
+@font-face {
+    ascent-override: 101.52%;
+    descent-override: 53.18%;
+    font-family: 'Vazirmatn Fallback';
+    line-gap-override: 0%;
+    size-adjust: 101%;
+    src: local('Arial');
+}
+
 @theme inline {
     --color-accent: var(--accent);
     --color-accent-foreground: var(--accent-foreground);
@@ -269,6 +322,7 @@ html body[data-scroll-locked] {
 }
 
 :root {
+    --font-vazirmatn: 'Vazirmatn', 'Vazirmatn Fallback';
     --ground: var(--background);
     --scrim: 20%;
     --scrim-twice: 36%;

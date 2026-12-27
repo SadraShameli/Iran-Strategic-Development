@@ -5,7 +5,7 @@ import '~/styles/globals.css';
 import { ThemeProvider } from 'next-themes';
 import { usePathname } from 'next/navigation';
 
-import { geist, vazirmatn } from '~/app/fonts';
+import { geist } from '~/app/fonts';
 import { Logo } from '~/components/brand/Logo';
 import { Button } from '~/components/ui/button';
 import { directionOf, Locale } from '~/lib/i18n/Locale';
@@ -25,7 +25,7 @@ export default function BrokenSite({ retry }: Readonly<{ retry: () => void }>) {
     const texts = TEXTS[locale];
     return (
         <html
-            className={`${geist.variable} ${vazirmatn.variable}`}
+            className={geist.variable}
             dir={directionOf(locale)}
             lang={locale}
             suppressHydrationWarning
