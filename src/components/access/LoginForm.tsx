@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
 import { PasswordInput } from '~/components/access/PasswordInput';
 import { FormProblem } from '~/components/front/FormProblem';
@@ -33,6 +33,17 @@ export function LoginForm({ nextPath }: Readonly<{ nextPath: string }>) {
     const [problem, setProblem] = useState<null | Problem>(null);
     const [isBusy, setIsBusy] = useState(false);
     const [isShown, setIsShown] = useState(false);
+    const passwordField = useRef<HTMLInputElement>(null);
+
+    useLayoutEffect(() => {
+        const password = passwordField.current;
+        return () => {
+            if (password) password.value = '';
+            setIsShown(false);
+            setMissing(NONE);
+            setProblem(null);
+        };
+    }, []);
 
     const submit = async (form: HTMLFormElement) => {
         if (isBusy) return;
@@ -110,6 +121,7 @@ export function LoginForm({ nextPath }: Readonly<{ nextPath: string }>) {
                         onChange={clear('password')}
                         onShownChange={setIsShown}
                         readOnly={isBusy}
+                        ref={passwordField}
                     />
                 )}
             </PublicField>

@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, Activity } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     click,
@@ -166,6 +166,30 @@ describe('the login form', () => {
     it('brings the email along to another language, never the password', () => {
         expect('kept' in field('email').dataset).toBe(true);
         expect('kept' in field('password').dataset).toBe(false);
+    });
+
+    it('forgets the password and the complaint when the reader leaves, not the email', async () => {
+        const login = (mode: 'hidden' | 'visible') => (
+            <Activity mode={mode}>
+                <LoginForm nextPath="/book" />
+            </Activity>
+        );
+        const [form] = shown;
+        form?.rerender(login('visible'));
+        signIn.mockResolvedValue({ ok: false, status: 401 });
+        type(field('email'), 'reader@example.org');
+        type(field('password'), 'wrong');
+        click(named(textIn(Locale.Persian, 'access')('showPassword')));
+        await submit();
+        expect(message()).not.toBeNull();
+
+        form?.rerender(login('hidden'));
+        expect(field('password').value).toBe('');
+        form?.rerender(login('visible'));
+
+        expect(field('email').value).toBe('reader@example.org');
+        expect(field('password').type).toBe('password');
+        expect(message()).toBeNull();
     });
 
     it('opens the page the reader came for', async () => {
