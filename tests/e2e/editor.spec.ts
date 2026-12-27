@@ -339,7 +339,9 @@ test('the picker lists every chapter and note file in book order', async ({
     const chapter = writtenChapter(book);
     await page.goto('/en/edit');
 
-    await expect(page.getByText('What do you want to work on?')).toBeVisible();
+    await expect(
+        page.getByRole('main').getByText('What do you want to work on?'),
+    ).toBeVisible();
     const nameOf = ({ number, title }: { number: number; title: string }) =>
         `Chapter ${String(number)}: ${title}`;
     const written = [
