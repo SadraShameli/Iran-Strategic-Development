@@ -31,6 +31,16 @@ vi.mock('~/components/overview/OverviewPlots', async (original) => {
 const LENGTHS = { en: 'Words per chapter', fa: 'تعداد واژه‌ها در هر فصل' };
 const PROGRESS = { en: 'Progress per part', fa: 'پیشرفت هر بخش' };
 
+function waitingClient(): SnapshotClient {
+    return new SnapshotClient({
+        buildingIntervalMs: 1000,
+        fetch: () => Promise.reject(new Error('never asked')),
+        idleIntervalMs: 1000,
+        url: '/api/book/snapshot',
+        visibility: { isHidden: () => false, onChange: () => vi.fn() },
+    });
+}
+
 function wordsOf(row: HTMLElement | undefined): string[] {
     return [
         textOf(row?.firstElementChild),
@@ -42,15 +52,9 @@ describe('the overview', () => {
     let view: Mounted | undefined;
 
     it('fetches the bars while the book is still on its way', async () => {
-        const waiting = new SnapshotClient({
-            fetch: () => Promise.reject(new Error('never asked')),
-            intervalMs: 1000,
-            url: '/api/book/snapshot',
-            visibility: { isHidden: () => false, onChange: () => vi.fn() },
-        });
         expect(plots.isAsked).toBe(false);
         view = mount(
-            <SnapshotContext value={waiting}>
+            <SnapshotContext value={waitingClient()}>
                 <OverviewView />
             </SnapshotContext>,
         );
@@ -254,18 +258,8 @@ describe('the overview', () => {
         );
 
         it('waits with placeholders until the first answer', () => {
-            const waiting = new SnapshotClient({
-                buildingIntervalMs: 1000,
-                fetch: () => Promise.reject(new Error('never asked')),
-                idleIntervalMs: 1000,
-                url: '/api/book/snapshot',
-                visibility: {
-                    isHidden: () => false,
-                    onChange: () => vi.fn(),
-                },
-            });
             view = mount(
-                <SnapshotContext value={waiting}>
+                <SnapshotContext value={waitingClient()}>
                     <OverviewView />
                 </SnapshotContext>,
             );
