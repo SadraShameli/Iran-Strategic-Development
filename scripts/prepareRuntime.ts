@@ -1,19 +1,18 @@
 const NativeDate = Date;
 const isInstance = Function.prototype[Symbol.hasInstance];
 const statics = Object.getOwnPropertyDescriptors(NativeDate);
+Reflect.deleteProperty(statics, 'prototype');
 
 class RuntimeDate extends NativeDate {}
 
 Object.defineProperties(RuntimeDate, {
-    now: statics.now,
-    parse: statics.parse,
+    ...statics,
     [Symbol.hasInstance]: {
         value(this: DateConstructor, value: unknown): boolean {
             const isClock = this.prototype === RuntimeDate.prototype;
             return isInstance.call(isClock ? NativeDate : this, value);
         },
     },
-    UTC: statics.UTC,
 });
 
 const clock = new Proxy(RuntimeDate, { apply: () => NativeDate() });

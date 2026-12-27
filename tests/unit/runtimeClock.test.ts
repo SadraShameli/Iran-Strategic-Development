@@ -1,13 +1,19 @@
+import { createRequire } from 'node:module';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const NativeDate = Date;
+const load = createRequire(import.meta.url);
+const CLOCK_WATCH = load.resolve(
+    'next/dist/server/node-environment-extensions/date',
+);
 
 beforeEach(async () => {
     vi.resetModules();
     vi.stubGlobal('__zod_globalConfig', {});
     vi.stubGlobal('Date', NativeDate);
     await import('../../scripts/prepareRuntime');
-    await import('next/dist/server/node-environment-extensions/date');
+    Reflect.deleteProperty(load.cache, CLOCK_WATCH);
+    load(CLOCK_WATCH);
 });
 
 afterEach(() => {
@@ -17,6 +23,7 @@ afterEach(() => {
 it('lets Next.js watch the clock without changing the built-in dates', () => {
     expect(Date).not.toBe(NativeDate);
     expect(new Date(5).constructor).toBe(Date);
+    expect(Date.name).toBe(NativeDate.name);
     expect(NativeDate.prototype.constructor).toBe(NativeDate);
 });
 

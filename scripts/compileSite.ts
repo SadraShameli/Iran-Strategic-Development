@@ -38,7 +38,7 @@ try {
         filesIn(`${output}/**/*`),
     ]);
     process.chdir(staging);
-    await build({
+    const { logs } = await build({
         compile: {
             aot: true,
             assets: [
@@ -51,6 +51,7 @@ try {
         root: staging,
         target: 'bun',
     });
+    for (const log of logs) console.warn(log);
 } finally {
     process.chdir(project);
     await rm(staging, { recursive: true });
