@@ -16,6 +16,8 @@ export const onRequestError: Instrumentation.onRequestError = async (
 
 export async function register(): Promise<void> {
     if (process.env.NEXT_RUNTIME !== 'nodejs') return;
+    const { endWithoutWaiting } = await import('~/server/stopping');
+    endWithoutWaiting();
     if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
         const { startServerReports } =
             await import('~/lib/observability/server-sentry');
