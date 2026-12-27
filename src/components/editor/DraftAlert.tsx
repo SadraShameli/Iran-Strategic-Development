@@ -17,7 +17,7 @@ import {
     AlertDialogTrigger,
 } from '~/components/ui/alert-dialog';
 import { Button } from '~/components/ui/button';
-import { EVERY_MINUTE, useNow } from '~/hooks/useNow';
+import { useNow } from '~/hooks/useNow';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface DraftAlertProps {
@@ -37,7 +37,7 @@ export function DraftAlert({
     onRestore,
     others,
 }: DraftAlertProps) {
-    const now = useNow(EVERY_MINUTE);
+    const now = useNow([draft.savedAt]);
     const format = useFormat();
     const t = useTranslations('editor');
     return (

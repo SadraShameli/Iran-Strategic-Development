@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { signOnTheLeft } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
-import { LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import { LocaleFormat, relativeTimeSpan } from '~/lib/i18n/LocaleFormat';
 import { textIn } from '~/lib/i18n/textIn';
 
 const NOW = Date.parse('2026-10-10T08:00:00.000Z');
@@ -140,6 +140,42 @@ describe('relative times', () => {
                 format.dateTime(iso, NOW),
             );
         }
+    });
+});
+
+describe('the span in which a relative time stays the same', () => {
+    const SECOND = 1000;
+    const MINUTE = 60 * SECOND;
+    const HOUR = 60 * MINUTE;
+    const iso = new Date(NOW).toISOString();
+    const textAt = (elapsed: number) =>
+        english.relativeTime(iso, NOW + elapsed);
+
+    it.each([
+        ['a time that is still to come', -3 * SECOND],
+        ['just now', 2 * SECOND],
+        ['seconds', 12 * SECOND + 300],
+        ['the last second of a minute', 59 * SECOND + 999],
+        ['minutes', 5 * MINUTE + 40 * SECOND],
+        ['the last minute of an hour', 59 * MINUTE + 59 * SECOND],
+        ['hours', 3 * HOUR + 20 * MINUTE],
+        ['the last hour of a day', 23 * HOUR + 59 * MINUTE],
+    ])('ends when the text changes: %s', (_, elapsed) => {
+        const { end, start } = relativeTimeSpan(iso, NOW + elapsed);
+        const last = end - NOW - 1;
+
+        expect(textAt(Math.max(start - NOW, elapsed - HOUR))).toBe(
+            textAt(elapsed),
+        );
+        expect(textAt(last)).toBe(textAt(elapsed));
+        expect(textAt(last + 1)).not.toBe(textAt(elapsed));
+    });
+
+    it('has no end once the text is a date', () => {
+        expect(relativeTimeSpan(iso, NOW + 25 * HOUR)).toEqual({
+            end: Number.POSITIVE_INFINITY,
+            start: NOW + 24 * HOUR,
+        });
     });
 });
 
