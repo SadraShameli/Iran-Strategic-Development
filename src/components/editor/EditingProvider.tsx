@@ -54,13 +54,12 @@ const EditingContext = createContext<EditingContextValue>({
 export function EditingProvider({
     api: givenApi,
     children,
-    memberId: openedBy = null,
+    memberId = null,
 }: Readonly<{
     api?: BookApi;
     children: ReactNode;
     memberId?: null | string;
 }>) {
-    const [memberId] = useState(openedBy);
     const [ownApi] = useState(() => new BookApi(undefined, memberId));
     const api = givenApi ?? ownApi;
     const [drafts] = useState(() => EditorDrafts.browser(memberId));

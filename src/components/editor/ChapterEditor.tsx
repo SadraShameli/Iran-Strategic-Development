@@ -183,9 +183,10 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
     );
     const page = snapshot ? pageOfLine(snapshot, file, cursorLine) : null;
 
-    const draftAlert = state.draft ? (
+    const offered = isForOther ? null : state.draft;
+    const draftAlert = offered ? (
         <DraftAlert
-            draft={state.draft}
+            draft={offered}
             isFileMissing={state.status === SessionStatus.Missing}
             isMine={state.isDraftMine}
             isStale={state.isDraftStale}

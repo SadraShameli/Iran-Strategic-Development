@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isOtherMember } from '~/lib/access/isOtherMember';
 import { MEMBER_HEADER } from '~/lib/book/snapshot';
 import {
     Access,
@@ -56,10 +57,8 @@ async function admitted(
 }
 
 function isForOther({ headers }: Request, entry: AdmittedEntry): boolean {
-    const opener = headers.get(MEMBER_HEADER);
     return (
         entry.access === Access.Member &&
-        opener !== null &&
-        opener !== entry.member.id
+        isOtherMember(headers.get(MEMBER_HEADER), entry.member.id)
     );
 }

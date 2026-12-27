@@ -1011,6 +1011,25 @@ describe('ChapterEditor', () => {
             expect(editor().state.doc.toString()).toBe(MINE + SAVED);
         });
 
+        it('lets nobody else discard a draft that is still on offer', async () => {
+            const key = `${DRAFT_KEY}#tab`;
+            const kept = JSON.stringify({
+                baseSha: SHA,
+                member: 'mina',
+                savedAt: '2026-05-01T08:00:00.000Z',
+                text: MINE,
+            });
+            localStorage.setItem(key, kept);
+            await openAsMina();
+            expect(byName('Discard')).not.toBeNull();
+
+            await logIn('omid');
+
+            expect(byName('Restore')).toBeNull();
+            expect(byName('Discard')).toBeNull();
+            expect(localStorage.getItem(key)).toBe(kept);
+        });
+
         it('says that a draft of another is kept, without showing it', async () => {
             localStorage.setItem(
                 `${DRAFT_KEY}#tab`,
