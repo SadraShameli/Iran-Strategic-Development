@@ -18,7 +18,7 @@ export const MailState = {
 
 export type MailState = (typeof MailState)[keyof typeof MailState];
 
-export const mails = pgTable('mail', {
+export const mails = pgTable('mail_outbox', {
     body: text('body').notNull(),
     createdAt: moment('created_at').notNull(),
     doubtSince: moment('doubt_since'),

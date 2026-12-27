@@ -1,5 +1,5 @@
 {
-  "id": "75592eca-5f11-4685-820b-011eada5e66f",
+  "id": "20df975c-b0b7-4d42-a953-bab7fbad4dd5",
   "prevId": "0ae507bf-d354-4ddb-8ad7-40057ff2b7e2",
   "version": "7",
   "dialect": "postgresql",
@@ -620,8 +620,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.mail": {
-      "name": "mail",
+    "public.mail_outbox": {
+      "name": "mail_outbox",
       "schema": "",
       "columns": {
         "body": {

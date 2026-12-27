@@ -5,7 +5,7 @@ CREATE TABLE "mail_tally" (
 	CONSTRAINT "mail_tally_day_kind_pk" PRIMARY KEY("day","kind")
 );
 --> statement-breakpoint
-CREATE TABLE "mail" (
+CREATE TABLE "mail_outbox" (
 	"body" text NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
 	"doubt_since" timestamp with time zone,

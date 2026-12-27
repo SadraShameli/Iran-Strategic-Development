@@ -10,8 +10,7 @@ export default {
     schema: ['./src/server/db/schema.ts', './src/server/email/mail-table.ts'],
     tablesFilter: [
         'iran_strategic_development_*',
-        'mail',
-        'mail_tally',
+        'mail_*',
         'user',
         'session',
         'account',

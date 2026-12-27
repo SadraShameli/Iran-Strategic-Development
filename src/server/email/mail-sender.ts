@@ -219,6 +219,23 @@ function heldBy({ id, tries }: Mail) {
     );
 }
 
+async function isWaitingFor(
+    db: MailSending['db'],
+    reason: string,
+): Promise<boolean> {
+    const waiting = await db
+        .select({ id: mails.id })
+        .from(mails)
+        .where(
+            and(
+                inArray(mails.state, [MailState.Sending, MailState.Waiting]),
+                eq(mails.reason, reason),
+            ),
+        )
+        .limit(1);
+    return waiting.length > 0;
+}
+
 function markOf({ token, url }: LettermintSettings): string {
     return createHash('sha256')
         .update(`${url} ${token}`)
@@ -289,6 +306,7 @@ async function tryLater(
         LONGEST_WAIT_MS,
     );
     const nextTryAt = after(now(), Math.max(ownWaitMs, waitMs));
+    const isKnown = await isWaitingFor(db, reason);
     await db
         .update(mails)
         .set({
@@ -300,7 +318,16 @@ async function tryLater(
             }),
         })
         .where(heldBy(mail));
-    if (mail.reason === reason) return;
+    await db
+        .update(mails)
+        .set({ nextTryAt })
+        .where(
+            and(
+                eq(mails.state, MailState.Waiting),
+                lte(mails.nextTryAt, nextTryAt),
+            ),
+        );
+    if (isKnown) return;
     const isOurs = fault === Fault.Setup;
     const advice = isOurs
         ? ' Lettermint refuses our own setup: check the key, the sender, the domain and the mails left this month.'

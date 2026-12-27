@@ -247,19 +247,29 @@ describe.skipIf(!isDockerReady)('the outbox', () => {
             await add('question');
 
             await sendDueMail(desk.sending);
-            expect(desk.fake.asked).toHaveLength(1);
-            expect(desk.serious).toEqual([
-                expect.stringContaining('refuses our own setup'),
-            ]);
             await sendDueMail(desk.sending);
+            expect(desk.fake.asked).toHaveLength(1);
+            await add('question');
+            await sendDueMail(desk.sending);
+            await sendDueMail(desk.sending);
+            expect(desk.fake.asked).toHaveLength(2);
+            expect(desk.news).toEqual([
+                {
+                    isSerious: true,
+                    line: expect.stringContaining(
+                        'refuses our own setup',
+                    ) as string,
+                },
+            ]);
             await expect(rows()).resolves.toMatchObject([
+                { state: MailState.Waiting },
                 { state: MailState.Waiting },
                 { state: MailState.Waiting },
             ]);
 
             desk.pass(MINUTE_MS);
             await sendDueMail(desk.sending);
-            expect(desk.fake.delivered).toHaveLength(2);
+            expect(desk.fake.delivered).toHaveLength(3);
             await expect(rows()).resolves.toEqual([]);
         },
     );
@@ -304,22 +314,24 @@ describe.skipIf(!isDockerReady)('the outbox', () => {
         expect(desk.subjects.toSorted()).toEqual(['New', 'Newest', 'Old']);
     });
 
-    it('waits as long as Lettermint asks, unless the site starts again', async () => {
+    it('waits with every mail as long as Lettermint asks, unless the site starts again', async () => {
         desk.fake.answerWith({
             headers: { 'retry-after': '7200' },
             isTaken: false,
             status: 429,
         });
         await add('question');
+        await add('question');
+        await add('login');
         await sendDueMail(desk.sending);
 
-        desk.pass(HOUR_MS);
+        desk.pass(HOUR_MS - MINUTE_MS);
         await sendDueMail(desk.sending);
         expect(desk.fake.asked).toHaveLength(1);
 
         await wakeMail(desk.sending);
         await sendDueMail(desk.sending);
-        expect(desk.fake.delivered).toHaveLength(1);
+        expect(desk.fake.delivered).toHaveLength(3);
         expect(desk.serious).toEqual([]);
     });
 
