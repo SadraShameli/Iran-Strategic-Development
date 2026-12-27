@@ -11,10 +11,15 @@ interface Fault {
 
 const QUIET_MS = 10 * 60 * 1000;
 const MOST_KINDS = 100;
+const LINE_BROKE = 'ECONNRESET';
+const SENDER_LEFT = 'aborted';
 
 const faults = new Map<string, Fault>();
 
 export function tellOnce(error: unknown, place: string, tell: Tell): void {
+    if (hasSenderLeft(error)) {
+        return;
+    }
     const kind = kindOf(error, place);
     const inContext = AsyncLocalStorage.snapshot();
     const tellThere = (times: number): void => {
@@ -32,6 +37,14 @@ export function tellOnce(error: unknown, place: string, tell: Tell): void {
     const fault = { tell: tellThere, times: 1 };
     faults.set(kind, fault);
     tellNow(kind, fault);
+}
+
+function hasSenderLeft(error: unknown): boolean {
+    return (
+        error instanceof Error &&
+        error.message === SENDER_LEFT &&
+        codeOf(error) === LINE_BROKE
+    );
 }
 
 function kindOf(error: unknown, place: string): string {

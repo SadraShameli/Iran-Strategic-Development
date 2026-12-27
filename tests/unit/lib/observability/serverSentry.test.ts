@@ -274,6 +274,31 @@ it('has the number of every page that broke, also of the same fault', async () =
     ]);
 });
 
+it('is silent about a sender who leaves halfway, not about a line of our own that breaks', async () => {
+    const before = receiver.errors.length;
+    for (const message of ['aborted', 'read ECONNRESET']) {
+        const error = Object.assign(new Error(message), { code: 'ECONNRESET' });
+        reportCaught(error, `caught ${message}`);
+        await reportRequestError(
+            error,
+            { headers: {}, method: 'POST', path: '/api/contact' },
+            {
+                revalidateReason: undefined,
+                routePath: `/api/${message}`,
+                routerKind: 'App Router',
+                routeType: 'route',
+            },
+        );
+    }
+    const errors = await newErrors(before, 1);
+    await delay(200);
+
+    expect(receiver.errors).toHaveLength(before + errors.length);
+    expect(errors.map(({ tags }) => tags)).toEqual([
+        expect.objectContaining({ tag: 'caught read ECONNRESET' }),
+    ]);
+});
+
 it('sends no mark of Sentry to others, and lets nobody choose to be measured', async () => {
     const heard: unknown[] = [];
     const other = createServer((request, response) => {

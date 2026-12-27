@@ -1,3 +1,6 @@
+import { once } from 'node:events';
+import { connect } from 'node:net';
+
 import {
     type APIRequestContext,
     expect,
@@ -195,4 +198,40 @@ test('no report holds words, searches, cookies or a forged address', async () =>
     ]) {
         expect(text).not.toContain(secret);
     }
+});
+
+test('a sender who leaves halfway is no fault of the site', async ({
+    request,
+}) => {
+    const { host, port } = new URL(BREAKING_SITE.address);
+    const doors = [
+        '/api/contact',
+        '/api/auth/sign-in/email',
+        '/monitoring?o=1&p=2',
+    ];
+    for (const door of doors) {
+        const socket = connect(Number(port), 'localhost');
+        await once(socket, 'connect');
+        socket.write(
+            [
+                `POST ${door} HTTP/1.1`,
+                `Host: ${host}`,
+                `Origin: ${BREAKING_SITE.address}`,
+                'Content-Type: application/json',
+                'Content-Length: 5000',
+                '',
+                '{"half":',
+            ].join('\r\n'),
+        );
+        await request.get('/api/auth/get-session');
+        socket.resetAndDestroy();
+    }
+    await without(researchDocuments, async () => {
+        const answer = await request.get('/api/research/index');
+        expect(answer.ok()).toBe(false);
+    });
+    await errorWith(({ tags }) => tags?.tag === 'research');
+
+    const text = (await received()).map((sent) => sent.text).join('\n');
+    expect(text).not.toContain('ECONNRESET');
 });
