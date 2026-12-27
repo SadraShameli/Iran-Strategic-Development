@@ -475,6 +475,10 @@ describe.skipIf(!isDockerReady)('the outbox', () => {
                 to: [RECEIVER],
             });
             await expect(list.sendAgain(id)).resolves.toBe(true);
+            await expect(onlyRow()).resolves.toMatchObject({
+                reason: null,
+                state: MailState.Waiting,
+            });
             await sendDueMail(desk.sending);
             const again = await onlyRow();
 

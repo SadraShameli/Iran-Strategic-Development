@@ -60,6 +60,7 @@ export function mailList(
                     doubtSince: null,
                     id: crypto.randomUUID(),
                     nextTryAt: new Date(),
+                    reason: null,
                     state: MailState.Waiting,
                     tries: 0,
                 })
