@@ -4,6 +4,7 @@ import { STALE_REFERENCE } from '~tests/stubs/sampleBook';
 import { translatedSnapshot } from '~tests/unit/components/fixtures';
 
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
+import { isolated } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 import { localizedPath } from '~/lib/i18n/localePath';
 import { type Messages, messagesIn } from '~/lib/i18n/messages';
@@ -19,6 +20,7 @@ interface Scene {
 
 const DIALOG = '[role="dialog"], [role="alertdialog"]';
 const TEXT = `/edit?${new URLSearchParams({ file: STALE_REFERENCE.file }).toString()}`;
+const SEARCHED = 'خاک';
 const LANGUAGES = [Locale.English, Locale.Dutch];
 
 const inMenuOf =
@@ -36,14 +38,7 @@ const SCENES: readonly Scene[] = [
     { name: 'the overview', path: '/dashboard', shown: '[data-row="note-1"]' },
     {
         name: 'the outline',
-        open: async (page, { dashboard }) => {
-            await page
-                .getByRole('button', {
-                    name: dashboard.navigator.openOutline,
-                })
-                .first()
-                .click();
-        },
+        open: (page) => page.keyboard.press('ControlOrMeta+j'),
         path: '/dashboard',
         shown: `${DIALOG} [role="option"]`,
     },
@@ -105,7 +100,7 @@ const SCENES: readonly Scene[] = [
     },
     {
         name: 'the search',
-        path: `/search?q=${encodeURIComponent('خاک')}`,
+        path: `/search?q=${encodeURIComponent(SEARCHED)}`,
         shown: '[role="option"] mark',
     },
     {
@@ -147,15 +142,17 @@ for (const locale of LANGUAGES) {
                     response,
                 });
             });
-            const headings = book.chapters
+            const quoted = book.chapters
                 .concat(book.notes.map((note) => ({ ...note, part: null })))
-                .flatMap(({ sections }) => sections.map(({ title }) => title));
+                .flatMap(({ sections }) => sections.map(({ title }) => title))
+                .concat(isolated(SEARCHED));
 
             const found = await openScene(page, scene, locale);
+            await page.unrouteAll({ behavior: 'ignoreErrors' });
 
             expect(
                 found.filter(
-                    (text) => !headings.some((title) => text.includes(title)),
+                    (text) => !quoted.some((words) => text.includes(words)),
                 ),
             ).toEqual([]);
         });

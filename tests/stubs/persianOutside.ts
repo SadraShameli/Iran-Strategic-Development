@@ -10,7 +10,10 @@ export function persianOutside(root: Element): string[] {
         [
             ...[...element.childNodes]
                 .filter((node) => node.nodeType === Node.TEXT_NODE)
-                .map((node) => node.textContent ?? ''),
+                .map((node) => node.textContent ?? '')
+                .map((text) =>
+                    element.localName === 'title' ? `tab=${text}` : text,
+                ),
             ...['alt', 'aria-description', 'aria-label', 'placeholder', 'title']
                 .filter((name) => element.hasAttribute(name))
                 .map((name) => `${name}=${element.getAttribute(name) ?? ''}`),
