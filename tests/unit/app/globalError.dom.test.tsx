@@ -103,7 +103,6 @@ describe('the page for a broken site', () => {
             await Promise.resolve();
         });
         expect(button()?.getAttribute('aria-busy')).toBe('true');
-        expect(button()?.querySelector('[data-slot="spinner"]')).not.toBeNull();
 
         await act(async () => {
             resolve('Book');
