@@ -8,7 +8,7 @@ A public front page presents the project. Everything in the browser is available
 
 ## Requirements
 
-Install Bun, Node.js 22 or later, Docker for the local database, and Typst 0.15 or later for the PDF. The research import also uses Pandoc 3.12 or later; `bun run cli tools doctor` checks it.
+Install Bun, Docker for the local database, and Typst 0.15 or later for the PDF. The site runs on Bun; only the tests need Node.js 22 or later. The research import also uses Pandoc 3.12 or later; `bun run cli tools doctor` checks it.
 
 ## Run locally
 
@@ -45,7 +45,7 @@ The front page is public. The dashboard, the book and the research archive need 
 5. Open the terminal of the `web` container and create the first account. It asks for the password, at least 12 characters, without showing it:
 
     ```sh
-    node server/accounts.js add --email author@example.org --name "Author"
+    bun server/accounts.js add --email author@example.org --name "Author"
     ```
 
     `list`, `password --email <email>` and `remove --email <email>` work the same way. `password` and `remove` log that person out everywhere.
@@ -59,7 +59,7 @@ The front page is public. The dashboard, the book and the research archive need 
     Then, in the terminal of the `web` container:
 
     ```sh
-    node server/content.js import /tmp/content
+    bun server/content.js import /tmp/content
     rm -r /tmp/content
     ```
 

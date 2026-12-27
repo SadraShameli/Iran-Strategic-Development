@@ -20,12 +20,9 @@ import {
 } from 'three';
 
 import { approach, clamp, mix, smooth } from '~/components/front/scene/easing';
-import {
-    IRAN_CENTRE,
-    onGlobe,
-    type Place,
-} from '~/components/front/scene/geography';
+import { onGlobe } from '~/components/front/scene/geography';
 import { createNetwork } from '~/components/front/scene/network';
+import { IRAN_CENTRE, type Place } from '~/components/front/scene/places';
 import {
     blendedPose,
     LOOKS,
@@ -352,12 +349,16 @@ export class PointField {
         this.#renderer.dispose();
     }
 
-    prepare(): void {
+    async prepare(signal: AbortSignal): Promise<boolean> {
         for (const object of this.#objects) object.visible = true;
+        await this.#renderer.compileAsync(this.#scene, this.#camera);
         for (const shape of Object.values(Shape)) {
+            await nextTask();
+            if (signal.aborted) return false;
             this.#show(shape, shape);
             this.#renderer.render(this.#scene, this.#camera);
         }
+        return true;
     }
 
     render(frame: FieldFrame): void {
@@ -520,6 +521,10 @@ function linkGeometry(
         ]),
         3,
     );
+}
+
+function nextTask(): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 function nodeGeometry(

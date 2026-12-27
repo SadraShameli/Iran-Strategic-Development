@@ -14,8 +14,9 @@ export enum SnapshotStatus {
 }
 
 export interface SnapshotClientOptions {
+    readonly buildingIntervalMs: number;
     readonly fetch: typeof globalThis.fetch;
-    readonly intervalMs: number;
+    readonly idleIntervalMs: number;
     readonly url: string;
     readonly visibility: VisibilitySource;
 }
@@ -33,7 +34,6 @@ export interface VisibilitySource {
     onChange(listener: () => void): () => void;
 }
 
-const HTTP_NOT_MODIFIED = 304;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_NOT_FOUND = 404;
 
@@ -89,17 +89,14 @@ export class SnapshotClient {
     }
 
     async #fetch(signal: AbortSignal): Promise<Partial<SnapshotState>> {
-        const { etag } = this.#state;
         const response = await this.#options.fetch(this.#options.url, {
-            cache: 'no-store',
-            headers: etag ? { 'If-None-Match': etag } : {},
+            cache: 'no-cache',
             signal,
         });
+        const etag = response.headers.get('etag');
         const isBuilding = response.headers.get(BUILDING_HEADER) === 'true';
-        const storedOrder = response.headers.get(ORDER_HEADER);
-        if (response.status === HTTP_NOT_MODIFIED) {
-            return { isBuilding, status: SnapshotStatus.Ready, storedOrder };
-        }
+        const order = response.headers.get(ORDER_HEADER);
+        const storedOrder = order === '' ? null : order;
         if (response.status === HTTP_NOT_FOUND) {
             return {
                 etag: null,
@@ -113,10 +110,14 @@ export class SnapshotClient {
             return { isBuilding: false, status: SnapshotStatus.SignedOut };
         }
         if (!response.ok) return UNREACHABLE;
+        if (etag !== null && etag === this.#state.etag) {
+            await response.body?.cancel();
+            return { isBuilding, status: SnapshotStatus.Ready, storedOrder };
+        }
         const parsed = bookSnapshotSchema.safeParse(await response.json());
         if (!parsed.success) return UNREACHABLE;
         return {
-            etag: response.headers.get('etag'),
+            etag,
             isBuilding,
             snapshot: parsed.data,
             status: SnapshotStatus.Ready,
@@ -135,9 +136,13 @@ export class SnapshotClient {
     #schedule(): void {
         clearTimeout(this.#timer);
         if (!this.#isRunning || this.#options.visibility.isHidden()) return;
-        this.#timer = setTimeout(() => {
-            void this.refresh();
-        }, this.#options.intervalMs);
+        const { buildingIntervalMs, idleIntervalMs } = this.#options;
+        this.#timer = setTimeout(
+            () => {
+                void this.refresh();
+            },
+            this.#state.isBuilding ? buildingIntervalMs : idleIntervalMs,
+        );
     }
 
     async orderSaved(storedOrder: string): Promise<void> {

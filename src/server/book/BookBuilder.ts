@@ -41,7 +41,7 @@ export class BookBuilder {
         const workspace = await BookWorkspace.open();
         return new BookBuilder(
             workspace,
-            new SnapshotStore(workspace.outputDirectory),
+            SnapshotStore.sharedIn(workspace.outputDirectory),
         );
     }
 

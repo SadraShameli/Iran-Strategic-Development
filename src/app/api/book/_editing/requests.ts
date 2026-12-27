@@ -9,7 +9,6 @@ import { type EditOutcome, EditStatus } from '~/server/book/BookEditor';
 import { ContentPathError } from '~/server/book/ContentStore';
 import { describeError } from '~/server/describeError';
 
-const NO_STORE = 'no-store';
 const JSON_MEDIA_TYPE = 'application/json';
 const BAD_REQUEST = 400;
 const FORBIDDEN = 403;
@@ -22,7 +21,6 @@ export function crossSiteRefusal(request: Request): null | Response {
         return errorResponse(
             UNSUPPORTED_MEDIA_TYPE,
             'Send the request as JSON, with Content-Type: application/json.',
-            { cacheControl: NO_STORE },
         );
     }
     const origin = headers.get('origin');
@@ -33,7 +31,6 @@ export function crossSiteRefusal(request: Request): null | Response {
         ? errorResponse(
               FORBIDDEN,
               'Only the dashboard itself can change the book.',
-              { cacheControl: NO_STORE },
           )
         : null;
 }
@@ -66,19 +63,18 @@ export function editedResponse(outcome: EditOutcome): Response {
 
 export function failure(error: unknown): Response {
     if (error instanceof ContentPathError) {
-        return errorResponse(400, error.message, { cacheControl: NO_STORE });
+        return errorResponse(400, error.message);
     }
     console.error(`A request for the book failed: ${describeError(error)}`);
     return errorResponse(
         500,
         'The server could not do this. The reason is in its log.',
-        { cacheControl: NO_STORE },
     );
 }
 
 export function json(body: unknown, status = 200): Response {
     return Response.json(body, {
-        headers: { 'Cache-Control': NO_STORE },
+        headers: { 'Cache-Control': 'no-store' },
         status,
     });
 }
@@ -130,7 +126,5 @@ function validated<T>(
     const isTooLong = parsed.error.issues.some(
         ({ code }) => code === 'too_big',
     );
-    return errorResponse(isTooLong ? TOO_LARGE : BAD_REQUEST, message, {
-        cacheControl: NO_STORE,
-    });
+    return errorResponse(isTooLong ? TOO_LARGE : BAD_REQUEST, message);
 }

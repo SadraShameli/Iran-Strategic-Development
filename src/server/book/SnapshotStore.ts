@@ -47,9 +47,19 @@ const VERSION_FILE = /^(?<id>[\da-f]{64})\.pdf$/u;
 const ABANDONED_AFTER_MS = 60 * 60 * 1000;
 
 export class SnapshotStore {
+    private static readonly shared = new Map<string, SnapshotStore>();
+
     static async open(): Promise<SnapshotStore> {
         const workspace = await BookWorkspace.open();
-        return new SnapshotStore(workspace.outputDirectory);
+        return this.sharedIn(workspace.outputDirectory);
+    }
+
+    static sharedIn(outputDirectory: string): SnapshotStore {
+        const known = this.shared.get(outputDirectory);
+        if (known) return known;
+        const store = new SnapshotStore(outputDirectory);
+        this.shared.set(outputDirectory, store);
+        return store;
     }
 
     private cached:

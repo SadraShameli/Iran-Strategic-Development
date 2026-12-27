@@ -29,6 +29,13 @@ const push = vi.fn();
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
+const code = vi.hoisted(() => ({ isAsked: false }));
+
+vi.mock('~/components/editor/ChapterEditor', () => {
+    code.isAsked = true;
+    return { ChapterEditor: () => null };
+});
+
 const GONE = 'content/book/gone.md';
 const WATER = 'content/book/water.md';
 const VISION = 'content/book/part-2/vision.md';
@@ -110,6 +117,21 @@ describe('choosing a file', () => {
             startWriting,
         };
     }
+
+    it('fetches the editor when a person points at the list', async () => {
+        await open();
+        expect(code.isAsked).toBe(false);
+
+        act(() => {
+            options()[0]?.dispatchEvent(
+                new PointerEvent('pointerover', { bubbles: true }),
+            );
+        });
+
+        await vi.waitFor(() => {
+            expect(code.isAsked).toBe(true);
+        });
+    });
 
     it.each(['كاشت-سبزی', 'سبزيها', 'سبزی ها'])(
         'finds «%s» in every spelling',

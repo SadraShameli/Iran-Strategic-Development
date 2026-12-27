@@ -41,7 +41,7 @@ function request(url: string, headers: Record<string, string> = {}): Request {
 describe('book API routes', () => {
     let root: string;
     const hasTried = vi.spyOn(BookBuilder.prototype, 'hasTriedCurrentText');
-    const storedOrder = vi.spyOn(ContentStore.prototype, 'manifestSha');
+    const storedOrder = vi.spyOn(ContentStore.prototype, 'shaOf');
 
     beforeEach(async () => {
         root = await mkdtemp(path.join(tmpdir(), 'book-routes-'));
@@ -87,7 +87,7 @@ describe('book API routes', () => {
             expect(response.headers.get('cache-control')).toBe('no-store');
         });
 
-        it('serves the snapshot uncached with an ETag', async () => {
+        it('serves the snapshot with an ETag, for the browser to keep and ask about', async () => {
             await writeSnapshot(sampleSnapshot());
 
             const response = await getSnapshot(request(SNAPSHOT_URL));
@@ -96,7 +96,9 @@ describe('book API routes', () => {
             expect(response.headers.get('content-type')).toContain(
                 'application/json',
             );
-            expect(response.headers.get('cache-control')).toBe('no-store');
+            expect(response.headers.get('cache-control')).toBe(
+                'private, no-cache',
+            );
             expect(response.headers.get('etag')).toMatch(/^"[\da-f]+"$/u);
             expect(await response.json()).toEqual(sampleSnapshot());
         });
@@ -118,6 +120,9 @@ describe('book API routes', () => {
             expect(exact.status).toBe(304);
             expect(await exact.text()).toBe('');
             expect(exact.headers.get('etag')).toBe(etag);
+            expect(exact.headers.get('cache-control')).toBe(
+                'private, no-cache',
+            );
             expect(weak.status).toBe(304);
         });
 
@@ -176,6 +181,20 @@ describe('book API routes', () => {
                 vi.unstubAllGlobals();
             },
         );
+
+        it('still names a build that ended while the answer was put together', async () => {
+            await writeSnapshot(sampleSnapshot());
+            const queue = { isBusy: true };
+            vi.stubGlobal('bookBuildQueue', queue);
+            storedOrder.mockImplementation(() => {
+                queue.isBusy = false;
+                return Promise.resolve(VERSION_A);
+            });
+
+            const response = await getSnapshot(request(SNAPSHOT_URL));
+
+            expect(response.headers.get(BUILDING_HEADER)).toBe('true');
+        });
     });
 
     describe('GET /api/book/snapshot and the order of the book', () => {
@@ -201,12 +220,12 @@ describe('book API routes', () => {
             ]);
         });
 
-        it('leaves it out when there is no order', async () => {
+        it('sends an empty one when there is none, so that a stored copy forgets the old one', async () => {
             storedOrder.mockResolvedValue(null);
 
             const response = await getSnapshot(request(SNAPSHOT_URL));
 
-            expect(response.headers.has(ORDER_HEADER)).toBe(false);
+            expect(response.headers.get(ORDER_HEADER)).toBe('');
         });
 
         it('says that something is wrong when the database does not answer', async () => {

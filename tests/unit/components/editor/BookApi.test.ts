@@ -88,6 +88,29 @@ describe('BookApi', () => {
         });
     });
 
+    it('reads a text again only when it is no longer the known one', async () => {
+        const known = { sha256: SHA, text: '# پشت‌بام\n' };
+        const answers = [
+            new Response(null, { status: 304 }),
+            json({ sha256: NEXT_SHA, text: '# باغ\n' }),
+            json(known),
+        ];
+        const asked: (null | string)[] = [];
+        const api = new BookApi((_url, init) => {
+            expect(init?.cache).toBe('no-store');
+            asked.push(new Headers(init?.headers).get('if-none-match'));
+            return Promise.resolve(answers.shift() ?? Response.error());
+        });
+
+        expect(await api.read(FILE, known)).toBe(known);
+        expect(await api.read(FILE, known)).toEqual({
+            sha256: NEXT_SHA,
+            text: '# باغ\n',
+        });
+        expect(await api.read(FILE)).toEqual(known);
+        expect(asked).toEqual([`"${SHA}"`, `"${SHA}"`, null]);
+    });
+
     it('reads a missing file as nothing', async () => {
         const { api } = fakeServer(() =>
             json({ error: 'does not exist yet.' }, 404),

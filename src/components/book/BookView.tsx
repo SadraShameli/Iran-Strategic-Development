@@ -3,7 +3,6 @@
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import 'pdfjs-dist/web/pdf_viewer.css';
 import {
     useCallback,
     useEffect,

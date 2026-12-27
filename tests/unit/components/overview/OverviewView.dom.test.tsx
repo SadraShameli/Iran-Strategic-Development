@@ -1,3 +1,4 @@
+import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
@@ -20,6 +21,13 @@ vi.mock('next/navigation', async () => ({
     usePathname: () => '/dashboard',
 }));
 
+const plots = vi.hoisted(() => ({ isAsked: false }));
+
+vi.mock('~/components/overview/OverviewPlots', async (original) => {
+    plots.isAsked = true;
+    return original();
+});
+
 const LENGTHS = { en: 'Words per chapter', fa: 'تعداد واژه‌ها در هر فصل' };
 const PROGRESS = { en: 'Progress per part', fa: 'پیشرفت هر بخش' };
 
@@ -32,6 +40,25 @@ function wordsOf(row: HTMLElement | undefined): string[] {
 
 describe('the overview', () => {
     let view: Mounted | undefined;
+
+    it('fetches the bars while the book is still on its way', async () => {
+        const waiting = new SnapshotClient({
+            fetch: () => Promise.reject(new Error('never asked')),
+            intervalMs: 1000,
+            url: '/api/book/snapshot',
+            visibility: { isHidden: () => false, onChange: () => vi.fn() },
+        });
+        expect(plots.isAsked).toBe(false);
+        view = mount(
+            <SnapshotContext value={waiting}>
+                <OverviewView />
+            </SnapshotContext>,
+        );
+
+        await vi.waitFor(() => {
+            expect(plots.isAsked).toBe(true);
+        });
+    });
 
     beforeEach(() => {
         goTo('');
@@ -64,6 +91,27 @@ describe('the overview', () => {
             expect(textOf(view.container)).toContain(
                 '12,000 words in 1 written chapter, without the notes.',
             );
+        });
+
+        it('keeps the room of a bar until the bar is there', async () => {
+            view = mount(<OverviewCharts snapshot={sampleSnapshot()} />);
+            const bars = () => [
+                ...(view?.container.querySelectorAll<HTMLElement>(
+                    ':scope ol a > span[aria-hidden] > :first-child',
+                ) ?? []),
+            ];
+
+            expect(bars()).toHaveLength(4);
+            for (const bar of bars()) {
+                expect(bar.className).toContain('flex-1');
+            }
+            await act(async () => {
+                await vi.waitFor(() => {
+                    expect(bars().map((bar) => bar.dataset.slot)).toEqual(
+                        bars().map(() => 'chart'),
+                    );
+                });
+            });
         });
 
         it('counts the written chapters of each part and of the rest', () => {
@@ -207,8 +255,9 @@ describe('the overview', () => {
 
         it('waits with placeholders until the first answer', () => {
             const waiting = new SnapshotClient({
+                buildingIntervalMs: 1000,
                 fetch: () => Promise.reject(new Error('never asked')),
-                intervalMs: 1000,
+                idleIntervalMs: 1000,
                 url: '/api/book/snapshot',
                 visibility: {
                     isHidden: () => false,

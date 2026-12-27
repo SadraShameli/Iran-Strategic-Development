@@ -15,6 +15,7 @@ import type { BookFiles } from '~/components/editor/BookApi';
 
 import { useEditing } from '~/components/editor/EditingProvider';
 import { freeze } from '~/components/editor/frozenTarget';
+import { preloadChapterEditor } from '~/components/editor/LazyChapterEditor';
 import { OpeningRows } from '~/components/editor/OpeningEditor';
 import {
     StructureDialogKind,
@@ -143,6 +144,12 @@ export function FilePicker() {
                             className="overflow-visible bg-transparent"
                             filter={matchingRow}
                             label={t('picker.search')}
+                            onFocus={() => {
+                                void preloadChapterEditor();
+                            }}
+                            onPointerEnter={() => {
+                                void preloadChapterEditor();
+                            }}
                         >
                             <CommandInput
                                 dir={typedDirection(query)}

@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    IRAN_CENTRE,
     isInIran,
     landTest,
     onGlobe,
-    TEHRAN,
 } from '~/components/front/scene/geography';
 import { createNetwork } from '~/components/front/scene/network';
+import { IRAN_CENTRE, TEHRAN } from '~/components/front/scene/places';
 import {
     createShapes,
     LAYERS,
