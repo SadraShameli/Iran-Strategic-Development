@@ -143,24 +143,13 @@ export function EntryActions({ children, node, structure }: EntryActionsProps) {
         />
     );
 
-    const insertAction = (
-        label: string,
-        position: PlacementPosition,
-        isChapter: boolean,
-    ) => (
-        <ActionItem
-            icon={<PlusIcon />}
-            isPossible={isReady}
-            label={label}
-            onSelect={() => {
-                ask({
-                    kind: StructureDialogKind.Insert,
-                    kinds: isChapter ? CHAPTERS_ONLY : EVERY_KIND,
-                    position,
-                });
-            }}
-        />
-    );
+    const insert = (position: PlacementPosition, isChapter: boolean) => {
+        ask({
+            kind: StructureDialogKind.Insert,
+            kinds: isChapter ? CHAPTERS_ONLY : EVERY_KIND,
+            position,
+        });
+    };
 
     return (
         <DropdownMenu
@@ -229,23 +218,32 @@ export function EntryActions({ children, node, structure }: EntryActionsProps) {
                     }}
                 />
                 <DropdownMenuSeparator />
-                {insertAction(
-                    t('menu.addBefore'),
-                    PlacementPosition.Before,
-                    isInPart,
-                )}
-                {insertAction(
-                    t('menu.addAfter'),
-                    PlacementPosition.After,
-                    isInPart,
-                )}
-                {isPart
-                    ? insertAction(
-                          t('menu.addToPart'),
-                          PlacementPosition.End,
-                          true,
-                      )
-                    : null}
+                <ActionItem
+                    icon={<PlusIcon />}
+                    isPossible={isReady}
+                    label={t('menu.addBefore')}
+                    onSelect={() => {
+                        insert(PlacementPosition.Before, isInPart);
+                    }}
+                />
+                <ActionItem
+                    icon={<PlusIcon />}
+                    isPossible={isReady}
+                    label={t('menu.addAfter')}
+                    onSelect={() => {
+                        insert(PlacementPosition.After, isInPart);
+                    }}
+                />
+                {isPart ? (
+                    <ActionItem
+                        icon={<PlusIcon />}
+                        isPossible={isReady}
+                        label={t('menu.addToPart')}
+                        onSelect={() => {
+                            insert(PlacementPosition.End, true);
+                        }}
+                    />
+                ) : null}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                     disabled={!isReady}
