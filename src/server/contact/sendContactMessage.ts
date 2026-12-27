@@ -3,6 +3,7 @@ import 'server-only';
 import { env } from '~/env';
 import { CONTACT_EMAIL } from '~/lib/site/contact';
 import type { ContactMessage } from '~/lib/site/contactMessage';
+import { captureError, FaultPlace } from '~/server/captureError';
 import { contactEmailHtml } from '~/server/contact/ContactEmail';
 
 export enum Delivery {
@@ -50,14 +51,19 @@ export async function sendContactMessage(
             signal: AbortSignal.timeout(TIMEOUT_MS),
         });
         if (!response.ok) {
-            console.error(
-                `Contact message not sent: Resend answered ${String(response.status)}.`,
+            reportUnsent(
+                new Error(`Resend answered ${String(response.status)}`),
             );
         }
         return response.ok ? Delivery.Sent : Delivery.Failed;
     } catch (error) {
-        const reason = error instanceof Error ? error.name : 'unknown error';
-        console.error(`Contact message not sent: ${reason}.`);
+        reportUnsent(
+            new Error(error instanceof Error ? error.name : 'unknown error'),
+        );
         return Delivery.Failed;
     }
+}
+
+function reportUnsent(reason: Error): void {
+    captureError(reason, FaultPlace.Contact, 'Contact message not sent');
 }

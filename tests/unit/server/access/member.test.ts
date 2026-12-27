@@ -3,10 +3,15 @@ import { getSession, SIGNED_IN } from '~tests/stubs/betterAuth';
 
 import { Access, authorOf, entryFor } from '~/server/access/member';
 
+const nameMember = vi.hoisted(() => vi.fn());
+
+vi.mock('~/server/captureError', () => ({ nameMember }));
+
 const HEADERS = new Headers({ cookie: 'session=1' });
 
 beforeEach(() => {
     getSession.mockClear();
+    nameMember.mockClear();
 });
 
 afterEach(() => {
@@ -44,6 +49,15 @@ describe('entryFor', () => {
             access: Access.Member,
             member: SIGNED_IN.user,
         });
+    });
+
+    it('names the member in reports, and nobody without one', async () => {
+        vi.stubEnv('NODE_ENV', 'production');
+        await entryFor(HEADERS);
+        getSession.mockResolvedValue(null);
+        await entryFor(HEADERS);
+
+        expect(nameMember.mock.calls).toEqual([[SIGNED_IN.user.id]]);
     });
 });
 

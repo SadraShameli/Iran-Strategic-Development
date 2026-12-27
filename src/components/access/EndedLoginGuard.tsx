@@ -7,6 +7,7 @@ import { hasUnsavedWork } from '~/hooks/unsavedWork';
 import { useSnapshot, useSnapshotClient } from '~/hooks/useSnapshot';
 import { releaseSiteLeave, takeSiteLeave } from '~/lib/access/siteLeave';
 import { usePathname } from '~/lib/i18n/navigation';
+import { nameVisitor } from '~/lib/observability/browser-reports';
 import { reloadPage } from '~/lib/request/reloadPage';
 
 export function EndedLoginGuard({
@@ -22,6 +23,13 @@ export function EndedLoginGuard({
     useEffect(() => {
         if (isEnded) hidePrivatePage();
     }, [isEnded, pathname]);
+
+    useEffect(() => {
+        nameVisitor(isEnded ? null : memberId);
+        return () => {
+            nameVisitor(null);
+        };
+    }, [isEnded, memberId]);
 
     const checkNow = useEffectEvent(() => {
         if (isEnded) hidePrivatePage();

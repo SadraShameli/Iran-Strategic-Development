@@ -8,7 +8,7 @@ import { isFromOwnPages } from '~/server/access/ownOrigin';
 import { buildInBackground } from '~/server/book/bookBuilds';
 import { type EditOutcome, EditStatus } from '~/server/book/BookEditor';
 import { ContentPathError } from '~/server/book/ContentStore';
-import { describeError } from '~/server/describeError';
+import { captureError, FaultPlace } from '~/server/captureError';
 
 const JSON_MEDIA_TYPE = 'application/json';
 const BAD_REQUEST = 400;
@@ -66,7 +66,7 @@ export function failure(error: unknown): Response {
     if (error instanceof ContentPathError) {
         return errorResponse(400, error.message);
     }
-    console.error(`A request for the book failed: ${describeError(error)}`);
+    captureError(error, FaultPlace.Book, 'A request for the book failed');
     return errorResponse(
         500,
         'The server could not do this. The reason is in its log.',
