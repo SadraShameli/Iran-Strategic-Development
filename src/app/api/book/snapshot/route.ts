@@ -1,6 +1,7 @@
 import { failure } from '~/app/api/book/_editing/requests';
 import { bookStore, errorResponse, isEtagMatch } from '~/app/api/book/http';
 import { memberOnly } from '~/app/api/memberOnly';
+import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
 import { buildWhenOutdated, isBookBuilding } from '~/server/book/bookBuilds';
 import { ContentStore } from '~/server/book/ContentStore';
@@ -25,7 +26,7 @@ async function respond(request: Request, hasBody: boolean): Promise<Response> {
     try {
         const [response, storedOrder] = await Promise.all([
             snapshotResponse(request, hasBody),
-            new ContentStore().manifestSha(),
+            new ContentStore().shaOf(MANIFEST_FILE),
         ]);
         response.headers.set(BUILDING_HEADER, String(isBookBuilding()));
         if (storedOrder !== null) {

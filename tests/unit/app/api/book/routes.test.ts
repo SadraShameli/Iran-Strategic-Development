@@ -41,7 +41,7 @@ function request(url: string, headers: Record<string, string> = {}): Request {
 describe('book API routes', () => {
     let root: string;
     const hasTried = vi.spyOn(BookBuilder.prototype, 'hasTriedCurrentText');
-    const storedOrder = vi.spyOn(ContentStore.prototype, 'manifestSha');
+    const storedOrder = vi.spyOn(ContentStore.prototype, 'shaOf');
 
     beforeEach(async () => {
         root = await mkdtemp(path.join(tmpdir(), 'book-routes-'));
