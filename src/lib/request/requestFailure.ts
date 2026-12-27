@@ -58,6 +58,16 @@ export class RequestError extends Error {
     }
 }
 
+export async function arrived<T>(answer: Promise<T>): Promise<T> {
+    try {
+        return await answer;
+    } catch (error) {
+        throw isUnreachable(error)
+            ? new RequestError(error.message, FailureKind.Offline)
+            : error;
+    }
+}
+
 export function failureOf(error: unknown): RequestFailure {
     return {
         detail: error instanceof Error ? error.message : String(error),
@@ -76,18 +86,12 @@ export function hasDetails({ kind }: Pick<RequestFailure, 'kind'>): boolean {
     return !EXPLAINED.has(kind);
 }
 
-export async function reach(
+export function reach(
     input: string,
     init?: RequestInit,
     fetcher: Fetcher = fetch,
 ): Promise<Response> {
-    try {
-        return await fetcher(input, init);
-    } catch (error) {
-        throw isUnreachable(error)
-            ? new RequestError(error.message, FailureKind.Offline)
-            : error;
-    }
+    return arrived(fetcher(input, init));
 }
 
 export async function reachSoon(

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import {
+    arrived,
     FailureKind,
     failureOf,
     failureText,
@@ -35,6 +36,14 @@ describe('a failed request', () => {
         await expect(
             reach('/x', undefined, () => Promise.reject(fault)),
         ).rejects.toMatchObject({ kind: FailureKind.Offline });
+    });
+
+    it('whose answer broke off halfway means no connection', async () => {
+        const body = Promise.reject(new TypeError('network error'));
+
+        await expect(arrived(body)).rejects.toMatchObject({
+            kind: FailureKind.Offline,
+        });
     });
 
     it('that was cancelled stays a cancelled request', async () => {

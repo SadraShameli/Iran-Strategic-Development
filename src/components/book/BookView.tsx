@@ -29,7 +29,7 @@ import { ShortcutsDialog } from '~/components/book/ShortcutsDialog';
 import { StalePdfNotice } from '~/components/book/StalePdfNotice';
 import { ThumbnailRail } from '~/components/book/ThumbnailRail';
 import { ThumbnailSheet } from '~/components/book/ThumbnailSheet';
-import { preloadPdfJs } from '~/components/book/viewer/PdfJsEngine';
+import { pdfJsRuntime } from '~/components/book/viewer/pdfJsRuntime';
 import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import { ViewerCommand } from '~/components/book/viewer/shortcuts';
 import {
@@ -78,7 +78,7 @@ export function BookView() {
     const params = useSearchParams();
     const request = useMemo(() => parseBookRequest(params), [params]);
     const memory = useMemo(() => ReaderMemory.browser(), []);
-    const { controller, hostRef, state } = usePdfViewer({
+    const { controller, hostRef, retry, state } = usePdfViewer({
         initialSettings: rememberedSettings,
     });
     usePublishViewerController(controller);
@@ -175,7 +175,7 @@ export function BookView() {
     const editTarget =
         isReady && snapshot ? pageEditTarget(snapshot, state.page) : null;
     useEffect(() => {
-        void preloadPdfJs();
+        void pdfJsRuntime.load();
     }, []);
 
     const display = useEffectEvent(
@@ -375,19 +375,7 @@ export function BookView() {
                     ) : null}
                     {snapshot && !version ? <NoPdfYet /> : null}
                     {state.status === ViewerStatus.Failed ? (
-                        <PdfFailed
-                            failure={state.failure}
-                            onRetry={() => {
-                                if (source && controller) {
-                                    void controller.load(
-                                        source,
-                                        { page: requestedPage ?? 1 },
-                                        firstPage,
-                                        lastPage,
-                                    );
-                                }
-                            }}
-                        />
+                        <PdfFailed failure={state.failure} onRetry={retry} />
                     ) : null}
                     {state.reloading ? (
                         <Badge
@@ -398,18 +386,7 @@ export function BookView() {
                             {t('viewer.loading')}
                         </Badge>
                     ) : null}
-                    <StalePdfNotice
-                        onRetry={() => {
-                            if (source) {
-                                void controller?.reloadKeepingPosition(
-                                    source,
-                                    firstPage,
-                                    lastPage,
-                                );
-                            }
-                        }}
-                        state={state}
-                    />
+                    <StalePdfNotice onRetry={retry} state={state} />
                 </div>
             </div>
             <ThumbnailSheet

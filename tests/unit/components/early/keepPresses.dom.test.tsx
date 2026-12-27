@@ -4,9 +4,11 @@ import { keepPresses } from '~/components/early/keepPresses';
 import { MISSING_PART_ID, PRESSES_READY } from '~/components/early/missingPart';
 
 const LONGEST_WAIT = 20_000;
+const SCRIPT = '/_next/static/chunks/page.js';
 
 describe('presses before the page has its code', () => {
     let listeners = new AbortController();
+    let fetched: string[] = [];
     const done = vi.fn<(id: string) => void>();
     const reload = vi.fn();
 
@@ -41,6 +43,15 @@ describe('presses before the page has its code', () => {
         vi.advanceTimersByTime(10);
     }
 
+    function breakScript(): void {
+        const script = document.createElement('script');
+        script.type = 'text/plain';
+        script.src = SCRIPT;
+        document.body.append(script);
+        script.dispatchEvent(new Event('error'));
+        expect(script.isConnected).toBe(false);
+    }
+
     function message(): HTMLElement | null {
         return document.querySelector<HTMLElement>(`#${MISSING_PART_ID}`);
     }
@@ -60,6 +71,14 @@ describe('presses before the page has its code', () => {
                 },
             );
         }
+        fetched = [];
+        vi.spyOn(document.head, 'append').mockImplementation((...nodes) => {
+            for (const node of nodes) {
+                if (node instanceof HTMLScriptElement) {
+                    fetched.push(node.getAttribute('src') ?? '');
+                }
+            }
+        });
         document.body.innerHTML = `<div hidden id="${MISSING_PART_ID}"><button data-reload type="button">Reload</button><button data-close type="button">Close</button></div>`;
         keepPresses({
             missingPartId: MISSING_PART_ID,
@@ -181,6 +200,64 @@ describe('presses before the page has its code', () => {
         press(menu);
         expect(message()?.hidden).toBe(false);
         expect(done).not.toHaveBeenCalled();
+    });
+
+    it('take a script that did not arrive away and fetch it once more, only once', () => {
+        part('<div aria-busy="true"></div>');
+
+        breakScript();
+        expect(fetched).toEqual([SCRIPT]);
+        expect(message()?.hidden).toBe(true);
+
+        breakScript();
+        expect(fetched).toEqual([SCRIPT]);
+    });
+
+    it('say at once that a part is missing where the page stands as a grey shape', () => {
+        const shape = part('<div aria-busy="true"></div>');
+
+        breakScript();
+        breakScript();
+        expect(message()?.hidden).toBe(false);
+
+        start();
+        expect(message()?.hidden).toBe(false);
+        shape.remove();
+        start();
+        expect(message()?.hidden).toBe(true);
+    });
+
+    it('leave a script that fails later to the part that asked for it', () => {
+        part('<div aria-busy="true"></div>');
+        start();
+
+        breakScript();
+        breakScript();
+
+        expect(message()?.hidden).toBe(true);
+    });
+
+    it('say it as soon as the page is there when a script failed before that', () => {
+        breakScript();
+        breakScript();
+        expect(message()?.hidden).toBe(true);
+
+        part('<div aria-busy="true"></div>');
+        globalThis.dispatchEvent(new Event('DOMContentLoaded'));
+
+        expect(message()?.hidden).toBe(false);
+    });
+
+    it('say nothing about a slow line or on a page that can be read', () => {
+        part('<div aria-busy="true"></div>');
+        vi.advanceTimersByTime(LONGEST_WAIT);
+        expect(message()?.hidden).toBe(true);
+
+        document.querySelector('[aria-busy]')?.remove();
+        breakScript();
+        breakScript();
+
+        expect(message()?.hidden).toBe(true);
     });
 
     it.each([
