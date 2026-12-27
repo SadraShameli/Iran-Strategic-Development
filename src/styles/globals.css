@@ -207,7 +207,9 @@
     --destructive: #b91c1c;
     --faint: #8c8c96;
     --focus: #5965f2bf;
+    --font-vazirmatn: 'Vazirmatn', 'Vazirmatn Fallback';
     --foreground: #09090b;
+    --ground: var(--background);
     --highlight: oklch(0.905 0.182 98.111);
     --highlight-foreground: oklch(0.205 0 0);
     --input: #8c8c96;
@@ -219,6 +221,8 @@
     --primary-foreground: #fafafa;
     --radius: 0.625rem;
     --ring: #5965f2;
+    --scrim: 20%;
+    --scrim-twice: 36%;
     --secondary: #f4f4f5;
     --secondary-foreground: #18181b;
     --selection: #5965f240;
@@ -319,13 +323,6 @@ html {
 html body[data-scroll-locked] {
     margin-right: 0 !important;
     overflow: visible !important;
-}
-
-:root {
-    --font-vazirmatn: 'Vazirmatn', 'Vazirmatn Fallback';
-    --ground: var(--background);
-    --scrim: 20%;
-    --scrim-twice: 36%;
 }
 
 :root.dark {

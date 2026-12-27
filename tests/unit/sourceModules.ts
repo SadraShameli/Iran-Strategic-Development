@@ -8,7 +8,7 @@ const AT_ONCE =
 const LATER = /\bimport\(\s*'(?<name>[^']+)'/gu;
 const ENDINGS = ['', '.ts', '.tsx', '.js', '/index.ts'];
 
-export interface SourceModule {
+interface SourceModule {
     readonly code: string;
     readonly loads: readonly string[];
     readonly loadsLater: readonly string[];

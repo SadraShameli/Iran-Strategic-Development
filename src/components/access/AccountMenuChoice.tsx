@@ -10,7 +10,7 @@ import {
 } from '~/components/ui/dropdown-menu';
 import type { TextDirection } from '~/lib/i18n/Locale';
 
-export interface AccountMenuOption {
+interface AccountMenuOption {
     readonly direction?: TextDirection;
     readonly icon?: LucideIcon;
     readonly label: string;

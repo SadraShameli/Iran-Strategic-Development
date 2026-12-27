@@ -115,7 +115,7 @@ export async function migrateDatabase(databaseUrl: string): Promise<void> {
     await run('bun', ['./src/server/db/migrate.ts'], optionsFor(databaseUrl));
 }
 
-export function requiredSetting(name: string): string {
+function requiredSetting(name: string): string {
     const value = process.env[name];
     if (value === undefined || value === '') {
         throw new Error(`${name} is set by the setup of the browser tests.`);
