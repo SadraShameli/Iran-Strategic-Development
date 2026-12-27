@@ -278,7 +278,7 @@ export function BookView() {
     return (
         <div
             className={cn(
-                'flex h-[calc(100svh-var(--header-height))] flex-col overflow-hidden bg-background md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl',
+                'flex h-[calc(100svh-var(--header-height))] flex-col overflow-hidden bg-background [--bars-above:0px] md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl',
                 fullscreen.isFullscreen &&
                     'fixed inset-0 z-50 h-svh md:h-svh md:rounded-none',
             )}

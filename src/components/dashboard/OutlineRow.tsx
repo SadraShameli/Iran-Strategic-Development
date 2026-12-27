@@ -20,11 +20,11 @@ export enum StickyLevel {
 }
 
 const STICKY: Readonly<Record<StickyLevel, string>> = {
-    [StickyLevel.None]: '',
+    [StickyLevel.None]: '[--bars-above:4rem] short:[--bars-above:0px]',
     [StickyLevel.Part]: 'pointer-fine:sticky top-0 z-20 short:static',
     [StickyLevel.Top]: 'sticky top-0 z-20 short:static',
     [StickyLevel.UnderPart]:
-        'sticky top-0 z-10 pointer-fine:top-8 short:static',
+        'sticky top-0 z-10 [--bars-above:2rem] pointer-fine:top-8 short:static short:[--bars-above:0px]',
 };
 
 const END_ROOM = {

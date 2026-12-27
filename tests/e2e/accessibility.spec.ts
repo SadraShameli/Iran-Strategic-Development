@@ -106,23 +106,27 @@ function tryKind(kind: Kind): void {
     }
 }
 
-function walkKind(kind: Kind): void {
-    test(`Tab reaches every part of ${kind.name}`, async ({ page }) => {
-        test.slow();
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await openKind(page, kind);
+function walkKinds(kinds: readonly Kind[]): void {
+    test.describe('with the keyboard', () => {
+        test.use({ trace: 'off' });
 
-        await walkWithTab(page);
+        for (const kind of kinds) {
+            test(`Tab reaches every part of ${kind.name}`, async ({ page }) => {
+                test.slow();
+                await page.emulateMedia({ reducedMotion: 'reduce' });
+                await openKind(page, kind);
+
+                await walkWithTab(page);
+            });
+        }
     });
 }
 
 test.describe('for a visitor', () => {
     test.use({ storageState: VISITOR });
 
-    for (const kind of PUBLIC_KINDS) {
-        tryKind(kind);
-        walkKind(kind);
-    }
+    for (const kind of PUBLIC_KINDS) tryKind(kind);
+    walkKinds(PUBLIC_KINDS);
 
     for (const theme of THEMES) {
         test(`the menus of the header are accessible, ${theme}`, async ({
@@ -145,11 +149,8 @@ test.describe('for a visitor', () => {
     }
 });
 
-for (const kind of PRIVATE_KINDS) {
-    tryKind(kind);
-    walkKind(kind);
-}
-tryKind(OPEN_TEXT);
+for (const kind of [...PRIVATE_KINDS, OPEN_TEXT]) tryKind(kind);
+walkKinds(PRIVATE_KINDS);
 
 test('Escape and then Tab leave the open text, where Tab indents', async ({
     page,

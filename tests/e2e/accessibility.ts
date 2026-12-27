@@ -1,6 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type JSHandle, type Page } from '@playwright/test';
 
+const CONTROLS =
+    ':is(a[href], button, input, select, textarea, [role=button], [role=link], [role=switch], [role=checkbox], [role=combobox], [role=slider])';
+const GROUPS =
+    ':is([role=tablist], [role=radiogroup], [role=toolbar], [role=menubar], [role=grid], [role=listbox], [role=group][data-slot=toggle-group])';
+const LISTS = ':is(ul, ol)';
 const LEVELS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const WHOLE_PAGE = [...LEVELS, 'best-practice'];
 const STILL_LOADING = '[aria-busy="true"]:visible';
@@ -22,6 +27,7 @@ interface Scope {
 
 interface FocusedPart {
     readonly faults: readonly string[];
+    readonly isPlainlyNamed: boolean;
     readonly place: string;
     readonly step: (typeof Step)[keyof typeof Step];
 }
@@ -82,14 +88,24 @@ function lookAtFocus(
             const element = document.activeElement;
             const place = element?.outerHTML.slice(0, 120) ?? '';
             if (element === null || element === document.body) {
-                return { faults: [], place, step: steps.Outside };
+                return {
+                    faults: [],
+                    isPlainlyNamed: false,
+                    place,
+                    step: steps.Outside,
+                };
             }
             if (
                 element.matches(
                     '[data-base-ui-focus-guard], [data-radix-focus-guard]',
                 )
             ) {
-                return { faults: [], place, step: steps.Guard };
+                return {
+                    faults: [],
+                    isPlainlyNamed: false,
+                    place,
+                    step: steps.Guard,
+                };
             }
             if (known.has(element)) {
                 const [first] = known;
@@ -100,6 +116,7 @@ function lookAtFocus(
                     ) !== null;
                 return {
                     faults: [],
+                    isPlainlyNamed: false,
                     place,
                     step: mayReturn ? steps.Again : steps.Stuck,
                 };
@@ -122,30 +139,103 @@ function lookAtFocus(
                 await nextFrame();
             }
 
-            const hasOutline = (
-                part: Element,
-                pseudo?: '::after' | '::before',
-            ) => {
-                const style = getComputedStyle(part, pseudo);
-                return (
-                    (pseudo === undefined || style.content !== 'none') &&
-                    style.outlineStyle !== 'none' &&
-                    Number(style.outlineWidth.replace('px', '')) > 0 &&
-                    !/^(?:transparent|rgba\(.*, 0\))$/.test(style.outlineColor)
-                );
-            };
-            const hasShadow = (part: Element | null) =>
-                part !== null && getComputedStyle(part).boxShadow !== 'none';
-            const isRinged = (part: Element | null, levels: number): boolean =>
-                part !== null &&
-                levels > 0 &&
-                (hasOutline(part) ||
-                    hasOutline(part, '::before') ||
-                    hasOutline(part, '::after') ||
-                    isRinged(part.parentElement, levels - 1));
+            for (const movement of document.getAnimations()) {
+                if (movement instanceof CSSTransition) {
+                    movement.finish();
+                }
+            }
+            const isDrawn = ({
+                content,
+                outlineColor,
+                outlineStyle,
+                outlineWidth,
+            }: CSSStyleDeclaration) =>
+                content !== 'none' &&
+                outlineStyle !== 'none' &&
+                Number(outlineWidth.replace('px', '')) > 0 &&
+                !/^(?:transparent|rgba\(.*, 0\))$/.test(outlineColor);
+            const around: Element[] = [];
+            for (
+                let part: Element | null = element;
+                part !== null && around.length < 4;
+                part = part.parentElement
+            ) {
+                around.push(part);
+            }
+            const rings = around.flatMap((part) =>
+                ([undefined, '::before', '::after'] as const)
+                    .map((pseudo) => ({
+                        isInside: pseudo !== undefined,
+                        part,
+                        style: getComputedStyle(part, pseudo),
+                    }))
+                    .filter(({ style }) => isDrawn(style)),
+            );
+            const field = element.closest('[data-slot=input-group]');
             const hasVisibleFocus =
-                isRinged(element, 4) ||
-                hasShadow(element.closest('[data-slot=input-group]'));
+                rings.length > 0 ||
+                (field !== null &&
+                    getComputedStyle(field).boxShadow !== 'none');
+
+            const wantedColor = () => {
+                const parent = element.parentElement ?? document.body;
+                if (
+                    getComputedStyle(parent).getPropertyValue('--ring') === ''
+                ) {
+                    return null;
+                }
+                const probe = document.createElement('span');
+                probe.style.outlineColor = 'var(--ring)';
+                parent.append(probe);
+                const { outlineColor } = getComputedStyle(probe);
+                probe.remove();
+                return outlineColor;
+            };
+            const opaque = (color: string) =>
+                color
+                    .replace(/^rgba\((.*), [^,]+\)$/, 'rgb($1)')
+                    .replace(/ \/ [^)]+\)$/, ')');
+            const faultsOfRing = () => {
+                const [ring] = rings;
+                if (ring === undefined) {
+                    return [];
+                }
+                const wanted = wantedColor();
+                const { outlineColor, outlineOffset, outlineWidth } =
+                    ring.style;
+                const isOwn =
+                    wanted === null || opaque(wanted) === opaque(outlineColor);
+                const grow = ring.isInside
+                    ? 0
+                    : Number(outlineWidth.replace('px', '')) +
+                      Number(outlineOffset.replace('px', ''));
+                const box = ring.part.getBoundingClientRect();
+                let cutBy: Element | null = null;
+                for (
+                    let parent = ring.part.parentElement;
+                    parent !== null && cutBy === null;
+                    parent = parent.parentElement
+                ) {
+                    const { overflowX, overflowY } = getComputedStyle(parent);
+                    const area = parent.getBoundingClientRect();
+                    const doesCut =
+                        (overflowX !== 'visible' || overflowY !== 'visible') &&
+                        box.height <= area.height &&
+                        (box.left - grow < area.left - 0.5 ||
+                            box.top - grow < area.top - 0.5 ||
+                            box.right + grow > area.right + 0.5 ||
+                            box.bottom + grow > area.bottom + 0.5);
+                    cutBy = doesCut ? parent : null;
+                }
+                return [
+                    ...(isOwn
+                        ? []
+                        : [`its ring is ${outlineColor} and not ${wanted}`]),
+                    ...(cutBy === null
+                        ? []
+                        : [`its ring is cut off by ${cutBy.tagName}`]),
+                ];
+            };
 
             const { bottom, left, right, top } =
                 element.getBoundingClientRect();
@@ -166,11 +256,23 @@ function lookAtFocus(
                 );
             });
 
+            const isPlainlyNamed =
+                !element.hasAttribute('aria-labelledby') &&
+                (Boolean(element.getAttribute('aria-label')?.trim()) ||
+                    (element.matches('a[href], button') &&
+                        element.querySelector('[aria-hidden]') === null &&
+                        [...element.querySelectorAll('*')].every((part) =>
+                            part.checkVisibility(),
+                        ) &&
+                        element.textContent.trim() !== ''));
+
             return {
                 faults: [
                     ...(hasVisibleFocus ? [] : ['no visible focus']),
+                    ...faultsOfRing(),
                     ...(isUncovered ? [] : ['covered or out of view']),
                 ],
+                isPlainlyNamed,
                 place,
                 step: steps.Found,
             };
@@ -179,14 +281,57 @@ function lookAtFocus(
     );
 }
 
-export async function walkWithTab(page: Page): Promise<void> {
+function lookForUnreached(
+    page: Page,
+    seen: JSHandle<Set<Element>>,
+): Promise<string[]> {
+    return page.evaluate(
+        ({ controls, groups, known, lists }) => {
+            const reached = [...known];
+            const isOneStop = (element: Element) => {
+                const group = element.closest(groups);
+                const list = element.closest(lists);
+                return reached.some(
+                    (one) =>
+                        group?.contains(one) === true ||
+                        (group !== null &&
+                            one
+                                .getAttribute('aria-controls')
+                                ?.split(' ')
+                                .includes(group.id) === true) ||
+                        (element.matches('[tabindex="-1"]') &&
+                            one.matches('[tabindex="0"]') &&
+                            list?.contains(one) === true),
+                );
+            };
+            return [...document.querySelectorAll(controls)]
+                .filter(
+                    (element) =>
+                        !known.has(element) &&
+                        element.checkVisibility({ visibilityProperty: true }) &&
+                        !element.matches(
+                            ':disabled, [aria-disabled=true], [type=hidden]',
+                        ) &&
+                        element.closest('[inert], [aria-hidden=true]') === null,
+                )
+                .filter((element) => !isOneStop(element))
+                .map((element) => element.outerHTML.slice(0, 120));
+        },
+        { controls: CONTROLS, groups: GROUPS, known: seen, lists: LISTS },
+    );
+}
+
+async function walk(
+    page: Page,
+    key: 'Shift+Tab' | 'Tab',
+): Promise<{ faults: string[]; unreached: string[] }> {
     const faults: string[] = [];
     const seen = await page.evaluateHandle(() => new Set<Element>());
     let found = 0;
     let last = '';
     let timesOutside = 0;
     for (let press = 0; press < MOST_STEPS; press += 1) {
-        await page.keyboard.press('Tab');
+        await page.keyboard.press(key);
         const part = await lookAtFocus(page, seen);
         last = part.place;
         if (part.step === Step.Guard) {
@@ -197,24 +342,39 @@ export async function walkWithTab(page: Page): Promise<void> {
             continue;
         }
         if (part.step === Step.Stuck) {
-            faults.push(`Tab goes round in a part: ${part.place}`);
+            faults.push(`goes round in a part: ${part.place}`);
         }
         if (part.step !== Step.Found) {
             break;
         }
         found += 1;
-        const focused = page.locator('*:focus');
-        const isFrame = part.place.startsWith('<iframe');
         const isNamed =
-            isFrame || NAMED.test(await focused.first().ariaSnapshot());
+            part.isPlainlyNamed ||
+            part.place.startsWith('<iframe') ||
+            NAMED.test(await page.locator('*:focus').first().ariaSnapshot());
         faults.push(
             ...[...part.faults, ...(isNamed ? [] : ['no name'])].map(
                 (fault) => `${fault}: ${part.place}`,
             ),
         );
     }
-    const where = `Tab along ${page.url()}`;
+    const where = `${key} along ${page.url()}`;
     expect(found, `${where} finds parts`).toBeGreaterThan(0);
     expect(found, `${where} ends, last at ${last}`).toBeLessThan(MOST_STEPS);
-    expect(faults, where).toEqual([]);
+    return { faults, unreached: await lookForUnreached(page, seen) };
+}
+
+export async function walkWithTab(page: Page): Promise<void> {
+    const there = await walk(page, 'Tab');
+    const back = await walk(page, 'Shift+Tab');
+    expect(
+        [
+            ...there.faults,
+            ...there.unreached.map((place) => `not reached: ${place}`),
+            ...back.faults
+                .filter((fault) => !there.faults.includes(fault))
+                .map((fault) => `on the way back, ${fault}`),
+        ],
+        `Tab along ${page.url()}`,
+    ).toEqual([]);
 }
