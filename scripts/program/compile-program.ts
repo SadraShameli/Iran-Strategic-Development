@@ -57,7 +57,10 @@ export async function compileProgram({
     };
 
     try {
-        await cp(path.join(built, 'standalone'), staging, COPIED);
+        await cp(path.join(built, 'standalone'), staging, {
+            ...COPIED,
+            filter: (source) => !path.basename(source).startsWith('.env'),
+        });
         const own = [path.join(output, 'static'), ...assets, ...launch];
         await Promise.all([
             ...own.map((source) => stage(path.join(folder, source))),

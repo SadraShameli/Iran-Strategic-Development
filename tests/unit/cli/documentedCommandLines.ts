@@ -56,7 +56,7 @@ export async function problemsWithCommandLine(
     }
     const flagFault = await findFlagFault(argvOf(tokens), root, rootName);
     return [
-        ...(flagFault === null ? [] : [flagFault]),
+        ...(flagFault?.startsWith('Unknown flag') ? [flagFault] : []),
         ...argumentProblems(
             tokens.slice(index),
             (await resolved(command.args)) ?? {},

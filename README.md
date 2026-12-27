@@ -48,7 +48,7 @@ The image holds the site as one program, which `bun run build` compiles to machi
 
     An older service that was made with **Isolated Deployments** has the network already; the switch can be turned off after a deploy.
 
-4. Set the command of the service under **Advanced**. It changes the database before it touches the running site, so a build or a `migrate` that fails leaves the old site as it is. It never replaces the database by itself: a change of its image or settings is made on purpose, at a quiet hour, with the same command without `--no-recreate`. Dokploy keeps its own copy of the command, so change it there too:
+4. Set the command of the service under **Advanced**. It changes the database before it touches the running site, so a build or a `migrate` that fails leaves the old site as it is. The database is left alone until `migrate` has succeeded. When its image or settings changed, the last step replaces it together with the site, so make such a change on purpose, at a quiet hour. Dokploy keeps its own copy of the command, so change it there too:
 
     ```
     compose -p <app> -f docker-compose.dokploy.yml build && docker compose -p <app> -f docker-compose.dokploy.yml up -d --wait --wait-timeout 300 --no-recreate database && docker compose -p <app> -f docker-compose.dokploy.yml run --rm --no-deps -T migrate && docker compose -p <app> -f docker-compose.dokploy.yml up -d --wait --wait-timeout 600 --remove-orphans

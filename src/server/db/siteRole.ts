@@ -1,21 +1,26 @@
-import type { Sql } from 'postgres';
+import type { ISql, Sql } from 'postgres';
 
 export const SITE_ROLE = 'site';
 
 const RIGHTS =
     'login nosuperuser nocreatedb nocreaterole noreplication nobypassrls';
 
+export async function hasSiteRole(connection: ISql): Promise<boolean> {
+    const [known] = await connection`
+        select from pg_roles where rolname = ${SITE_ROLE}
+    `;
+    return known !== undefined;
+}
+
 export async function grantSiteRole(
     owner: Sql,
     password: string,
 ): Promise<void> {
     await owner.begin(async (transaction) => {
-        const [known] = await transaction`
-            select from pg_roles where rolname = ${SITE_ROLE}
-        `;
+        const isKnown = await hasSiteRole(transaction);
         const [statement] = await transaction<{ text: string }[]>`
             select format(
-                ${`${known ? 'alter' : 'create'} role %I with ${RIGHTS} password %L`}::text,
+                ${`${isKnown ? 'alter' : 'create'} role %I with ${RIGHTS} password %L`}::text,
                 ${SITE_ROLE}::text,
                 ${password}::text
             ) as text

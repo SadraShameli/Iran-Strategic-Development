@@ -7,6 +7,11 @@ const group = seedGroup({
         await closeDatabase();
     },
     databaseUrl: () => env.DATABASE_URL,
+    isLive: async () => {
+        const { hasSiteRole } = await import('~/server/db/siteRole');
+        const { db } = await import('~/server/db');
+        return hasSiteRole(db.$client);
+    },
     load: async () => {
         const { SEEDS } = await import('~/server/db/seeds');
         return SEEDS;
