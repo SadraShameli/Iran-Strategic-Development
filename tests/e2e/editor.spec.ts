@@ -321,12 +321,14 @@ test('coming back to a text starts it again and keeps what is typed then', async
         .getByRole('alertdialog', { name: 'Discard the kept changes?' })
         .getByRole('button', { name: 'Discard' })
         .click();
+    await page.locator('.cm-content').press('ControlOrMeta+End');
     await expect(page.locator('.cm-content')).not.toContainText('نوشته یکم');
     await typeInEditor(page, '\nنوشته دوم');
 
     await leaveAndReturn();
 
     await page.getByRole('button', { name: 'Restore' }).click();
+    await page.locator('.cm-content').press('ControlOrMeta+End');
     await expect(page.locator('.cm-content')).toContainText('نوشته دوم');
 });
 
