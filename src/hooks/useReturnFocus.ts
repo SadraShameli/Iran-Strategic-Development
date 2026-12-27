@@ -27,7 +27,9 @@ export function useReturnFocus(whenGone?: string): ReturnFocus {
                     : opener.current;
             opener.current = null;
             if (isFocusElsewhere(event.currentTarget)) return;
-            if (target instanceof HTMLElement) target.focus();
+            if (target instanceof HTMLElement) {
+                target.focus({ preventScroll: true });
+            }
         },
         [whenGone],
     );

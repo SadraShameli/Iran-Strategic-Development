@@ -89,7 +89,7 @@ test('the dashboard mirrors in Persian and keeps the page when the language chan
     await expect(sidebar).toBeVisible();
     const mirrored = await sidebar.boundingBox();
     const room = await page.evaluate(
-        () => document.documentElement.clientWidth,
+        () => document.documentElement.getBoundingClientRect().right,
     );
     expect(mirrored && mirrored.x + mirrored.width).toBeCloseTo(room, 0);
 

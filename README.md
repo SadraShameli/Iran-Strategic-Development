@@ -41,6 +41,8 @@ The image holds the site as one program, which `bun run build` compiles to machi
     docker volume create iran-strategic-development-postgres19
     ```
 
+    A service that already holds a book gets this volume only in the same step that copies its data, with the site stopped: an empty volume would start the site without its book. Never run `docker volume prune --all`, or Dokploy's clean-up of volumes, while the database is stopped; that removes the volume.
+
     An older service that was made with **Isolated Deployments** has the network already; the switch can be turned off after a deploy.
 
 4. Set the command of the service under **Advanced**. It changes the database before it touches the running site, so a build or a `migrate` that fails leaves the old site as it is:
@@ -117,6 +119,8 @@ Only a file that is called complete is a backup. Every run writes a new file, so
 ```sh
 docker exec -i "$database" pg_restore --username=postgres --dbname=iran_strategic_development --clean --if-exists --single-transaction < <file>
 ```
+
+A backup holds no rights, so run the `migrate` step of the deploy command afterwards. It gives the site access to its tables again.
 
 ## Layout
 
