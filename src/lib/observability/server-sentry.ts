@@ -22,12 +22,12 @@ export const reportRequestError: Instrumentation.onRequestError = (
     request,
     context,
 ) => {
-    tellOnce(error, context.routePath, (times) => {
+    const door = context.routePath;
+    const number =
+        error instanceof Error && 'digest' in error ? String(error.digest) : '';
+    tellOnce(number === '' ? error : number, `${door} ${number}`, (times) => {
         withScope((scope) => {
-            scope.setTags({ door: context.routePath, times });
-            if (error instanceof Error && 'digest' in error) {
-                scope.setTag('request', String(error.digest));
-            }
+            scope.setTags({ door, times, ...(number && { request: number }) });
             captureRequestError(error, request, context);
         });
     });

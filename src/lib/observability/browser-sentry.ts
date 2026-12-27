@@ -27,6 +27,7 @@ if (dsn) {
             integrations: [browserTracingIntegration(PAGE_TIMES_ONLY)],
             program: BROWSER,
         }),
+        transportOptions: { fetchOptions: { referrerPolicy: 'same-origin' } },
         tunnel: TUNNEL,
     });
 }
@@ -35,4 +36,5 @@ export {
     captureException,
     captureRouterTransitionStart,
     getClient,
+    setUser,
 } from '@sentry/nextjs';

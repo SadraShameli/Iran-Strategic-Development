@@ -35,12 +35,21 @@ type ReportOptions = Pick<
     | 'integrations'
     | 'maxBreadcrumbs'
     | 'sendClientReports'
-    | 'tracesSampleRate'
+    | 'tracePropagationTargets'
+    | 'tracesSampler'
 >;
 
 interface Cleaning {
     readonly addressHeader?: string;
+    readonly addressWords?: readonly string[];
     readonly hasWords: boolean;
+}
+
+interface Limit {
+    readonly inAll: number;
+    readonly ofOne?: number;
+    readonly what: string;
+    readonly withinMs: number;
 }
 
 interface ErrorTexts {
@@ -50,6 +59,7 @@ interface ErrorTexts {
 
 interface ReportParts extends Cleaning {
     readonly dsn: string;
+    readonly errorsAtOnce?: number;
     readonly integrations?: readonly Integration[];
     readonly program: string;
 }
@@ -57,7 +67,7 @@ interface ReportParts extends Cleaning {
 export const BROWSER = 'browser';
 export const TUNNEL = { path: '/monitoring' } as const;
 
-const TRACES_SAMPLE_RATE = 0.1;
+const SAMPLED_VISITS = 0.1;
 const LONGEST_TEXT = 500;
 const LONGEST_READ = 700;
 const PERHAPS_HALF = 100;
@@ -65,12 +75,15 @@ const LONGEST_LINE = 1000;
 const MOST_ERRORS = 10;
 const MOST_FRAMES = 50;
 const MOST_IMAGES = 100;
-const LONGEST_PART = 30;
 const HIDDEN = '*';
 const FORWARDED = 'x-forwarded-for';
-const VERSION = /^v\d$/;
-const PRIVATE_PART = /[\d@%]/;
+const ERRORS_AT_ONCE = 20;
+const AT_ONCE_MS = 10 * 60 * 1000;
+const PATTERN_PART =
+    /^(?:\*|:[\w*+?]+|\([\w-]+\)|\[{1,2}(?:\.{3})?\w+\]{1,2})$/;
+const PATTERN_WORDS = ['api', 'layout', 'page', 'route'] as const;
 const PAGE_PATTERN = /\/[[:]/;
+const PLAIN_PLACE = /^(?:(?:middleware )?[A-Z]{3,7} )?\/\S*$/;
 const PLAIN_CODE = /^[A-Z\d_]{2,50}$/;
 const PLAIN_NAME = /^[\w$]{4,60}$/;
 const BARE_FIRST_LINE = /^[\w$.]*(?:\n|$)/;
@@ -153,7 +166,7 @@ const STREET =
     /(?<!@[\w.-]{0,64})[\p{L}'-]{0,40}(?:straat|laan|weg|plein|kade|gracht|singel|dijk|hof|pad)\s+\d+(?:\s?[a-z]\b)?/giu;
 const PATH_WITH_KEY =
     /(?<![^\s"'<>?#])[^\s"'<>?#/]*\/[^\s"'<>?#]*[?#][^\s"'<>]*/g;
-const PATH_IN_PLACE = /(?<!\S)\/\S*/g;
+const PATH_IN_PLACE = /\/.*$/s;
 const OTHER_SCRIPT =
     /[^\P{L}\p{Script=Latin}](?:[\p{M}\p{N}\p{Zs}\u200C]*[^\P{L}\p{Script=Latin}])*\p{M}*/gu;
 const OTHER_DIGITS = /[^\P{Nd}0-9]+/gu;
@@ -187,30 +200,76 @@ const ONLY_PLACES_IN_CODE: Integration = {
     },
 };
 
+export function limitOf({
+    inAll,
+    ofOne = inAll,
+    what,
+    withinMs,
+}: Limit): (who?: string) => boolean {
+    const counts = new Map<string, number>();
+    const window = { count: 0, endsAt: 0, isFull: false };
+    return (who = '') => {
+        const now = Date.now();
+        if (now >= window.endsAt) {
+            counts.clear();
+            Object.assign(window, {
+                count: 0,
+                endsAt: now + withinMs,
+                isFull: false,
+            });
+        }
+        if (window.count >= inAll) {
+            if (!window.isFull) {
+                console.warn(
+                    `More than ${String(inAll)} ${what}: Sentry gets no more for now.`,
+                );
+            }
+            window.isFull = true;
+            return false;
+        }
+        const own = counts.get(who) ?? 0;
+        if (own >= ofOne) {
+            return false;
+        }
+        counts.set(who, own + 1);
+        window.count += 1;
+        return true;
+    };
+}
+
 export function reportOptions({
-    addressHeader = FORWARDED,
     dsn,
-    hasWords,
+    errorsAtOnce = ERRORS_AT_ONCE,
     integrations = [],
     program,
+    ...cleaning
 }: ReportParts): ReportOptions {
+    const { hasWords } = cleaning;
+    const hasRoom = limitOf({
+        inAll: errorsAtOnce,
+        what: 'errors in ten minutes',
+        withinMs: AT_ONCE_MS,
+    });
     const leftOut = new Set<string>(
         program === BROWSER ? LEFT_OUT : LEFT_OUT_ON_SERVER,
     );
     return {
         beforeBreadcrumb: () => null,
         beforeSend: (report, hint) => {
+            if (!hasRoom()) {
+                return null;
+            }
             hint.attachments = [];
             const { originalException: thrown } = hint;
             const code = codeOf(thrown);
             return cleanReport(
                 { ...report, tags: { ...report.tags, ...(code && { code }) } },
-                { addressHeader, hasWords: hasWords && !holdsData(thrown) },
+                { ...cleaning, hasWords: hasWords && !holdsData(thrown) },
             );
         },
         beforeSendLog: () => null,
         beforeSendMetric: () => null,
-        beforeSendSpan: (span) => cleanSpan(span, hasWords),
+        beforeSendSpan: (span) => cleanSpan(span, cleaning),
         dataCollection: COLLECT_NOTHING,
         dsn,
         initialScope: { attributes: { program }, tags: { program } },
@@ -222,7 +281,8 @@ export function reportOptions({
         ],
         maxBreadcrumbs: 0,
         sendClientReports: false,
-        tracesSampleRate: TRACES_SAMPLE_RATE,
+        tracePropagationTargets: [],
+        tracesSampler: () => Number(Math.random() < SAMPLED_VISITS),
     };
 }
 
@@ -235,8 +295,9 @@ export function withAbsoluteFilename(frame: StackFrame): StackFrame {
 
 export function cleanReport(
     report: ErrorReport,
-    { addressHeader = FORWARDED, hasWords }: Cleaning,
+    cleaning: Cleaning,
 ): ErrorReport {
+    const { addressHeader = FORWARDED, addressWords, hasWords } = cleaning;
     const {
         debug_meta: meta,
         exception,
@@ -275,30 +336,35 @@ export function cleanReport(
             exception: {
                 values: exception.values
                     .slice(-MOST_ERRORS)
-                    .map((failure) => cleanFailure(failure, hasWords)),
+                    .map((failure) => cleanFailure(failure, cleaning)),
             },
         }),
         ...(hasWords &&
             logentry?.message && {
-                logentry: { message: cleanText(logentry.message) },
+                logentry: {
+                    message: cleanText(logentry.message, addressWords),
+                },
             }),
-        ...(hasWords && message && { message: cleanText(message) }),
+        ...(hasWords &&
+            message && { message: cleanText(message, addressWords) }),
         ...(request && {
             request: {
                 ...only(request, ['method']),
                 ...(hasWords &&
-                    request.url && { url: cleanAddress(request.url) }),
+                    request.url && {
+                        url: cleanAddress(request.url, addressWords),
+                    }),
             },
         }),
         ...(tags && { tags: only(tags, KEPT_TAGS) }),
         ...(transaction && {
-            transaction: cleanPlace(transaction, hasWords),
+            transaction: cleanPlace(transaction, cleaning),
         }),
         type: undefined,
     };
 }
 
-export function cleanSpan(span: SpanReport, hasWords: boolean): SpanReport {
+export function cleanSpan(span: SpanReport, cleaning: Cleaning): SpanReport {
     const op = span.attributes['sentry.op'];
     const isQuestion = typeof op === 'string' && op.startsWith('db');
     return {
@@ -316,17 +382,25 @@ export function cleanSpan(span: SpanReport, hasWords: boolean): SpanReport {
                 KEPT_ATTRIBUTES.has(name),
             ),
         ),
-        name: isQuestion ? op : cleanPlace(span.name, hasWords),
+        name: isQuestion ? op : cleanPlace(span.name, cleaning),
     };
 }
 
-export function cleanAddress(address: string): string {
+export function cleanAddress(
+    address: string,
+    words: readonly string[] = [],
+): string {
+    const known = new Set<string>([...PATTERN_WORDS, ...words]);
     const path = address
         .replace(/^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i, '')
         .replace(/[?#].*$/s, '');
     const clean = path
         .split('/')
-        .map((part) => (isPrivatePart(part) ? HIDDEN : part))
+        .map((part) =>
+            part === '' || PATTERN_PART.test(part) || known.has(part)
+                ? part
+                : HIDDEN,
+        )
         .join('/');
     return clean === '' ? '/' : clean;
 }
@@ -373,13 +447,13 @@ export function cleanLogLine(line: string): string {
         .replace(PATH_WITH_KEY, withoutSecrets);
 }
 
-export function cleanText(text: string): string {
+export function cleanText(text: string, words?: readonly string[]): string {
     const clean = hideInText(
         text
             .slice(0, LONGEST_READ)
             .replace(STREET, '[address]')
-            .replace(LINK, (link) => cleanAddress(link))
-            .replace(PATH_WITH_KEY, (path) => cleanAddress(path)),
+            .replace(LINK, (link) => cleanAddress(link, words))
+            .replace(PATH_WITH_KEY, (path) => cleanAddress(path, words)),
     );
     const whole =
         text.length > LONGEST_READ ? clean.slice(0, -PERHAPS_HALF) : clean;
@@ -457,17 +531,19 @@ function hideInText(text: string): string {
         .replaceAll(OTHER_DIGITS, '[number]');
 }
 
-function cleanPlace(place: string, hasWords: boolean): string {
-    return hasWords || PAGE_PATTERN.test(place)
-        ? cleanText(place.replace(PATH_IN_PLACE, cleanAddress))
+function cleanPlace(
+    place: string,
+    { addressWords, hasWords }: Cleaning,
+): string {
+    const isKnown = PAGE_PATTERN.test(place) || PLAIN_PLACE.test(place);
+    return hasWords || isKnown
+        ? cleanText(
+              place.replace(PATH_IN_PLACE, (path) =>
+                  cleanAddress(path, addressWords),
+              ),
+              addressWords,
+          )
         : HIDDEN;
-}
-
-function isPrivatePart(part: string): boolean {
-    return (
-        part.length > LONGEST_PART ||
-        (PRIVATE_PART.test(part) && !VERSION.test(part))
-    );
 }
 
 function withoutSecrets(address: string): string {
@@ -524,7 +600,7 @@ function cleanFrame(frame: StackFrame): StackFrame[] {
 
 function cleanFailure(
     { mechanism, stacktrace, type, value }: Failure,
-    hasWords: boolean,
+    { addressWords, hasWords }: Cleaning,
 ): Failure {
     return {
         ...(mechanism && {
@@ -544,7 +620,7 @@ function cleanFailure(
             },
         }),
         ...(type && { type: PLAIN_NAME.test(type) ? type : 'Error' }),
-        ...(hasWords && value && { value: cleanText(value) }),
+        ...(hasWords && value && { value: cleanText(value, addressWords) }),
     };
 }
 

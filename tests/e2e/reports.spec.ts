@@ -11,7 +11,6 @@ import { z } from 'zod';
 import { bookFiles, researchDocuments } from '~/server/db/schema';
 
 import { BREAKING_SITE, RELEASE, REPORTS_PORT } from './isolation';
-import { SNAPSHOT } from './support';
 
 const RECEIVER = `http://127.0.0.1:${String(REPORTS_PORT)}`;
 const VISITOR = '192.0.2.44';
@@ -165,9 +164,8 @@ test('an error in the browser is reported, and Sentry comes after the page', asy
         if (isEarly && code.includes(SENTRY_IN_BROWSER))
             early.push(response.url());
     });
-    const loginKnown = page.waitForResponse(`**${SNAPSHOT}`);
     await page.goto('/en/dashboard');
-    await loginKnown;
+    await page.waitForFunction(() => '__sentry_original__' in setTimeout);
     await throwIn(page, `Noor sees متن at ${SEARCH}`);
 
     const error = await errorWith(({ exception }) =>
@@ -175,7 +173,8 @@ test('an error in the browser is reported, and Sentry comes after the page', asy
     );
     expect(error).toMatchObject({
         release: RELEASE,
-        tags: { program: 'browser' },
+        tags: { door: '/en/dashboard', program: 'browser' },
+        transaction: '/:locale/dashboard',
         user: { id, ip_address: VISITOR },
     });
     expect(early).toEqual([]);

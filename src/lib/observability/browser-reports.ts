@@ -21,13 +21,22 @@ const kept: KeptError[] = [];
 const listening = new AbortController();
 const page: {
     address: null | string;
-    loading: null | Promise<BrowserSentry>;
+    loading: null | Promise<BrowserSentry | null>;
     onReady: OnReady | undefined;
+    sentry: BrowserSentry | null;
+    visitor: null | { id: string };
 } = {
     address: null,
     loading: null,
     onReady: undefined,
+    sentry: null,
+    visitor: null,
 };
+
+export function nameVisitor(id: null | string): void {
+    page.visitor = id === null ? null : { id };
+    page.sentry?.setUser(page.visitor);
+}
 
 export async function reportRouterTransition(
     ...transition: Parameters<BrowserSentry['captureRouterTransitionStart']>
@@ -70,8 +79,13 @@ function keep(error: KeptError): void {
     void sendKept();
 }
 
-async function openSentry(): Promise<BrowserSentry> {
+async function openSentry(): Promise<BrowserSentry | null> {
+    if (typeof window === 'undefined' || !process.env.NEXT_PUBLIC_SENTRY_DSN) {
+        return null;
+    }
     const sentry = await import('./browser-sentry.ts');
+    page.sentry = sentry;
+    sentry.setUser(page.visitor);
     listening.abort();
     const client = sentry.getClient();
     if (client) {
@@ -108,9 +122,6 @@ async function sendKept(): Promise<void> {
 }
 
 async function sentryOrNull(): Promise<BrowserSentry | null> {
-    if (!process.env.NEXT_PUBLIC_SENTRY_DSN) {
-        return null;
-    }
     try {
         return await (page.loading ??= openSentry());
     } catch (error) {
