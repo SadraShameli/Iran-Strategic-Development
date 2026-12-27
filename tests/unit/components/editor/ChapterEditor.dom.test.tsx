@@ -21,6 +21,7 @@ import { ChapterEditor } from '~/components/editor/ChapterEditor';
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 import { toast } from '~/components/ui/toast';
+import { hasUnkeptWork, hasUnsavedWork } from '~/hooks/unsavedWork';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { MEMBER_HEADER } from '~/lib/book/snapshot';
 
@@ -971,12 +972,18 @@ describe('ChapterEditor', () => {
             await settle(10);
         }
 
+        function isLeavingHeldBack(): boolean {
+            const leaving = new Event('beforeunload', { cancelable: true });
+            globalThis.dispatchEvent(leaving);
+            return leaving.defaultPrevented;
+        }
+
         async function logIn(member: string): Promise<void> {
             page.member = member;
             await act(() => client.refresh());
         }
 
-        it('keeps the unsaved text, says whose it is and lets nobody else change it', async () => {
+        it('keeps the unsaved text as the draft of its writer and lets nobody else change it', async () => {
             await openAsMina();
             typeText(MINE);
 
@@ -984,12 +991,12 @@ describe('ChapterEditor', () => {
 
             expect(editor().state.doc.toString()).toBe(MINE + SAVED);
             expect(editor().state.readOnly).toBe(true);
-            expect(textOf(document.body)).toContain(
-                'Another member has logged in with this browser',
-            );
+            expect(isLeavingHeldBack()).toBe(false);
+            expect(hasUnsavedWork()).toBe(true);
+            expect(hasUnkeptWork()).toBe(false);
             await logIn('mina');
             expect(editor().state.readOnly).toBe(false);
-            expect(textOf(document.body)).not.toContain('Another member');
+            expect(isLeavingHeldBack()).toBe(true);
         });
 
         it('asks nobody else to choose between two versions', async () => {

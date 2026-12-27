@@ -8,6 +8,7 @@ import {
 } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 
+import { expectAccessible } from './accessibility';
 import type { Site } from './isolation';
 import { endLogin, logIn, MEMBER, OTHER_MEMBER } from './sampleSite';
 import {
@@ -31,7 +32,9 @@ const PAGE_THAT_ASKS_NOTHING = '/en/contact';
 const SENTENCE = 'جمله‌ای که نباید ذخیره شود';
 const OTHER_SENTENCE = 'یادداشت تازه باغبان';
 const DRAFTS = 'editor-draft:';
-const SOMEBODY_ELSE = 'Another member has logged in with this browser';
+const NOT_YOURS = 'This page was opened for another member';
+const COVER = '[data-slot="cover"]';
+const FRESH_PAGE = 'Reload';
 const KEPT_FOR_ANOTHER = 'Another member has unsaved changes to this text';
 const WRITER_UNKNOWN = 'It is not known who wrote these changes';
 
@@ -85,9 +88,8 @@ function editorText(page: Page) {
 }
 
 async function expectOwnDraft(page: Page): Promise<void> {
-    const answered = await page.request.get(SNAPSHOT);
-    const memberId = answered.headers()[MEMBER_HEADER.toLowerCase()];
-    expect(memberId).toBeTruthy();
+    const memberId = await memberIdIn(page);
+    expect(memberId).not.toBe('');
     await expect
         .poll(async () => {
             const drafts = await draftsIn(page);
@@ -113,6 +115,11 @@ async function logInBehind(
         headers: { Origin: address },
     });
     expect(answer.status()).toBe(200);
+}
+
+async function memberIdIn(page: Page): Promise<string> {
+    const answered = await page.request.get(SNAPSHOT);
+    return answered.headers()[MEMBER_HEADER.toLowerCase()] ?? '';
 }
 
 function saveIn(page: Page) {
@@ -181,10 +188,11 @@ test('a new build swaps in without moving the reader', async ({
 test.describe('with a login of its own', () => {
     test.use({ storageState: VISITOR });
 
-    test('a page of one member saves nothing once another member is logged in', async ({
+    test('a page of one member shows and saves nothing once another member is logged in', async ({
         book,
         context,
         page,
+        site,
     }) => {
         const file = required(staleChapter(book).file);
         await page.goto('/en/login');
@@ -192,6 +200,8 @@ test.describe('with a login of its own', () => {
         await expect(page).toHaveURL(/\/en\/dashboard$/u);
         await page.goto(editHref(file));
         await typeInEditor(page, `\n${SENTENCE}`);
+        await expect.poll(() => draftsIn(page)).toHaveLength(1);
+        const memberId = await memberIdIn(page);
         const before = await versionsOf(page, file);
 
         const other = await context.newPage();
@@ -205,22 +215,76 @@ test.describe('with a login of its own', () => {
         await logIn(other, OTHER_MEMBER);
         await expect(other).toHaveURL(/\/en\/dashboard$/u);
         await page.bringToFront();
-        await editorText(page).click();
-        const save = saveIn(page);
-        await save.press();
-        const answer = await save.answer;
 
-        expect(answer.status()).toBe(401);
-        const notice = page.getByText(SOMEBODY_ELSE);
-        await expect(notice).toBeVisible();
-        await page.waitForResponse('**/api/book/content?*');
-        await expect(notice).toBeVisible();
-        await page.keyboard.type('غریبه');
+        const cover = page.getByRole('alertdialog', { name: NOT_YOURS });
+        await expect(cover).toBeVisible();
+        await expect(editorText(page)).toBeHidden();
         await expect(editorText(page)).toContainText(SENTENCE);
-        await expect(editorText(page)).not.toContainText('غریبه');
+        await expectAccessible(page, { within: COVER });
+        const refused = await page.request.put('/api/book/content', {
+            data: { file, sha256: null, text: SENTENCE },
+            headers: { [MEMBER_HEADER]: memberId },
+        });
+        expect(refused.status()).toBe(401);
+        await page.keyboard.press('Escape');
+        await expect(cover).toBeVisible();
         const stored = await readStored(other.request, file);
         expect(stored.text).not.toContain(SENTENCE);
         await expect(versionsOf(other, file)).resolves.toEqual(before);
+
+        const asked: string[] = [];
+        page.on('dialog', (dialog) => {
+            asked.push(dialog.type());
+            void dialog.accept();
+        });
+        await cover.getByRole('button', { name: FRESH_PAGE }).click();
+        await expect(page.getByText(KEPT_FOR_ANOTHER)).toBeVisible();
+        await expect(editorText(page)).not.toContainText(SENTENCE);
+        await expect(page.getByRole('button', { name: 'Restore' })).toHaveCount(
+            0,
+        );
+        expect(asked).toEqual([]);
+
+        await logInBehind(context, site, MEMBER);
+        await page.reload();
+        await page.getByRole('button', { name: 'Restore' }).click();
+        await goToEnd(page);
+        await expect(editorText(page)).toContainText(SENTENCE);
+    });
+
+    test('a title of one member asks before it goes for another member', async ({
+        context,
+        page,
+        site,
+    }) => {
+        await logInBehind(context, site, MEMBER);
+        await page.goto('/en/dashboard');
+        await page.getByRole('button', { exact: true, name: 'Add' }).click();
+        const title = page.getByRole('textbox', { exact: true, name: 'Title' });
+        await title.fill(SENTENCE);
+
+        await logInBehind(context, site, OTHER_MEMBER);
+        const cover = page.getByRole('alertdialog', { name: NOT_YOURS });
+        await expect(cover).toBeVisible();
+        await expect(title).toBeHidden();
+        await cover.getByRole('button', { name: FRESH_PAGE }).click();
+        const question = page.getByRole('alertdialog', {
+            name: 'Discard what was typed?',
+        });
+        await expect(question).toBeVisible();
+        await expectAccessible(page, { within: COVER });
+        await question.getByRole('button', { name: 'Go back' }).click();
+        await expect(cover).toBeVisible();
+
+        await logInBehind(context, site, MEMBER);
+        await expect(cover).toBeHidden();
+        await expect(title).toHaveValue(SENTENCE);
+
+        await logInBehind(context, site, OTHER_MEMBER);
+        await cover.getByRole('button', { name: FRESH_PAGE }).click();
+        await question.getByRole('button', { name: 'Discard' }).click();
+        await expect(page.getByText(OTHER_MEMBER.email)).toBeVisible();
+        await expect(title).toHaveCount(0);
     });
 
     test('the member goes on in the open page after logging in again', async ({
@@ -234,10 +298,13 @@ test.describe('with a login of its own', () => {
         await page.goto(editHref(file));
         await typeInEditor(page, `\n${SENTENCE}`);
         await logInBehind(context, site, OTHER_MEMBER);
-        await expect(page.getByText(SOMEBODY_ELSE)).toBeVisible();
+        const cover = page.getByRole('alertdialog', { name: NOT_YOURS });
+        await expect(cover).toBeVisible();
+        await expect(editorText(page)).toBeHidden();
 
         await logInBehind(context, site, MEMBER);
-        await expect(page.getByText(SOMEBODY_ELSE)).toBeHidden();
+        await expect(cover).toBeHidden();
+        await expect(editorText(page)).toBeFocused();
         await typeInEditor(page, ' و باز');
         const save = saveIn(page);
         await save.press();

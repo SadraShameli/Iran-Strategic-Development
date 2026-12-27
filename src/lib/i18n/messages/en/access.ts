@@ -16,6 +16,18 @@ export const accessMessages = {
         workspace: 'Workspace',
     },
     newTab: 'opens in a new tab',
+    otherMember: {
+        description:
+            'Another member has logged in with this browser, so this page is not shown and nothing on it can be saved now. The member who opened it can log in again in another tab, then go on here. Reload the page to open it for yourself.',
+        title: 'This page was opened for another member',
+        typed: {
+            description:
+                'Something was typed on this page that is not saved, also not as a draft. If you reload the page, it is lost.',
+            keep: 'Go back',
+            submit: 'Discard',
+            title: 'Discard what was typed?',
+        },
+    },
     password: 'Password',
     passwordMissing: 'Enter your password.',
     showPassword: 'Show the password',

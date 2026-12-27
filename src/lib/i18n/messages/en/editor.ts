@@ -181,8 +181,6 @@ export const editorMessages = {
             'This browser cannot keep a draft of your changes, because its storage is full or blocked. Save before you close this page.',
         notSaved:
             'The text was not saved, but what you wrote is still on this page.',
-        otherMember:
-            'Another member has logged in with this browser, so nothing on this page can be saved now. The text here is from the member who opened the page. That member can log in again in another tab, then save here.',
         signedOut:
             'Your login has ended, so nothing can be saved now. Your text is still on this page. Log in again, then save here.',
         untouched: 'Nothing was changed in your saved text.',

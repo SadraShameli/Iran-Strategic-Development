@@ -187,8 +187,6 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
             'Deze browser kan geen concept van uw wijzigingen bewaren, omdat de opslagruimte vol of geblokkeerd is. Sla op voordat u deze pagina sluit.',
         notSaved:
             'De tekst is niet opgeslagen, maar wat u schreef, staat nog op deze pagina.',
-        otherMember:
-            'Een ander lid is in deze browser ingelogd, dus op deze pagina kan nu niets worden opgeslagen. De tekst hier is van het lid dat de pagina opende. Dat lid kan in een ander tabblad opnieuw inloggen en daarna hier opslaan.',
         signedOut:
             'U bent niet meer ingelogd, dus er kan nu niets worden opgeslagen. Uw tekst staat nog op deze pagina. Log opnieuw in en sla hier op.',
         untouched: 'Er is niets veranderd aan uw opgeslagen tekst.',

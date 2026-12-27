@@ -2,19 +2,35 @@
 
 import { useEffect, useEffectEvent } from 'react';
 
-const holders = new Set<() => boolean>();
-
-export function hasUnsavedWork(): boolean {
-    return [...holders].some((isUnsaved) => isUnsaved());
+interface Work {
+    readonly isKept: () => boolean;
+    readonly isUnsaved: () => boolean;
 }
 
-export function useUnsavedWork(isUnsaved: () => boolean): void {
-    const ask = useEffectEvent(isUnsaved);
+const works = new Set<Work>();
+
+export function hasUnkeptWork(): boolean {
+    return [...works].some((work) => work.isUnsaved() && !work.isKept());
+}
+
+export function hasUnsavedWork(): boolean {
+    return [...works].some((work) => work.isUnsaved());
+}
+
+export function useUnsavedWork(
+    isUnsaved: () => boolean,
+    isKeptAsDraft = () => false,
+): void {
+    const askUnsaved = useEffectEvent(isUnsaved);
+    const askKept = useEffectEvent(isKeptAsDraft);
     useEffect(() => {
-        const holder = () => ask();
-        holders.add(holder);
+        const work = {
+            isKept: () => askKept(),
+            isUnsaved: () => askUnsaved(),
+        };
+        works.add(work);
         return () => {
-            holders.delete(holder);
+            works.delete(work);
         };
     }, []);
 }

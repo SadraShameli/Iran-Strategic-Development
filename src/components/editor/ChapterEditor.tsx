@@ -95,12 +95,13 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
     const { textChanged } = search;
     const lineChoice = useGoToLine(view);
     const settledText = useDebouncedValue(text, COUNT_DELAY_MS) ?? text;
-    const leave = useLeaveGuard(state.isDirty);
+    const leave = useLeaveGuard(state.isDirty && !isForOther);
     useUnsavedWork(
         () =>
             state.isDirty ||
             state.save === SaveState.Saving ||
             (view !== null && redoDepth(view.state) > 0),
+        () => state.isKept,
     );
 
     useEffect(() => {
@@ -311,7 +312,7 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
             ) : null}
             {draftForOther}
             {draftAlert}
-            <EditorNotices isForOther={isForOther} state={state} />
+            <EditorNotices state={state} />
             <div className="relative min-h-0 flex-1" ref={measure}>
                 <div
                     className={cn('size-full', isPageShown && 'invisible')}

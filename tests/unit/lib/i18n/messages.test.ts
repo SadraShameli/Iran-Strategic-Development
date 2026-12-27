@@ -88,6 +88,7 @@ const TRANSLATIONS = LOCALES.filter((locale) => locale !== Locale.English);
 const ONE_WORD_FOR_ONE_ACTION = [
     ['editor.edits.undo', 'editor.search.undo', 'editor.toolbar.undo'],
     [
+        'access.otherMember.typed.submit',
         'editor.draft.discard',
         'editor.draft.discardQuestion.submit',
         'editor.entry.typed.submit',

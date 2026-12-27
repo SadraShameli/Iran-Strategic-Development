@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import type { CSSProperties, ReactNode } from 'react';
 
 import { EndedLoginGuard } from '~/components/access/EndedLoginGuard';
+import { OtherMemberCover } from '~/components/access/OtherMemberCover';
 import { ViewerProvider } from '~/components/book/ViewerProvider';
 import { AppSidebar } from '~/components/dashboard/AppSidebar';
 import { OpenDocumentProvider } from '~/components/dashboard/OpenDocument';
@@ -54,6 +55,7 @@ export default async function DashboardLayout({
             <EditingProvider memberId={member?.id ?? null}>
                 <SnapshotProvider>
                     <EndedLoginGuard memberId={member?.id ?? null} />
+                    <OtherMemberCover memberId={member?.id ?? null} />
                     <StructureDialogsProvider>
                         <SearcherProvider>
                             <ViewerProvider>

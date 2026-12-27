@@ -341,6 +341,16 @@ html body[data-scroll-locked] {
     background-color: var(--ground);
 }
 
+:root[data-covered] {
+    --ground: var(--background);
+    --scrim: 0%;
+    --scrim-twice: 0%;
+}
+
+:root[data-covered] body > :not([data-slot='cover']) {
+    visibility: hidden;
+}
+
 :root:has(
     [data-slot$='-overlay'][data-state='open']:not([style*='display: none'])
 ) {
