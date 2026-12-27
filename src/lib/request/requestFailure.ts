@@ -25,6 +25,7 @@ const FAILURE_TEXT = {
     [FailureKind.TooLong]: 'tooLong',
 } as const satisfies Record<FailureKind, MessageKey<'common.failure'>>;
 
+const ANSWER_BEGINS_WITHIN_MS = 5000;
 const EXPLAINED: ReadonlySet<FailureKind> = new Set([
     FailureKind.Offline,
     FailureKind.OtherMember,
@@ -86,6 +87,22 @@ export async function reach(
         throw isUnreachable(error)
             ? new RequestError(error.message, FailureKind.Offline)
             : error;
+    }
+}
+
+export async function reachSoon(
+    input: string,
+    init: RequestInit,
+    request = new AbortController(),
+    fetcher?: Fetcher,
+): Promise<Response> {
+    const silence = setTimeout(() => {
+        request.abort(new DOMException('no answer', 'TimeoutError'));
+    }, ANSWER_BEGINS_WITHIN_MS);
+    try {
+        return await reach(input, { ...init, signal: request.signal }, fetcher);
+    } finally {
+        clearTimeout(silence);
     }
 }
 

@@ -12,6 +12,7 @@ import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
 const URL = '/api/book/snapshot';
 const INTERVAL = 5000;
 const BUILDING_INTERVAL = 1000;
+const LONGEST_SILENCE = 5000;
 const ETAG = '"v1"';
 
 class FakeVisibility implements VisibilitySource {
@@ -46,6 +47,14 @@ function orderAnswer(server: {
 }): Response {
     return Response.json(sampleSnapshot({ manifestSha: server.shown }), {
         headers: { etag: `"${server.shown}"`, [ORDER_HEADER]: server.stored },
+    });
+}
+
+function silent(_input: unknown, init?: RequestInit): Promise<Response> {
+    return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+            reject(init.signal?.reason as DOMException);
+        });
     });
 }
 
@@ -304,12 +313,48 @@ describe('SnapshotClient', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it('gives a silent server up after 5 seconds and asks again', async () => {
+        fetchMock
+            .mockImplementationOnce(silent)
+            .mockResolvedValueOnce(json(sampleSnapshot(), ETAG));
+
+        client.start();
+        await vi.advanceTimersByTimeAsync(LONGEST_SILENCE - 1);
+        await client.refresh();
+        expect(client.getState().status).toBe(SnapshotStatus.Loading);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(client.getState().status).toBe(SnapshotStatus.Unreachable);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        await client.refresh();
+
+        expect(client.getState().status).toBe(SnapshotStatus.Ready);
+    });
+
+    it('waits as long as it takes for a book that is already on its way', async () => {
+        const body = new TransformStream<Uint8Array, Uint8Array>();
+        fetchMock.mockResolvedValueOnce(new Response(body.readable));
+
+        client.start();
+        await vi.advanceTimersByTimeAsync(LONGEST_SILENCE * 10);
+        expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
+        const writer = body.writable.getWriter();
+        void writer.write(
+            new TextEncoder().encode(JSON.stringify(sampleSnapshot())),
+        );
+        void writer.close();
+        await vi.waitFor(() => {
+            expect(client.getState().status).toBe(SnapshotStatus.Ready);
+        });
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
     it('never overlaps requests', async () => {
         const pending = Promise.withResolvers<Response>();
         fetchMock.mockImplementationOnce(() => pending.promise);
 
         client.start();
-        await vi.advanceTimersByTimeAsync(INTERVAL * 5);
+        await vi.advanceTimersByTimeAsync(LONGEST_SILENCE - 1);
         await client.refresh();
 
         expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -319,14 +364,7 @@ describe('SnapshotClient', () => {
     });
 
     it('aborts the request in flight and stops polling on stop', async () => {
-        fetchMock.mockImplementation(
-            (_input, init) =>
-                new Promise<Response>((_resolve, reject) => {
-                    init?.signal?.addEventListener('abort', () => {
-                        reject(new DOMException('aborted', 'AbortError'));
-                    });
-                }),
-        );
+        fetchMock.mockImplementation(silent);
         const listener = vi.fn();
         client.subscribe(listener);
 

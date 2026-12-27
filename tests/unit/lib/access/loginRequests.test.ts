@@ -13,6 +13,7 @@ describe('the requests of the login', () => {
     });
 
     afterEach(() => {
+        vi.useRealTimers();
         vi.unstubAllGlobals();
         send.mockReset();
     });
@@ -26,6 +27,28 @@ describe('the requests of the login', () => {
         await expect(readMemberId()).resolves.toBe(memberId);
         expect(send.mock.calls[0]?.[0]).toBe('/api/auth/get-session');
         expect(send.mock.calls[0]?.[1]?.method).toBeUndefined();
+    });
+
+    it('count a server that stays silent for 5 seconds as out of reach', async () => {
+        vi.useFakeTimers();
+        send.mockImplementation(
+            (_url, init) =>
+                new Promise((_resolve, reject) => {
+                    init?.signal?.addEventListener('abort', () => {
+                        reject(init.signal?.reason as DOMException);
+                    });
+                }),
+        );
+        const failure = vi.fn();
+
+        void readMemberId().catch(failure);
+        await vi.advanceTimersByTimeAsync(4999);
+        expect(failure).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(failure).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ kind: FailureKind.Offline }),
+        );
     });
 
     it('send the email and the password as JSON and hand back the answer', async () => {

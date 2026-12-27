@@ -1,6 +1,6 @@
 import { MEMBER_HEADER } from '~/lib/book/snapshot';
 import { isText, orNull, shape } from '~/lib/guards';
-import { reach, RequestError } from '~/lib/request/requestFailure';
+import { reach, reachSoon, RequestError } from '~/lib/request/requestFailure';
 
 interface Session {
     readonly user: { readonly id: string };
@@ -22,7 +22,7 @@ export async function endSession(memberId: null | string): Promise<void> {
 }
 
 export async function readMemberId(): Promise<null | string> {
-    const response = await reach(`${LOGIN_API}/get-session`, {
+    const response = await reachSoon(`${LOGIN_API}/get-session`, {
         cache: 'no-store',
     });
     expectOk(response);

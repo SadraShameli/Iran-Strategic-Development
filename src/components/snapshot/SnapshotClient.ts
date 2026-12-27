@@ -5,6 +5,7 @@ import {
     MEMBER_HEADER,
     ORDER_HEADER,
 } from '~/lib/book/snapshot';
+import { reachSoon } from '~/lib/request/requestFailure';
 
 export enum SnapshotStatus {
     Loading = 'loading',
@@ -92,11 +93,13 @@ export class SnapshotClient {
         for (const listener of this.#listeners) listener();
     }
 
-    async #fetch(signal: AbortSignal): Promise<Partial<SnapshotState>> {
-        const response = await this.#options.fetch(this.#options.url, {
-            cache: 'no-cache',
-            signal,
-        });
+    async #fetch(request: AbortController): Promise<Partial<SnapshotState>> {
+        const response = await reachSoon(
+            this.#options.url,
+            { cache: 'no-cache' },
+            request,
+            this.#options.fetch,
+        );
         const etag = response.headers.get('etag');
         const isBuilding = response.headers.get(BUILDING_HEADER) === 'true';
         const member = response.headers.get(MEMBER_HEADER);
@@ -168,12 +171,10 @@ export class SnapshotClient {
         const request = new AbortController();
         this.#inFlight = request;
         try {
-            const change = await this.#fetch(request.signal);
-            if (!request.signal.aborted) this.#apply(change);
+            const change = await this.#fetch(request);
+            if (this.#inFlight === request) this.#apply(change);
         } catch {
-            if (!request.signal.aborted) {
-                this.#apply(UNREACHABLE);
-            }
+            if (this.#inFlight === request) this.#apply(UNREACHABLE);
         } finally {
             if (this.#inFlight === request) {
                 this.#inFlight = null;
