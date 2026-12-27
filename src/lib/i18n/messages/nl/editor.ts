@@ -125,7 +125,7 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
             description:
                 'Kies de nieuwe plaats. De nummers van de hoofdstukken veranderen mee.',
             submit: 'Verplaatsen',
-            title: `“<entry>${isolated('{name}')}</entry>” verplaatsen`,
+            title: `“${isolated('{name}')}” verplaatsen`,
         },
         outdated:
             'Het boek is gewijzigd terwijl dit venster openstond. Er is niets verloren: wat u hebt ingevuld, staat er nog.',
@@ -133,11 +133,11 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
             description:
                 'De tekst komt terug zoals hij is. Latere wijzigingen in het boek blijven staan.',
             submit: 'Terugzetten',
-            title: `“<entry>${isolated('{name}')}</entry>” terugzetten in het boek`,
+            title: `“${isolated('{name}')}” terugzetten in het boek`,
         },
         remove: {
             submit: 'Uit het boek halen',
-            title: `“<entry>${isolated('{name}')}</entry>” uit het boek halen?`,
+            title: `“${isolated('{name}')}” uit het boek halen?`,
         },
         rename: {
             submit: 'Naam wijzigen',
@@ -150,10 +150,17 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
         start: {
             description:
                 'Er komt een eigen pagina met deze titel en de editor gaat open. Vanaf dan telt dit als een geschreven onderdeel van het boek.',
-            title: `Beginnen met schrijven aan “<entry>${isolated('{name}')}</entry>”?`,
+            title: `Beginnen met schrijven aan “${isolated('{name}')}”?`,
         },
         title: 'Titel',
         titleNeeded: 'Schrijf eerst een titel.',
+        translations: {
+            dutch: 'Nederlands',
+            english: 'Engels',
+            hint: 'De Engelse en de Nederlandse pagina’s tonen deze. Blijft er een leeg, dan tonen ze de Persische titel.',
+            label: 'Deze naam in andere talen (optioneel)',
+            title: 'De titel in andere talen (optioneel)',
+        },
         typed: {
             description:
                 'Wat u in dit venster hebt getypt, is niet opgeslagen.',

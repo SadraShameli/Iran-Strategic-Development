@@ -1,9 +1,8 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
-import { Persian } from '~/components/book/Persian';
 import {
     type EntryDialogProps,
     EntryField,
@@ -15,6 +14,7 @@ import {
 import type { FrozenTarget } from '~/components/editor/frozenTarget';
 import { KindChoice } from '~/components/editor/KindChoice';
 import { standingPlace } from '~/components/editor/standingPlace';
+import { TranslationFields } from '~/components/editor/TranslationFields';
 import { Button } from '~/components/ui/button';
 import { Label } from '~/components/ui/label';
 import { Switch } from '~/components/ui/switch';
@@ -33,7 +33,15 @@ import {
 import { refOf } from '~/lib/book/editing/structurePlacement';
 import { nameOf, titleOf } from '~/lib/book/editing/structurePlaces';
 import { EntryKind } from '~/lib/book/snapshot';
+import {
+    givenTranslations,
+    isSameTranslations,
+    ownLabel,
+    ownTitle,
+    type Translations,
+} from '~/lib/book/translations';
 import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import { shownText } from '~/lib/i18n/shownBook';
 import type { Translator } from '~/lib/i18n/Translator';
 import { useFormat } from '~/lib/i18n/useFormat';
 
@@ -54,15 +62,26 @@ export function InsertEntryDialog({
     const edit = useEntryEdit(onClose);
     const t = useTranslations('editor');
     const [kind, setKind] = useState(kinds[0] ?? EntryKind.Chapter);
+    const locale = useLocale();
     const [title, setTitle] = useState('');
+    const [titles, setTitles] = useState<Translations>({});
     const [label, setLabel] = useState('');
+    const [labels, setLabels] = useState<Translations>({});
     const [isWriting, setIsWriting] = useState(false);
     const [isAsked, setIsAsked] = useState(false);
     const titleRef = useRef<HTMLInputElement>(null);
     const labelRef = useRef<HTMLInputElement>(null);
     const isNote = kind === EntryKind.Note;
     const placement = placementIn(frozen, position);
-    const names = { label: label.trim(), title: title.trim() };
+    const names = {
+        label: label.trim(),
+        labels: givenTranslations(labels),
+        title: title.trim(),
+        titles: givenTranslations(titles),
+    };
+    const isTyped = Object.values(names).some(
+        (name) => name !== undefined && name !== '',
+    );
 
     const submit = () => {
         setIsAsked(true);
@@ -90,7 +109,10 @@ export function InsertEntryDialog({
                 {
                     entry: frozen.places.newKey(identity, place),
                     isOpened: true,
-                    message: t('edits.added', { title: names.title }),
+                    message: t('edits.added', {
+                        title: shownText(names.title, names.titles, locale)
+                            .text,
+                    }),
                     place: standingPlace(frozen.places.nameOf(place), kind, t),
                 },
             ),
@@ -115,7 +137,7 @@ export function InsertEntryDialog({
                     </Button>
                 ) : null
             }
-            isTyped={names.title !== '' || names.label !== ''}
+            isTyped={isTyped}
             onSubmit={submit}
             submitLabel={t('entry.insert.submit')}
             title={t('entry.insert.title')}
@@ -124,18 +146,25 @@ export function InsertEntryDialog({
                 <KindChoice kind={kind} kinds={kinds} onChange={setKind} />
             ) : null}
             {isNote ? (
-                <EntryField
-                    error={
-                        isAsked && names.label === ''
-                            ? t('entry.labelNeeded')
-                            : null
-                    }
-                    hint={t('entry.labelExample')}
-                    label={t('entry.label')}
-                    onValueChange={setLabel}
-                    ref={labelRef}
-                    value={label}
-                />
+                <>
+                    <EntryField
+                        error={
+                            isAsked && names.label === ''
+                                ? t('entry.labelNeeded')
+                                : null
+                        }
+                        hint={t('entry.labelExample')}
+                        label={t('entry.label')}
+                        onValueChange={setLabel}
+                        ref={labelRef}
+                        value={label}
+                    />
+                    <TranslationFields
+                        label={t('entry.translations.label')}
+                        onChange={setLabels}
+                        translations={labels}
+                    />
+                </>
             ) : null}
             <EntryField
                 error={
@@ -147,6 +176,12 @@ export function InsertEntryDialog({
                 onValueChange={setTitle}
                 ref={titleRef}
                 value={title}
+            />
+            <TranslationFields
+                hint={t('entry.translations.hint')}
+                label={t('entry.translations.title')}
+                onChange={setTitles}
+                translations={titles}
             />
             {kind === EntryKind.Part ? null : (
                 <Label className="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
@@ -190,10 +225,7 @@ export function RemoveEntryDialog({ node, ...dialog }: NodeDialogProps) {
                 );
             }}
             submitLabel={t('entry.remove.submit')}
-            title={t.rich('entry.remove.title', {
-                entry: (entryName) => <Persian>{entryName}</Persian>,
-                name,
-            })}
+            title={t('entry.remove.title', { name })}
             variant="destructive"
         />
     );
@@ -208,13 +240,27 @@ export function RenameEntryDialog({ node, ...dialog }: NodeDialogProps) {
     const t = useTranslations('editor');
     const initial = namesOf(node);
     const [title, setTitle] = useState(initial.title);
+    const [titles, setTitles] = useState(initial.titles);
     const [label, setLabel] = useState(initial.label ?? '');
+    const [labels, setLabels] = useState(initial.labels);
     const titleRef = useRef<HTMLInputElement>(null);
     const labelRef = useRef<HTMLInputElement>(null);
     const hasLabel = initial.label !== null;
     const names = { label: label.trim(), title: title.trim() };
     const isRetitled = names.title !== initial.title;
-    const isChanged = isRetitled || (hasLabel && names.label !== initial.label);
+    const hasNewTitles = !isSameTranslations(
+        givenTranslations(titles),
+        initial.titles,
+    );
+    const hasNewLabels = !isSameTranslations(
+        givenTranslations(labels),
+        initial.labels,
+    );
+    const isChanged =
+        isRetitled ||
+        hasNewTitles ||
+        hasNewLabels ||
+        (hasLabel && names.label !== initial.label);
 
     const submit = () => {
         if (hasLabel && names.label === '') {
@@ -234,8 +280,14 @@ export function RenameEntryDialog({ node, ...dialog }: NodeDialogProps) {
                 {
                     entry: refOf(node),
                     ...(hasLabel && { label: names.label }),
+                    ...(hasNewLabels && {
+                        labels: givenTranslations(labels) ?? {},
+                    }),
                     op: StructureOp.Rename,
                     ...(isRetitled && { title: names.title }),
+                    ...(hasNewTitles && {
+                        titles: givenTranslations(titles) ?? {},
+                    }),
                 },
                 dialog.frozen,
                 { entry: null, message: t('edits.renamed') },
@@ -259,14 +311,23 @@ export function RenameEntryDialog({ node, ...dialog }: NodeDialogProps) {
             title={t('entry.rename.title')}
         >
             {hasLabel ? (
-                <EntryField
-                    error={names.label === '' ? t('entry.labelNeeded') : null}
-                    hint={t('entry.labelExample')}
-                    label={t('entry.label')}
-                    onValueChange={setLabel}
-                    ref={labelRef}
-                    value={label}
-                />
+                <>
+                    <EntryField
+                        error={
+                            names.label === '' ? t('entry.labelNeeded') : null
+                        }
+                        hint={t('entry.labelExample')}
+                        label={t('entry.label')}
+                        onValueChange={setLabel}
+                        ref={labelRef}
+                        value={label}
+                    />
+                    <TranslationFields
+                        label={t('entry.translations.label')}
+                        onChange={setLabels}
+                        translations={labels}
+                    />
+                </>
             ) : null}
             <EntryField
                 error={names.title === '' ? t('entry.titleNeeded') : null}
@@ -274,6 +335,12 @@ export function RenameEntryDialog({ node, ...dialog }: NodeDialogProps) {
                 onValueChange={setTitle}
                 ref={titleRef}
                 value={title}
+            />
+            <TranslationFields
+                hint={t('entry.translations.hint')}
+                label={t('entry.translations.title')}
+                onChange={setTitles}
+                translations={titles}
             />
         </EntryWindow>
     );
@@ -294,10 +361,7 @@ export function StartWritingDialog({ node, ...dialog }: NodeDialogProps) {
                 );
             }}
             submitLabel={t('menu.startWriting')}
-            title={t.rich('entry.start.title', {
-                entry: (entryName) => <Persian>{entryName}</Persian>,
-                name: titleOf(node),
-            })}
+            title={t('entry.start.title', { name: titleOf(node) })}
         />
     );
 }
@@ -305,33 +369,45 @@ export function StartWritingDialog({ node, ...dialog }: NodeDialogProps) {
 function namesOf(node: BookNode): {
     readonly isWritten: boolean;
     readonly label: null | string;
+    readonly labels: Translations;
     readonly title: string;
+    readonly titles: Translations;
 } {
-    if (node.kind === EntryKind.Part) {
-        return { isWritten: false, label: null, title: node.part.title };
-    }
-    const { label, planned, title } = leafEntry(node);
+    const entry = node.kind === EntryKind.Part ? node.part : leafEntry(node);
+    const isNote = node.kind === EntryKind.Note;
     return {
-        isWritten: !planned,
-        label: node.kind === EntryKind.Note ? label : null,
-        title,
+        isWritten: 'planned' in entry && !entry.planned,
+        label: isNote ? ownLabel(entry) : null,
+        labels: isNote ? (entry.labels ?? {}) : {},
+        title: ownTitle(entry),
+        titles: entry.titles ?? {},
     };
 }
 
 function newEntry(
     kind: EntryKind,
-    { label, title }: Readonly<{ label: string; title: string }>,
+    {
+        label,
+        labels,
+        title,
+        titles,
+    }: Readonly<{
+        label: string;
+        labels: Translations | undefined;
+        title: string;
+        titles: Translations | undefined;
+    }>,
     isWriting: boolean,
 ): NewEntry {
     switch (kind) {
         case EntryKind.Chapter: {
-            return { kind, title, write: isWriting };
+            return { kind, title, titles, write: isWriting };
         }
         case EntryKind.Note: {
-            return { kind, label, title, write: isWriting };
+            return { kind, label, labels, title, titles, write: isWriting };
         }
         case EntryKind.Part: {
-            return { kind, title };
+            return { kind, title, titles };
         }
     }
 }

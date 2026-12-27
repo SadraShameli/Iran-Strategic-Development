@@ -121,7 +121,7 @@ export const editorMessages = {
             description:
                 'Choose the new place. The numbers of the chapters change with it.',
             submit: 'Move',
-            title: `Move “<entry>${isolated('{name}')}</entry>”`,
+            title: `Move “${isolated('{name}')}”`,
         },
         outdated:
             'The book was changed while this window was open. Nothing is lost: what you filled in is still here.',
@@ -129,11 +129,11 @@ export const editorMessages = {
             description:
                 'The text comes back as it is. Later changes to the book stay.',
             submit: 'Put back',
-            title: `Put “<entry>${isolated('{name}')}</entry>” back in the book`,
+            title: `Put “${isolated('{name}')}” back in the book`,
         },
         remove: {
             submit: 'Take out of the book',
-            title: `Take “<entry>${isolated('{name}')}</entry>” out of the book?`,
+            title: `Take “${isolated('{name}')}” out of the book?`,
         },
         rename: {
             submit: 'Rename',
@@ -145,10 +145,17 @@ export const editorMessages = {
         start: {
             description:
                 'It gets a page of its own with this title, and the editor opens. From then on it is a written part of the book.',
-            title: `Start writing “<entry>${isolated('{name}')}</entry>”?`,
+            title: `Start writing “${isolated('{name}')}”?`,
         },
         title: 'Title',
         titleNeeded: 'Write a title first.',
+        translations: {
+            dutch: 'Dutch',
+            english: 'English',
+            hint: 'The English and Dutch pages show these. Where one is empty, they show the Persian title.',
+            label: 'This name in other languages (optional)',
+            title: 'The title in other languages (optional)',
+        },
         typed: {
             description: 'What you typed in this window is not saved.',
             keep: 'Keep typing',
