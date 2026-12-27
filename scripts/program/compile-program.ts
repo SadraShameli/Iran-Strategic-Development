@@ -57,10 +57,9 @@ export async function compileProgram({
     };
 
     try {
-        await cp(path.join(built, 'standalone'), staging, {
-            ...COPIED,
-            filter: (source) => !path.basename(source).startsWith('.env'),
-        });
+        const standalone = path.join(built, 'standalone');
+        await dropSettings(standalone);
+        await cp(standalone, staging, COPIED);
         const own = [path.join(output, 'static'), ...assets, ...launch];
         await Promise.all([
             ...own.map((source) => stage(path.join(folder, source))),
@@ -110,6 +109,15 @@ export async function compileProgram({
         process.chdir(app);
         await rm(staging, { recursive: true });
     }
+}
+
+async function dropSettings(folder: string): Promise<void> {
+    const settings = new Glob('**/.env*').scan({
+        absolute: true,
+        cwd: folder,
+        dot: true,
+    });
+    for await (const file of settings) await rm(file);
 }
 
 async function filesIn(pattern: string): Promise<string[]> {
