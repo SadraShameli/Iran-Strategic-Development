@@ -142,6 +142,17 @@ describe('a report', () => {
         });
     });
 
+    it('calls an error by no name that the build has shortened', () => {
+        const typeOf = (type: string) =>
+            cleanReport(reportWith({ exception: { values: [{ type }] } }), {
+                hasWords: false,
+            }).exception?.values?.[0]?.type;
+
+        expect(typeOf('jn')).toBe('Error');
+        expect(typeOf('$a')).toBe('Error');
+        expect(typeOf('ZodError')).toBe('ZodError');
+    });
+
     it('knows a person by the account and the address, and by nothing else', () => {
         expect(cleanReport(FULL, { hasWords: true }).user).toEqual({
             id: 'k3Jx0Zq',

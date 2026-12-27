@@ -55,6 +55,7 @@ const VERSION = /^v\d$/;
 const PRIVATE_PART = /[\d@%]/;
 const PAGE_PATTERN = /\/[[:]/;
 const PLAIN_CODE = /^[A-Z\d_]{2,50}$/;
+const SHORTENED_NAME = /^[\w$]{1,3}$/;
 
 const COLLECT_NOTHING = {
     cookies: false,
@@ -431,7 +432,9 @@ function cleanFailure(
         ...(stacktrace?.frames && {
             stacktrace: { frames: stacktrace.frames.map(cleanFrame) },
         }),
-        ...(type && { type: cleanText(type) }),
+        ...(type && {
+            type: SHORTENED_NAME.test(type) ? 'Error' : cleanText(type),
+        }),
         ...(hasWords && value && { value: cleanText(value) }),
     };
 }
