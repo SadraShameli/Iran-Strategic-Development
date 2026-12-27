@@ -37,7 +37,6 @@ ignorePatterns = [
 ]
 plugins = [
     "./lint/plugin.ts",
-    "eslint-plugin-better-tailwindcss",
     "eslint-plugin-drizzle",
     "eslint-plugin-perfectionist",
     { name = "@next/next-js", specifier = "@next/eslint-plugin-next" },
@@ -1036,15 +1035,6 @@ files = ["**/*.{js,mjs,cjs}"]
 files = ["src/**/*.{ts,tsx}"]
 
 [lint.overrides.rules]
-"better-tailwindcss/enforce-canonical-classes" = [
-    "error",
-    {
-        entryPoint = "src/styles/globals.css",
-        collapse = true,
-        ignore = [],
-        logical = true,
-    },
-]
 "no-restricted-imports" = [
     "error",
     {
@@ -1069,20 +1059,6 @@ files = ["src/**/*.{ts,tsx}"]
     {
         message = "Use async I/O (node:fs/promises, Promise.all, streams): no *Sync calls in runtime code.",
         selector = "CallExpression[callee.property.name=/Sync$/]",
-    },
-]
-
-[[lint.overrides]]
-files = ["tests/**/*.tsx"]
-
-[lint.overrides.rules]
-"better-tailwindcss/enforce-canonical-classes" = [
-    "error",
-    {
-        entryPoint = "src/styles/globals.css",
-        collapse = true,
-        ignore = [],
-        logical = true,
     },
 ]
 

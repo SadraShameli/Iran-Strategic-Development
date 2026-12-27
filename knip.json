@@ -11,7 +11,6 @@
     ],
     "ignoreDependencies": [
         "@next/eslint-plugin-next",
-        "eslint-plugin-better-tailwindcss",
         "eslint-plugin-drizzle",
         "eslint-plugin-perfectionist",
         "eslint-plugin-unicorn"
