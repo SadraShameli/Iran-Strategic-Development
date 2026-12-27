@@ -16,14 +16,28 @@ import { useFormat } from '~/lib/i18n/useFormat';
 export function ResultCard({
     hit,
     href,
+    id,
+    isActive,
     leaf,
-}: Readonly<{ hit: SearchHit; href: string; leaf: BookLeaf | undefined }>) {
+    onMouseMove,
+}: Readonly<{
+    hit: SearchHit;
+    href: string;
+    id: string;
+    isActive: boolean;
+    leaf: BookLeaf | undefined;
+    onMouseMove: () => void;
+}>) {
     const t = useTranslations('search');
     const format = useFormat();
     return (
         <Item
+            aria-selected={isActive}
             asChild
-            className="gap-1.5 bg-card group-aria-selected:border-ring/60 group-aria-selected:bg-accent/40"
+            className="gap-1.5 bg-card aria-selected:border-ring/60 aria-selected:bg-accent/40"
+            id={id}
+            onMouseMove={onMouseMove}
+            role="option"
             size="sm"
             variant="outline"
         >

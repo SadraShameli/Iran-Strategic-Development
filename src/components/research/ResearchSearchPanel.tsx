@@ -302,15 +302,14 @@ export function ResearchSearchPanel({
             )}
             {groups.length > 0 ? (
                 <div
+                    aria-label={t('search.results')}
                     className="min-h-0 flex-1 overflow-y-auto border-t"
+                    id={listId}
                     ref={scroller}
+                    role="listbox"
+                    tabIndex={-1}
                 >
-                    <div
-                        aria-label={t('search.results')}
-                        className="flex w-full max-w-4xl flex-col gap-6 px-(--card-spacing) py-4"
-                        id={listId}
-                        role="listbox"
-                    >
+                    <div className="flex w-full max-w-4xl flex-col gap-6 px-(--card-spacing) py-4">
                         {groups.map(({ group, hits, left, title }) => (
                             <div
                                 aria-label={group.title}
