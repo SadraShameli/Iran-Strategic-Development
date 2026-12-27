@@ -477,13 +477,19 @@ async function placeIn(
     view: JSHandle<EditorView>,
     random: Random,
 ): Promise<{ x: number; y: number }> {
-    const box = await view.evaluate(({ contentDOM }) => {
+    const box = await view.evaluate(({ contentDOM, scrollDOM }) => {
         const lines = [...contentDOM.querySelectorAll('.cm-line')];
         const { left, top, width } = contentDOM.getBoundingClientRect();
+        const frame = scrollDOM.getBoundingClientRect();
         const { bottom } = lines.at(-1)?.getBoundingClientRect() ?? {
             bottom: top,
         };
-        return { bottom: Math.min(bottom, innerHeight), left, top, width };
+        return {
+            bottom: Math.min(bottom, frame.bottom, innerHeight),
+            left,
+            top: Math.max(top, frame.top),
+            width,
+        };
     });
     return {
         x: box.left + 20 + random.below(Math.floor(box.width) - 40),
