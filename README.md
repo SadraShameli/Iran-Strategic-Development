@@ -104,7 +104,7 @@ A log-in lasts 30 days. After 10 tries in 15 minutes an address has to wait.
 3. Turn off open and click tracking in the project, and make a key under **API tokens**.
 4. Fill in **Bounce and complaint forwarding** in the settings of the project with an address that somebody reads. The site knows only that Lettermint took a mail; what did not arrive is told there.
 
-A message is a row in the database before it is sent, is tried again after a failure or a restart, and leaves the database as soon as Lettermint has taken it. The free plan sends 300 mails a month, for the whole team together; the form takes at most 90 a day. When a mail could not be sent, the log of `web` says so without its text, and these commands in the terminal of the `web` container show it:
+A message is a row in the database before it is sent, is tried again after a failure or a restart, and leaves the database as soon as Lettermint has taken it. The free plan sends 300 mails a month, for the whole team together, so this site sends at most 100 in 31 days (`src/server/email/rules.ts`). The form takes at most 90 messages a day; what is over the 100 waits and is sent later, and the log says so once. When a mail could not be sent, the log of `web` says so without its text, and these commands in the terminal of the `web` container show it:
 
 ```sh
 bun server/email.js list
