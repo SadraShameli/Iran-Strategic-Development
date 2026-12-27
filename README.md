@@ -77,7 +77,7 @@ A log-in lasts 30 days. After 10 tries in 15 minutes an address has to wait.
 ssh <server> 'docker inspect --format "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}" "$(docker ps -q --filter label=com.docker.compose.project=<app> --filter label=com.docker.compose.service=database)"'
 ```
 
-Keep `ssh -N -L 5433:<address>:5432 <server>` running, and give the checkout a `DATABASE_URL` with the hosted password and `127.0.0.1:5433` as host. Start with `--dry-run`.
+Keep `ssh -N -L 5433:<address>:5432 <server>` running, and put the address before the one command, first with `--dry-run`: `DATABASE_URL='postgresql://postgres:<password>@127.0.0.1:5433/iran_strategic_development' bun run cli corpus import <folder>`. Never write the hosted address into `.env`: every later command in that checkout, `bun run dev` too, would then work on the live book.
 
 The import names each document after its file name. A document whose name follows no pattern gets a number; to give it a name of its own, pass `--titles <file>`, a JSON list such as `[{ "title": "Watering guide", "kind": "protocol", "slug": "watering-guide" }]`, where `title` is the start of the file name. Pass the same file every time, or the documents get new names and the old ones count as removed.
 
@@ -87,11 +87,19 @@ The import names each document after its file name. A document whose name follow
 
 ```sh
 database="$(docker ps -q --filter label=com.docker.compose.project=<app> --filter label=com.docker.compose.service=database)"
-docker exec "$database" pg_dump --username=postgres --format=custom iran_strategic_development > database.dump
-docker exec -i "$database" pg_restore --username=postgres --dbname=iran_strategic_development --clean --if-exists --single-transaction < database.dump
+file="book-$(date +%Y-%m-%d-%H%M).dump"
+docker exec "$database" pg_dump --username=postgres --format=custom iran_strategic_development > "$file" \
+    && docker exec -i "$database" pg_restore --list < "$file" > /dev/null \
+    && echo "$file is complete"
 ```
 
-The last line restores the backup.
+Only a file that is called complete is a backup. Every run writes a new file, so a run that fails never touches an earlier one.
+
+**Restore a backup** only when the present book may go: this replaces all of it, with its history, the research and the accounts. Make a backup of the present state first.
+
+```sh
+docker exec -i "$database" pg_restore --username=postgres --dbname=iran_strategic_development --clean --if-exists --single-transaction < <file>
+```
 
 ## Layout
 
