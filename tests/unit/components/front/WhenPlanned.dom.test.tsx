@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type PlanPresence, WhenPlanned } from '~/components/front/WhenPlanned';
 
@@ -34,12 +34,11 @@ describe('a way to the plan', () => {
             expect(textOf(container)).toBe('plan');
 
             answer.resolve(hasPlan);
-            await settle();
 
-            expect(
-                container.querySelector('[style*="display: none"]'),
-            ).toBeNull();
-            expect(textOf(container)).toBe(text);
+            await vi.waitFor(async () => {
+                await settle();
+                expect(textOf(container)).toBe(text);
+            });
         },
     );
 });

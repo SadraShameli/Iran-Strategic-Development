@@ -159,9 +159,7 @@ test('a missing page of the dashboard says so inside the dashboard', async ({ pa
     await expect(
         page.getByRole('main').getByText('This page does not exist'),
     ).toBeVisible();
-    await expect(
-        page.locator('[data-slot="sidebar-container"]'),
-    ).toBeVisible();
+    await expect(page.locator('[data-slot="sidebar-container"]')).toBeVisible();
 });
 
 for (const { address, tree } of [

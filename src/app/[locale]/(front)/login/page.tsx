@@ -25,16 +25,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LoginPage({
     searchParams,
 }: PageProps<'/[locale]/login'>) {
-    const [query, locale, t, closing, hasPlan, requestHeaders] = await Promise.all(
-        [
+    const [query, locale, t, closing, hasPlan, requestHeaders] =
+        await Promise.all([
             searchParams,
             getLocale(),
             getTranslations('access'),
             getTranslations('front.closing'),
             hasRequestedPlan(),
             headers(),
-        ],
-    );
+        ]);
     const next = query[NEXT_PARAM];
     const nextPath = safeNextPath(
         typeof next === 'string' ? next : null,

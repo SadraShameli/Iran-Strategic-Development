@@ -17,7 +17,10 @@ const config = defineConfig({
         ],
     },
     test: {
-        env: { DATABASE_URL: UNREACHABLE_DATABASE },
+        env: {
+            BETTER_AUTH_URL: 'http://localhost:3000',
+            DATABASE_URL: UNREACHABLE_DATABASE,
+        },
         exclude: ['**/node_modules/**', '**/.next/**'],
         projects: [
             {
