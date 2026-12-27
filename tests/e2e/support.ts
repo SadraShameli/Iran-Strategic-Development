@@ -27,7 +27,7 @@ const CONTENT = '/api/book/content';
 const STILL_FRAMES = 10;
 const READ_ONLY_POSTS = new Set(['/api/book/check']);
 const SHAPE_ONLY = '3';
-const IS_OVER = /Test ended|has been closed/u;
+const IS_OVER = /Test ended|has been closed|has been disposed/u;
 
 export const SNAPSHOT = '/api/book/snapshot';
 export const VISITOR = { cookies: [], origins: [] };
