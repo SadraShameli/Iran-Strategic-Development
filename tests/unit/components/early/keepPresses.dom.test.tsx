@@ -111,6 +111,60 @@ describe('presses before the page has its code', () => {
         expect(done).toHaveBeenCalledExactlyOnceWith('menu');
     });
 
+    describe('on a part that gets its code later than the page', () => {
+        let isAnswering = false;
+
+        beforeEach(() => {
+            isAnswering = false;
+            document.addEventListener(
+                'pointercancel',
+                (event) => {
+                    if (!isAnswering) event.stopPropagation();
+                },
+                { capture: true },
+            );
+        });
+
+        it('wait for that part', () => {
+            press(part('<button id="search">Search</button>'));
+
+            start();
+            vi.advanceTimersByTime(2000);
+            expect(done).not.toHaveBeenCalled();
+
+            isAnswering = true;
+            vi.advanceTimersByTime(100);
+            expect(done).toHaveBeenCalledExactlyOnceWith('search');
+        });
+
+        it('are kept too when the page itself is ready already', () => {
+            start();
+            const search = part('<button id="search">Search</button>');
+            press(search);
+            vi.advanceTimersByTime(2000);
+            expect(done).not.toHaveBeenCalled();
+
+            isAnswering = true;
+            vi.advanceTimersByTime(100);
+            expect(done).toHaveBeenCalledExactlyOnceWith('search');
+
+            done.mockReset();
+            press(search);
+            expect(done).toHaveBeenCalledExactlyOnceWith('search');
+        });
+
+        it('say after 20 seconds that this part is missing', () => {
+            press(part('<button id="search">Search</button>'));
+            start();
+            expect(message()?.hidden).toBe(true);
+
+            vi.advanceTimersByTime(LONGEST_WAIT + 100);
+
+            expect(message()?.hidden).toBe(false);
+            expect(done).not.toHaveBeenCalled();
+        });
+    });
+
     it('are done in their turn, a link after the press before it', () => {
         const link = part('<a href="#plan" id="plan">Plan</a>');
         press(part('<button id="theme">Theme</button>'));

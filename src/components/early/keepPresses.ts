@@ -16,12 +16,16 @@ export function keepPresses({
         'input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [contenteditable="true"]';
     const SITE_SCRIPTS = '/_next/';
     const WAITING = '[aria-busy="true"]';
+    const HARMLESS = 'pointercancel';
+    const ASK_AGAIN_MS = 50;
     const LONGEST_WAIT_MS = 20_000;
 
     let kept: Element[] = [];
     let isReady = false;
     let isMissing = false;
     let isScriptLost = false;
+    let endsAt = 0;
+    let nextTry: ReturnType<typeof setTimeout> | undefined;
     const fetchedAgain = new Set<string>();
 
     const missingPart = () =>
@@ -40,6 +44,17 @@ export function keepPresses({
         const taken = kept;
         kept = [];
         return taken;
+    };
+
+    const isAnswering = (control: Element) => {
+        let hasArrived = false;
+        const arrive = () => {
+            hasArrived = true;
+        };
+        control.addEventListener(HARMLESS, arrive, { capture: true });
+        control.dispatchEvent(new PointerEvent(HARMLESS, { bubbles: true }));
+        control.removeEventListener(HARMLESS, arrive, { capture: true });
+        return hasArrived;
     };
 
     const isWriting = () => document.activeElement?.matches(WRITTEN) ?? false;
@@ -78,10 +93,31 @@ export function keepPresses({
         setTimeout(pressInTurn, 0, rest);
     };
 
+    const answerKept = () => {
+        clearTimeout(nextTry);
+        const isWaiting = kept.some(
+            (control) => control.isConnected && !isAnswering(control),
+        );
+        if (isWaiting && performance.now() < endsAt) {
+            nextTry = setTimeout(answerKept, ASK_AGAIN_MS);
+            return;
+        }
+        const waiting = takeKept();
+        if (isWaiting) {
+            explain();
+            return;
+        }
+        const opener = waiting.findLast((control) => isOpener(control));
+        pressInTurn(
+            waiting.filter(
+                (control) => control === opener || !isOpener(control),
+            ),
+        );
+    };
+
     const keep = (event: MouseEvent) => {
         const { target } = event;
         if (
-            isReady ||
             !event.isTrusted ||
             event.button !== 0 ||
             event.metaKey ||
@@ -95,6 +131,9 @@ export function keepPresses({
         }
         const control = controlOf(target);
         if (!control) return;
+        if (isReady && (performance.now() > endsAt || isAnswering(control))) {
+            return;
+        }
         event.preventDefault();
         event.stopImmediatePropagation();
         if (isMissing) {
@@ -105,6 +144,7 @@ export function keepPresses({
             kept = kept.filter((earlier) => earlier !== control);
         }
         kept.push(control);
+        if (isReady) answerKept();
     };
 
     const hasWritten = () =>
@@ -162,15 +202,10 @@ export function keepPresses({
 
     const start = () => {
         isReady = true;
+        endsAt = performance.now() + LONGEST_WAIT_MS;
         const message = missingPart();
         if (message) message.hidden = true;
-        const waiting = takeKept();
-        const opener = waiting.findLast((control) => isOpener(control));
-        pressInTurn(
-            waiting.filter(
-                (control) => control === opener || !isOpener(control),
-            ),
-        );
+        answerKept();
     };
 
     document.addEventListener(readyEvent, start);
