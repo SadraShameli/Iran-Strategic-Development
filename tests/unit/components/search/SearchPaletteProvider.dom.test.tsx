@@ -1,4 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    focus,
+    mount,
+    type Mounted,
+    press,
+    settle,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import {
@@ -13,19 +28,6 @@ import {
 } from '~/components/search/SearchPalette';
 import { SidebarProvider } from '~/components/ui/sidebar';
 import { Locale } from '~/lib/i18n/Locale';
-
-import {
-    click,
-    focus,
-    mount,
-    type Mounted,
-    press,
-    settle,
-    textOf,
-    type,
-} from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 const push = vi.hoisted(() => vi.fn());
 const address = vi.hoisted(() => ({ pathname: '/dashboard' }));

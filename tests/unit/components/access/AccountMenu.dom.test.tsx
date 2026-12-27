@@ -1,14 +1,5 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import type { DashboardAccount } from '~/components/access/dashboardAccount';
-
-import { AccountMenu } from '~/components/access/AccountMenu';
-import { FrontFooter } from '~/components/front/FrontFooter';
-import { Locale } from '~/lib/i18n/Locale';
-import { RequestError } from '~/lib/request/requestFailure';
-import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
-
 import {
     click,
     mount,
@@ -17,7 +8,15 @@ import {
     roleNamed,
     settle,
     textOf,
-} from '../dom';
+} from '~tests/unit/components/dom';
+
+import type { DashboardAccount } from '~/components/access/dashboardAccount';
+
+import { AccountMenu } from '~/components/access/AccountMenu';
+import { FrontFooter } from '~/components/front/FrontFooter';
+import { Locale } from '~/lib/i18n/Locale';
+import { RequestError } from '~/lib/request/requestFailure';
+import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
 
 const auth = vi.hoisted(() => ({ endSession: vi.fn(), hasSession: vi.fn() }));
 const place = vi.hoisted(() => ({ pathname: '/' }));

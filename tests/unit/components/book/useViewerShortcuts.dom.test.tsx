@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted, press } from '~tests/unit/components/dom';
 
 import { ViewerCommand } from '~/components/book/viewer/shortcuts';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
@@ -6,8 +7,6 @@ import {
     isShortcutTarget,
     useViewerShortcuts,
 } from '~/hooks/useViewerShortcuts';
-
-import { mount, type Mounted, press } from '../dom';
 
 function Harness({
     handlers,

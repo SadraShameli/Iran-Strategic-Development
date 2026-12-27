@@ -1,13 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import { SaveState } from '~/components/editor/EditorSession';
-import {
-    EditorToolbar,
-    type EditorToolbarProps,
-} from '~/components/editor/EditorToolbar';
-import { MarkdownCommand } from '~/lib/book/editing/markdownCommands';
-import { Locale } from '~/lib/i18n/Locale';
-
 import {
     click,
     mount,
@@ -16,8 +7,16 @@ import {
     roleNamed,
     settle,
     textOf,
-} from '../dom';
-import { hideTools } from '../hiddenTools';
+} from '~tests/unit/components/dom';
+import { hideTools } from '~tests/unit/components/hiddenTools';
+
+import { SaveState } from '~/components/editor/EditorSession';
+import {
+    EditorToolbar,
+    type EditorToolbarProps,
+} from '~/components/editor/EditorToolbar';
+import { MarkdownCommand } from '~/lib/book/editing/markdownCommands';
+import { Locale } from '~/lib/i18n/Locale';
 
 function button(name: string): HTMLButtonElement | null {
     return (

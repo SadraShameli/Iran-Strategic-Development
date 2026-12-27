@@ -1,4 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+    type BookProject,
+    buildSuccessfully,
+    canBuildBooks,
+    PROJECT_TIMEOUT_MS,
+    startProject,
+} from '~tests/stubs/bookProject';
 
 import { HALF_SPACE } from '~/lib/book/characters';
 import { chapterLabel, partLabel } from '~/lib/book/labels';
@@ -6,14 +13,6 @@ import { Outline } from '~/lib/book/outline';
 import { resolveSelector, SelectorKind } from '~/lib/book/selector';
 import { type BookSnapshot, EntryKind } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
-
-import {
-    type BookProject,
-    buildSuccessfully,
-    canBuildBooks,
-    PROJECT_TIMEOUT_MS,
-    startProject,
-} from '../stubs/bookProject';
 
 const PARTS = 10;
 const CHAPTERS_PER_PART = 15;

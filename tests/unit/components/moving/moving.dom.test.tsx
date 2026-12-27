@@ -2,12 +2,11 @@ import type { ReactNode } from 'react';
 
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import { MovingProvider } from '~/components/moving/MovingProvider';
 import { Locale } from '~/lib/i18n/Locale';
 import { useMove } from '~/lib/i18n/moving';
-
-import { click, mount, type Mounted, textOf } from '../dom';
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 

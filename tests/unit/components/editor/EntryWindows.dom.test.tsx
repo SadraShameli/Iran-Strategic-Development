@@ -1,5 +1,21 @@
 import { act } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    focus,
+    mount,
+    type Mounted,
+    press,
+    roleNamed,
+    settle,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
+import { MANIFEST_SHA, sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    controlledSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 
@@ -15,19 +31,6 @@ import { titleOf } from '~/lib/book/editing/structurePlaces';
 import { EntryKind } from '~/lib/book/snapshot';
 import { withoutDirectionMarks } from '~/lib/i18n/bidi';
 
-import {
-    click,
-    focus,
-    mount,
-    type Mounted,
-    press,
-    roleNamed,
-    settle,
-    textOf,
-    type,
-} from '../dom';
-import { MANIFEST_SHA, sampleSnapshot } from '../fixtures';
-import { controlledSnapshotClient, WithSnapshot } from '../seededSnapshot';
 import {
     fakeBookServer,
     NEXT_MANIFEST_SHA,

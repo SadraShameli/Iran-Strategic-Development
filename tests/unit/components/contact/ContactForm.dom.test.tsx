@@ -8,6 +8,14 @@ import {
     it,
     vi,
 } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
 
 import { ContactForm } from '~/components/contact/ContactForm';
 import { leftToRight } from '~/lib/i18n/bidi';
@@ -15,8 +23,6 @@ import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import { CONTACT_EMAIL } from '~/lib/site/contact';
 import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactLimits';
-
-import { click, mount, type Mounted, settle, textOf, type } from '../dom';
 
 const NOTE = 'چه گیاهی برای بالکن رو به شمال خوب است؟\nسپاس';
 const EMAIL = 'mina@example.org';

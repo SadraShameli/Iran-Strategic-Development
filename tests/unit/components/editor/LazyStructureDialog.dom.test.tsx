@@ -1,14 +1,24 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { AddEntryButton } from '~/components/editor/AddEntryButton';
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 
-import { click, mount, type Mounted, press, settle, textOf } from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 import { fakeBookServer } from './fakeBookServer';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));

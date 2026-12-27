@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import { DraftAlert } from '~/components/editor/DraftAlert';
-
-import { click, mount, type Mounted, textOf } from '../dom';
 
 const DRAFT = {
     baseSha: 'a'.repeat(64),

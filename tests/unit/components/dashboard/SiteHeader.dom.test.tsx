@@ -1,5 +1,22 @@
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    focus,
+    mount,
+    type Mounted,
+    press,
+    roleNamed,
+    textOf,
+} from '~tests/unit/components/dom';
+import {
+    failedSnapshot,
+    sampleSnapshot,
+} from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import type { DashboardAccount } from '~/components/access/dashboardAccount';
 
@@ -24,18 +41,6 @@ import { leftToRight } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import { tabTitle } from '~/lib/site/tabTitle';
-
-import {
-    click,
-    focus,
-    mount,
-    type Mounted,
-    press,
-    roleNamed,
-    textOf,
-} from '../dom';
-import { failedSnapshot, sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 const address = vi.hoisted(() => ({ pathname: '/dashboard', search: '' }));
 

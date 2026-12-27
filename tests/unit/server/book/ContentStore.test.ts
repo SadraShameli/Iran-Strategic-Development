@@ -5,6 +5,11 @@ import {
     startEmptyDatabase,
 } from '~tests/stubs/sampleBook';
 import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
+import {
+    DATABASE_TIMEOUT_MS,
+    emptyTables,
+    whileSomeoneElse,
+} from '~tests/unit/server/siteDatabase';
 
 import { compareText } from '~/lib/book/compareText';
 import { RevisionKind } from '~/lib/book/revisionKind';
@@ -17,12 +22,6 @@ import {
     SaveStatus,
 } from '~/server/book/ContentStore';
 import { bookFiles, bookRevisions } from '~/server/db/schema';
-
-import {
-    DATABASE_TIMEOUT_MS,
-    emptyTables,
-    whileSomeoneElse,
-} from '../siteDatabase';
 
 const BYTE_ORDER_MARK = '\u{FEFF}';
 const FILE = 'content/book/part-1/soil.md';

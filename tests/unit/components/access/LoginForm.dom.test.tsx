@@ -1,12 +1,17 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
 
 import { LoginForm } from '~/components/access/LoginForm';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import { CONTACT_PATH } from '~/lib/site/contact';
-
-import { click, mount, type Mounted, textOf, type } from '../dom';
 
 const signIn = vi.hoisted(() => vi.fn());
 

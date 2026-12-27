@@ -1,5 +1,19 @@
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    focus,
+    mount,
+    type Mounted,
+    press,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import type { FileVersion } from '~/components/editor/BookApi';
 
@@ -13,17 +27,6 @@ import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import { Locale } from '~/lib/i18n/Locale';
 
-import {
-    click,
-    focus,
-    mount,
-    type Mounted,
-    press,
-    settle,
-    textOf,
-} from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 import { fakeBookServer, type SentRequest } from './fakeBookServer';
 
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));

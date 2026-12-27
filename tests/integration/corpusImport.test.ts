@@ -4,6 +4,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+    type SampleDatabase,
+    startEmptyDatabase,
+} from '~tests/stubs/sampleBook';
+import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
+import { writeDocx } from '~tests/stubs/writeDocx';
 
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import { FileChange } from '~/lib/book/corpus/researchArchive';
@@ -17,10 +23,6 @@ import {
     ResearchImporter,
 } from '~/server/book/ResearchImporter';
 import { ResearchLibrary } from '~/server/book/ResearchLibrary';
-
-import { type SampleDatabase, startEmptyDatabase } from '../stubs/sampleBook';
-import { ThrowawayPostgres } from '../stubs/ThrowawayPostgres';
-import { writeDocx } from '../stubs/writeDocx';
 
 const run = promisify(execFile);
 const HOOK_TIMEOUT_MS = 180_000;

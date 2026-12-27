@@ -1,10 +1,9 @@
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { withMessages } from '~tests/stubs/withMessages';
+import { mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import { HydratedEditor } from '~/components/editor/HydratedEditor';
-
-import { mount, type Mounted, textOf } from '../dom';
 
 vi.mock('~/components/editor/ChapterEditor', () => ({
     ChapterEditor: () => <button type="button">History</button>,

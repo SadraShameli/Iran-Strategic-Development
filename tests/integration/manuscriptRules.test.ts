@@ -2,12 +2,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { writeDocx } from '~tests/stubs/writeDocx';
 
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import { cleanDocument } from '~/lib/book/rules/rulesByKind';
 import { PandocMarkdown } from '~/server/book/PandocMarkdown';
-
-import { writeDocx } from '../stubs/writeDocx';
 
 const DRAFT = `# **فصل ششم**
 

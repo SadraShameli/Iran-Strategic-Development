@@ -9,15 +9,6 @@ import {
     it,
     vi,
 } from 'vitest';
-
-import { ChapterEditor } from '~/components/editor/ChapterEditor';
-import { EditingProvider } from '~/components/editor/EditingProvider';
-import { EntryActions } from '~/components/editor/EntryActions';
-import { structureDialog } from '~/components/editor/LazyStructureDialog';
-import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
-import { bookLeaves, bookStructure } from '~/lib/book/editing/bookStructure';
-import { titleOf } from '~/lib/book/editing/structurePlaces';
-
 import {
     click,
     mount,
@@ -27,9 +18,21 @@ import {
     settle,
     textOf,
     type,
-} from '../dom';
-import { MANIFEST_SHA, sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
+} from '~tests/unit/components/dom';
+import { MANIFEST_SHA, sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
+
+import { ChapterEditor } from '~/components/editor/ChapterEditor';
+import { EditingProvider } from '~/components/editor/EditingProvider';
+import { EntryActions } from '~/components/editor/EntryActions';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
+import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
+import { bookLeaves, bookStructure } from '~/lib/book/editing/bookStructure';
+import { titleOf } from '~/lib/book/editing/structurePlaces';
+
 import { fakeBookServer, type SentRequest } from './fakeBookServer';
 
 vi.mock('next/navigation', () => ({

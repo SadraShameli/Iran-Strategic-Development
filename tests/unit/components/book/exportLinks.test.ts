@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { exportLinks, pageRangeHref } from '~/components/book/exportLinks';
 import { Locale } from '~/lib/i18n/Locale';
 import { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { textIn } from '~/lib/i18n/textIn';
-
-import { sampleSnapshot } from '../fixtures';
 
 const snapshot = sampleSnapshot();
 

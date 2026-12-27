@@ -1,11 +1,10 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted } from '~tests/unit/components/dom';
 
 import type { ViewerTarget } from '~/components/book/viewer/types';
 
 import { type BookHistoryViewer, useBookHistory } from '~/hooks/useBookHistory';
-
-import { mount, type Mounted } from '../dom';
 
 class FakeViewer implements BookHistoryViewer {
     #jump: ((from: ViewerTarget) => void) | null = null;

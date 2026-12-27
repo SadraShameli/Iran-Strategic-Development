@@ -1,10 +1,9 @@
 import { act } from 'react';
 import { expect, it, vi } from 'vitest';
+import { click, mount, settle, textOf } from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { OverviewCharts } from '~/components/overview/OverviewCharts';
-
-import { click, mount, settle, textOf } from '../dom';
-import { sampleSnapshot } from '../fixtures';
 
 vi.mock('next/navigation', async () => ({
     ...(await import('~tests/stubs/addressBar')),

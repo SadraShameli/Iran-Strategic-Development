@@ -1,14 +1,6 @@
 import { EditorView } from '@codemirror/view';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { BookApi, type StoredFile } from '~/components/editor/BookApi';
-import { ChapterEditor } from '~/components/editor/ChapterEditor';
-import { EditingProvider } from '~/components/editor/EditingProvider';
-import { SnapshotClient } from '~/components/snapshot/SnapshotClient';
-import { toast } from '~/components/ui/toast';
-import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
-
 import {
     click,
     mount,
@@ -17,9 +9,20 @@ import {
     settle,
     textOf,
     type,
-} from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
+
+import { BookApi, type StoredFile } from '~/components/editor/BookApi';
+import { ChapterEditor } from '~/components/editor/ChapterEditor';
+import { EditingProvider } from '~/components/editor/EditingProvider';
+import { SnapshotClient } from '~/components/snapshot/SnapshotClient';
+import { toast } from '~/components/ui/toast';
+import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
+
 import { fakeBookServer, type SentRequest } from './fakeBookServer';
 
 vi.mock('next/navigation', () => ({

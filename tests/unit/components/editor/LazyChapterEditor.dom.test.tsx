@@ -1,11 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import {
     chapterEditor,
     LazyChapterEditor,
 } from '~/components/editor/LazyChapterEditor';
-
-import { click, mount, type Mounted, settle, textOf } from '../dom';
 
 vi.mock('~/components/editor/ChapterEditor', () => {
     throw new Error('offline');

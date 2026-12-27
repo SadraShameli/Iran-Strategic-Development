@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { manuscriptOf } from '../book/manuscriptFixtures';
+import { manuscriptOf } from '~tests/unit/server/book/manuscriptFixtures';
 
 const MINUTE = 60_000;
 const NOW = Date.UTC(2026, 11, 24);

@@ -1,5 +1,13 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    mount,
+    type Mounted,
+    press,
+    roleNamed,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import type { StoryState } from '~/components/front/StoryState';
 
@@ -12,8 +20,6 @@ import { StoryProvider, useStory } from '~/components/front/StoryProvider';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
-
-import { mount, type Mounted, press, roleNamed, settle, textOf } from '../dom';
 
 const address = vi.hoisted(() => ({ pathname: '/' }));
 

@@ -1,13 +1,15 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { goTo } from '~tests/stubs/addressBar';
+import { mount, type Mounted, settle, type } from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { SearcherProvider } from '~/components/search/SearcherProvider';
 import { SearchView } from '~/components/search/SearchView';
-
-import { mount, type Mounted, settle, type } from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 

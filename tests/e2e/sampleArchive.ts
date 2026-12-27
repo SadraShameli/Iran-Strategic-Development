@@ -1,7 +1,6 @@
 import { appendFile, cp, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-
-import { SAMPLE_BOOK } from '../stubs/sampleBook';
+import { SAMPLE_BOOK } from '~tests/stubs/sampleBook';
 
 const EXTRA_DOCUMENTS = 24;
 const FIXTURE_DOCUMENTS = 8;

@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { goTo } from '~tests/stubs/addressBar';
+import { mount, type Mounted, press, textOf } from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { FindingsTable } from '~/components/overview/FindingsTable';
 import { Severity } from '~/lib/book/checks/Check';
 import { withoutDirectionMarks } from '~/lib/i18n/bidi';
-
-import { mount, type Mounted, press, textOf } from '../dom';
-import { sampleSnapshot } from '../fixtures';
 
 vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 

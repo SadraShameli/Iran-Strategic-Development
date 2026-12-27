@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { mount, type Mounted, press, textOf } from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { ViewerProvider } from '~/components/book/ViewerProvider';
 import { LocationCrumbs } from '~/components/dashboard/LocationCrumbs';
@@ -7,9 +9,6 @@ import { bookStructure } from '~/lib/book/editing/bookStructure';
 import { Outline } from '~/lib/book/outline';
 import { navTree } from '~/lib/book/outlineTree';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { mount, type Mounted, press, textOf } from '../dom';
-import { sampleSnapshot } from '../fixtures';
 
 const outline = Outline.fromSnapshot(sampleSnapshot());
 const tree = navTree(bookStructure(sampleSnapshot()));

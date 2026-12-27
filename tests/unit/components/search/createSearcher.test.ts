@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot, VERSION_B } from '~tests/unit/components/fixtures';
 
 import { createSearcher } from '~/components/search/createSearcher';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
-
-import { sampleSnapshot, VERSION_B } from '../fixtures';
 
 const request = { limit: 10, mode: MatchMode.Substring, query: 'باغچه' };
 

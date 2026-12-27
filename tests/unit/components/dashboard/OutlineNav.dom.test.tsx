@@ -1,4 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    leave,
+    mount,
+    type Mounted,
+    point,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import {
@@ -12,18 +26,6 @@ import { SidebarProvider } from '~/components/ui/sidebar';
 import { EntryKind } from '~/lib/book/snapshot';
 import { isolated } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
-
-import {
-    click,
-    leave,
-    mount,
-    type Mounted,
-    point,
-    settle,
-    textOf,
-} from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 const snapshot = sampleSnapshot();
 const client = await seededSnapshotClient(snapshot);

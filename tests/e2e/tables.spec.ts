@@ -1,8 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { STALE_REFERENCE } from '~tests/stubs/sampleBook';
+
 import { isolated } from '~/lib/i18n/bidi';
 
-import { STALE_REFERENCE } from '../stubs/sampleBook';
 import { SAMPLE_DOCUMENTS } from './sampleArchive';
 import { editHref, expect, required, staleChapter, test } from './support';
 

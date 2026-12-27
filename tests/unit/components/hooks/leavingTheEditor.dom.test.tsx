@@ -2,12 +2,18 @@ import Link from 'next/link';
 import { act } from 'react';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    roleNamed,
+    settle,
+} from '~tests/unit/components/dom';
 
 import { AccountMenu } from '~/components/access/AccountMenu';
 import { type LeaveGuard, useLeaveGuard } from '~/hooks/useLeaveGuard';
 import { RequestError } from '~/lib/request/requestFailure';
-
-import { click, mount, type Mounted, press, roleNamed, settle } from '../dom';
 
 const auth = vi.hoisted(() => ({ endSession: vi.fn() }));
 

@@ -1,14 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { goTo, push } from '~tests/stubs/addressBar';
-
-import { OutlineNav } from '~/components/dashboard/OutlineNav';
-import { EditingProvider } from '~/components/editor/EditingProvider';
-import { FilePicker } from '~/components/editor/FilePicker';
-import { structureDialog } from '~/components/editor/LazyStructureDialog';
-import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
-import { NoBookYet } from '~/components/snapshot/NoBookYet';
-import { manifestChanged } from '~/lib/book/editing/editRefusals';
-
 import {
     click,
     mount,
@@ -17,10 +8,21 @@ import {
     settle,
     textOf,
     type,
-} from '../dom';
-import { fakeBookServer } from '../editor/fakeBookServer';
-import { newInstallation } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
+} from '~tests/unit/components/dom';
+import { fakeBookServer } from '~tests/unit/components/editor/fakeBookServer';
+import { newInstallation } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
+
+import { OutlineNav } from '~/components/dashboard/OutlineNav';
+import { EditingProvider } from '~/components/editor/EditingProvider';
+import { FilePicker } from '~/components/editor/FilePicker';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
+import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
+import { NoBookYet } from '~/components/snapshot/NoBookYet';
+import { manifestChanged } from '~/lib/book/editing/editRefusals';
 
 vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 

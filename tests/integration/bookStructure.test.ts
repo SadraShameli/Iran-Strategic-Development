@@ -1,4 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+    type BookProject,
+    buildSuccessfully,
+    canBuildBooks,
+    PROJECT_TIMEOUT_MS,
+    startProject,
+} from '~tests/stubs/bookProject';
 
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import {
@@ -18,14 +25,6 @@ import {
 import { BookHistory } from '~/server/book/BookHistory';
 import { ExportStatus } from '~/server/book/Exporter';
 import { PdfReader } from '~/server/book/PdfReader';
-
-import {
-    type BookProject,
-    buildSuccessfully,
-    canBuildBooks,
-    PROJECT_TIMEOUT_MS,
-    startProject,
-} from '../stubs/bookProject';
 
 const AUTHOR = 'Reader';
 

@@ -9,13 +9,19 @@ import {
     vi,
 } from 'vitest';
 import { goTo, push } from '~tests/stubs/addressBar';
+import {
+    click,
+    mount,
+    type Mounted,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
 
 import { documentView } from '~/components/research/documentView';
 import { ResearchView } from '~/components/research/ResearchView';
 import { rememberedPlace, rememberPlace } from '~/lib/history/historyEntry';
 import { KeptPlace } from '~/lib/scroll/keptPlace';
 
-import { click, mount, type Mounted, textOf, type } from '../dom';
 import { sampleDocument, sampleIndex } from './researchSample';
 
 vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));

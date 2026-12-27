@@ -2,6 +2,15 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+    importContent,
+    LONG_RESEARCH_IDS,
+    SAMPLE_BOOK,
+    type SampleDatabase,
+    STALE_REFERENCE,
+    startSampleDatabase,
+} from '~tests/stubs/sampleBook';
+import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
 
 import { BookCheckCode } from '~/lib/book/checks/bookCheckCodes';
 import { BOOK_CHECKS } from '~/lib/book/checks/bookChecks';
@@ -12,16 +21,6 @@ import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { BookHistory } from '~/server/book/BookHistory';
 import { ContentStore, SaveStatus } from '~/server/book/ContentStore';
 import { ResearchLibrary } from '~/server/book/ResearchLibrary';
-
-import {
-    importContent,
-    LONG_RESEARCH_IDS,
-    SAMPLE_BOOK,
-    type SampleDatabase,
-    STALE_REFERENCE,
-    startSampleDatabase,
-} from '../stubs/sampleBook';
-import { ThrowawayPostgres } from '../stubs/ThrowawayPostgres';
 
 const HOOK_TIMEOUT_MS = 180_000;
 const isDockerReady = await ThrowawayPostgres.isAvailable();

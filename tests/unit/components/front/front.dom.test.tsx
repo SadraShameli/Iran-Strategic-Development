@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { click, mount, type Mounted } from '~tests/unit/components/dom';
 
 import { Claim } from '~/components/front/Claim';
 import { CountUp } from '~/components/front/CountUp';
@@ -12,8 +13,6 @@ import { claimBeats } from '~/components/front/scene/timeline';
 import { StoryProvider } from '~/components/front/StoryProvider';
 import { type FrontPlan, shownPlan } from '~/lib/front/frontPlan';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { click, mount, type Mounted } from '../dom';
 
 const PLAN: FrontPlan = {
     countries: 2,

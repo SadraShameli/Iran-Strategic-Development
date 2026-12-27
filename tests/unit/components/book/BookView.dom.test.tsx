@@ -1,15 +1,23 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    controlledSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import type { ViewerState, ViewerTarget } from '~/components/book/viewer/types';
 
 import { BookView } from '~/components/book/BookView';
 import { INITIAL_VIEWER_STATE } from '~/components/book/viewer/PdfViewerController';
 import { ViewerStatus } from '~/components/book/viewer/types';
-
-import { click, mount, type Mounted, settle, textOf } from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { controlledSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 interface Hit {
     readonly page: number;

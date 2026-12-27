@@ -21,6 +21,10 @@ import {
     researchFixture,
     writeResearchArchive,
 } from '~tests/unit/lib/book/research/researchFixtures';
+import {
+    DATABASE_TIMEOUT_MS,
+    emptyTables,
+} from '~tests/unit/server/siteDatabase';
 
 import type { ResearchRecord } from '~/lib/book/research/researchRecord';
 import type { ResearchSearchRequest } from '~/lib/book/research/researchSearch';
@@ -37,8 +41,6 @@ import { ResearchArchive } from '~/server/book/ResearchArchive';
 import { ResearchLibrary } from '~/server/book/ResearchLibrary';
 import { ResearchTexts } from '~/server/book/ResearchTexts';
 import { bookFiles, researchDocuments } from '~/server/db/schema';
-
-import { DATABASE_TIMEOUT_MS, emptyTables } from '../siteDatabase';
 
 const BYTE_ORDER_MARK = '\u{FEFF}';
 const MANIFEST_FILE = 'content/book/book.yml';

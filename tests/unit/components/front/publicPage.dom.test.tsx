@@ -1,5 +1,14 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    settle,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
 
 import type { StoryState } from '~/components/front/StoryState';
 import type { ShownPlan } from '~/lib/front/frontPlan';
@@ -12,16 +21,6 @@ import { PlanParts } from '~/components/front/PlanParts';
 import { StoryProvider, useStory } from '~/components/front/StoryProvider';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
-
-import {
-    click,
-    mount,
-    type Mounted,
-    press,
-    settle,
-    textOf,
-    type,
-} from '../dom';
 
 vi.mock('~/lib/access/loginRequests', () => ({
     hasSession: () => Promise.resolve(false),

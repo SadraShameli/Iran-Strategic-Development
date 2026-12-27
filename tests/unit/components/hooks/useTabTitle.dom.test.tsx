@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { mount, type Mounted } from '~tests/unit/components/dom';
 
 import { useTabTitle } from '~/hooks/useTabTitle';
-
-import { mount, type Mounted } from '../dom';
 
 const SITE = 'Iran Strategic Development';
 

@@ -1,4 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+    type BookProject,
+    buildSuccessfully,
+    canBuildBooks,
+    PROJECT_TIMEOUT_MS,
+    startProject,
+} from '~tests/stubs/bookProject';
 
 import type { BookSnapshot } from '~/lib/book/snapshot';
 
@@ -6,14 +13,6 @@ import { BookSearch } from '~/lib/book/search/BookSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { HighlightService } from '~/server/book/HighlightService';
 import { PdfReader } from '~/server/book/PdfReader';
-
-import {
-    type BookProject,
-    buildSuccessfully,
-    canBuildBooks,
-    PROJECT_TIMEOUT_MS,
-    startProject,
-} from '../stubs/bookProject';
 
 function hitsOf(snapshot: BookSnapshot, query: string, mode: MatchMode) {
     return new BookSearch(snapshot.blocks).search({

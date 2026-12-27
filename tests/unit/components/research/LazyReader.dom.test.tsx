@@ -1,6 +1,13 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { goTo } from '~tests/stubs/addressBar';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import type { ResearchDocumentView } from '~/components/research/ResearchDocumentView';
 
@@ -8,7 +15,6 @@ import { documentView } from '~/components/research/documentView';
 import { ResearchReader } from '~/components/research/ResearchReader';
 import { ResearchView } from '~/components/research/ResearchView';
 
-import { click, mount, type Mounted, settle, textOf } from '../dom';
 import { sampleDocument, sampleIndex } from './researchSample';
 
 const code = vi.hoisted(() => ({

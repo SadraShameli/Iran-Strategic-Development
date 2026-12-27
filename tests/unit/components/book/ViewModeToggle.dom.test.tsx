@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { click, mount, type Mounted } from '~tests/unit/components/dom';
 
 import { ViewMode } from '~/components/book/viewer/types';
 import { ViewModeToggle } from '~/components/book/ViewModeToggle';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { click, mount, type Mounted } from '../dom';
 
 function item(view: Mounted, label: string): HTMLElement | null {
     return view.container.querySelector(

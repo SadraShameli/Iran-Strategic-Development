@@ -1,15 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-
-import { hasNoBook } from '~/lib/book/newBook';
-import { BookEditor, EditStatus } from '~/server/book/BookEditor';
-
 import {
     type BookProject,
     buildSuccessfully,
     canBuildBooks,
     PROJECT_TIMEOUT_MS,
     startProject,
-} from '../stubs/bookProject';
+} from '~tests/stubs/bookProject';
+
+import { hasNoBook } from '~/lib/book/newBook';
+import { BookEditor, EditStatus } from '~/server/book/BookEditor';
 
 describe.skipIf(!(await canBuildBooks()))('a new installation', () => {
     let project: BookProject;

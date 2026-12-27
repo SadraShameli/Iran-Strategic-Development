@@ -7,6 +7,18 @@ import {
     type Mock,
     vi,
 } from 'vitest';
+import {
+    click,
+    focus,
+    mount,
+    type Mounted,
+    textOf,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot, VERSION_A } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { pdfUrl } from '~/components/book/bookLocation';
 import { INITIAL_VIEWER_STATE } from '~/components/book/viewer/PdfViewerController';
@@ -14,10 +26,6 @@ import { type ViewerState, ViewerStatus } from '~/components/book/viewer/types';
 import { PdfPane } from '~/components/editor/PdfPane';
 import { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 import { FailureKind } from '~/lib/request/requestFailure';
-
-import { click, focus, mount, type Mounted, textOf } from '../dom';
-import { sampleSnapshot, VERSION_A } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 const viewer = vi.hoisted(
     (): {

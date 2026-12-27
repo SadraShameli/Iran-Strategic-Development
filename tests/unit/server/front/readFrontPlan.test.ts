@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { manuscriptOf } from '~tests/unit/server/book/manuscriptFixtures';
 
 import type { readFrontPlan as ReadFrontPlan } from '~/server/front/readFrontPlan';
 
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import { researchIndexOf } from '~/lib/book/research/researchIndex';
-
-import { manuscriptOf } from '../book/manuscriptFixtures';
 
 const MINUTE = 60_000;
 const PATIENCE_MS = 3000;

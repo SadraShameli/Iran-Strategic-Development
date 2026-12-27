@@ -1,4 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import {
     SnapshotClient,
@@ -8,9 +15,6 @@ import { SnapshotEmptyState } from '~/components/snapshot/SnapshotEmptyState';
 import { LoadState } from '~/hooks/useLoaded';
 import { useResearchIndex } from '~/hooks/useResearchIndex';
 import { FailureKind } from '~/lib/request/requestFailure';
-
-import { mount, type Mounted, settle, textOf } from '../dom';
-import { sampleSnapshot } from '../fixtures';
 
 const latest: { loaded?: ReturnType<typeof useResearchIndex> } = {};
 

@@ -1,6 +1,22 @@
 import type { ReactNode } from 'react';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
+import {
+    buildResponse,
+    fakeBookServer,
+} from '~tests/unit/components/editor/fakeBookServer';
+import { failedSnapshot } from '~tests/unit/components/fixtures';
+import {
+    controlledSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { RebuildButton } from '~/components/overview/RebuildButton';
@@ -9,11 +25,6 @@ import { BuildState } from '~/lib/book/snapshot';
 import { leftToRight } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
-
-import { click, mount, type Mounted, settle, textOf } from '../dom';
-import { buildResponse, fakeBookServer } from '../editor/fakeBookServer';
-import { failedSnapshot } from '../fixtures';
-import { controlledSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { matchLeaves } from '~/components/search/matchLeaves';
 import {
@@ -6,8 +7,6 @@ import {
     bookStructure,
     leafKey,
 } from '~/lib/book/editing/bookStructure';
-
-import { sampleSnapshot } from '../fixtures';
 
 const leaves = bookLeaves(bookStructure(sampleSnapshot()));
 

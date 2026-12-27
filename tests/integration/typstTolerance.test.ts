@@ -4,12 +4,11 @@ import path from 'node:path';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { REPOSITORY } from '~tests/stubs/sampleBook';
 
 import { anchorsOf } from '~/lib/book/links';
 import { parseMarkdownBlocks } from '~/lib/book/markdown';
 import { TypstTool } from '~/server/book/TypstTool';
-
-import { REPOSITORY } from '../stubs/sampleBook';
 
 const HEADINGS = `# خاک
 

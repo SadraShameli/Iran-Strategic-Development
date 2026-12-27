@@ -3,6 +3,7 @@ import { forceParsing } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted } from '~tests/unit/components/dom';
 
 import { CodeEditor } from '~/components/editor/CodeEditor';
 import {
@@ -12,8 +13,6 @@ import {
     replaceText,
 } from '~/components/editor/codemirror';
 import { MarkdownCommand } from '~/lib/book/editing/markdownCommands';
-
-import { mount, type Mounted } from '../dom';
 
 const TEXT = String.raw`# عنوان
 

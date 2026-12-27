@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted, settle } from '~tests/unit/components/dom';
 
 import { StoryCanvas } from '~/components/front/StoryCanvas';
 import { StoryProvider } from '~/components/front/StoryProvider';
-
-import { mount, type Mounted, settle } from '../dom';
 
 const field = vi.hoisted(() => ({
     dispose: vi.fn(),

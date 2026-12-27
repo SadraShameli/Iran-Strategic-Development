@@ -1,4 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    roleNamed,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
+import { hideTools } from '~tests/unit/components/hiddenTools';
 
 import {
     INITIAL_VIEWER_STATE,
@@ -16,17 +26,6 @@ import {
 } from '~/components/book/ViewerToolbar';
 import { PageScope } from '~/lib/book/pageScope';
 import { Locale } from '~/lib/i18n/Locale';
-
-import {
-    click,
-    mount,
-    type Mounted,
-    press,
-    roleNamed,
-    settle,
-    textOf,
-} from '../dom';
-import { hideTools } from '../hiddenTools';
 
 const theme = vi.hoisted(() => ({ resolvedTheme: 'light' }));
 

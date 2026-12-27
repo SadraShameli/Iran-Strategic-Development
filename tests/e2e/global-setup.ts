@@ -1,8 +1,8 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
 
-import { ThrowawayPostgres } from '../stubs/ThrowawayPostgres';
 import { readNextEnv, restoreNextEnv } from './isolation';
 import { writeContentFolder } from './sampleArchive';
 import {

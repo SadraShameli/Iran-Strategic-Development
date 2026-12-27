@@ -1,11 +1,10 @@
 import { act } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { mount } from '~tests/unit/components/dom';
 
 import { EarlyPressesAnswer } from '~/components/early/EarlyPresses';
 import { MISSING_PART_ID, PRESSES_READY } from '~/components/early/missingPart';
 import { LOCALES } from '~/lib/i18n/Locale';
-
-import { mount } from '../dom';
 
 const onReady = vi.fn();
 

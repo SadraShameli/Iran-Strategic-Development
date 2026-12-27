@@ -1,13 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { goTo } from '~tests/stubs/addressBar';
-
-import {
-    ListPlace,
-    ResearchDocuments,
-    useDocumentList,
-} from '~/components/research/ResearchDocuments';
-import { Locale } from '~/lib/i18n/Locale';
-
 import {
     click,
     mount,
@@ -17,7 +9,15 @@ import {
     settle,
     textOf,
     type,
-} from '../dom';
+} from '~tests/unit/components/dom';
+
+import {
+    ListPlace,
+    ResearchDocuments,
+    useDocumentList,
+} from '~/components/research/ResearchDocuments';
+import { Locale } from '~/lib/i18n/Locale';
+
 import { sampleIndex } from './researchSample';
 
 vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));

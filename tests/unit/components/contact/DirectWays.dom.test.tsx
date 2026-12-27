@@ -1,4 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    focus,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import { DirectWays } from '~/components/contact/DirectWays';
 import { Locale } from '~/lib/i18n/Locale';
@@ -7,8 +15,6 @@ import {
     INSTAGRAM_HANDLE,
     INSTAGRAM_URL,
 } from '~/lib/site/contact';
-
-import { click, focus, mount, type Mounted, settle, textOf } from '../dom';
 
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 

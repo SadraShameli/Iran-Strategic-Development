@@ -1,6 +1,16 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { goTo } from '~tests/stubs/addressBar';
+import { mount, type Mounted, textOf } from '~tests/unit/components/dom';
+import {
+    failedSnapshot,
+    newInstallation,
+    sampleSnapshot,
+} from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import type { BookSnapshot } from '~/lib/book/snapshot';
 
@@ -12,10 +22,6 @@ import { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 import { SnapshotContext } from '~/components/snapshot/SnapshotProvider';
 import { leftToRight } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { mount, type Mounted, textOf } from '../dom';
-import { failedSnapshot, newInstallation, sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 vi.mock('next/navigation', async () => ({
     ...(await import('~tests/stubs/addressBar')),

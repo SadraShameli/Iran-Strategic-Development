@@ -1,12 +1,5 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import {
-    DownloadMenu,
-    type DownloadMenuProps,
-} from '~/components/book/DownloadMenu';
-import { Locale } from '~/lib/i18n/Locale';
-
 import {
     click,
     focus,
@@ -16,7 +9,13 @@ import {
     settle,
     textOf,
     type,
-} from '../dom';
+} from '~tests/unit/components/dom';
+
+import {
+    DownloadMenu,
+    type DownloadMenuProps,
+} from '~/components/book/DownloadMenu';
+import { Locale } from '~/lib/i18n/Locale';
 
 function item(name: string): HTMLElement | null {
     return (

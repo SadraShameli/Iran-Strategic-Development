@@ -1,10 +1,9 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted } from '~tests/unit/components/dom';
 
 import { useAhead } from '~/hooks/useAhead';
 import { LazyPart } from '~/lib/request/LazyPart';
-
-import { mount, type Mounted } from '../dom';
 
 describe('fetching a part before the press', () => {
     let view: Mounted | undefined;

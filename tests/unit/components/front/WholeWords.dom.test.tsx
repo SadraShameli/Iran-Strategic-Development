@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { mount, type Mounted } from '~tests/unit/components/dom';
 
 import { WholeWords } from '~/components/front/WholeWords';
-
-import { mount, type Mounted } from '../dom';
 
 const TEXT = 'Een tuin met aardbeienplantjes, en appels.';
 
