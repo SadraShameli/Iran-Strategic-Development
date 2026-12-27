@@ -166,6 +166,26 @@ describe('a report of a visitor', () => {
         ]);
     });
 
+    it('takes only so many parts of one post', async () => {
+        const times = Array.from({ length: 500 }, () => ({
+            attributes: {},
+            name: '/[a]',
+        }));
+        const [head = '', about = '', said = ''] = envelope(OWN, 'span', {
+            items: times,
+        }).split('\n');
+        const many = Array.from({ length: 50 }, () => [about, said]).flat();
+        await report([head, ...many.slice(0, 8)].join('\n'));
+        const { items } = await passedOn();
+        expect(items).toHaveLength(9);
+        expect(items[2]).toMatchObject({ items: { length: 100 } });
+
+        send.mockClear();
+        const small = envelope(OWN, 'span', { items: [] }).split('\n');
+        await report([head, ...many.flatMap(() => small.slice(1))].join('\n'));
+        expect((await passedOn()).items).toHaveLength(21);
+    });
+
     it('lets recordings through only where a site has them', async () => {
         const recording = envelope(OWN, 'replay_event');
         expect((await report(recording)).status).toBe(204);
@@ -174,6 +194,10 @@ describe('a report of a visitor', () => {
         door = takeReports({ hasRecordings: true });
         expect((await report(recording)).status).toBe(200);
         expect(send).toHaveBeenCalledOnce();
+        expect((await report(recording, 1024 ** 2)).status).toBe(200);
+        expect((await report(recording, 1024 ** 2 + 1)).status).toBe(413);
+        const large = envelope(OWN, 'event', { message: 'a'.repeat(200_000) });
+        expect((await report(large)).status).toBe(413);
     });
 });
 
@@ -271,7 +295,7 @@ describe('nothing goes to Sentry', () => {
 
     it.each([
         [0, 411],
-        [1024 ** 2 + 1, 413],
+        [200_001, 413],
     ])('with a length of %s', async (bytes, status) => {
         startServerReports(OWN);
 

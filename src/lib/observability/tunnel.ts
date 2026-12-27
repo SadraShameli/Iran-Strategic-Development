@@ -17,7 +17,10 @@ interface Sender {
     readonly visitorOf: NonNullable<Door['visitorOf']>;
 }
 
-const MOST_BYTES = 1024 ** 2;
+const MOST_BYTES = 200_000;
+const MOST_BYTES_OF_RECORDING = 1024 ** 2;
+const MOST_ITEMS = 10;
+const MOST_SPANS = 100;
 const LONGEST_WAIT_MS = 5000;
 const MINUTE_MS = 60 * 1000;
 const REPORTS_A_MINUTE = { inAll: 300, ofOne: 30, withinMs: MINUTE_MS };
@@ -87,7 +90,9 @@ async function knownVisitor({
 
 function timesOf(said: string): string[] {
     const times = read<{ items: SpanReport[] }>(said, { items: [] });
-    const items = times.items.map((span) => cleanSpan(span, CHOICES.hasWords));
+    const items = times.items
+        .slice(0, MOST_SPANS)
+        .map((span) => cleanSpan(span, CHOICES.hasWords));
     const about = {
         content_type: 'application/vnd.sentry.items.span.v2+json',
         item_count: items.length,
@@ -97,7 +102,7 @@ function timesOf(said: string): string[] {
 }
 
 async function cleanLines(body: string, sender: Sender): Promise<string[]> {
-    const [head = '', ...lines] = body.split('\n');
+    const [head = '', ...lines] = body.split('\n', 1 + 2 * MOST_ITEMS);
     const kept: string[] = [];
     for (let place = 0; place + 1 < lines.length; place += 2) {
         const [about = '', said = ''] = lines.slice(place, place + 2);
@@ -166,6 +171,9 @@ export function takeReports({
         if (hasRecordings && isRecording(body)) {
             return passOn(request, body);
         }
+        if (body.byteLength > MOST_BYTES) {
+            return answer(Status.TooLarge);
+        }
         let lines: string[];
         try {
             lines = await cleanLines(new TextDecoder().decode(body), {
@@ -190,7 +198,7 @@ export function takeReports({
         if (bytes === 0) {
             return answer(Status.NoLength);
         }
-        if (bytes > MOST_BYTES) {
+        if (bytes > (hasRecordings ? MOST_BYTES_OF_RECORDING : MOST_BYTES)) {
             return answer(Status.TooLarge);
         }
         const address = visitorAddress(request.headers.get('x-forwarded-for'));
