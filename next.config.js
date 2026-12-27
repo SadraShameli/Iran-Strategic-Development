@@ -1,4 +1,5 @@
 import createNextIntlPlugin from 'next-intl/plugin';
+import { availableParallelism, totalmem } from 'node:os';
 
 import './src/env.js';
 
@@ -13,6 +14,14 @@ const FILES = [
     })),
 ];
 
+const MEMORY_PER_WORKER = 4 * 1024 ** 3;
+
+const isProduction = process.env.NODE_ENV === 'production';
+const workers = Math.min(
+    availableParallelism(),
+    Math.floor(totalmem() / MEMORY_PER_WORKER),
+);
+
 /**
 @type {import("next").NextConfig}
 */
@@ -22,16 +31,20 @@ const config = {
     distDir: process.env.NEXT_DIST_DIR ?? '.next',
     experimental: {
         agentUpgrade: false,
+        cpus: Math.max(1, workers),
         devMemoryThresholdRestart: false,
         isrFlushToDisk: false,
+        staleTimes: { static: 30 },
+        turbopackRustReactCompiler: true,
     },
     images: { unoptimized: true },
+    logging: isProduction ? undefined : { browserToTerminal: true },
     outputFileTracingExcludes: {
         'next-server': ['**/node_modules/@img/**', '**/node_modules/sharp/**'],
     },
     partialPrefetching: true,
     poweredByHeader: false,
-    reactCompiler: process.env.NODE_ENV === 'production',
+    reactCompiler: true,
     rewrites: () => Promise.resolve({ afterFiles: FILES }),
     ...(process.env.NEXT_STANDALONE === '1' && { output: 'standalone' }),
 };
