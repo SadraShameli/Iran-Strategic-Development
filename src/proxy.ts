@@ -7,6 +7,7 @@ import {
     REQUESTED_ADDRESS_HEADER,
 } from '~/lib/access/privateRoutes';
 import { isRefusedRead, READ_REFUSAL } from '~/lib/book/localAccess';
+import { DEFAULT_LOCALE } from '~/lib/i18n/Locale';
 import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
 
 const FORBIDDEN = 403;
@@ -38,9 +39,14 @@ export function proxy(request: NextRequest): Response {
     if (isSignedOut && isPrivatePath(page)) {
         return redirectTo(request, loginRedirect(`${address}${search}`));
     }
-    return address === pathname
-        ? passedOn(request, `${address}${search}`)
-        : redirectTo(request, `${address}${search}`);
+    if (address !== pathname) {
+        return redirectTo(request, `${address}${search}`);
+    }
+    const headers = new Headers(request.headers);
+    headers.set(REQUESTED_ADDRESS_HEADER, `${address}${search}`);
+    return locale === DEFAULT_LOCALE
+        ? NextResponse.rewrite(persianPage(request), { request: { headers } })
+        : NextResponse.next({ request: { headers } });
 }
 
 function isReadable(pathname: string): boolean {
@@ -67,10 +73,10 @@ function localRead(request: NextRequest): Response {
         : NextResponse.next();
 }
 
-function passedOn(request: NextRequest, address: string): Response {
-    const headers = new Headers(request.headers);
-    headers.set(REQUESTED_ADDRESS_HEADER, address);
-    return NextResponse.next({ request: { headers } });
+function persianPage(request: NextRequest): URL {
+    const page = new URL(request.url);
+    page.pathname = `/${DEFAULT_LOCALE}${page.pathname}`;
+    return page;
 }
 
 function redirectTo(request: NextRequest, target: string): Response {

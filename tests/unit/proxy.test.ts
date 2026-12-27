@@ -31,7 +31,17 @@ function call(path: string, headers: Record<string, string>): Response {
 }
 
 function isLetThrough(response: Response): boolean {
-    return response.headers.get('x-middleware-next') === '1';
+    return (
+        response.headers.get('x-middleware-next') === '1' ||
+        shownPage(response) !== null
+    );
+}
+
+function shownPage(response: Response): null | string {
+    const page = response.headers.get('x-middleware-rewrite');
+    if (page === null) return null;
+    const { pathname, search } = new URL(page);
+    return `${pathname}${search}`;
 }
 
 afterEach(() => {
@@ -167,35 +177,22 @@ describe('proxy languages', () => {
         );
     });
 
-    it('rewrites only pages to the Persian tree', async () => {
-        vi.stubEnv('SKIP_ENV_VALIDATION', '1');
-        const { default: nextConfig } = await import('../../next.config');
-        const rewrites = await nextConfig.rewrites?.();
-        const pages = Array.isArray(rewrites) ? [] : rewrites?.beforeFiles;
-        const patterns = (pages ?? []).map(
-            ({ source }) =>
-                new RegExp(`^${source.replace(/:path/u, '')}$`, 'iu'),
-        );
-        const isRewritten = (path: string) =>
-            patterns.some((pattern) => pattern.test(path));
-        expect(
-            ['/', '/book', '/login', '/entries', '/family', '/nlx'].filter(
-                (path) => !isRewritten(path),
-            ),
-        ).toEqual([]);
-        expect(
-            [
-                '/en',
-                '/en/book',
-                '/fa',
-                '/fa/book',
-                '/nl',
-                '/nl/book',
-                '/api/book/snapshot',
-                '/_next/static/chunk.js',
-                '/favicon.ico',
-            ].filter(isRewritten),
-        ).toEqual([]);
+    it.each([
+        ['/', '/fa/'],
+        ['/book?page=3', '/fa/book?page=3'],
+        ['/research?doc=rc%2Fp18', '/fa/research?doc=rc%2Fp18'],
+        ['/entries', '/fa/entries'],
+        ['/family', '/fa/family'],
+        ['/nlx', '/fa/nlx'],
+        ['/%D8%A7', '/fa/%D8%A7'],
+        ['/en', null],
+        ['/en/book?page=3', null],
+        ['/nl/book', null],
+        ['/api/book/snapshot', null],
+    ])('shows the Persian page with its search for %s', (path, page) => {
+        vi.stubEnv('NODE_ENV', 'development');
+
+        expect(shownPage(call(path, { host: 'localhost:3000' }))).toBe(page);
     });
 });
 
