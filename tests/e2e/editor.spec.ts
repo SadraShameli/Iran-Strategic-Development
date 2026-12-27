@@ -179,13 +179,21 @@ test('an ended login keeps the text on the page and links to the login', async (
     page,
 }) => {
     const { file } = writtenChapter(book);
-    await intercept(page, 'PUT', '/api/book/content', (_body, count) =>
-        count === 1
-            ? { json: { error: 'Sign in to read the book.' }, status: 401 }
-            : { json: { file, sha256: FAKE_SHA } },
+    await intercept(page, 'PUT', '/api/book/content', () => ({
+        json: { file, sha256: FAKE_SHA },
+    }));
+    let hasLoginEnded = false;
+    await page.route('**/api/book/**', (route) =>
+        hasLoginEnded
+            ? route.fulfill({
+                  json: { error: 'Sign in to read the book.' },
+                  status: 401,
+              })
+            : route.fallback(),
     );
     await page.goto(editHref(file));
     await typeInEditor(page, '\nمتن پیش از ورود');
+    hasLoginEnded = true;
     await page.keyboard.press('ControlOrMeta+s');
 
     const notice = page
@@ -197,6 +205,7 @@ test('an ended login keeps the text on the page and links to the login', async (
         /^\/en\/login/u,
     );
     await expect(page.locator('.cm-content')).toContainText('متن پیش از ورود');
+    hasLoginEnded = false;
     await page.keyboard.press('ControlOrMeta+s');
     await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     await expect(notice).toBeHidden();

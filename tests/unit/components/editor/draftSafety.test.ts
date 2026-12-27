@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
     type SaveOutcome,
@@ -695,5 +695,24 @@ describe('text the author typed', () => {
                 expect(await session.save(MINE)).toBe(SaveAttempt.Saved);
             },
         );
+
+        it('stays told when an answer comes to what was asked before that', async () => {
+            const session = await openTab();
+            session.changed(MINE);
+            const { promise, resolve } = Promise.withResolvers<[]>();
+            vi.spyOn(server, 'check').mockReturnValueOnce(promise);
+            const askedBefore = session.check(MINE);
+            server.failure = sessionEnded();
+            await session.save(MINE);
+
+            resolve([]);
+            await askedBefore;
+
+            expect(session.getState()).toMatchObject({
+                isChecked: true,
+                isSignedOut: true,
+                save: SaveState.Failed,
+            });
+        });
     });
 });

@@ -107,6 +107,7 @@ export class EditorSession {
     #offered: KeptDraft | null = null;
     #origin: null | string = null;
     #queued: null | string = null;
+    #refusals = 0;
     #restored: KeptDraft | null = null;
     #running: null | Promise<SaveAttempt> = null;
     #state: SessionState = INITIAL_STATE;
@@ -151,7 +152,8 @@ export class EditorSession {
         return file.text;
     }
 
-    #answered(): void {
+    #answered(refusalsWhenAsked: number): void {
+        if (refusalsWhenAsked !== this.#refusals) return;
         const { error, isSignedOut, save } = this.#state;
         const isRefused =
             save === SaveState.Failed &&
@@ -179,6 +181,12 @@ export class EditorSession {
 
     #failed(error: unknown): RequestFailure {
         const failure = failureOf(error);
+        if (
+            failure.kind === FailureKind.SignedOut ||
+            failure.kind === FailureKind.OtherMember
+        ) {
+            this.#refusals += 1;
+        }
         if (failure.kind === FailureKind.SignedOut) {
             this.#update({ isSignedOut: true });
         }
@@ -202,9 +210,10 @@ export class EditorSession {
     }
 
     async #readAgain(): Promise<null | StoredFile | undefined> {
+        const refusals = this.#refusals;
         try {
             const file = await this.#api.read(this.#file, this.#state.base);
-            this.#answered();
+            this.#answered(refusals);
             return file;
         } catch (error) {
             this.#failed(error);
@@ -254,6 +263,7 @@ export class EditorSession {
 
     async #write(text: string, sha256: null | string): Promise<SaveAttempt> {
         this.#update({ error: null, save: SaveState.Saving });
+        const refusals = this.#refusals;
         let outcome: SaveOutcome;
         try {
             outcome = await this.#api.save(this.#file, text, sha256);
@@ -265,7 +275,7 @@ export class EditorSession {
             });
             return SaveAttempt.Failed;
         }
-        this.#answered();
+        this.#answered(refusals);
         if (outcome.kind === SaveOutcomeKind.Saved) {
             this.#confirm({ sha256: outcome.sha256, text });
             return SaveAttempt.Saved;
@@ -321,9 +331,10 @@ export class EditorSession {
     }
 
     async check(text: string, signal?: AbortSignal): Promise<void> {
+        const refusals = this.#refusals;
         try {
             const problems = await this.#api.check(this.#file, text, signal);
-            this.#answered();
+            this.#answered(refusals);
             if (!signal?.aborted) this.#update({ isChecked: true, problems });
         } catch (error) {
             this.#failed(error);
@@ -363,9 +374,10 @@ export class EditorSession {
 
     async open(): Promise<null | string> {
         this.#update({ error: null, status: SessionStatus.Loading });
+        const refusals = this.#refusals;
         try {
             const file = await this.#api.read(this.#file);
-            this.#answered();
+            this.#answered(refusals);
             for (const kept of this.#drafts.list(this.#file)) {
                 if (kept.draft.text === file?.text) {
                     this.#drafts.forget(this.#file, kept);
