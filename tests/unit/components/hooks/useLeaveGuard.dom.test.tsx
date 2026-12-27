@@ -59,7 +59,7 @@ describe('useLeaveGuard', () => {
     afterEach(() => {
         view?.unmount();
         view = undefined;
-        latest.guard = undefined;
+        delete latest.guard;
         push.mockReset();
         localizedPush.mockReset();
     });

@@ -48,7 +48,7 @@ export function AccountMenu({
 }: Pick<
     ComponentProps<typeof DropdownMenuContent>,
     'align' | 'alignOffset' | 'side' | 'sideOffset'
-> & { readonly account?: DashboardAccount; readonly children: ReactNode }) {
+> & { readonly account?: DashboardAccount | undefined; readonly children: ReactNode }) {
     const t = useTranslations('access');
     const asked = useMembership(account === undefined);
     const pathname = usePathname();

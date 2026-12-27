@@ -10,6 +10,7 @@ import { STALE_REFERENCE } from '~tests/stubs/sampleBook';
 import { type BookSnapshot, BuildState } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 
+import { E2E_ADDRESS } from './isolation';
 import { restoreSample } from './sampleSite';
 
 const builtSchema = bookSnapshotSchema.pick({ build: true });
@@ -28,9 +29,9 @@ export const test = base.extend<
 >({
     allowBookWrites: [false, { option: true }],
     book: [
-        async ({ playwright }, provide, workerInfo) => {
+        async ({ playwright }, provide) => {
             const request = await playwright.request.newContext({
-                baseURL: workerInfo.project.use.baseURL,
+                baseURL: E2E_ADDRESS,
             });
             await restoreBook(request);
             await provide(await readSnapshot(request));

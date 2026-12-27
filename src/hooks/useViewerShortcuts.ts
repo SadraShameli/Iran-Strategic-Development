@@ -8,7 +8,7 @@ import {
 } from '~/components/book/viewer/shortcuts';
 
 export type ViewerCommandHandlers = Readonly<
-    Partial<Record<ViewerCommand, () => void>>
+    Partial<Record<ViewerCommand, (() => void) | undefined>>
 >;
 
 const EDITABLE =

@@ -28,7 +28,7 @@ enum DiffLayout {
 
 export interface DiffViewProps extends Omit<Compared, 'reading'> {
     readonly className?: string;
-    readonly isBookOrder?: boolean;
+    readonly isBookOrder?: boolean | undefined;
 }
 
 interface Compared {

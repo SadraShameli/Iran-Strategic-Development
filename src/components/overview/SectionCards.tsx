@@ -24,7 +24,7 @@ import { useFormat } from '~/lib/i18n/useFormat';
 interface StatCardProps {
     readonly footer: ReactNode;
     readonly icon: LucideIcon;
-    readonly state?: BuildState;
+    readonly state?: BuildState | undefined;
     readonly title: string;
     readonly value: string;
 }

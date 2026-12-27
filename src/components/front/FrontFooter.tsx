@@ -28,8 +28,8 @@ export function FrontFooter({
     hasPlan = true,
     hasStory = false,
 }: Readonly<{
-    className?: string;
-    hasPlan?: PlanPresence;
+    className?: string | undefined;
+    hasPlan?: PlanPresence | undefined;
     hasStory?: boolean;
 }>) {
     const t = useTranslations('front.closing');

@@ -18,9 +18,9 @@ export type PlacedBook = Pick<
 >;
 
 export interface PlaceInBook {
-    readonly column?: number;
+    readonly column?: number | undefined;
     readonly file: string;
-    readonly line?: number;
+    readonly line?: number | undefined;
 }
 
 export interface PlaceLanguage {

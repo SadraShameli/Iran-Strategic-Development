@@ -11,8 +11,14 @@ import { type ComponentProps, useMemo } from 'react';
 import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
 import { useMove } from '~/lib/i18n/moving';
 
-type LinkProps = Omit<ComponentProps<typeof NextLink>, 'href'> & {
+type LinkProps = Omit<
+    ComponentProps<typeof NextLink>,
+    'href' | 'onNavigate'
+> & {
     readonly href: string;
+    readonly onNavigate?:
+        | ((event: { preventDefault: () => void }) => void)
+        | undefined;
 };
 
 type Router = ReturnType<typeof useNextRouter>;

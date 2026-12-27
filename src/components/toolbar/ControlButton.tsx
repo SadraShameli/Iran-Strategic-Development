@@ -12,7 +12,7 @@ export interface ControlButtonProps {
     readonly icon: LucideIcon;
     readonly label: string;
     readonly onClick: ((event: MouseEvent<HTMLButtonElement>) => void) | null;
-    readonly shortcut?: string;
+    readonly shortcut?: string | undefined;
     readonly tool?: string;
     readonly variant?: 'ghost' | 'outline';
 }

@@ -35,7 +35,7 @@ function TooltipTrigger({
     onPointerMove,
     ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Trigger> & {
-    canOpen?: (trigger: HTMLElement) => boolean;
+    canOpen?: ((trigger: HTMLElement) => boolean) | undefined;
 }) {
     const isRefused = (trigger: HTMLElement) => canOpen?.(trigger) === false;
     return (
@@ -96,12 +96,12 @@ type IconTooltipProps = Omit<
     React.ComponentProps<typeof TooltipContent>,
     'children'
 > & {
-    canOpen?: (trigger: HTMLElement) => boolean;
+    canOpen?: ((trigger: HTMLElement) => boolean) | undefined;
     children: React.ReactElement;
     delayDuration?: number;
     description?: React.ReactNode;
     label: React.ReactNode;
-    shortcut?: string;
+    shortcut?: string | undefined;
 };
 
 function IconTooltip({

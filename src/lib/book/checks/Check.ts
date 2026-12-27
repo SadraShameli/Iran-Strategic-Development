@@ -20,8 +20,8 @@ export interface FindingDetail {
 }
 
 export interface FindingLocation {
-    readonly file?: string;
-    readonly line?: number;
+    readonly file?: string | undefined;
+    readonly line?: number | undefined;
 }
 
 export abstract class Check<S, C extends string> {

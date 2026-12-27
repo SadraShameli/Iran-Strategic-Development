@@ -13,7 +13,7 @@ interface RuleContext {
 }
 
 const ALLOWED_COMMENT =
-    /^(?:\/ <reference |\s*(?:@ts-expect-error|eslint-(?:disable|enable)|prettier-ignore|stylelint-(?:disable|enable))\b|\*\s*@(?:type|satisfies|typedef|import)\b)/u;
+    /^(?:\/ <reference |\s*(?:@ts-expect-error|eslint-(?:disable|enable)|prettier-ignore|stylelint-(?:disable|enable)|turbopackIgnore: true)\b|\*\s*@(?:type|satisfies|typedef|import)\b)/u;
 
 const noComments = {
     create(context: RuleContext) {
@@ -31,7 +31,7 @@ const noComments = {
     meta: {
         messages: {
             comment:
-                'No comments: name things so the code explains itself. Only type helpers and linter or formatter directives may stay.',
+                'No comments: name things so the code explains itself. Only type helpers and directives for the linter, the formatter or the bundler may stay.',
         },
         schema: [],
         type: 'suggestion',

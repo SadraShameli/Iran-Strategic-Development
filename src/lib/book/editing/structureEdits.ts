@@ -22,14 +22,14 @@ export interface EntryRef {
 }
 
 export interface Expectation {
-    readonly file?: string;
-    readonly title?: string;
+    readonly file?: string | undefined;
+    readonly title?: string | undefined;
 }
 
 export interface LooseText {
     readonly file: string;
     readonly kind: EntryKind.Chapter | EntryKind.Note;
-    readonly label?: string;
+    readonly label?: string | undefined;
 }
 
 export interface ManifestGuard {
@@ -41,18 +41,21 @@ export type NewEntry =
     | {
           readonly kind: EntryKind.Chapter;
           readonly title: string;
-          readonly write?: boolean;
+          readonly write?: boolean | undefined;
       }
     | {
           readonly kind: EntryKind.Note;
           readonly label: string;
           readonly title: string;
-          readonly write?: boolean;
+          readonly write?: boolean | undefined;
       }
     | { readonly kind: EntryKind.Part; readonly title: string };
 
 export type Placement =
-    | { readonly part?: number; readonly position: PlacementPosition.End }
+    | {
+          readonly part?: number | undefined;
+          readonly position: PlacementPosition.End;
+      }
     | {
           readonly position: PlacementPosition.After | PlacementPosition.Before;
           readonly target: EntryRef;
@@ -61,9 +64,9 @@ export type Placement =
 export type StructureOperation =
     | {
           readonly entry: EntryRef;
-          readonly label?: string;
+          readonly label?: string | undefined;
           readonly op: StructureOp.Rename;
-          readonly title?: string;
+          readonly title?: string | undefined;
       }
     | {
           readonly entry: EntryRef;
@@ -83,7 +86,7 @@ export type StructureOperation =
       }
     | {
           readonly op: StructureOp.Undo;
-          readonly text?: TextChange;
+          readonly text?: TextChange | undefined;
           readonly to: string;
       };
 

@@ -223,7 +223,10 @@ export function removeEntry(text: string, ref: EntryRef): EditResult {
 export function renameEntry(
     text: string,
     ref: EntryRef,
-    names: { readonly label?: string; readonly title?: string },
+    names: {
+        readonly label?: string | undefined;
+        readonly title?: string | undefined;
+    },
 ): EditResult {
     return edit(text, (book) => {
         const found = book.locate(ref);
