@@ -1,4 +1,4 @@
-import * as z from 'zod/mini';
+import { z } from 'zod/mini';
 
 import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactLimits';
 
