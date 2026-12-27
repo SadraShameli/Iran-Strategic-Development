@@ -164,7 +164,7 @@ function CrumbMenu({ currentId, label, siblings }: CrumbMenuProps) {
                 <DropdownMenuTrigger asChild>
                     <Button
                         aria-label={label}
-                        className="-me-1 size-5 text-muted-foreground pointer-coarse:-me-3"
+                        className="-me-1 size-6 text-muted-foreground pointer-coarse:-me-3"
                         size="icon-xs"
                         variant="ghost"
                     >

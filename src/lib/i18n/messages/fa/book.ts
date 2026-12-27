@@ -108,6 +108,7 @@ export const persianBookMessages: Translated<typeof bookMessages> = {
         notCompiledHint:
             'خطاهای فهرست‌شده در «نمای کلی» را برطرف کنید تا نخستین PDF اینجا نمایش داده شود.',
         notUpdated: `${leftToRight('PDF')} به‌روز نشد و هنوز صفحه‌های قبلی را می‌بینید.`,
+        pages: 'صفحه‌های کتاب',
         retry: 'تلاش دوباره',
     },
     zoom: {

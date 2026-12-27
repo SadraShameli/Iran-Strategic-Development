@@ -110,6 +110,7 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
             'Herstel de fouten die op de overzichtspagina staan. Daarna verschijnt de eerste PDF hier.',
         notUpdated:
             'De PDF kon niet worden bijgewerkt. U ziet nog de eerdere pagina’s.',
+        pages: 'Pagina’s van het boek',
         retry: 'Opnieuw proberen',
     },
     zoom: {

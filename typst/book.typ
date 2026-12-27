@@ -1,7 +1,7 @@
 #import "@preview/cmarker:0.1.10"
 #import "highlight.typ": highlighted
 #import "persian.typ": chapter-label, part-label
-#import "template.typ": book-part, book-style, labelled, planned-entry, title-page
+#import "template.typ": book-part, book-style, labelled, planned-entry, sections-below, title-page
 
 #let manifest = yaml("/content/book/book.yml")
 #let content-root = "/content/book/"
@@ -17,7 +17,7 @@
   it.element.location(),
   it.indented(it.prefix(), [#it.body() #box(width: 1fr, it.fill)#sym.wj#h(0.4em)#sym.wj#it.page()]),
 )
-#outline(title: [فهرست مطالب], depth: 2, indent: auto)
+#outline(title: [فهرست مطالب], indent: auto)
 
 #let split-title(source) = {
   let lines = source.split("\n")
@@ -65,7 +65,7 @@
   show heading.where(level: level): set heading(numbering: labelled(label))
   highlighted({
     if title != none { render(title, level, prefix) }
-    render(body, 2, prefix)
+    sections-below(level, render(body, level, prefix))
   })
 }
 

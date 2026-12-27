@@ -7,6 +7,7 @@ import { useEffect, useEffectEvent } from 'react';
 
 import { bookHref, pdfUrl } from '~/components/book/bookLocation';
 import { PagePlaceholder } from '~/components/book/PagePlaceholder';
+import { PdfHost } from '~/components/book/PdfHost';
 import { NoPdfYet, PdfFailed } from '~/components/book/PdfStates';
 import { ReaderMemory } from '~/components/book/ReaderMemory';
 import { StalePdfNotice } from '~/components/book/StalePdfNotice';
@@ -152,8 +153,7 @@ export function PdfPane({ page }: PdfPaneProps) {
                 </div>
             </div>
             <div className="relative min-h-0 flex-1">
-                <div
-                    className="absolute inset-0"
+                <PdfHost
                     data-state={state.status}
                     data-testid="editor-pdf"
                     dir="ltr"

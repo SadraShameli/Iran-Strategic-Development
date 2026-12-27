@@ -1,9 +1,7 @@
 #let accent = rgb("#1f4e79")
 #let muted = luma(110)
 
-#let entry-headings = selector(heading.where(level: 1, outlined: true)).or(
-  heading.where(level: 2, outlined: true),
-)
+#let entry-headings = heading.where(outlined: true)
 
 #let labelled(label) = (..numbers) => label + ":"
 
@@ -52,7 +50,10 @@
     footer: page-footer,
   )
   set heading(numbering: none)
-  show heading.where(outlined: false): set text(size: 18pt, weight: "bold", fill: accent)
+  show outline: it => {
+    show heading: set text(size: 18pt, weight: "bold", fill: accent)
+    it
+  }
   show entry-headings: it => {
     pagebreak(weak: true)
     v(28mm)
@@ -66,9 +67,6 @@
     v(2fr)
     pagebreak(weak: true)
   }
-  show heading.where(level: 3): set text(size: 14pt, weight: "bold", fill: accent)
-  show heading.where(level: 4): set text(size: 12pt, weight: "bold")
-  show heading.where(level: 5): set text(size: 10.5pt, weight: "bold")
   show heading: set block(above: 1.6em, below: 0.9em)
   show heading: set par(justify: false)
   set list(indent: 0.4em, body-indent: 0.6em)
@@ -82,6 +80,15 @@
   )
   set table(stroke: 0.5pt + luma(170), inset: 6pt)
   show table.cell.where(y: 0): set text(weight: "bold")
+  body
+}
+
+#let sections-below(entry-level, body) = {
+  set heading(outlined: false, bookmarked: true)
+  show heading.where(level: entry-level): set heading(level: entry-level + 1, numbering: none)
+  show heading.where(level: entry-level + 1): set text(size: 14pt, weight: "bold", fill: accent)
+  show heading.where(level: entry-level + 2): set text(size: 12pt, weight: "bold")
+  show heading.where(level: entry-level + 3): set text(size: 10.5pt, weight: "bold")
   body
 }
 
