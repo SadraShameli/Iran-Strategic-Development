@@ -2,6 +2,20 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { z } from 'zod';
+
+const composeSchema = z.object({
+    services: z.record(
+        z.string(),
+        z.object({
+            command: z.array(z.string()).optional(),
+            extends: z
+                .object({ file: z.string(), service: z.string() })
+                .optional(),
+        }),
+    ),
+});
 
 describe('the image of the site', () => {
     let image = '';
@@ -52,14 +66,33 @@ describe('the service on the server', () => {
         expect(service).toContain('postgresql://site:');
     });
 
-    it('writes nothing a person typed into the log of the database', () => {
-        for (const setting of [
-            'log_min_error_statement=panic',
-            'log_error_verbosity=terse',
-            'log_parameter_max_length=0',
-            'log_parameter_max_length_on_error=0',
-        ]) {
-            expect(service).toContain(`- ${setting}`);
-        }
-    });
 });
+
+describe.each(['docker-compose.yml', 'docker-compose.production.yml'])(
+    'the database of %s',
+    (file) => {
+        it('writes nothing a person typed into its log', async () => {
+            const database = await serviceIn(file, 'database');
+            const shared = database.extends;
+            const { command } =
+                shared === undefined
+                    ? database
+                    : await serviceIn(shared.file, shared.service);
+
+            expect(command).toEqual(
+                expect.arrayContaining([
+                    'log_min_error_statement=panic',
+                    'log_error_verbosity=terse',
+                    'log_parameter_max_length=0',
+                    'log_parameter_max_length_on_error=0',
+                ]),
+            );
+        });
+    },
+);
+
+async function serviceIn(file: string, name: string) {
+    const text = await readFile(path.join(process.cwd(), file), 'utf8');
+    const { services } = composeSchema.parse(parse(text, { merge: true }));
+    return services[name] ?? {};
+}
