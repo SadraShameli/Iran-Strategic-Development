@@ -28,7 +28,7 @@ x-app: &app
 services:
     migrate:
         <<: *app
-        command: ['node', 'server/migrate.js']
+        command: ['bun', 'server/migrate.js']
         restart: 'no'
         tmpfs:
             - /tmp

@@ -1,5 +1,4 @@
 import { execFile } from 'node:child_process';
-import path from 'node:path';
 import { promisify } from 'node:util';
 import postgres from 'postgres';
 
@@ -17,7 +16,6 @@ export const CONTENT_VARIABLE = 'E2E_CONTENT_FOLDER';
 export const DATABASE_VARIABLE = 'E2E_DATABASE_URL';
 
 const CLI = ['--conditions', 'react-server', './src/cli/index.ts'];
-const PROGRAMS = path.join(repositoryRoot, 'node_modules', '.bin');
 
 export async function addMember(databaseUrl: string): Promise<void> {
     const adding = run(
@@ -58,11 +56,7 @@ export async function importSample(
 }
 
 export async function migrateDatabase(databaseUrl: string): Promise<void> {
-    await run(
-        path.join(PROGRAMS, 'drizzle-kit'),
-        ['migrate'],
-        optionsFor(databaseUrl),
-    );
+    await run('bun', ['./src/server/db/migrate.ts'], optionsFor(databaseUrl));
 }
 
 export function requiredSetting(name: string): string {

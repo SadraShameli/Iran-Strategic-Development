@@ -84,7 +84,7 @@ export class SiteServer {
         databaseUrl: string,
         output: string,
     ): Promise<SiteServer> {
-        await run(NEXT, ['build'], {
+        await run('bun', ['--bun', NEXT, 'build'], {
             cwd: repositoryRoot,
             env: environmentOf(HOSTED, databaseUrl, output),
             maxBuffer: BUILD_LOG_BYTES,
@@ -100,8 +100,16 @@ export class SiteServer {
         const log = path.join(output, 'server.log');
         const sink = await open(log, 'w');
         const child = spawn(
-            NEXT,
-            [site.command, '--port', String(site.port), '--hostname', E2E_HOST],
+            'bun',
+            [
+                '--bun',
+                NEXT,
+                site.command,
+                '--port',
+                String(site.port),
+                '--hostname',
+                E2E_HOST,
+            ],
             {
                 cwd: repositoryRoot,
                 detached: true,
