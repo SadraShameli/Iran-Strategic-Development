@@ -8,7 +8,6 @@ import {
 import type { z } from 'zod';
 
 import { attempt } from '~/cli/base/attempt';
-import { describeError, isQueryError } from '~/server/describeError';
 
 export abstract class CliCommand<A extends ArgsDef> {
     abstract readonly meta: CommandMeta;
@@ -20,7 +19,7 @@ export abstract class CliCommand<A extends ArgsDef> {
         return defineCommand<A>({
             args: this.args,
             meta: this.meta,
-            run: ({ args }) => attempt(() => this.execute(args), textOf),
+            run: ({ args }) => attempt(() => this.execute(args)),
         });
     }
 
@@ -33,9 +32,4 @@ export abstract class CliCommand<A extends ArgsDef> {
         });
         throw new Error(issues.join('\n'));
     }
-}
-
-function textOf(error: unknown): string {
-    if (!(error instanceof Error)) return String(error);
-    return isQueryError(error) ? describeError(error) : error.message;
 }

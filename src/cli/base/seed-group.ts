@@ -64,10 +64,10 @@ export function seedGroup({
         },
         run: ({ args }) =>
             attempt(async () => {
-                const { hostname } = new URL(databaseUrl());
+                const host = hostOf(new URL(databaseUrl()));
                 try {
                     const isOnLive =
-                        !OWN_COMPUTER.has(hostname) || (await isLive());
+                        !OWN_COMPUTER.has(host) || (await isLive());
                     if (isOnLive && args.live !== true) {
                         throw new Error(
                             'This is the database of the live site. Only seeds that are meant for it run there, with --live.',
@@ -134,6 +134,10 @@ async function choose(
     return isCancel(picked)
         ? []
         : seeds.filter(({ name }) => picked.includes(name));
+}
+
+function hostOf({ hostname, searchParams }: URL): string {
+    return searchParams.get('host') ?? hostname;
 }
 
 function namesOf(seeds: readonly Seed[]): string {

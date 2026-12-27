@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-    describeError,
-    isQueryError,
-    withoutQuery,
-} from '~/server/describeError';
+import { describeError, withoutQuery } from '~/server/describeError';
 
 const QUERY =
     'Failed query: insert into "book_file" values ($1)\nparams: متن محرمانه';
@@ -31,8 +27,6 @@ describe('describeError', () => {
         expect(withoutQuery(`Import: ${QUERY}`)).toBe(
             'Import: A database query failed',
         );
-        expect(isQueryError(error)).toBe(true);
-        expect(isQueryError(new Error('disk full'))).toBe(false);
     });
 
     it('copes with errors that cause each other and with values that are no error', () => {

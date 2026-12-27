@@ -110,7 +110,10 @@ describe('a line that says something else than it seems', () => {
         ],
         ['texts load x --count', '--count needs a value.'],
         ['texts load x --count=', '--count needs a value.'],
-        ['texts load --count --dry-run', '--count needs a value.'],
+        [
+            'texts load --count --dry-run',
+            '--count needs a value. If --dry-run is the value, write --count="--dry-run".',
+        ],
         ['texts load x --kind old', '--kind takes one of these: all, new.'],
         [
             'texts load one two',
