@@ -748,7 +748,7 @@ describe.skipIf(!isDockerReady)('the editing routes on the hosted site', () => {
             '%s refuses what is not JSON and what another site sends',
             async (route, name, method, body) => {
                 const refused: Record<string, string>[] = [
-                    {},
+                    { [MEMBER_HEADER]: FROM_PAGE[MEMBER_HEADER] },
                     { ...FROM_PAGE, 'content-type': 'text/plain' },
                     { ...FROM_PAGE, 'sec-fetch-site': 'cross-site' },
                     { ...FROM_PAGE, 'sec-fetch-site': 'same-site' },
