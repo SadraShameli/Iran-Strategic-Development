@@ -380,6 +380,20 @@ describe('presses before the page has its code', () => {
             expect(standing()).toEqual(['whole.js']);
         });
 
+        it('stay when they are for old browsers only, which this one never fetches', () => {
+            const script = document.createElement('script');
+            script.type = 'text/plain';
+            script.noModule = true;
+            script.src = `${CHUNKS}/polyfills.js`;
+            document.body.append(script);
+            listenLate({});
+
+            globalThis.dispatchEvent(new Event('load'));
+
+            expect(fetched).toEqual([]);
+            expect(standing()).toEqual(['polyfills.js']);
+        });
+
         it('stay when they come from the cache of a browser that gives no size and no status', () => {
             const fromCache = { decodedBodySize: 0, transferSize: 0 };
             listenLate({ 'whole.js': [fromCache] });

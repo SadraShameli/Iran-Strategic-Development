@@ -125,7 +125,9 @@ test.describe('research browser', () => {
 
         const duration = Math.min(...durations);
         test.info().annotations.push({
-            description: durations.map((ms) => `${ms.toFixed(1)} ms`).join(', '),
+            description: durations
+                .map((ms) => `${ms.toFixed(1)} ms`)
+                .join(', '),
             type: `from the answer to the first heading of ${LARGEST}`,
         });
 
