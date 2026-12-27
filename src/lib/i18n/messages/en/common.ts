@@ -23,6 +23,7 @@ export const commonMessages = {
         tooLong: 'This text is too long. Make it shorter and try again.',
     },
     format: {
+        dateTime: '{date}, {time}',
         hoursAgo:
             '{count, plural, one {{value} hour ago} other {{value} hours ago}}',
         justNow: 'just now',
