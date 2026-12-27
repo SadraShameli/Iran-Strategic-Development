@@ -869,6 +869,23 @@ describe.skipIf(!isDockerReady)('the outbox', () => {
             ]);
         });
 
+        it('count a mail once, however often it is given', async () => {
+            const narrow = queueFor(tight);
+            const id = crypto.randomUUID();
+            for (let time = 0; time < 2; time += 1) {
+                await expect(
+                    narrow.add(database.queries, newMail('login', { id })),
+                ).resolves.toBe(true);
+            }
+
+            await expect(
+                narrow.add(database.queries, newMail('login')),
+            ).resolves.toBe(true);
+            await expect(
+                narrow.add(database.queries, newMail('login')),
+            ).resolves.toBe(false);
+        });
+
         it('do not count what could not be kept', async () => {
             const narrow = queueFor(tight);
             const closed = postgres(database.url, { max: 1 });

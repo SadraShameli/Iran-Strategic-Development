@@ -107,7 +107,9 @@ export class MailQueue<Kind extends string> {
                 .onConflictDoNothing()
                 .returning({ by: WRITTEN_BY });
             this.#places = this.#places.filter(({ endsAt }) => endsAt > now);
-            if (written !== undefined) {
+            if (written === undefined) {
+                giveBack();
+            } else {
                 const longestMs = Math.max(
                     ...all.map(({ withinMs }) => withinMs),
                 );
