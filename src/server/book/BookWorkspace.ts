@@ -22,7 +22,10 @@ export class BookWorkspace {
             folderFrom(process.env.BOOK_OUTPUT_DIRECTORY) ??
             path.join(tmpdir(), DEFAULT_OUTPUT);
         await mkdir(output, { recursive: true });
-        return new BookWorkspace(root, await realpath(output));
+        return new BookWorkspace(
+            root,
+            await realpath(/* turbopackIgnore: true */ output),
+        );
     }
 
     constructor(
