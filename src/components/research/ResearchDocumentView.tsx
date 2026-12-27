@@ -255,7 +255,7 @@ export function ResearchDocumentView({
                     </ViewerStrip>
                 ) : null}
                 <div
-                    className="@container-size min-h-0 flex-1 overflow-y-auto outline-none focus-visible:ring-3 focus-visible:ring-focus focus-visible:ring-inset [&_mark[data-current]]:outline-2 [&_mark[data-current]]:outline-foreground"
+                    className="@container-size min-h-0 flex-1 overflow-y-auto focus-visible:-outline-offset-3 [&_mark[data-current]]:outline-2 [&_mark[data-current]]:outline-foreground"
                     data-slot="research-scroll"
                     ref={scroller}
                     {...scrollRegion(research.title)}

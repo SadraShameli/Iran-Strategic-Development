@@ -97,7 +97,7 @@ export function OutlineRowButton({
             <SidebarMenuButton
                 aria-current={isHere ? 'location' : undefined}
                 className={cn(
-                    'h-auto min-h-8 py-1 transition-none focus-visible:ring-inset pointer-coarse:[&>span:last-child]:whitespace-normal',
+                    'h-auto min-h-8 py-1 transition-none focus-visible:-outline-offset-3 pointer-coarse:[&>span:last-child]:whitespace-normal',
                     END_ROOM[room],
                     HOVER_ROOM[room],
                     isHere && HERE_MARK,
