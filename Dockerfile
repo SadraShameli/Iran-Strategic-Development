@@ -13,9 +13,10 @@ COPY --from=typst /bin/typst /usr/local/bin/typst
 COPY package.json bun.lock ./
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile --ignore-scripts
-COPY . .
+COPY typst ./typst
 RUN grep --no-filename '^#import "@preview/' typst/*.typ \
     | typst compile --package-cache-path typst-packages --format pdf - /dev/null
+COPY . .
 ARG SITE_ADDRESS
 RUN : "${SITE_ADDRESS:?set the public address of the site, such as https://book.example.org}"
 RUN --mount=type=cache,target=/app/.next/cache \
