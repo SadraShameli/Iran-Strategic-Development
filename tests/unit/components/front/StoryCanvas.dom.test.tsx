@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StoryCanvas } from '~/components/front/StoryCanvas';
 import { StoryProvider } from '~/components/front/StoryProvider';
 
-import { mount, type Mounted } from '../dom';
+import { mount, type Mounted, settle } from '../dom';
 
 const field = vi.hoisted(() => ({
     dispose: vi.fn(),
@@ -13,6 +13,8 @@ const field = vi.hoisted(() => ({
     setLight: vi.fn<(isLight: boolean) => void>(),
 }));
 
+const made = vi.hoisted(() => vi.fn());
+
 vi.mock('~/components/front/scene/PointField', () => ({
     PointField: class {
         readonly dispose = field.dispose;
@@ -20,6 +22,10 @@ vi.mock('~/components/front/scene/PointField', () => ({
         readonly render = field.render;
         readonly resize = field.resize;
         readonly setLight = field.setLight;
+
+        constructor() {
+            made();
+        }
     },
 }));
 
@@ -90,6 +96,7 @@ describe('StoryCanvas', () => {
 
     it('lets go of the canvas and the theme when it leaves the page', async () => {
         await show();
+        expect(field.dispose).not.toHaveBeenCalled();
         view?.unmount();
         view = undefined;
         expect(field.dispose).toHaveBeenCalledTimes(1);
@@ -99,5 +106,31 @@ describe('StoryCanvas', () => {
         await new Promise((resolve) => setTimeout(resolve, 20));
 
         expect(field.setLight).not.toHaveBeenCalled();
+    });
+
+    it('builds nothing behind the login form until the window is wide', async () => {
+        const width = new EventTarget();
+        const oneColumn = Object.assign(width, { matches: true });
+        vi.stubGlobal('matchMedia', (query: string) =>
+            query.includes('64rem') ? oneColumn : { matches: false },
+        );
+        view = mount(
+            <StoryProvider>
+                <StoryCanvas isLoginOnly />
+            </StoryProvider>,
+        );
+        await settle(20);
+        expect(made).not.toHaveBeenCalled();
+
+        oneColumn.matches = false;
+        width.dispatchEvent(new Event('change'));
+        await vi.waitFor(() => {
+            expect(view?.container.querySelector('canvas')?.dataset.ready).toBe(
+                '',
+            );
+        });
+        width.dispatchEvent(new Event('change'));
+        await settle(20);
+        expect(made).toHaveBeenCalledTimes(1);
     });
 });

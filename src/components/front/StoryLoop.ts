@@ -67,7 +67,8 @@ interface StoryParts {
     readonly words: readonly HTMLElement[];
 }
 
-const ONE_COLUMN = '(width < 64rem)';
+export const ONE_COLUMN = '(width < 64rem)';
+
 const READING_LINE = 0.4;
 const TURN_INTERVAL_MS = 2300;
 const STILL_TIME = 2;
