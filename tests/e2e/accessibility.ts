@@ -129,7 +129,11 @@ function lookAtFocus(
                     step: steps.Guard,
                 };
             }
-            if (element.matches(inParts) && [...known].at(-1) === element) {
+            const isFrame = element.matches('iframe');
+            if (
+                (isFrame || element.matches(inParts)) &&
+                [...known].at(-1) === element
+            ) {
                 return {
                     faults: [],
                     isPlainlyNamed: false,
@@ -152,6 +156,14 @@ function lookAtFocus(
                 };
             }
             known.add(element);
+            if (isFrame) {
+                return {
+                    faults: [],
+                    isPlainlyNamed: false,
+                    place,
+                    step: steps.Found,
+                };
+            }
 
             for (const movement of document.getAnimations()) {
                 if (movement instanceof CSSTransition) {
