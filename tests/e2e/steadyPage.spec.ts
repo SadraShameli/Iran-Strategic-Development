@@ -5,7 +5,10 @@ import { expect, test } from './support';
 
 test.use({
     launchOptions: {
-        args: ['--disable-smooth-scrolling'],
+        args: [
+            '--disable-features=OverlayScrollbar',
+            '--disable-smooth-scrolling',
+        ],
         ignoreDefaultArgs: ['--hide-scrollbars'],
     },
     viewport: { height: 700, width: 1280 },
