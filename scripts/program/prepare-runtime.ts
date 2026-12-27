@@ -4,8 +4,12 @@ const NativeDate = Date;
 const isInstance = Function.prototype[Symbol.hasInstance];
 const statics = Object.getOwnPropertyDescriptors(NativeDate);
 Reflect.deleteProperty(statics, 'prototype');
+const methods = Object.getOwnPropertyDescriptors(NativeDate.prototype);
+Reflect.deleteProperty(methods, 'constructor');
 
 class RuntimeDate extends NativeDate {}
+
+Object.defineProperties(RuntimeDate.prototype, methods);
 
 Object.defineProperties(RuntimeDate, {
     ...statics,
