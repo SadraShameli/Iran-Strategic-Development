@@ -56,6 +56,7 @@ export class FakeLettermint {
 
     #answers: readonly FakeAnswer[] = [];
     readonly #known = new Map<string, Known>();
+    #refused: null | string = null;
     readonly #server: Server;
     readonly asked: Asked[] = [];
     readonly delivered: Mail[] = [];
@@ -93,6 +94,10 @@ export class FakeLettermint {
         const key = String(headers['idempotency-key']);
         const token = String(headers['x-lettermint-token']);
         this.asked.push({ body, key, token });
+        if (this.#refused !== null && body.includes(this.#refused)) {
+            reply(response, 422, { message: 'Something is wrong.' });
+            return;
+        }
         const place = `${token} ${key}`;
         const known = this.#known.get(place);
         if (known !== undefined) {
@@ -147,6 +152,10 @@ export class FakeLettermint {
 
     answerWith(...answers: readonly FakeAnswer[]): void {
         this.#answers = answers;
+    }
+
+    refuseAlways(words: string): void {
+        this.#refused = words;
     }
 
     async stop(): Promise<void> {

@@ -110,8 +110,22 @@ export async function keepSending(
 }
 
 export async function sendDueMail(sending: MailSending): Promise<void> {
+    let isAwake = false;
+    let isWorking = false;
     let mail = await claimMail(sending);
-    while (mail !== undefined && (await sendOne(sending, mail))) {
+    while (mail !== undefined) {
+        const answer = await sendOne(sending, mail);
+        if (answer === 'sent') {
+            if (!isAwake) await wakeMail(sending);
+            isAwake = true;
+            isWorking = true;
+        } else if (answer !== 'over') {
+            if (!isWorking || answer.waitMs > 0) {
+                await pauseMail(sending, answer.waitMs);
+                return;
+            }
+            isWorking = false;
+        }
         mail = await claimMail(sending);
     }
 }
@@ -247,28 +261,46 @@ function nameOf({ id, kind }: Mail): string {
     return `Mail ${id} (${kind})`;
 }
 
+async function pauseMail(
+    { db, now = present }: MailSending,
+    waitMs: number,
+): Promise<void> {
+    const nextTryAt = after(now(), Math.max(FIRST_WAIT_MS, waitMs));
+    await db
+        .update(mails)
+        .set({ nextTryAt })
+        .where(
+            and(
+                eq(mails.state, MailState.Waiting),
+                lte(mails.nextTryAt, nextTryAt),
+            ),
+        );
+}
+
 function present(): Date {
     return new Date();
 }
 
-async function sendOne(sending: MailSending, mail: Mail): Promise<boolean> {
+async function sendOne(
+    sending: MailSending,
+    mail: Mail,
+): Promise<'over' | 'sent' | Refusal> {
     const { db, now = present, settings } = sending;
     const stop = stopBefore(mail, now(), markOf(settings));
     if (stop !== null) {
         await endMail(sending, mail, stop.state, stop.reason);
-        return true;
+        return 'over';
     }
     const refusal = await askLettermint(settings, mail);
     if (refusal === null) {
         await db.delete(mails).where(heldBy(mail));
         await count(sending, mail);
-        await wakeMail(sending);
-        return true;
+        return 'sent';
     }
     const { fault, reason } = refusal;
     if (fault !== Fault.Blocked && fault !== Fault.Mail) {
         await tryLater(sending, mail, refusal);
-        return false;
+        return refusal;
     }
     const isDoubtful = fault === Fault.Blocked || mail.doubtSince !== null;
     await endMail(
@@ -277,7 +309,7 @@ async function sendOne(sending: MailSending, mail: Mail): Promise<boolean> {
         isDoubtful ? MailState.Doubtful : MailState.Refused,
         reason,
     );
-    return true;
+    return 'over';
 }
 
 function stopBefore(
@@ -318,15 +350,6 @@ async function tryLater(
             }),
         })
         .where(heldBy(mail));
-    await db
-        .update(mails)
-        .set({ nextTryAt })
-        .where(
-            and(
-                eq(mails.state, MailState.Waiting),
-                lte(mails.nextTryAt, nextTryAt),
-            ),
-        );
     if (isKnown) return;
     const isOurs = fault === Fault.Setup;
     const advice = isOurs

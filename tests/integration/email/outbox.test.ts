@@ -350,6 +350,23 @@ describe.skipIf(!isDockerReady)('the outbox', () => {
         });
     });
 
+    it('lets no mail that is refused again and again hold up the others', async () => {
+        desk.fake.refuseAlways('Unclear');
+        await add('login', { subject: 'Unclear' });
+        for (let place = 1; place <= 12; place += 1) {
+            await add('question', { subject: `Question ${String(place)}` });
+        }
+        for (let time = 0; time < 24; time += 1) {
+            await sendDueMail(desk.sending);
+            desk.pass(5000);
+        }
+
+        expect(desk.subjects).toHaveLength(12);
+        await expect(rows()).resolves.toMatchObject([
+            { kind: 'login', state: MailState.Waiting },
+        ]);
+    });
+
     it('ends only the mail that is wrong itself, keeps its text and tells', async () => {
         desk.fake.answerWith(MAIL_IS_LOST);
         await add('question', { subject: 'Wrong' });
