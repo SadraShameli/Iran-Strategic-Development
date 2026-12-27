@@ -306,7 +306,7 @@ describe('the frame of the public pages', () => {
             view = mount(<FrontFooter />, Locale.Dutch);
             await settle();
             const button = view.container.querySelector('footer button');
-            expect(textOf(button)).toBe('TaalNederlands');
+            expect(textOf(button)).toBe('Taal Nederlands');
 
             press(button, 'Enter');
             await settle();

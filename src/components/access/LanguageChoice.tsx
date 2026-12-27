@@ -32,7 +32,7 @@ export function LanguageMenu({ className }: Readonly<{ className?: string }>) {
             <DropdownMenuTrigger asChild>
                 <Button className={className} size="sm" variant="ghost">
                     <LanguagesIcon />
-                    <span className="sr-only">{languages.label}</span>
+                    <span className="sr-only">{`${languages.label} `}</span>
                     {localeName(languages.value)}
                 </Button>
             </DropdownMenuTrigger>
