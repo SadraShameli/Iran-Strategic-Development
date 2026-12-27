@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import type { Tailwind } from 'react-email';
 
-import type { FrameDetails } from './theme';
+import type { FrameDetails } from './theme.tsx';
 
 type TailwindProperties = ComponentProps<typeof Tailwind>;
 

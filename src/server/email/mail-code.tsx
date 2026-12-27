@@ -1,6 +1,6 @@
 import { Section, Text } from 'react-email';
 
-import { theme } from './theme';
+import { theme } from './theme.tsx';
 
 export function MailCode({
     code,

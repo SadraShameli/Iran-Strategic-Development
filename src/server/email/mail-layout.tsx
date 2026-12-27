@@ -10,8 +10,8 @@ import {
     Tailwind,
 } from 'react-email';
 
-import type { MailTheme } from './mail-theme';
-import { Foot, type FrameDetails, theme, Top } from './theme';
+import type { MailTheme } from './mail-theme.ts';
+import { Foot, type FrameDetails, theme, Top } from './theme.tsx';
 
 export interface MailFrame {
     readonly details: FrameDetails;

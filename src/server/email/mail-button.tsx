@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from 'react-email';
 
-import { theme } from './theme';
+import { theme } from './theme.tsx';
 
 export function MailButton({
     children,

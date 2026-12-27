@@ -1,10 +1,10 @@
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import type { ReactElement } from 'react';
 
-import { MailLimit, type Share } from './mail-limit';
-import type { MailRules } from './mail-rules';
-import { mails, MailState } from './mail-table';
-import { renderMail } from './render-mail';
+import { MailLimit, type Share } from './mail-limit.ts';
+import type { MailRules } from './mail-rules.ts';
+import { mails, MailState } from './mail-table.ts';
+import { renderMail } from './render-mail.ts';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
