@@ -25,7 +25,7 @@ export function endWithoutWaiting(endsWithinMs = ENDS_WITHIN_MS): void {
             server?.closeIdleConnections();
         }, LOOK_EVERY_MS).unref();
         setTimeout(() => {
-            console.error('The site stops, although somebody still waits.');
+            console.warn('The site stops, although somebody still waits.');
             server?.closeAllConnections();
         }, endsWithinMs).unref();
     };
