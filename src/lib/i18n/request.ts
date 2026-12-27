@@ -1,12 +1,12 @@
 import { getRequestConfig } from 'next-intl/server';
 import { locale as rootLocale } from 'next/root-params';
 
+import { compiledMessagesIn } from '~/lib/i18n/compiledMessages';
 import { DEFAULT_LOCALE, isLocale, type Locale } from '~/lib/i18n/Locale';
-import { messagesIn } from '~/lib/i18n/messages';
 
 const requestConfig = getRequestConfig(async ({ locale }) => {
     const requested = locale ?? (await pageLocale());
-    return { locale: requested, messages: messagesIn(requested) };
+    return { locale: requested, messages: compiledMessagesIn(requested) };
 });
 
 export default requestConfig;

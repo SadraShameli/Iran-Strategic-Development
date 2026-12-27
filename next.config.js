@@ -36,7 +36,17 @@ const config = {
     ...(process.env.NEXT_STANDALONE === '1' && { output: 'standalone' }),
 };
 
-const withNextIntl = createNextIntlPlugin('./src/lib/i18n/request.ts');
+const withNextIntl = createNextIntlPlugin({
+    experimental: {
+        messages: {
+            format: 'json',
+            locales: 'infer',
+            path: './src/lib/i18n/messages',
+            precompile: true,
+        },
+    },
+    requestConfig: './src/lib/i18n/request.ts',
+});
 
 const nextConfig = withNextIntl(config);
 
