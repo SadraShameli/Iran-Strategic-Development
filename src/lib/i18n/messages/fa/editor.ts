@@ -51,6 +51,7 @@ export const persianEditorMessages: Translated<typeof editorMessages> = {
             '{added, plural, other {{addedLines} سطر افزوده}} و {removed, plural, other {{removedLines} سطر برداشته شد}}',
         hidden: '{count, plural, other {{lines} سطر بدون تغییر}}',
         inline: 'در یک ستون',
+        label: 'تفاوت‌ها',
         layout: 'چیدمان',
         onlyEmpty: 'فقط سطرهای خالی تغییر کرد',
         removed: '{removed, plural, other {{removedLines} سطر برداشته شد}}',
