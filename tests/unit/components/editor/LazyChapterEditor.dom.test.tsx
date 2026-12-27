@@ -1,0 +1,38 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+    LazyChapterEditor,
+    preloadChapterEditor,
+} from '~/components/editor/LazyChapterEditor';
+
+import { click, mount, type Mounted, settle, textOf } from '../dom';
+
+vi.mock('~/components/editor/ChapterEditor', () => {
+    throw new Error('offline');
+});
+
+describe('an editor that cannot be fetched', () => {
+    let view: Mounted | undefined;
+
+    afterEach(() => {
+        view?.unmount();
+        view = undefined;
+    });
+
+    it('offers to try again', async () => {
+        const reload = vi.fn();
+        await expect(preloadChapterEditor()).resolves.toBeUndefined();
+        view = mount(
+            <LazyChapterEditor file="content/book/water.md" line={null} />,
+        );
+        await vi.waitFor(async () => {
+            await settle();
+            expect(textOf(view?.container)).toContain('Try again');
+        });
+        vi.stubGlobal('location', { reload });
+
+        click(view.container.querySelector('button'));
+
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+});
