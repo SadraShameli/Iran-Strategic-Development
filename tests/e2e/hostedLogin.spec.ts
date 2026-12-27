@@ -4,7 +4,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
-import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
+import {
+    bookSnapshotSchema,
+    BUILDING_HEADER,
+    ORDER_HEADER,
+} from '~/lib/book/snapshot';
 import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
 
 import { HOSTED_ADDRESS } from './isolation';
@@ -47,27 +51,34 @@ test.afterAll(async () => {
 
 async function askForBook(page: Page) {
     const answer = await page.evaluate(askInPage, SNAPSHOT);
+    const { data } = bookSnapshotSchema.safeParse(JSON.parse(answer.text));
     return {
         ...answer,
         building: answer.headers[BUILDING_HEADER.toLowerCase()],
+        isFinished: (data?.version ?? null) !== null,
         order: answer.headers[ORDER_HEADER.toLowerCase()],
     };
 }
 
 async function askInPage(url: string) {
-    performance.clearResourceTimings();
-    const response = await fetch(url, { cache: 'no-cache' });
+    const { href } = new URL(url, location.href);
+    const timed = new Promise<PerformanceResourceTiming>((resolve) => {
+        new PerformanceObserver((list, observer) => {
+            const [timing] = list.getEntriesByName(href);
+            if (!(timing instanceof PerformanceResourceTiming)) return;
+            observer.disconnect();
+            resolve(timing);
+        }).observe({ type: 'resource' });
+    });
+    const response = await fetch(href, { cache: 'no-cache' });
     const text = await response.text();
-    const [timing] = performance.getEntriesByType('resource');
-    if (!(timing instanceof PerformanceResourceTiming)) {
-        throw new TypeError('The browser timed nothing.');
-    }
+    const { encodedBodySize, transferSize } = await timed;
     return {
         headers: Object.fromEntries(response.headers),
-        length: text.length,
-        sent: timing.transferSize,
+        sent: transferSize,
         status: response.status,
-        stored: timing.encodedBodySize,
+        stored: encodedBodySize,
+        text,
     };
 }
 
@@ -217,17 +228,17 @@ test('the browser keeps the book, asks each time, and gives it to nobody without
     await expect
         .poll(
             async () => {
-                const { building, status } = await askForBook(page);
-                return [status, building];
+                const { building, isFinished } = await askForBook(page);
+                return { building, isFinished };
             },
             { timeout: FIRST_BUILD_TIMEOUT_MS },
         )
-        .toEqual([200, 'false']);
+        .toEqual({ building: 'false', isFinished: true });
 
     const kept = await askForBook(page);
-    expect(kept.headers['cache-control']).toBe('private, no-cache');
-    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.isFinished).toBe(true);
     expect(kept.sent).toBeLessThan(kept.stored);
+    expect(kept.headers['cache-control']).toBe('private, no-cache');
 
     const saved = await page.evaluate(
         async ({ file, url }) => {
@@ -255,7 +266,8 @@ test('the browser keeps the book, asks each time, and gives it to nobody without
     await endEveryLogin();
     const refused = await askForBook(page);
     expect(refused.status).toBe(401);
-    expect(refused.length).toBeLessThan(100);
+    expect(refused.isFinished).toBe(false);
+    expect(refused.text).not.toContain('chapters');
     expect(refused.headers['cache-control']).toBe('no-store');
 });
 
