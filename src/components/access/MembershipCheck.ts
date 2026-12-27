@@ -1,5 +1,3 @@
-import { authClient } from '~/lib/access/authClient';
-
 export enum Membership {
     Member = 'member',
     Unknown = 'unknown',
@@ -61,6 +59,7 @@ export class MembershipCheck {
 
 async function askMembership(): Promise<Membership> {
     try {
+        const { authClient } = await import('~/lib/access/authClient');
         const { data, error } = await authClient.getSession();
         if (error) return Membership.Unknown;
         return data === null ? Membership.Visitor : Membership.Member;
