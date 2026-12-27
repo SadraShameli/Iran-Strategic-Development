@@ -116,7 +116,7 @@ export function SidebarResizeHandle() {
                 aria-valuemax={MAX_SIDEBAR_WIDTH}
                 aria-valuemin={MIN_SIDEBAR_WIDTH}
                 aria-valuenow={shown ?? stored}
-                className="group/handle absolute inset-y-0 inset-e-0 z-20 hidden w-1.5 cursor-col-resize touch-none items-center justify-center select-none focus-visible:-outline-offset-3 group-data-[collapsible=icon]:hidden md:flex pointer-coarse:-inset-e-3 pointer-coarse:w-7"
+                className="group/handle absolute inset-y-0 inset-e-0 z-20 hidden w-1.5 cursor-col-resize touch-none items-center justify-center select-none group-data-[collapsible=icon]:hidden focus-visible:-outline-offset-3 md:flex pointer-coarse:-inset-e-3 pointer-coarse:w-7"
                 onDoubleClick={onDoubleClick}
                 onKeyDown={onKeyDown}
                 onLostPointerCapture={onLostPointerCapture}

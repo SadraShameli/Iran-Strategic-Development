@@ -44,7 +44,10 @@ export const env = createEnv({
         RESEND_API_KEY: z.string().optional(),
         SITE_DATABASE_PASSWORD: z
             .string()
-            .regex(/^[\da-z]{32,}$/iu, 'Use letters and digits only, 32 or more')
+            .regex(
+                /^[\da-z]{32,}$/iu,
+                'Use letters and digits only, 32 or more',
+            )
             .optional(),
     },
     skipValidation: !!process.env.SKIP_ENV_VALIDATION,

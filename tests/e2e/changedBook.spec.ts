@@ -150,7 +150,9 @@ test.describe('with a login of its own', () => {
         const answer = await refused;
 
         expect(answer.status()).toBe(401);
-        const link = page.locator('[data-slot="ended-login"]').getByRole('link');
+        const link = page
+            .locator('[data-slot="ended-login"]')
+            .getByRole('link');
         await expect(link).toBeVisible();
         await page.waitForResponse('**/api/book/content?*');
         await expect(link).toBeVisible();

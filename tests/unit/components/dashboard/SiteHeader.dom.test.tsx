@@ -321,7 +321,11 @@ describe('the dashboard shell', () => {
         it('shows an account without a name by its email, once', async () => {
             view = await render({
                 account: {
-                    member: { email: 'mina@example.org', id: 'mina', name: ' ' },
+                    member: {
+                        email: 'mina@example.org',
+                        id: 'mina',
+                        name: ' ',
+                    },
                 },
             });
 

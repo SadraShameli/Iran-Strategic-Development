@@ -46,8 +46,10 @@ export default async function globalSetup(): Promise<Cleanup> {
                 database.url,
                 path.join(output, site.name),
             );
-            cleanups.push(() => server.stop());
-            cleanups.push(() => rm(site.state, { force: true }));
+            cleanups.push(
+                () => server.stop(),
+                () => rm(site.state, { force: true }),
+            );
             await keepLogin(site);
             await buildBook(site);
         }

@@ -110,9 +110,10 @@ describe('safeAuthHandler', () => {
     it('refuses a body over 32 KB without asking the login', async () => {
         const handler = vi.fn(() => Promise.resolve(new Response('ok')));
 
-        const response = await safeAuthHandler(handler, nobody)(
-            login('a'.repeat(32 * 1024 + 1)),
-        );
+        const response = await safeAuthHandler(
+            handler,
+            nobody,
+        )(login('a'.repeat(32 * 1024 + 1)));
 
         expect(response.status).toBe(413);
         expect(handler).not.toHaveBeenCalled();

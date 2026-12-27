@@ -69,12 +69,12 @@ function timesReached(file: string, command = ''): number {
     if (command.includes('playwright test')) {
         return browserProjectsOf(file).length > 0 ? 1 : 0;
     }
-    const named = [...command.matchAll(PROJECT)].map(
-        ({ groups }) => groups?.name,
+    const named = new Set(
+        [...command.matchAll(PROJECT)].map(({ groups }) => groups?.name),
     );
     return projects.filter(
         ({ test: { include, name } }) =>
-            named.includes(name) &&
+            named.has(name) &&
             include.some((pattern) => path.matchesGlob(file, pattern)),
     ).length;
 }
