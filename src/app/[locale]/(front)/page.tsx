@@ -81,7 +81,7 @@ export default function FrontPage() {
                     <Horizons />
                 </section>
             </main>
-            <Closing />
+            <Closing hasPlan={hasPlan} />
         </PageTexts>
     );
 }

@@ -42,7 +42,7 @@ export function PublicPage({
                     {aside}
                 </div>
             </main>
-            <FrontFooter className={footerClassName} />
+            <FrontFooter className={footerClassName} hasPlan={hasPlan} />
         </div>
     );
 }
