@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import type { ChangeSummary } from '~/lib/book/editing/diffRows';
 import type {
     EntryRef,
     ManifestGuard,
@@ -9,7 +10,6 @@ import type {
 import type { NewBook } from '~/lib/book/newBook';
 
 import { type FindingDetail, Severity } from '~/lib/book/checks/Check';
-import { type ChangeSummary } from '~/lib/book/editing/diffRows';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import {
     bookSnapshotSchema,
