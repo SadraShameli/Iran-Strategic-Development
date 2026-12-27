@@ -1,6 +1,6 @@
 import { defineCommand } from 'citty';
 
-import { runCli } from '~/cli/runCli';
+import { runCli } from '~/cli/base/run-cli';
 
 export const main = defineCommand({
     meta: {
@@ -20,6 +20,10 @@ export const main = defineCommand({
         },
         corpus: async () => {
             const commandModule = await import('./commands/corpus/group');
+            return commandModule.default;
+        },
+        seed: async () => {
+            const commandModule = await import('./commands/seed/group');
             return commandModule.default;
         },
         tools: async () => {

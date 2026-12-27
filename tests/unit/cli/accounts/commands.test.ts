@@ -40,6 +40,7 @@ vi.mock('~/cli/readNewPassword', () => ({
 const printed: string[] = [];
 
 beforeEach(() => {
+    process.exitCode = 0;
     printed.length = 0;
     for (const stream of [process.stdout, process.stderr]) {
         vi.spyOn(stream, 'write').mockImplementation((chunk) => {
@@ -50,9 +51,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    process.exitCode = 0;
     vi.restoreAllMocks();
     vi.clearAllMocks();
-    process.exitCode = undefined;
 });
 
 afterAll(() => {

@@ -1,8 +1,8 @@
 import type { ArgsDef } from 'citty';
 
+import { ui } from '~/cli/base/ui';
 import { CliCommand } from '~/cli/CliCommand';
 import { withAccounts } from '~/cli/commands/accounts/withAccounts';
-import { ui } from '~/cli/ui';
 
 const listArgs = {} as const satisfies ArgsDef;
 

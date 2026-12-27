@@ -36,6 +36,7 @@ The checks in `src/lib/book/checks` enforce these, and the editor shows their fi
 ## Commands
 
 - `bun run db:up`, `bun run db:migrate`, `bun run dev`: the local database and the site, on `localhost:3100`. The database changes through migrations alone.
+- `bun run db:seed`: the sample book of `tests/fixtures/sample-book` in an empty local database. `src/cli/base` is the same in all sites of the maintainer: change it everywhere or not at all.
 - `bun run db:generate`: a migration after a change in `src/server/db/schema.ts`.
 - `bun run build`: the site as one compiled program in `.next/site`, as in production. It reads its own files from inside the program, which is read-only. `scripts/program/prepare-runtime.ts` runs before the server: the compiler locks the built-in `Date`, which Next.js has to watch, and it can only interpret the code that Zod writes, so Zod gets `jitless`. Never import `zod/compile`.
 - `bun run cli accounts list | add | password | remove`: who can log in. A password is asked for; never pass one as an argument.

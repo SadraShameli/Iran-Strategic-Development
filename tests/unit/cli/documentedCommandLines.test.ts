@@ -111,7 +111,7 @@ describe('problemsWithCommandLine', () => {
         [
             'bun run cli book find x --mod fast',
             [
-                'Unknown flag --mod for "cli book find". The closest declared flag is --mode.',
+                'Unknown flag --mod for "cli book find". Its flags: --chapter, --dry-run, --mode, --report.',
             ],
         ],
         [

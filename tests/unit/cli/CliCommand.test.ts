@@ -54,6 +54,7 @@ describe('CliCommand', () => {
     let stderr: string[];
 
     beforeEach(() => {
+        process.exitCode = 0;
         stderr = [];
         vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
             stderr.push(String(chunk));
@@ -62,8 +63,8 @@ describe('CliCommand', () => {
     });
 
     afterEach(() => {
+        process.exitCode = 0;
         vi.restoreAllMocks();
-        process.exitCode = undefined;
     });
 
     it('turns into a citty command that keeps its meta and args', () => {
@@ -84,7 +85,7 @@ describe('CliCommand', () => {
         });
 
         expect(greet.greeted).toEqual(['Ada', 'Ada']);
-        expect(process.exitCode).toBeUndefined();
+        expect(process.exitCode).toBe(0);
         expect(stderr).toEqual([]);
     });
 
