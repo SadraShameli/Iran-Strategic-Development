@@ -100,8 +100,10 @@ function DropdownMenuContent({
 
 function focusTriggerWithoutRing(event: Event) {
     const menu = event.target instanceof Element ? event.target : null;
-    const trigger = document.getElementById(
-        menu?.getAttribute('aria-labelledby') ?? '',
+    const label = menu?.getAttribute('aria-labelledby');
+    if (!label) return;
+    const trigger = document.querySelector<HTMLElement>(
+        `#${CSS.escape(label)}`,
     );
     if (trigger === null) return;
     event.preventDefault();
