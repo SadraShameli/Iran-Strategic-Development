@@ -14,12 +14,23 @@ import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 
 import { repositoryRoot, type Site } from './isolation';
 
+interface Login {
+    readonly email: string;
+    readonly name: string;
+    readonly password: string;
+}
+
 const run = promisify(execFile);
 
 export const MEMBER = {
     email: 'reader@example.org',
     name: 'Reader',
     password: 'a long enough password',
+} as const;
+export const OTHER_MEMBER = {
+    email: 'gardener@example.org',
+    name: 'Gardener',
+    password: 'another long enough password',
 } as const;
 
 export const CONTENT_VARIABLE = 'E2E_CONTENT_FOLDER';
@@ -29,21 +40,16 @@ const BUILD_TIMEOUT_MS = 60_000;
 const CLI = ['--conditions', 'react-server', './src/cli/index.ts'];
 const builtSchema = bookSnapshotSchema.pick({ build: true });
 
-export async function addMember(databaseUrl: string): Promise<void> {
+export async function addMember(
+    databaseUrl: string,
+    { email, name, password }: Login,
+): Promise<void> {
     const adding = run(
         'bun',
-        [
-            ...CLI,
-            'accounts',
-            'add',
-            '--email',
-            MEMBER.email,
-            '--name',
-            MEMBER.name,
-        ],
+        [...CLI, 'accounts', 'add', '--email', email, '--name', name],
         optionsFor(databaseUrl),
     );
-    adding.child.stdin?.end(`${MEMBER.password}\n`);
+    adding.child.stdin?.end(`${password}\n`);
     await adding;
 }
 
@@ -96,9 +102,12 @@ export async function importSample(
     );
 }
 
-export async function logIn(page: Page): Promise<void> {
-    await page.locator('input[name="email"]').fill(MEMBER.email);
-    await page.locator('input[name="password"]').fill(MEMBER.password);
+export async function logIn(
+    page: Page,
+    { email, password }: Pick<Login, 'email' | 'password'> = MEMBER,
+): Promise<void> {
+    await page.locator('input[name="email"]').fill(email);
+    await page.locator('input[name="password"]').fill(password);
     await page.locator('main form button[type="submit"]').click();
 }
 

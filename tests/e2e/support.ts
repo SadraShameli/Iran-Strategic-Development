@@ -7,7 +7,7 @@ import {
 } from '@playwright/test';
 import { STALE_REFERENCE } from '~tests/stubs/sampleBook';
 
-import type { BookSnapshot } from '~/lib/book/snapshot';
+import { type BookSnapshot, MEMBER_HEADER } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 
 import { READING_SITE, type Site } from './isolation';
@@ -17,6 +17,12 @@ export interface SiteOptions {
     readonly site: Site;
 }
 
+interface StoredText {
+    readonly sha256: string;
+    readonly text: string;
+}
+
+const CONTENT = '/api/book/content';
 const STILL_FRAMES = 10;
 const READ_ONLY_POSTS = new Set(['/api/book/check']);
 
@@ -115,11 +121,9 @@ export async function readSnapshot(
 export async function readStored(
     request: APIRequestContext,
     file: string,
-): Promise<{ readonly sha256: string; readonly text: string }> {
-    const response = await request.get(
-        `/api/book/content?${new URLSearchParams({ file }).toString()}`,
-    );
-    return (await response.json()) as { sha256: string; text: string };
+): Promise<StoredText> {
+    const { stored } = await readAsMember(request, file);
+    return stored;
 }
 
 export function required<Value>(value: null | undefined | Value): Value {
@@ -134,9 +138,10 @@ export async function saveText(
     file: string,
     change: (text: string) => string,
 ): Promise<void> {
-    const { sha256, text } = await readStored(request, file);
-    const saved = await request.put('/api/book/content', {
-        data: { file, sha256, text: change(text) },
+    const { memberId, stored } = await readAsMember(request, file);
+    const saved = await request.put(CONTENT, {
+        data: { file, sha256: stored.sha256, text: change(stored.text) },
+        headers: { [MEMBER_HEADER]: memberId },
     });
     expect(saved.status()).toBe(200);
 }
@@ -179,6 +184,16 @@ export function writtenChapter(
 ): BookSnapshot['chapters'][number] & { readonly file: string } {
     const chapter = required(book.chapters.find(({ planned }) => !planned));
     return { ...chapter, file: required(chapter.file) };
+}
+
+async function readAsMember(request: APIRequestContext, file: string) {
+    const response = await request.get(
+        `${CONTENT}?${new URLSearchParams({ file }).toString()}`,
+    );
+    return {
+        memberId: response.headers()[MEMBER_HEADER.toLowerCase()] ?? '',
+        stored: (await response.json()) as StoredText,
+    };
 }
 
 export { expect } from '@playwright/test';

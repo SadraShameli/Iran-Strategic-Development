@@ -50,7 +50,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const MEMBER: DashboardAccount = {
-    member: { email: 'mina@example.org', name: 'مینا باغبان' },
+    member: { email: 'mina@example.org', id: 'mina', name: 'مینا باغبان' },
 };
 
 interface Shell {

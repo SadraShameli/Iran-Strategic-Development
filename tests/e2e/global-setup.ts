@@ -13,7 +13,9 @@ import {
     CONTENT_VARIABLE,
     importSample,
     logIn,
+    MEMBER,
     migrateDatabase,
+    OTHER_MEMBER,
     SESSION_COOKIE,
 } from './sampleSite';
 import { SiteServer } from './siteServer';
@@ -37,7 +39,8 @@ export default async function globalSetup(): Promise<Cleanup> {
             process.env[site.databaseVariable] = database.url;
             await migrateDatabase(database.url);
             await importSample(database.url, content);
-            await addMember(database.url);
+            await addMember(database.url, MEMBER);
+            await addMember(database.url, OTHER_MEMBER);
             const server = await SiteServer.start(
                 site,
                 database.url,

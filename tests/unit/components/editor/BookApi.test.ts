@@ -11,7 +11,7 @@ import {
     StructureOp,
 } from '~/lib/book/editing/structureEdits';
 import { RevisionKind } from '~/lib/book/revisionKind';
-import { BuildState, EntryKind } from '~/lib/book/snapshot';
+import { BuildState, EntryKind, MEMBER_HEADER } from '~/lib/book/snapshot';
 import { FailureKind } from '~/lib/request/requestFailure';
 
 interface Sent {
@@ -224,6 +224,38 @@ describe('BookApi', () => {
         expect(sent).toEqual([
             { body: {}, method: 'POST', url: '/api/book/build' },
         ]);
+    });
+
+    it('names the member of the page with every write', async () => {
+        const named: (null | string)[] = [];
+        const api = new BookApi((_input, init) => {
+            named.push(new Headers(init?.headers).get(MEMBER_HEADER));
+            return Promise.resolve(json({ sha256: NEXT_SHA }));
+        }, 'mina');
+
+        await api.save(FILE, 'متن', SHA);
+        await api.restore(FILE, '1', SHA);
+
+        expect(named).toEqual(['mina', 'mina']);
+    });
+
+    it('takes an answer to another member for an ended login', async () => {
+        const answers = ['mina', null, 'gardener'].map((member) =>
+            Response.json(
+                { sha256: SHA, text: '# باغ\n' },
+                { headers: member === null ? {} : { [MEMBER_HEADER]: member } },
+            ),
+        );
+        const api = new BookApi(
+            () => Promise.resolve(answers.shift() ?? Response.error()),
+            'mina',
+        );
+
+        await expect(api.read(FILE)).resolves.not.toBeNull();
+        await expect(api.read(FILE)).resolves.not.toBeNull();
+        await expect(api.read(FILE)).rejects.toMatchObject({
+            kind: FailureKind.SignedOut,
+        });
     });
 
     it('sends every change as JSON, the only kind the server accepts', async () => {
