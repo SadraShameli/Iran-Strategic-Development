@@ -16,6 +16,7 @@ import {
 import { hasUnkeptWork } from '~/hooks/unsavedWork';
 import { useIsForOther } from '~/hooks/useIsForOther';
 import { useReturnFocus } from '~/hooks/useReturnFocus';
+import { useTabTitle } from '~/hooks/useTabTitle';
 import { reloadPage } from '~/lib/request/reloadPage';
 
 export function OtherMemberCover({
@@ -29,6 +30,7 @@ function Cover() {
     const common = useTranslations('common');
     const { handlers } = useReturnFocus();
     const [isAsking, setIsAsking] = useState(false);
+    useTabTitle(t('title'));
 
     useLayoutEffect(() => {
         const { dataset } = document.documentElement;

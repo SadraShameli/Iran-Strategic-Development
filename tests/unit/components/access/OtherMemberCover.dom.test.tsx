@@ -106,6 +106,18 @@ describe('a page of a member after somebody else logged in', () => {
         expect(document.activeElement).toBe(field);
     });
 
+    it('takes a heading that is being typed out of the title of the tab', async () => {
+        document.title = 'What Mina is writing';
+        await openAsMina(true);
+
+        await logIn('omid');
+        expect(document.title).toContain('opened for another member');
+        expect(document.title).not.toContain('Mina');
+
+        await logIn('mina');
+        expect(document.title).toBe('What Mina is writing');
+    });
+
     it('gives a fresh page without a question when the text is kept as a draft', async () => {
         await openAsMina(true);
         await logIn('omid');
