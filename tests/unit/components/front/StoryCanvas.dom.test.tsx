@@ -7,7 +7,7 @@ import { mount, type Mounted, settle } from '../dom';
 
 const field = vi.hoisted(() => ({
     dispose: vi.fn(),
-    prepare: vi.fn(),
+    prepare: vi.fn<(signal: AbortSignal) => Promise<boolean>>(),
     render: vi.fn(),
     resize: vi.fn(),
     setLight: vi.fn<(isLight: boolean) => void>(),
@@ -34,6 +34,7 @@ describe('StoryCanvas', () => {
     const root = document.documentElement;
 
     beforeEach(() => {
+        field.prepare.mockResolvedValue(true);
         vi.stubGlobal(
             'requestAnimationFrame',
             vi.fn(() => 1),
@@ -105,6 +106,52 @@ describe('StoryCanvas', () => {
         root.classList.add('dark');
         await new Promise((resolve) => setTimeout(resolve, 20));
 
+        expect(field.setLight).not.toHaveBeenCalled();
+    });
+
+    it('shows the canvas only after everything is prepared', async () => {
+        const prepared = Promise.withResolvers<boolean>();
+        field.prepare.mockReturnValue(prepared.promise);
+        view = mount(
+            <StoryProvider>
+                <StoryCanvas />
+            </StoryProvider>,
+        );
+        await vi.waitFor(() => {
+            expect(field.prepare).toHaveBeenCalled();
+        });
+        root.classList.add('dark');
+        await settle(20);
+        const canvas = view.container.querySelector('canvas');
+        expect(canvas?.dataset.ready).toBeUndefined();
+        expect(field.setLight).not.toHaveBeenCalled();
+
+        prepared.resolve(true);
+        await vi.waitFor(() => {
+            expect(canvas?.dataset.ready).toBe('');
+        });
+        expect(field.setLight.mock.calls).toEqual([[false]]);
+    });
+
+    it('lets go of a canvas that the reader left while it was prepared', async () => {
+        const prepared = Promise.withResolvers<boolean>();
+        field.prepare.mockReturnValue(prepared.promise);
+        view = mount(
+            <StoryProvider>
+                <StoryCanvas />
+            </StoryProvider>,
+        );
+        await vi.waitFor(() => {
+            expect(field.prepare).toHaveBeenCalled();
+        });
+        view.unmount();
+        view = undefined;
+        expect(field.prepare.mock.calls[0]?.[0].aborted).toBe(true);
+
+        prepared.resolve(false);
+        await vi.waitFor(() => {
+            expect(field.dispose).toHaveBeenCalledTimes(1);
+        });
         expect(field.setLight).not.toHaveBeenCalled();
     });
 

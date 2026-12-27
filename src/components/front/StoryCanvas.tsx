@@ -41,7 +41,13 @@ export function StoryCanvas({
                 const { PointField } =
                     await import('~/components/front/scene/PointField');
                 if (signal.aborted) return;
-                running.use(new PointField(element, COUNTRY_PLACES, layers));
+                const field = new PointField(element, COUNTRY_PLACES, layers);
+                const isPrepared = await field.prepare(signal);
+                if (!isPrepared) {
+                    field.dispose();
+                    return;
+                }
+                running.use(field);
                 element.dataset.ready = '';
             } catch {
                 element.hidden = true;

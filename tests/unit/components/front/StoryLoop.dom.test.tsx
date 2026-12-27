@@ -98,7 +98,6 @@ describe('StoryLoop', () => {
         loop.start();
         loop.use({
             dispose: vi.fn(),
-            prepare: vi.fn(),
             render,
             resize: vi.fn(),
             setLight: vi.fn(),

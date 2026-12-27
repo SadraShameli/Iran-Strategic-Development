@@ -563,7 +563,6 @@ export class StoryLoop {
         this.#field = field;
         this.#fieldSize = '';
         this.#fitField();
-        field.prepare();
         this.#wake();
     }
 }
