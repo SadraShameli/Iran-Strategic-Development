@@ -292,13 +292,54 @@ describe('PdfViewerController', () => {
             status: ViewerStatus.Failed,
         });
 
-        const retry = controller.load('/a.pdf', { page: 1 });
-        expect(controller.getState().failure).toBeNull();
+        const retry = controller.retry();
+        expect(controller.getState()).toMatchObject({
+            failure: null,
+            status: ViewerStatus.Loading,
+        });
         engine.stage(1).finish(10);
         await retry;
         expect(controller.getState()).toMatchObject({
             failure: null,
+            source: '/a.pdf',
+            status: ViewerStatus.Ready,
         });
+    });
+
+    it('tries the part of the book again that failed, not the one on screen', async () => {
+        const opening = controller.load('/a.pdf', { page: 3 }, 1, 9);
+        engine.stage(0).finish(9);
+        await opening;
+        controller.setWindows((page) => ({
+            first: page,
+            last: page + 4,
+            source: '/a.pdf',
+        }));
+        controller.goTo({ page: 12 });
+        engine.stage(1).fail('gone');
+        await vi.waitFor(() => {
+            expect(controller.getState().failure).not.toBeNull();
+        });
+
+        const retry = controller.retry();
+        engine.stage(2).finish(5);
+        await retry;
+
+        expect(controller.getState()).toMatchObject({
+            failure: null,
+            firstPage: 12,
+            page: 12,
+        });
+    });
+
+    it('has nothing to try again while nothing failed', async () => {
+        const opening = controller.load('/a.pdf', { page: 1 });
+        engine.stage(0).finish(9);
+        await opening;
+
+        await controller.retry();
+
+        expect(engine.stages).toHaveLength(1);
     });
 
     it('reloads a new version at the same position and swaps without a gap', async () => {

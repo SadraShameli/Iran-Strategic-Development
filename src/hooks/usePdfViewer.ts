@@ -9,6 +9,7 @@ import {
 } from 'react';
 
 import { PdfJsEngine } from '~/components/book/viewer/PdfJsEngine';
+import { pdfJsRuntime } from '~/components/book/viewer/pdfJsRuntime';
 import {
     DEFAULT_VIEW_SETTINGS,
     INITIAL_VIEWER_STATE,
@@ -19,12 +20,14 @@ import type {
     ViewerState,
     ViewSettings,
 } from '~/components/book/viewer/types';
+import { retryPart } from '~/hooks/retryPart';
 import { subscribeNever } from '~/hooks/subscribeNever';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface PdfViewerHandle {
     readonly controller: null | PdfViewerController;
     readonly hostRef: RefCallback<HTMLDivElement>;
+    readonly retry: () => void;
     readonly state: ViewerState;
 }
 
@@ -74,5 +77,10 @@ export function usePdfViewer({
         initialState,
     );
 
-    return { controller, hostRef, state };
+    const retry = useCallback(() => {
+        void controller?.retry();
+        void retryPart(pdfJsRuntime);
+    }, [controller]);
+
+    return { controller, hostRef, retry, state };
 }

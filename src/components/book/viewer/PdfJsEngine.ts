@@ -8,6 +8,10 @@ import {
     markRects,
 } from '~/components/book/viewer/markedRects';
 import { orderTextLayer } from '~/components/book/viewer/orderTextLayer';
+import {
+    loadPdfJs,
+    type PdfJsRuntime,
+} from '~/components/book/viewer/pdfJsRuntime';
 import { DEFAULT_VIEW_SETTINGS } from '~/components/book/viewer/PdfViewerController';
 import {
     type ClientPoint,
@@ -22,18 +26,13 @@ import {
     type Zoom,
 } from '~/components/book/viewer/types';
 import type { PageSpan } from '~/lib/book/snapshot';
-import { reach, RequestError } from '~/lib/request/requestFailure';
+import { arrived, reach, RequestError } from '~/lib/request/requestFailure';
 
 type PageLabel = (page: number) => string;
 
 interface PageViewHandle {
     readonly div: HTMLElement;
     readonly viewport: { readonly viewBox: readonly number[] };
-}
-
-interface PdfJsRuntime {
-    readonly lib: typeof PdfJs;
-    readonly viewer: typeof PdfJsViewer;
 }
 
 interface ScaleChange {
@@ -64,32 +63,6 @@ const STAGE_CLASS =
     '[&_.markedContent]:static! [&_.markedContent]:inline! [&_.textLayer_span]:font-(family-name:--font-persian)! absolute inset-0 overflow-auto overscroll-contain bg-muted/50 focus-visible:outline-none data-[state=hidden]:pointer-events-none data-[state=hidden]:invisible dark:bg-background dark:data-[dimmed=true]:[&_.page]:brightness-75';
 const MARK_CLASS =
     'pointer-events-none absolute z-10 rounded-xs outline-2 outline-offset-1 outline-signal';
-
-class PdfJsRuntimeLoader {
-    #pending: Promise<PdfJsRuntime> | undefined;
-
-    async #import(): Promise<PdfJsRuntime> {
-        try {
-            return await importRuntime();
-        } catch (error) {
-            this.#pending = undefined;
-            throw error;
-        }
-    }
-
-    load(): Promise<PdfJsRuntime> {
-        this.#pending ??= this.#import();
-        return this.#pending;
-    }
-
-    async warm(): Promise<void> {
-        try {
-            await this.load();
-        } catch {}
-    }
-}
-
-const pdfJs = new PdfJsRuntimeLoader();
 
 class PdfJsStage implements PdfStage {
     readonly #abort = new AbortController();
@@ -434,11 +407,11 @@ class PdfJsStage implements PdfStage {
     ): Promise<OpenedDocument> {
         const { signal } = this.#abort;
         const [runtime, data] = await Promise.all([
-            pdfJs.load(),
+            loadPdfJs(),
             fetchPdf(source, signal),
         ]);
         signal.throwIfAborted();
-        const { lib, viewer } = runtime;
+        const { lib, viewer, worker } = runtime;
         this.#runtime = runtime;
         const eventBus = new viewer.EventBus();
         const linkService = new viewer.PDFLinkService({ eventBus });
@@ -454,9 +427,10 @@ class PdfJsStage implements PdfStage {
         linkService.setViewer(pdfViewer);
         this.#linkService = linkService;
         this.#viewer = pdfViewer;
-        this.#task = lib.getDocument({ data, disableAutoFetch: true });
+        this.#task = lib.getDocument({ data, disableAutoFetch: true, worker });
         const whole = await this.#task.promise;
         const document = pages ? windowedDocument(whole, pages) : whole;
+        await document.getPage(1);
         signal.throwIfAborted();
         const initialized = nextEvent(eventBus, 'pagesinit', signal);
         pdfViewer.setDocument(document);
@@ -555,10 +529,6 @@ export class PdfJsEngine implements PdfEngine {
     }
 }
 
-export function preloadPdfJs(): Promise<void> {
-    return pdfJs.warm();
-}
-
 function delay(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -571,7 +541,7 @@ async function fetchPdf(
     if (!response.ok) {
         throw RequestError.answered(response.status);
     }
-    return new Uint8Array(await response.arrayBuffer());
+    return new Uint8Array(await arrived(response.arrayBuffer()));
 }
 
 function hasScale(viewer: PdfJsViewer.PDFViewer): boolean {
@@ -580,42 +550,6 @@ function hasScale(viewer: PdfJsViewer.PDFViewer): boolean {
 
 function ignoreClosedStage(): void {
     return;
-}
-
-async function importRuntime(): Promise<PdfJsRuntime> {
-    const [runtime] = await Promise.all([
-        importScripts(),
-        import('pdfjs-dist/web/pdf_viewer.css'),
-    ]);
-    return runtime;
-}
-
-async function importScripts(): Promise<PdfJsRuntime> {
-    if (isModernBuildSupported()) {
-        const lib = await import('pdfjs-dist');
-        lib.GlobalWorkerOptions.workerPort ??= new Worker(
-            new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url),
-            { type: 'module' },
-        );
-        return { lib, viewer: await import('pdfjs-dist/web/pdf_viewer.mjs') };
-    }
-    const lib = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    lib.GlobalWorkerOptions.workerPort ??= new Worker(
-        new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url),
-        { type: 'module' },
-    );
-    return {
-        lib,
-        viewer: await import('pdfjs-dist/legacy/web/pdf_viewer.mjs'),
-    };
-}
-
-function isModernBuildSupported(): boolean {
-    return (
-        'getOrInsertComputed' in Map.prototype &&
-        typeof Iterator === 'function' &&
-        'find' in Iterator.prototype
-    );
 }
 
 function isPageView(value: unknown): value is PageViewHandle {
