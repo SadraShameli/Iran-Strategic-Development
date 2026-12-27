@@ -95,7 +95,7 @@ function lookAtFocus(
             });
             const end = performance.now() + longest;
             let now = lookNow();
-            for (let still = 0; still < 3 && performance.now() < end; ) {
+            for (let still = 0; still < 3 && performance.now() < end;) {
                 await nextFrame();
                 const next = lookNow();
                 still =
