@@ -58,7 +58,12 @@ export const BROWSER = 'browser';
 export const TUNNEL = { path: '/monitoring' } as const;
 
 const TRACES_SAMPLE_RATE = 0.1;
-const LONGEST_TEXT = 1000;
+const LONGEST_TEXT = 500;
+const LONGEST_READ = 700;
+const LONGEST_LINE = 1000;
+const MOST_ERRORS = 10;
+const MOST_FRAMES = 50;
+const MOST_IMAGES = 100;
 const LONGEST_PART = 30;
 const HIDDEN = '*';
 const FORWARDED = 'x-forwarded-for';
@@ -69,7 +74,7 @@ const PLAIN_CODE = /^[A-Z\d_]{2,50}$/;
 const PLAIN_NAME = /^[\w$]{4,60}$/;
 const BARE_FIRST_LINE = /^[\w$.]*(?:\n|$)/;
 const WRITES_AT = /^\s*at /m.test(new Error('stack').stack ?? '');
-const PLACE = WRITES_AT ? /^\s*at .+:\d+:\d+\)?$/ : /^(?:\S*@)?\S+:\d+:\d+$/;
+const PLACE = WRITES_AT ? /^\s*at .+:\d+:\d+\)?$/ : /^\S+:\d+:\d+$/;
 const CODE_FILE =
     /^(?:native|node:[\w/]+|\/\$bunfs\/[\w./-]+|[\w./@:~$()[\]%+-]+\.[cm]?[jt]sx?)$/;
 const CODE_NAME =
@@ -142,8 +147,9 @@ const PERSONAL_VALUE = new RegExp(
     `\\b(${PERSONAL_FIELD})(["']?\\s*[:=]\\s*)(?:"[^"\\n]*"|'[^'\\n]*'|[^,;}\\n]+)`,
     'gi',
 );
-const LINK = /\b[a-z][a-z\d+.-]*:\/\/[^\s"'<>]+/gi;
-const PATH_WITH_KEY = /(?<![\w/])\/[^\s"'<>?#]*[?#][^\s"'<>]*/g;
+const LINK = /\b[a-z][a-z\d+.-]{0,20}:\/\/[^\s"'<>]+/gi;
+const PATH_WITH_KEY =
+    /(?<![^\s"'<>?#])[^\s"'<>?#/]*\/[^\s"'<>?#]*[?#][^\s"'<>]*/g;
 const PATH_IN_PLACE = /(?<!\S)\/\S*/g;
 const OTHER_SCRIPT =
     /[^\P{L}\p{Script=Latin}](?:[\p{M}\p{N}\p{Zs}\u200C]*[^\P{L}\p{Script=Latin}])*\p{M}*/gu;
@@ -252,7 +258,7 @@ export function cleanReport(
         user: cleanPerson(report, addressHeader),
         ...(meta?.images && {
             debug_meta: {
-                images: meta.images.flatMap((image) => {
+                images: meta.images.slice(0, MOST_IMAGES).flatMap((image) => {
                     if (image.type !== 'sourcemap') {
                         return [];
                     }
@@ -264,9 +270,9 @@ export function cleanReport(
         }),
         ...(exception?.values && {
             exception: {
-                values: exception.values.map((failure) =>
-                    cleanFailure(failure, hasWords),
-                ),
+                values: exception.values
+                    .slice(-MOST_ERRORS)
+                    .map((failure) => cleanFailure(failure, hasWords)),
             },
         }),
         ...(hasWords &&
@@ -345,7 +351,12 @@ export function placesOf(thrown: unknown): string[] {
     return errors
         .filter(hasOwnWords)
         .flatMap(({ stack }) => stack.split('\n'))
-        .filter((line) => PLACE.test(line) && !said.has(line.trim()));
+        .filter(
+            (line) =>
+                line.length <= LONGEST_LINE &&
+                PLACE.test(line) &&
+                !said.has(line.trim()),
+        );
 }
 
 export function visitorAddress(forwarded?: null | string): null | string {
@@ -361,7 +372,7 @@ export function cleanLogLine(line: string): string {
 
 export function cleanText(text: string): string {
     const withoutLinks = text
-        .slice(0, 4 * LONGEST_TEXT)
+        .slice(0, LONGEST_READ)
         .replace(LINK, (link) => cleanAddress(link))
         .replace(PATH_WITH_KEY, (path) => cleanAddress(path));
     return hideInText(withoutLinks).slice(0, LONGEST_TEXT);
@@ -413,7 +424,7 @@ function hideInText(text: string): string {
         )
         .replaceAll(/\)=\([^)]*\)/g, ')=([value])')
         .replaceAll(
-            /[\w.!#$%&'*+/=?^`{|}~-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/g,
+            /(?<![\w.!#$%&'*+/=?^`{|}~-])[\w.!#$%&'*+/=?^`{|}~-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/g,
             '[email]',
         )
         .replaceAll(PERSONAL_VALUE, '$1$2[hidden]')
@@ -426,11 +437,11 @@ function hideInText(text: string): string {
             /\b(?:[A-Z]{2}\d{2}(?:[\s.-]?[A-Z\d]{4}){2,7}(?:[\s.-]?[A-Z\d]{1,3})?|[a-z]{2}\d{2}[a-z\d]{4}\d{6,24})\b/g,
             '[account]',
         )
-        .replaceAll(/\b(?=[\w-]*\d)[\w-]{20,}(?:\.[\w-]+)*/g, '[key]')
+        .replaceAll(/(?<![\w-])(?=[\w-]*\d)[\w-]{20,}(?:\.[\w-]+)*/g, '[key]')
         .replaceAll(/(?:\+|\b)\d(?:[\s().-]{0,2}\d){5,}\b/g, '[number]')
         .replaceAll(/\b[1-9]\d{3}\s?[A-Z]{2}\b/g, '[postcode]')
         .replaceAll(
-            /\b[\p{L}'-]*(?:straat|laan|weg|plein|kade|gracht|singel|dijk|hof|pad)\s+\d+\s?[a-z]?\b/giu,
+            /(?<![\p{L}'-])[\p{L}'-]*(?:straat|laan|weg|plein|kade|gracht|singel|dijk|hof|pad)\s+\d+\s?[a-z]?\b/giu,
             '[address]',
         )
         .replaceAll(
@@ -522,7 +533,11 @@ function cleanFailure(
             ]),
         }),
         ...(stacktrace?.frames && {
-            stacktrace: { frames: stacktrace.frames.flatMap(cleanFrame) },
+            stacktrace: {
+                frames: stacktrace.frames
+                    .slice(-MOST_FRAMES)
+                    .flatMap(cleanFrame),
+            },
         }),
         ...(type && { type: PLAIN_NAME.test(type) ? type : 'Error' }),
         ...(hasWords && value && { value: cleanText(value) }),

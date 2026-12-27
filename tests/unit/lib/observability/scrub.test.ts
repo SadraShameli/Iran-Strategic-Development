@@ -353,8 +353,65 @@ describe('a text', () => {
         );
     });
 
-    it('is never longer than 1,000 characters', () => {
-        expect(cleanText('ab '.repeat(5000))).toHaveLength(1000);
+    it('is never longer than 500 characters', () => {
+        expect(cleanText('ab '.repeat(5000))).toHaveLength(500);
+    });
+});
+
+describe('the worst report a stranger can send', () => {
+    const MOST_MS = 100;
+    const worst = (unit: string) => unit.repeat(4000 / unit.length);
+    const fields = (text: string) =>
+        reportWith({
+            exception: {
+                values: Array.from({ length: 50 }, () => ({
+                    stacktrace: {
+                        frames: [{ filename: text, function: text }],
+                    },
+                    type: text,
+                    value: text,
+                })),
+            },
+            message: text,
+            request: { url: text },
+            transaction: text,
+        });
+
+    it.each([
+        'a-',
+        'noor-',
+        'weg-',
+        "a'",
+        '1-',
+        '1',
+        'a',
+        'Aa van ',
+        'a.',
+        'a@',
+        'a%40',
+        '-/',
+        '/?',
+        'a://',
+        'a:',
+        ')=(',
+        '"A',
+        'م ',
+        '۱',
+        'select ',
+        'update a ',
+        'name: ',
+        'straat 1a',
+        'async ',
+        '    at ',
+        ':1:1',
+        ' ',
+    ])('costs nearly nothing, made of %j', (unit) => {
+        const report = fields(worst(unit));
+        const start = performance.now();
+        cleanReport(report, { hasWords: true });
+        cleanLogLine(worst(unit).repeat(5));
+
+        expect(performance.now() - start).toBeLessThan(MOST_MS);
     });
 });
 
