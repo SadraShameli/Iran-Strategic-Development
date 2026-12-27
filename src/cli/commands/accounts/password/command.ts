@@ -1,10 +1,10 @@
 import type { ArgsDef, ParsedArgs } from 'citty';
 
+import { ui } from '~/cli/base/ui';
 import { CliCommand } from '~/cli/CliCommand';
 import { emailInput } from '~/cli/commands/accounts/emailInput';
 import { withAccounts } from '~/cli/commands/accounts/withAccounts';
 import { readNewPassword } from '~/cli/readNewPassword';
-import { ui } from '~/cli/ui';
 
 const passwordArgs = {
     email: {

@@ -5,13 +5,10 @@ import { z } from 'zod';
 
 import type { ContentImportResult } from '~/server/book/ContentImporter';
 
+import { withSpinner } from '~/cli/base/spinner';
+import { ui } from '~/cli/base/ui';
 import { CliCommand } from '~/cli/CliCommand';
-import {
-    finishedIn,
-    printResearchPlan,
-    withSpinner,
-} from '~/cli/importOutput';
-import { ui } from '~/cli/ui';
+import { finishedIn, printResearchPlan } from '~/cli/importOutput';
 import { withDatabase } from '~/cli/withDatabase';
 import { countOf, formatCount } from '~/lib/book/corpus/displayText';
 

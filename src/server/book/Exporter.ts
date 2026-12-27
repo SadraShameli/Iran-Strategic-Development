@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { mkdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import 'server-only';
@@ -69,7 +68,7 @@ export class Exporter {
     ): Promise<void> {
         const directory = path.dirname(target);
         await mkdir(directory, { recursive: true });
-        const draft = path.join(directory, `.${randomUUID()}.pdf`);
+        const draft = path.join(directory, `.${crypto.randomUUID()}.pdf`);
         try {
             const { exitCode, stderr } = await this.typst.compile({
                 ...this.workspace.typstProject(source),

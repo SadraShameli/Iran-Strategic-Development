@@ -22,15 +22,15 @@ import {
     CardHeader,
     CardTitle,
 } from '~/components/ui/card';
-import { EVERY_FEW_SECONDS, useNow } from '~/hooks/useNow';
+import { useNow } from '~/hooks/useNow';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { hasNoBook } from '~/lib/book/newBook';
-import { BuildState } from '~/lib/book/snapshot';
+import { type BookSnapshot, BuildState } from '~/lib/book/snapshot';
 
 export function OverviewView() {
     const t = useTranslations('overview.chapters');
     const { isBuilding, snapshot, status } = useSnapshot();
-    const now = useNow(EVERY_FEW_SECONDS);
+    const now = useNow(snapshot === null ? [] : shownTimes(snapshot));
 
     useEffect(() => {
         void overviewPlots.load();
@@ -101,5 +101,12 @@ export function OverviewView() {
             </Card>
             <BookChecks book={snapshot} checks={snapshot.checks ?? []} />
         </div>
+    );
+}
+
+function shownTimes({ builtAt, chapters, notes }: BookSnapshot): string[] {
+    const edited = [...chapters, ...notes].map(({ modifiedAt }) => modifiedAt);
+    return [builtAt, ...edited].filter(
+        (time) => time !== null && time !== undefined,
     );
 }

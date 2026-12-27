@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import { DraftAlert } from '~/components/editor/DraftAlert';
+import { Locale } from '~/lib/i18n/Locale';
 
 const DRAFT = {
     baseSha: 'a'.repeat(64),
@@ -32,8 +33,10 @@ describe('DraftAlert', () => {
             <DraftAlert
                 draft={DRAFT}
                 isFileMissing={false}
+                isMine
                 isStale={false}
                 onDiscard={onDiscard}
+                onLeave={vi.fn()}
                 onRestore={onRestore}
                 others={0}
             />,
@@ -53,8 +56,10 @@ describe('DraftAlert', () => {
             <DraftAlert
                 draft={DRAFT}
                 isFileMissing={false}
+                isMine
                 isStale
                 onDiscard={vi.fn()}
+                onLeave={vi.fn()}
                 onRestore={vi.fn()}
                 others={0}
             />,
@@ -71,8 +76,10 @@ describe('DraftAlert', () => {
             <DraftAlert
                 draft={DRAFT}
                 isFileMissing
+                isMine
                 isStale={false}
                 onDiscard={vi.fn()}
+                onLeave={vi.fn()}
                 onRestore={vi.fn()}
                 others={2}
             />,
@@ -81,4 +88,36 @@ describe('DraftAlert', () => {
         expect(textOf(view.container)).toContain('the text is created again');
         expect(textOf(view.container)).toContain('2 older drafts');
     });
+
+    it.each([
+        [Locale.Dutch, 'Laten staan', 'Het is niet bekend wie'],
+        [Locale.English, 'Leave them', 'It is not known who'],
+        [Locale.Persian, 'بگذارید بماند', 'معلوم نیست'],
+    ])(
+        'says in %s that nobody signed the draft, and can leave it',
+        (locale, name, explanation) => {
+            const onLeave = vi.fn();
+            const alert = (isMine: boolean) => (
+                <DraftAlert
+                    draft={DRAFT}
+                    isFileMissing={false}
+                    isMine={isMine}
+                    isStale={false}
+                    onDiscard={vi.fn()}
+                    onLeave={onLeave}
+                    onRestore={vi.fn()}
+                    others={0}
+                />
+            );
+            view = mount(alert(true), locale);
+            expect(textOf(view.container)).not.toContain(explanation);
+            expect(button(view, name)).toBeNull();
+
+            view.rerender(alert(false));
+            expect(textOf(view.container)).toContain(explanation);
+            click(button(view, name));
+
+            expect(onLeave).toHaveBeenCalledOnce();
+        },
+    );
 });

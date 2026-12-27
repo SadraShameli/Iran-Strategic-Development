@@ -3,8 +3,8 @@ import path from 'node:path';
 import { runCommand } from 'citty';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { findFlagFault } from '~/cli/base/flag-fault';
 import { ImportCommand } from '~/cli/commands/corpus/import/command';
-import { findUnknownFlag } from '~/cli/unknownFlagGuard';
 import { FileChange } from '~/lib/book/corpus/researchArchive';
 import type {
     ImportRequest,
@@ -50,6 +50,7 @@ const stdout: string[] = [];
 const stderr: string[] = [];
 
 beforeEach(() => {
+    process.exitCode = 0;
     stdout.length = 0;
     stderr.length = 0;
     vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
@@ -63,8 +64,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    process.exitCode = 0;
     vi.restoreAllMocks();
-    process.exitCode = undefined;
 });
 
 describe('corpus import', () => {
@@ -75,7 +76,7 @@ describe('corpus import', () => {
             rawArgs: ['/exports/a', 'downloads/b.zip'],
         });
 
-        expect(process.exitCode).toBeUndefined();
+        expect(process.exitCode).toBe(0);
         expect(importer.requests).toEqual([
             {
                 canReplace: false,
@@ -159,18 +160,18 @@ describe('corpus import', () => {
         const { main } = await import('~/cli/index');
 
         await expect(
-            findUnknownFlag(
+            findFlagFault(
                 ['corpus', 'import', './export', '--dry-run', '--yes'],
                 main,
                 'cli',
             ),
         ).resolves.toBeNull();
         await expect(
-            findUnknownFlag(
+            findFlagFault(
                 ['corpus', 'import', './export', '--dryrun'],
                 main,
                 'cli',
             ),
-        ).resolves.toMatchObject({ flag: '--dryrun' });
+        ).resolves.toContain('Unknown flag --dryrun');
     });
 });

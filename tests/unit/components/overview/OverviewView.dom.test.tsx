@@ -116,6 +116,7 @@ describe('the overview', () => {
                 expect(bar.className).toContain('flex-1');
             }
             await act(async () => {
+                await import('~/components/overview/OverviewPlots');
                 await vi.waitFor(() => {
                     expect(bars().map((bar) => bar.dataset.slot)).toEqual(
                         bars().map(() => 'chart'),

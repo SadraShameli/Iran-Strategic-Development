@@ -119,3 +119,22 @@ export class LocaleFormat {
         });
     }
 }
+
+export function relativeTimeSpan(iso: string, now: number): Span {
+    const then = Date.parse(iso);
+    const elapsed = now - then;
+    if (elapsed < JUST_NOW) {
+        return { end: then + JUST_NOW, start: Number.NEGATIVE_INFINITY };
+    }
+    if (elapsed < DAY) {
+        const step = stepAfter(elapsed);
+        const start = now - (elapsed % step);
+        return { end: start + step, start };
+    }
+    return { end: Number.POSITIVE_INFINITY, start: then + DAY };
+}
+
+function stepAfter(elapsed: number): number {
+    if (elapsed < MINUTE) return SECOND;
+    return elapsed < HOUR ? MINUTE : HOUR;
+}

@@ -248,8 +248,10 @@ describe('the editor in Persian', () => {
                     text: 'نیمه‌کاره',
                 }}
                 isFileMissing={false}
+                isMine
                 isStale={false}
                 onDiscard={vi.fn()}
+                onLeave={vi.fn()}
                 onRestore={vi.fn()}
                 others={0}
             />,

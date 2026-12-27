@@ -47,7 +47,7 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { Spinner } from '~/components/ui/spinner';
 import { useFailureToast } from '~/hooks/useFailureToast';
 import { LoadState, type Reloadable, useLoaded } from '~/hooks/useLoaded';
-import { EVERY_MINUTE, useNow } from '~/hooks/useNow';
+import { useNow } from '~/hooks/useNow';
 import { useReturnFocus } from '~/hooks/useReturnFocus';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
@@ -222,7 +222,7 @@ function VersionList({
     versions: readonly FileVersion[];
 }>) {
     const t = useTranslations('editor.history');
-    const byline = useByline(useNow(EVERY_MINUTE));
+    const byline = useByline(useNow([]));
     if (page.state === LoadState.Loading) {
         return (
             <div className="flex flex-col gap-2 p-4">

@@ -18,10 +18,11 @@ Copy `.env.example` to `.env`, then run this from the repository root:
 bun install
 bun run db:up
 bun run db:migrate
+bun run db:seed
 bun run dev
 ```
 
-The site starts without a book. Start a new one in the dashboard, or load an existing one with `bun run cli content import <folder>`. This loads a folder with `book/` (`book.yml` and the chapters), `research/` (`INDEX.md` and the documents), or both. It never replaces a book or research documents that are already in the database unless you add `--yes`; `--dry-run` shows what would change.
+`bun run db:seed` loads a small sample book with research, only when the database has no book yet and only on your own computer. Without it the site starts without a book: start a new one in the dashboard, or load an existing one with `bun run cli content import <folder>`. This loads a folder with `book/` (`book.yml` and the chapters), `research/` (`INDEX.md` and the documents), or both. It never replaces a book or research documents that are already in the database unless you add `--yes`; `--dry-run` shows what would change.
 
 The author can give every chapter, part and note an English and a Dutch title on the site. To fill in many at once, write a YAML list such as `"خاک و آب": { en: Soil and water, nl: Grond en water }` and run `bun run cli content titles <file>`. It says which titles match by their exact Persian name and which do not, never replaces a translation that is there, and writes only with `--yes`. On the server it is `bun server/content.js titles <file>`, with the file copied into the container as in step 8 of the deployment.
 
@@ -47,10 +48,10 @@ The image holds the site as one program, which `bun run build` compiles to machi
 
     An older service that was made with **Isolated Deployments** has the network already; the switch can be turned off after a deploy.
 
-4. Set the command of the service under **Advanced**. It changes the database before it touches the running site, so a build or a `migrate` that fails leaves the old site as it is:
+4. Set the command of the service under **Advanced**. It changes the database before it touches the running site, so a build or a `migrate` that fails leaves the old site as it is. It never replaces the database by itself: a change of its image or settings is made on purpose, at a quiet hour, with the same command without `--no-recreate`. Dokploy keeps its own copy of the command, so change it there too:
 
     ```
-    compose -p <app> -f docker-compose.dokploy.yml build && docker compose -p <app> -f docker-compose.dokploy.yml run --rm migrate && docker compose -p <app> -f docker-compose.dokploy.yml up -d --wait --wait-timeout 600 --remove-orphans
+    compose -p <app> -f docker-compose.dokploy.yml build && docker compose -p <app> -f docker-compose.dokploy.yml up -d --wait --wait-timeout 300 --no-recreate database && docker compose -p <app> -f docker-compose.dokploy.yml run --rm --no-deps -T migrate && docker compose -p <app> -f docker-compose.dokploy.yml up -d --wait --wait-timeout 600 --remove-orphans
     ```
 
 5. Fill in the **Environment** tab. A deploy stops with a message when a value is missing.

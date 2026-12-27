@@ -137,7 +137,7 @@ export function useBookEdits(): BookEdits {
             });
         };
         const unsavedProblem = (file: string): EditProblem | null =>
-            drafts.list(file).length === 0
+            drafts.read(file) === null
                 ? null
                 : {
                       kind: EditProblemKind.Refused,
