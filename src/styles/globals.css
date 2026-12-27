@@ -21,6 +21,9 @@
     }
 }
 
+@custom-variant with-ended-login (&:has([data-slot='ended-login']:not([style*='display: none'] *)));
+@custom-variant with-failed-load (&:has([data-slot='failed-load']:not([style*='display: none'] *)));
+
 @custom-variant data-active {
     &:where([data-state='active']),
     &:where([data-active]:not([data-active='false'])) {
@@ -282,13 +285,15 @@ html body[data-scroll-locked] {
     background-color: var(--ground);
 }
 
-:root:has([data-slot$='-overlay'][data-state='open']) {
+:root:has(
+        [data-slot$='-overlay'][data-state='open']:not([style*='display: none'])
+    ) {
     background-color: color-mix(in srgb, black var(--scrim), var(--ground));
 }
 
 :root:has(
-        [data-slot$='-overlay'][data-state='open']
-            ~ [data-slot$='-overlay'][data-state='open']
+        [data-slot$='-overlay'][data-state='open']:not([style*='display: none'])
+            ~ [data-slot$='-overlay'][data-state='open']:not([style*='display: none'])
     ) {
     background-color: color-mix(
         in srgb,

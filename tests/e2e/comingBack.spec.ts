@@ -93,6 +93,56 @@ test('the public pages and the workspace keep their own styles', async ({
     expect(await styles()).toEqual(front);
 });
 
+test('a window left open on one page does not tint the next', async ({
+    page,
+}) => {
+    const ground = () =>
+        page.evaluate(
+            () => getComputedStyle(document.documentElement).backgroundColor,
+        );
+    await page.setViewportSize({ height: 800, width: 600 });
+    await page.goto('/en');
+    const front = await ground();
+    await page.getByRole('button', { name: 'Account and settings' }).click();
+    await page.getByRole('menuitem', { name: 'Workspace' }).click();
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+    await page
+        .getByRole('button', { name: 'Show or hide the sidebar' })
+        .click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+
+    await page.goBack();
+
+    await expect(page).toHaveURL(/\/en$/u);
+    await expect.poll(ground).toBe(front);
+});
+
+test('a page that failed to load does not change the frame of the next', async ({
+    page,
+}) => {
+    const headerHeight = () =>
+        page
+            .locator('[data-slot="sidebar-inset"]')
+            .evaluate((frame) =>
+                getComputedStyle(frame).getPropertyValue('--header-height'),
+            );
+    await page.goto('/en/dashboard');
+    const usual = await headerHeight();
+    await page.route('**/api/research/index', (route) =>
+        route.fulfill({ json: { error: 'broken' }, status: 500 }),
+    );
+    await page.locator('a[href="/en/research"]').first().click();
+    await expect(page.locator('[data-slot="failed-load"]')).toBeVisible();
+
+    await page.route('**/api/book/snapshot', (route) => route.abort());
+    await page.locator('a[href="/en/dashboard"]').first().click();
+
+    await expect(page.locator('[data-slot="connection-bar"]')).toBeVisible({
+        timeout: 20_000,
+    });
+    expect(await headerHeight()).not.toBe(usual);
+});
+
 test('the book draws its pages again after a look elsewhere', async ({
     page,
 }) => {

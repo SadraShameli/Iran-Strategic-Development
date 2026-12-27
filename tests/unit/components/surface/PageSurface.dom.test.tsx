@@ -43,14 +43,32 @@ describe('the page the whole document is styled for', () => {
         expect(dataset.surface).toBeUndefined();
     });
 
-    it('is never guessed from what the document holds', () => {
-        const guesses = readdirSync(STYLES).flatMap(
+    it('is never guessed from what the document holds, where left pages stay', () => {
+        const rules = readdirSync(STYLES).flatMap(
             (file) =>
                 readFileSync(path.join(STYLES, file), 'utf8').match(
-                    /:root:has\(\s*\[data-s(?:urface|lot='sidebar).*/gu,
+                    /(?:^|[\s,])(?::root|body|html)\S*:has\([^{]*\{/gmu,
                 ) ?? [],
         );
 
-        expect(guesses).toEqual([]);
+        expect(rules).toHaveLength(2);
+        for (const rule of rules) {
+            expect(rule.match(/\[data-state='open'\]/gu)).toHaveLength(
+                rule.match(/:not\(\[style\*='display: none'\]\)/gu)?.length ??
+                    0,
+            );
+        }
+    });
+
+    it('is not laid out for a failure on a page that was left', () => {
+        const layout = readFileSync(
+            'src/app/[locale]/(dashboard)/layout.tsx',
+            'utf8',
+        );
+
+        expect(layout).toContain('with-failed-load:');
+        expect(layout).not.toMatch(
+            /has-data-\[slot=(?:ended-login|failed-load)\]/u,
+        );
     });
 });

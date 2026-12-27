@@ -54,7 +54,7 @@ const FROM_PAGE = {
 };
 const IMPORTED = { author: 'import', kind: RevisionKind.Imported };
 const MEMBER: StubSession = {
-    user: { email: 'gardener@example.org', name: 'باغبان' },
+    user: { email: 'gardener@example.org', id: 'gardener', name: 'باغبان' },
 };
 const BUILD: BuildInfo = {
     diagnostics: [],
