@@ -66,7 +66,7 @@ export async function problemsWithCommandLine(
 }
 
 function aliasesOf(def: ArgDef): string[] {
-    return 'alias' in def && def.alias !== undefined ? [def.alias].flat() : [];
+    return 'alias' in def ? [def.alias].flat() : [];
 }
 
 function alternativesAt(tokens: readonly string[], start: number): string[] {
