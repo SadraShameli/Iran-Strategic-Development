@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import {
@@ -8,7 +8,7 @@ import {
 } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 
-import { endLogin, logIn, OTHER_MEMBER } from './sampleSite';
+import { endLogin, logIn, MEMBER, OTHER_MEMBER } from './sampleSite';
 import {
     editHref,
     expect,
@@ -28,6 +28,11 @@ import {
 
 const PAGE_THAT_ASKS_NOTHING = '/en/contact';
 const SENTENCE = 'جمله‌ای که نباید ذخیره شود';
+const OTHER_SENTENCE = 'یادداشت تازه باغبان';
+const DRAFTS = 'editor-draft:';
+const SOMEBODY_ELSE = 'Another member has logged in with this browser';
+const KEPT_FOR_ANOTHER = 'Another member has unsaved changes to this text';
+const WRITER_UNKNOWN = 'It is not known who wrote these changes';
 
 test.use({ allowBookWrites: true });
 
@@ -64,11 +69,78 @@ async function askInPage(url: string) {
     };
 }
 
-async function versionsOf(page: Page, file: string): Promise<unknown> {
+async function changeMember(
+    context: BrowserContext,
+    member: typeof MEMBER | typeof OTHER_MEMBER,
+): Promise<Page> {
+    const tab = await context.newPage();
+    await tab.goto('/en/dashboard');
+    await tab.getByRole('button', { name: 'Account and settings' }).click();
+    await tab.getByRole('menuitem', { name: 'Log out' }).click();
+    await expect(tab).toHaveURL(/\/en$/u);
+    await openAs(tab, member);
+    return tab;
+}
+
+function draftsIn(page: Page): Promise<string[]> {
+    return page.evaluate(
+        (prefix) =>
+            Object.entries(localStorage)
+                .filter(([key]) => key.startsWith(prefix))
+                .map(([, draft]) => String(draft)),
+        DRAFTS,
+    );
+}
+
+function editorText(page: Page) {
+    return page.locator('.cm-content');
+}
+
+async function expectOwnDraft(page: Page): Promise<void> {
+    const answered = await page.request.get(SNAPSHOT);
+    const memberId = answered.headers()[MEMBER_HEADER.toLowerCase()];
+    expect(memberId).toBeTruthy();
+    await expect
+        .poll(async () => {
+            const drafts = await draftsIn(page);
+            return drafts.map(
+                (draft) => (JSON.parse(draft) as { member?: string }).member,
+            );
+        })
+        .toEqual([memberId]);
+}
+
+async function goToEnd(page: Page): Promise<void> {
+    await editorText(page).click();
+    await page.keyboard.press('ControlOrMeta+End');
+}
+
+async function openAs(
+    page: Page,
+    member: typeof MEMBER | typeof OTHER_MEMBER,
+): Promise<void> {
+    await page.goto('/en/login');
+    await logIn(page, member);
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+}
+
+function saveIn(page: Page) {
+    const answer = page.waitForResponse(
+        (response) => response.request().method() === 'PUT',
+    );
+    return {
+        answer,
+        press: () => page.keyboard.press('ControlOrMeta+s'),
+    };
+}
+
+async function versionsOf(page: Page, file: string) {
     const query = new URLSearchParams({ file }).toString();
     const response = await page.request.get(`/api/book/history?${query}`);
     expect(response.status()).toBe(200);
-    return response.json();
+    return (await response.json()) as {
+        readonly versions: readonly { readonly author: string }[];
+    };
 }
 
 test('a new build swaps in without moving the reader', async ({
@@ -124,42 +196,168 @@ test.describe('with a login of its own', () => {
         page,
     }) => {
         const file = required(staleChapter(book).file);
-        await page.goto('/en/login');
-        await logIn(page);
-        await expect(page).toHaveURL(/\/en\/dashboard$/u);
+        await openAs(page, MEMBER);
         await page.goto(editHref(file));
         await typeInEditor(page, `\n${SENTENCE}`);
         const before = await versionsOf(page, file);
 
-        const other = await context.newPage();
-        await other.goto('/en/dashboard');
-        await other
-            .getByRole('button', { name: 'Account and settings' })
-            .click();
-        await other.getByRole('menuitem', { name: 'Log out' }).click();
-        await expect(other).toHaveURL(/\/en$/u);
-        await other.goto('/en/login');
-        await logIn(other, OTHER_MEMBER);
-        await expect(other).toHaveURL(/\/en\/dashboard$/u);
+        const other = await changeMember(context, OTHER_MEMBER);
         await page.bringToFront();
-        const refused = page.waitForResponse(
-            (response) => response.request().method() === 'PUT',
-        );
-        await page.locator('.cm-content').click();
-        await page.keyboard.press('ControlOrMeta+s');
-        const answer = await refused;
+        await editorText(page).click();
+        const save = saveIn(page);
+        await save.press();
+        const answer = await save.answer;
 
         expect(answer.status()).toBe(401);
-        const link = page
-            .locator('[data-slot="ended-login"]')
-            .getByRole('link');
-        await expect(link).toBeVisible();
+        const notice = page.getByText(SOMEBODY_ELSE);
+        await expect(notice).toBeVisible();
         await page.waitForResponse('**/api/book/content?*');
-        await expect(link).toBeVisible();
-        await expect(page.locator('.cm-content')).toContainText(SENTENCE);
+        await expect(notice).toBeVisible();
+        await page.keyboard.type('غریبه');
+        await expect(editorText(page)).toContainText(SENTENCE);
+        await expect(editorText(page)).not.toContainText('غریبه');
         const stored = await readStored(other.request, file);
         expect(stored.text).not.toContain(SENTENCE);
         await expect(versionsOf(other, file)).resolves.toEqual(before);
+    });
+
+    test('the member goes on in the open page after logging in again', async ({
+        book,
+        context,
+        page,
+    }) => {
+        const file = required(staleChapter(book).file);
+        await openAs(page, MEMBER);
+        await page.goto(editHref(file));
+        await typeInEditor(page, `\n${SENTENCE}`);
+        await changeMember(context, OTHER_MEMBER);
+        await page.bringToFront();
+        await expect(page.getByText(SOMEBODY_ELSE)).toBeVisible();
+
+        await changeMember(context, MEMBER);
+        await page.bringToFront();
+        await expect(page.getByText(SOMEBODY_ELSE)).toBeHidden();
+        await typeInEditor(page, ' و باز');
+        const save = saveIn(page);
+        await save.press();
+
+        expect((await save.answer).status()).toBe(200);
+        const stored = await readStored(page.request, file);
+        expect(stored.text).toContain(`${SENTENCE} و باز`);
+        const { versions } = await versionsOf(page, file);
+        expect(versions[0]?.author).toBe(MEMBER.name);
+    });
+
+    test('an unsaved text waits in the browser for the member who wrote it', async ({
+        book,
+        context,
+        page,
+    }) => {
+        const file = required(staleChapter(book).file);
+        await openAs(page, MEMBER);
+        await page.goto(editHref(file));
+        await typeInEditor(page, `\n${SENTENCE}`);
+        await expect.poll(() => draftsIn(page)).toHaveLength(1);
+        const kept = await draftsIn(page);
+        await page.close();
+
+        const other = await changeMember(context, OTHER_MEMBER);
+        await other.goto(editHref(file));
+        await expect(other.getByText(KEPT_FOR_ANOTHER)).toBeVisible();
+        await expect(
+            other.getByRole('button', { name: 'Restore' }),
+        ).toHaveCount(0);
+        await typeInEditor(other, `\n${OTHER_SENTENCE}`);
+        await expect(editorText(other)).toContainText(OTHER_SENTENCE);
+        await expect(editorText(other)).not.toContainText(SENTENCE);
+        const save = saveIn(other);
+        await save.press();
+        expect((await save.answer).status()).toBe(200);
+        const stored = await readStored(other.request, file);
+        expect(stored.text).toContain(OTHER_SENTENCE);
+        expect(stored.text).not.toContain(SENTENCE);
+        const { versions } = await versionsOf(other, file);
+        expect(versions[0]?.author).toBe(OTHER_MEMBER.name);
+        await expect.poll(() => draftsIn(other)).toEqual(kept);
+
+        const back = await changeMember(context, MEMBER);
+        await back.goto(editHref(file));
+        await expect(back.getByText(KEPT_FOR_ANOTHER)).toBeHidden();
+        await back.getByRole('button', { name: 'Restore' }).click();
+        await goToEnd(back);
+        await expect(editorText(back)).toContainText(SENTENCE);
+    });
+
+    test('a draft of an unknown writer can be left for that writer', async ({
+        book,
+        context,
+        page,
+    }) => {
+        const file = required(staleChapter(book).file);
+        await openAs(page, OTHER_MEMBER);
+        const { sha256, text } = await readStored(page.request, file);
+        const draft = JSON.stringify({
+            baseSha: sha256,
+            savedAt: new Date().toISOString(),
+            text: `${text}\n${SENTENCE}`,
+        });
+        await page.evaluate(
+            ([key, value]) => {
+                localStorage.setItem(key, value);
+            },
+            [`${DRAFTS}${file}#earlier`, draft] as const,
+        );
+
+        await page.goto(editHref(file));
+        await expect(page.getByText(WRITER_UNKNOWN)).toBeVisible();
+        await page.getByRole('button', { name: 'Leave them' }).click();
+        await expect(page.getByText(WRITER_UNKNOWN)).toBeHidden();
+        await typeInEditor(page, `\n${OTHER_SENTENCE}`);
+        const save = saveIn(page);
+        await save.press();
+        expect((await save.answer).status()).toBe(200);
+        await expect.poll(() => draftsIn(page)).toEqual([draft]);
+
+        const writer = await changeMember(context, MEMBER);
+        await writer.goto(editHref(file));
+        await writer.getByRole('button', { name: 'Restore' }).click();
+        await goToEnd(writer);
+        await expect(editorText(writer)).toContainText(SENTENCE);
+        await expectOwnDraft(writer);
+    });
+
+    test('a workspace that was left opens again for the member who is logged in now', async ({
+        book,
+        context,
+        page,
+    }) => {
+        const { file, title } = staleChapter(book);
+        await openAs(page, MEMBER);
+        await page
+            .getByRole('button', { name: 'Account and settings' })
+            .click();
+        await page.getByRole('menuitem', { name: 'Public website' }).click();
+        await expect(page).toHaveURL(/\/en$/u);
+
+        await changeMember(context, OTHER_MEMBER);
+        await page.bringToFront();
+        await page
+            .getByRole('button', { name: 'Account and settings' })
+            .click();
+        await page.getByRole('menuitem', { name: 'Workspace' }).click();
+        await expect(page).toHaveURL(/\/en\/dashboard$/u);
+        await expect(page.getByText(OTHER_MEMBER.email)).toBeVisible();
+        await expect(page.getByText(MEMBER.email)).toBeHidden();
+
+        await page.locator('a[href="/en/edit"]').first().click();
+        await page.getByRole('option', { name: title }).click();
+        await typeInEditor(page, `\n${OTHER_SENTENCE}`);
+        await expectOwnDraft(page);
+        const save = saveIn(page);
+        await save.press();
+        expect((await save.answer).status()).toBe(200);
+        const { versions } = await versionsOf(page, required(file));
+        expect(versions[0]?.author).toBe(OTHER_MEMBER.name);
     });
 
     test('the browser keeps the book, asks each time, and gives it to nobody without a login', async ({
