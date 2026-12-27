@@ -1,18 +1,16 @@
 import type { Page } from '@playwright/test';
 
+import { Locale } from '~/lib/i18n/Locale';
+import { localizedPath } from '~/lib/i18n/localePath';
+
 import { expect, test, VISITOR } from './support';
 
 const HEIGHT = 900;
 const WIDTHS = [640, 768, 900, 1024, 1100, 1280];
 export const EVERY_WIDTH = [320, 390, ...WIDTHS, 1440];
-const PUBLIC_PAGES = ['/nl', '/nl/contact', '/nl/inloggen'];
-const PRIVATE_PAGES = [
-    '/nl/overzicht',
-    '/nl/boek',
-    '/nl/bewerken',
-    '/nl/onderzoek',
-    '/nl/zoeken',
-];
+const LONGEST_AND_OTHER_WAY = [Locale.Dutch, Locale.Persian];
+const PUBLIC_PAGES = ['/', '/contact', '/login'];
+const PRIVATE_PAGES = ['/dashboard', '/book', '/edit', '/research', '/search'];
 const softly = expect.configure({ soft: true });
 
 export function tryWidths(
@@ -23,9 +21,9 @@ export function tryWidths(
 
     test.describe('for a visitor', () => {
         test.use({ storageState: VISITOR });
-        for (const path of PUBLIC_PAGES) tryPage(path, letters, widths);
+        tryPages(PUBLIC_PAGES, letters, widths);
     });
-    for (const path of PRIVATE_PAGES) tryPage(path, letters, widths);
+    tryPages(PRIVATE_PAGES, letters, widths);
 }
 
 function pushedOut(page: Page): Promise<number> {
@@ -164,4 +162,16 @@ function tryPage(
                 .toEqual([]);
         }
     });
+}
+
+function tryPages(
+    paths: readonly string[],
+    letters: number,
+    widths: readonly number[],
+): void {
+    for (const locale of LONGEST_AND_OTHER_WAY) {
+        for (const path of paths) {
+            tryPage(localizedPath(path, locale), letters, widths);
+        }
+    }
 }
