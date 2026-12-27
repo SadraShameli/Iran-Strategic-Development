@@ -1,7 +1,10 @@
 import { eq, sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
     type SampleDatabase,
+    type SampleQueries,
     startEmptyDatabase,
 } from '~tests/stubs/sampleBook';
 import {
@@ -21,6 +24,7 @@ import {
     ContentStore,
     SaveStatus,
 } from '~/server/book/ContentStore';
+import * as schema from '~/server/db/schema';
 import { bookFiles, bookRevisions } from '~/server/db/schema';
 
 const BYTE_ORDER_MARK = '\u{FEFF}';
@@ -437,6 +441,35 @@ describe.skipIf(!isDockerReady)('the texts of the book in Postgres', () => {
             });
         });
 
+        it('asks for the names of all loose notes at once', async () => {
+            const notes = ['soil', 'water', 'old-soil'].map(
+                (name) => `content/book/notes/${name}.md`,
+            );
+            const label = (note: string) => `یادداشت ${note}`;
+            let order = 'title: باغ\n';
+            for (const note of notes) {
+                const next = `title: باغ\ncontents:\n    - note: ${label(note)}\n      file: ${note.slice('content/book/'.length)}\n`;
+                await store.write(note, 'بی عنوان.\n', null, CREATED);
+                await store.write(MANIFEST, next, sha256Of(order), SAVED);
+                order = next;
+            }
+            await store.write(MANIFEST, 'title: باغ\n', sha256Of(order), SAVED);
+            const watched = watchQueries(database.url);
+
+            const all = await watched.countOf((queries) =>
+                new BookHistory(queries).looseTexts(notes, []),
+            );
+            const one = await watched.countOf((queries) =>
+                new BookHistory(queries).looseTexts(notes.slice(0, 1), []),
+            );
+            await watched.stop();
+
+            expect(all.answer.looseNotes).toEqual(
+                Object.fromEntries(notes.map((note) => [note, label(note)])),
+            );
+            expect(all.count).toBe(one.count);
+        });
+
         it('compares a version with another one or with the current text', async () => {
             const [second, first] = await history.versions(FILE);
             const [from = '', to = ''] = [first?.revision, second?.revision];
@@ -560,3 +593,24 @@ describe.skipIf(!isDockerReady)('the texts of the book in Postgres', () => {
         });
     });
 });
+
+function watchQueries(url: string) {
+    const connection = postgres(url);
+    let count = 0;
+    const queries = drizzle(connection, {
+        logger: {
+            logQuery: () => {
+                count += 1;
+            },
+        },
+        schema,
+    });
+    return {
+        countOf: async <T>(work: (watched: SampleQueries) => Promise<T>) => {
+            count = 0;
+            const answer = await work(queries);
+            return { answer, count };
+        },
+        stop: () => connection.end(),
+    };
+}
