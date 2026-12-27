@@ -19,6 +19,7 @@ import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { Spinner } from '~/components/ui/spinner';
 import { Textarea } from '~/components/ui/textarea';
+import { useTypedDirection } from '~/hooks/useTypedDirection';
 import { useFormat } from '~/lib/i18n/useFormat';
 import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactLimits';
 import type { ContactMessage } from '~/lib/site/contactMessage';
@@ -32,7 +33,8 @@ const LIMITS: ReadonlyMap<FieldName, number> = new Map([
     ['name', NAME_LIMIT],
 ]);
 const NOTHING_WRONG: Excesses = new Map();
-const WRITTEN = 'ltr:[unicode-bidi:plaintext]';
+const WRITTEN =
+    '[&:dir(ltr)]:[unicode-bidi:plaintext] [&:dir(rtl)]:[unicode-bidi:isolate]';
 
 export function ContactForm() {
     const t = useTranslations('contact.form');
@@ -45,12 +47,13 @@ export function ContactForm() {
     const [sentFrom, setSentFrom] = useState<null | string>(null);
 
     const messageId = useRef<null | string>(null);
-    const nameField = useRef<HTMLInputElement>(null);
+    const nameField = useTypedDirection();
+    const messageField = useTypedDirection();
     const [isWritingAgain, setIsWritingAgain] = useState(false);
 
     useEffect(() => {
-        if (isWritingAgain) nameField.current?.focus();
-    }, [isWritingAgain]);
+        if (isWritingAgain) nameField.element?.focus();
+    }, [isWritingAgain, nameField.element]);
 
     useLayoutEffect(
         () => () => {
@@ -165,6 +168,7 @@ export function ContactForm() {
                         {(field) => (
                             <Input
                                 {...field}
+                                {...nameField.props}
                                 autoComplete="name"
                                 className={`${PUBLIC_INPUT} ${WRITTEN}`}
                                 data-kept
@@ -173,7 +177,6 @@ export function ContactForm() {
                                     change('name', event.target.value);
                                 }}
                                 readOnly={isBusy}
-                                ref={nameField}
                             />
                         )}
                     </PublicField>
@@ -211,6 +214,7 @@ export function ContactForm() {
                     {(field) => (
                         <Textarea
                             {...field}
+                            {...messageField.props}
                             className={`max-h-96 min-h-44 scroll-mt-12 rounded-md p-3 leading-relaxed ${WRITTEN}`}
                             data-kept
                             name="message"
