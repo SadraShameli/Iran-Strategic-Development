@@ -47,6 +47,34 @@ describe('safeAuthHandler', () => {
         expect(await read.json()).toMatchObject({ body: '', method: 'GET' });
     });
 
+    it.each([
+        ['sign-out', 200, '"cache"'],
+        ['sign-out', 401, null],
+        ['sign-in/email', 200, null],
+    ])(
+        'lets the browser forget the book after %s with status %i: %s',
+        async (path, status, forgotten) => {
+            const answer = safeAuthHandler(async () =>
+                Response.json(
+                    { success: true },
+                    { headers: { 'Set-Cookie': 'a=; Max-Age=0' }, status },
+                ),
+            );
+
+            const response = await answer(
+                new Request(`https://book.example.org/api/auth/${path}`, {
+                    body: '{}',
+                    method: 'POST',
+                }),
+            );
+
+            expect(response.status).toBe(status);
+            expect(response.headers.get('clear-site-data')).toBe(forgotten);
+            expect(response.headers.getSetCookie()).toEqual(['a=; Max-Age=0']);
+            expect(await response.json()).toEqual({ success: true });
+        },
+    );
+
     it('refuses a body over 32 KB without asking the login', async () => {
         const handler = vi.fn(() => Promise.resolve(new Response('ok')));
 
