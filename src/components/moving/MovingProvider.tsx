@@ -3,6 +3,7 @@
 import { type ReactNode, useCallback, useEffect, useTransition } from 'react';
 
 import { LongWait } from '~/components/moving/LongWait';
+import { WaitStatus } from '~/components/moving/WaitStatus';
 import { type Move, MoveContext, tellMove } from '~/lib/i18n/moving';
 
 export function MovingProvider({
@@ -20,6 +21,7 @@ export function MovingProvider({
         <MoveContext value={move}>
             {isMoving ? <LeavingMark /> : null}
             <LongWait isWaiting={isMoving} />
+            <WaitStatus />
             {children}
         </MoveContext>
     );

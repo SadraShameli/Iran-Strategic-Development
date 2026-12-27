@@ -52,14 +52,13 @@ for (const path of ['/en/book', '/en/dashboard', '/en/edit', '/en/search']) {
 
         await link.click();
 
-        const main = page.locator('main');
-        await expect(main.locator('.appear-late')).toBeVisible();
-        const told = main
+        await expect(page.locator('main .appear-late')).toBeVisible();
+        const told = page
             .getByRole('status')
             .filter({ hasText: 'The page is opening' });
         await expect(told).toHaveCount(1);
         await expect(
-            main.locator('[aria-busy="true"] [role="status"]'),
+            page.locator('[aria-busy="true"] [role="status"]'),
         ).toHaveCount(0);
         answer.resolve(undefined);
         await expect(told).toHaveCount(0);

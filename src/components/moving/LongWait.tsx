@@ -1,31 +1,18 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
-import { type ComponentProps, useEffect, useState } from 'react';
+import { type ComponentProps, useEffect } from 'react';
 
-const SAID_AFTER_MS = 700;
+import { waits } from '~/components/moving/waits';
 
 export function LongWait({
     isWaiting,
     said,
-}: Readonly<{ isWaiting: boolean; said?: string | undefined }>) {
-    const t = useTranslations('common');
-    const [isLong, setIsLong] = useState(false);
-    useEffect(() => {
-        if (!isWaiting) return;
-        const timer = setTimeout(() => {
-            setIsLong(true);
-        }, SAID_AFTER_MS);
-        return () => {
-            clearTimeout(timer);
-            setIsLong(false);
-        };
-    }, [isWaiting]);
-    return (
-        <span className="sr-only" role="status">
-            {isLong ? (said ?? t('opening')) : null}
-        </span>
+}: Readonly<{ isWaiting: boolean; said?: string | undefined }>): null {
+    useEffect(
+        () => (isWaiting ? waits.begin(said) : undefined),
+        [isWaiting, said],
     );
+    return null;
 }
 
 export function OpeningShape({

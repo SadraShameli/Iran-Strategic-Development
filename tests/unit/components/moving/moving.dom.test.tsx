@@ -8,6 +8,7 @@ import {
     OpeningEditor,
     OpeningPicker,
 } from '~/components/editor/OpeningEditor';
+import { OpeningShape } from '~/components/moving/LongWait';
 import { MovingProvider } from '~/components/moving/MovingProvider';
 import { OpeningOverview } from '~/components/overview/OpeningOverview';
 import { OpeningSearch } from '~/components/search/OpeningSearch';
@@ -117,7 +118,7 @@ describe('going to another page', () => {
         ['a text', <OpeningEditor key="text" />],
         ['the list of texts', <OpeningPicker key="picker" />],
     ])('tells a long wait behind the shape of %s', (_, shape) => {
-        view = mount(shape);
+        view = mount(<MovingProvider>{shape}</MovingProvider>);
         const said = view.container.querySelectorAll('[role="status"]');
         expect(said).toHaveLength(1);
         expect(said[0]?.closest('[aria-busy="true"]')).toBeNull();
@@ -134,6 +135,47 @@ describe('going to another page', () => {
         });
 
         expect(textOf(said[0])).toBe('The page is opening');
+    });
+
+    it('tells it once for all parts that wait, and again for a later wait', () => {
+        const page = (waiting: readonly string[]) => (
+            <MovingProvider>
+                {waiting.map((said) => (
+                    <OpeningShape key={said} said={said} />
+                ))}
+            </MovingProvider>
+        );
+        const pass = (time: number) => {
+            act(() => {
+                vi.advanceTimersByTime(time);
+            });
+        };
+        view = mount(page(['Chapters are loading', 'Notes are loading']));
+        const said = view.container.querySelector('[role="status"]');
+        pass(700);
+        expect(textOf(said)).toBe('Chapters are loading');
+
+        view.rerender(page(['Notes are loading']));
+        pass(700);
+        expect(textOf(said)).toBe('Chapters are loading');
+
+        view.rerender(page([]));
+        expect(textOf(said)).toBe('');
+        view.rerender(page(['Notes are loading']));
+        pass(699);
+        expect(textOf(said)).toBe('');
+        pass(1);
+        expect(textOf(said)).toBe('Notes are loading');
+    });
+
+    it('is heard while a window hides the rest of the page', () => {
+        view = mount(<MovingProvider>page</MovingProvider>);
+
+        expect(
+            view.container
+                .querySelector('[role="status"]')
+                ?.getAttribute('aria-live'),
+        ).toBe('polite');
     });
 
     it.each([
