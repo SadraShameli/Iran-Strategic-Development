@@ -99,6 +99,7 @@ export class Outline implements PageMap {
                     number: slot.entry.number,
                     page: bookmark.page,
                     title: slot.entry.title,
+                    titles: slot.entry.titles,
                 });
                 continue;
             }
@@ -255,6 +256,7 @@ function outlineChapter(
         planned: chapter.planned,
         sections,
         title,
+        titles: chapter.titles,
     };
 }
 
@@ -265,11 +267,13 @@ function outlineNote(
     return {
         ...(!note.planned && { file: note.file }),
         label: note.label,
+        labels: note.labels,
         number: note.number,
         pages: { end, start: page },
         planned: note.planned,
         sections,
         title,
+        titles: note.titles,
     };
 }
 

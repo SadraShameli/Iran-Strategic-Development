@@ -13,11 +13,8 @@ x-service-defaults: &service-defaults
 
 x-app: &app
     <<: *service-defaults
-    build:
-        context: .
-        args:
-            SITE_ADDRESS: https://${BOOK_HOST:?set the public host name, such as book.example.org}
     image: localhost/iran-strategic-development/web:current
+    pull_policy: never
     init: true
     read_only: true
     cap_drop:
@@ -30,6 +27,10 @@ x-app: &app
 services:
     migrate:
         <<: *app
+        build:
+            context: .
+            args:
+                SITE_ADDRESS: https://${BOOK_HOST:?set the public host name, such as book.example.org}
         command: ['bun', 'server/migrate.js']
         environment:
             <<: *app-environment
@@ -56,9 +57,9 @@ services:
         <<: *app
         environment:
             <<: *app-environment
-            CONTACT_FROM: ${CONTACT_FROM:-}
+            EMAIL_FROM: ${EMAIL_FROM:-}
             KEEP_ALIVE_TIMEOUT: '95000'
-            RESEND_API_KEY: ${RESEND_API_KEY:-}
+            LETTERMINT_PROJECT_TOKEN: ${LETTERMINT_PROJECT_TOKEN:-}
         tmpfs:
             - /tmp:size=160m
         volumes:

@@ -129,7 +129,7 @@ export const persianEditorMessages: Translated<typeof editorMessages> = {
             description:
                 'جای تازه را انتخاب کنید. شماره فصل‌ها هم با آن عوض می‌شود.',
             submit: 'جابه‌جا کردن',
-            title: `جابه‌جا کردن «<entry>${isolated('{name}')}</entry>»`,
+            title: `جابه‌جا کردن «${isolated('{name}')}»`,
         },
         outdated:
             'وقتی این پنجره باز بود، کتاب تغییر کرد. چیزی از بین نرفته است: آنچه پر کرده‌اید هنوز همین‌جاست.',
@@ -137,11 +137,11 @@ export const persianEditorMessages: Translated<typeof editorMessages> = {
             description:
                 'متن همان‌طور که هست برمی‌گردد. تغییرهای بعدی کتاب سر جای خود می‌مانند.',
             submit: 'برگرداندن به کتاب',
-            title: `برگرداندن «<entry>${isolated('{name}')}</entry>» به کتاب`,
+            title: `برگرداندن «${isolated('{name}')}» به کتاب`,
         },
         remove: {
             submit: 'برداشتن از کتاب',
-            title: `«<entry>${isolated('{name}')}</entry>» از کتاب برداشته شود؟`,
+            title: `«${isolated('{name}')}» از کتاب برداشته شود؟`,
         },
         rename: {
             submit: 'تغییر نام',
@@ -153,10 +153,17 @@ export const persianEditorMessages: Translated<typeof editorMessages> = {
         start: {
             description:
                 'یک صفحه با همین عنوان ساخته می‌شود و ویرایشگر باز می‌شود. از آن پس این مورد نوشته‌شده به شمار می‌آید.',
-            title: `نوشتن «<entry>${isolated('{name}')}</entry>» شروع شود؟`,
+            title: `نوشتن «${isolated('{name}')}» شروع شود؟`,
         },
         title: 'عنوان',
         titleNeeded: 'نخست عنوان را بنویسید.',
+        translations: {
+            dutch: 'هلندی',
+            english: 'انگلیسی',
+            hint: 'صفحه‌های انگلیسی و هلندی وب‌سایت این‌ها را نشان می‌دهند. اگر خالی بمانند، همان عنوان فارسی دیده می‌شود.',
+            label: 'این نام به زبان‌های دیگر (اختیاری)',
+            title: 'عنوان به زبان‌های دیگر (اختیاری)',
+        },
         typed: {
             description: 'آنچه در این پنجره نوشته‌اید ذخیره نشده است.',
             keep: 'ادامه نوشتن',

@@ -1,5 +1,6 @@
 import { type BookLeaf, leafEntry } from '~/lib/book/editing/bookStructure';
 import { parseWholeNumber } from '~/lib/book/editing/wholeNumber';
+import { searchedNames } from '~/lib/book/labels';
 import { textMatcher } from '~/lib/book/search/textMatcher';
 import { EntryKind } from '~/lib/book/snapshot';
 
@@ -14,8 +15,7 @@ export function matchLeaves(
         const entry = leafEntry(leaf);
         return (
             (leaf.kind === EntryKind.Chapter && entry.number === number) ||
-            isMatch?.(entry.title) === true ||
-            isMatch?.(entry.label) === true
+            (isMatch !== null && searchedNames(entry).some(isMatch))
         );
     });
 }

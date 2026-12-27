@@ -1,4 +1,5 @@
 import { parseWholeNumber } from '~/lib/book/editing/wholeNumber';
+import { searchedNames } from '~/lib/book/labels';
 import { NavKind, type NavNode } from '~/lib/book/outlineTree';
 import { MatchMode, PersianPattern } from '~/lib/book/search/PersianPattern';
 import {
@@ -257,7 +258,7 @@ function isMatch({ number, pattern }: Matcher, node: NavNode): boolean {
     return (
         isNumbered ||
         (pattern !== null &&
-            [node.title, node.label].some(
+            searchedNames(node).some(
                 (text) => matchRanges(pattern, text).length > 0,
             ))
     );

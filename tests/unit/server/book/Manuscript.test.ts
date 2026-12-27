@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 import { Severity } from '~/lib/book/checks/Check';
 import { ManifestIssueCode } from '~/lib/book/checks/manifestIssueCodes';
+import { fillTranslations } from '~/lib/book/editing/manifestEdits';
 import { sha256Of } from '~/server/book/atomicFiles';
 import { manuscriptShaOf } from '~/server/book/Manuscript';
 
@@ -169,5 +170,32 @@ describe('Manuscript.writeTo', () => {
                 'utf8',
             ),
         ).resolves.toBe(text);
+    });
+});
+
+describe('what the typesetter reads', () => {
+    it('is the same with and without translated titles', async () => {
+        const names = { en: 'English', nl: 'Nederlands' };
+        const known = ['باغ', 'یکم'].map((title) => [title, names] as const);
+        const translated = fillTranslations(
+            GARDEN_MANIFEST,
+            new Map([['part-2/one.md', 'یکم']]),
+            new Map(known),
+        );
+        if (!translated.ok) throw new Error(translated.error);
+        const inputs = await Promise.all(
+            [GARDEN_MANIFEST, translated.text].map(async (manifest, index) => {
+                const folder = path.join(root, `typst-${String(index)}`);
+                await manuscriptOf(manifest, CHAPTERS).writeTo(folder);
+                return readFile(
+                    path.join(folder, 'content', 'book', 'book.yml'),
+                    'utf8',
+                );
+            }),
+        );
+
+        expect(translated.text).toContain('nl: Nederlands');
+        expect(inputs[1]).toBe(inputs[0]);
+        expect(inputs[0]).toBe(GARDEN_MANIFEST);
     });
 });

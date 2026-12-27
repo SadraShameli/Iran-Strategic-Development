@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Persian } from '~/components/book/Persian';
+import { BookText } from '~/components/book/BookText';
 import { ControlButton } from '~/components/toolbar/ControlButton';
 import { ButtonGroup, ButtonGroupText } from '~/components/ui/button-group';
 import { Spinner } from '~/components/ui/spinner';
@@ -55,9 +55,10 @@ export function HighlightBar({
                         className="size-3.5 shrink-0 text-muted-foreground max-sm:hidden"
                     />
                 )}
-                <Persian className="max-w-40 truncate rounded-sm bg-highlight px-1.5 font-medium text-highlight-foreground pointer-coarse:min-w-min pointer-coarse:whitespace-normal">
-                    {query}
-                </Persian>
+                <BookText
+                    className="max-w-40 truncate rounded-sm bg-highlight px-1.5 font-medium text-highlight-foreground pointer-coarse:min-w-min pointer-coarse:whitespace-normal"
+                    text={query}
+                />
                 <span
                     aria-live="polite"
                     className={cn(

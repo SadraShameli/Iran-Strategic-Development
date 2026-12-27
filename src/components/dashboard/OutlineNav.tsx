@@ -7,7 +7,6 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { BookLink } from '~/components/book/BookLink';
 import { bookHref, scopeHref } from '~/components/book/bookLocation';
-import { Persian } from '~/components/book/Persian';
 import {
     OutlineRow,
     OutlineRowButton,
@@ -186,9 +185,9 @@ export function OutlineNav({ activePage, snapshot }: OutlineNavProps) {
                     <span className="shrink-0">{t('title')}</span>
                     {hasEntries ? (
                         <CutTextTooltip text={snapshot.book.title}>
-                            <Persian className="flex min-w-0 font-normal text-muted-foreground">
+                            <span className="flex min-w-0 font-normal text-muted-foreground">
                                 <CutText text={snapshot.book.title} />
-                            </Persian>
+                            </span>
                         </CutTextTooltip>
                     ) : null}
                 </SidebarGroupLabel>
@@ -223,7 +222,7 @@ export function OutlineNav({ activePage, snapshot }: OutlineNavProps) {
                         {t('empty')}
                     </p>
                 )}
-                <SidebarMenu dir="rtl" ref={listRef}>
+                <SidebarMenu ref={listRef}>
                     {structure.map((node) =>
                         node.kind === EntryKind.Part ? (
                             <PartItem
@@ -323,12 +322,12 @@ const PartItem = memo(function PartItem({
                             isHere={isHere}
                             text={entryName(part)}
                         >
-                            <Persian className="flex min-w-0 flex-1 text-start text-xs font-medium text-muted-foreground">
+                            <span className="flex min-w-0 flex-1 text-start text-xs font-medium text-muted-foreground">
                                 <CutText
                                     className="pointer-coarse:whitespace-normal"
                                     text={entryName(part)}
                                 />
-                            </Persian>
+                            </span>
                         </OutlineRowButton>
                     </CollapsibleTrigger>
                 </OutlineRow>
@@ -443,7 +442,7 @@ const LeafItem = memo(function LeafItem({
                             )}
                             leaf={leaf}
                         />
-                        <Persian
+                        <span
                             className={cn(
                                 'flex min-w-0 flex-1 text-start text-[0.8125rem]/6',
                                 entry.planned && 'text-muted-foreground',
@@ -453,7 +452,7 @@ const LeafItem = memo(function LeafItem({
                                 className="pointer-coarse:whitespace-normal"
                                 text={entryTitle(entry)}
                             />
-                        </Persian>
+                        </span>
                         {entry.planned ? (
                             <PlannedBadge className="h-5 px-1.5 text-[0.6875rem]" />
                         ) : null}
@@ -601,12 +600,12 @@ function SectionItem({
                         destination={{ page: section.page, top: section.top }}
                         href={bookHref({ page: section.page })}
                     >
-                        <Persian className="flex w-full min-w-0 text-start text-xs/5">
+                        <span className="flex w-full min-w-0 text-start text-xs/5">
                             <CutText
                                 className="pointer-coarse:whitespace-normal"
                                 text={section.title}
                             />
-                        </Persian>
+                        </span>
                     </BookLink>
                 </OutlineRowButton>
             </OutlineRow>

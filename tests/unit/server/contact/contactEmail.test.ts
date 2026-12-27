@@ -1,6 +1,8 @@
+import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { contactEmailHtml } from '~/server/contact/ContactEmail';
+import { ContactEmail } from '~/server/contact/ContactEmail';
+import { renderMail } from '~/server/email/render-mail';
 
 const SITE = 'https://book.example.org';
 const MESSAGE = {
@@ -9,17 +11,20 @@ const MESSAGE = {
     name: 'خواننده <i>',
 };
 
-const html = await contactEmailHtml(MESSAGE, SITE);
+const { html, text } = await renderMail(
+    createElement(ContactEmail, { message: MESSAGE, site: SITE }),
+);
 
-describe('contactEmailHtml', () => {
+describe('ContactEmail', () => {
     it('is a Persian page that reads from right to left', () => {
         expect(html).toMatch(/<html[^>]*dir="rtl"[^>]*lang="fa"/u);
         expect(html).toMatch(/<table[^>]*dir="rtl"/u);
+        expect(html).not.toContain('lang="en"');
     });
 
     it('shows who wrote and keeps the lines of the message', () => {
         expect(html).toContain('href="mailto:reader@example.org"');
-        expect(html).toContain('خط نخست\n&lt;b&gt;دو&lt;/b&gt;');
+        expect(html).toContain('خط نخست<br/>&lt;b&gt;دو&lt;/b&gt;');
         expect(html).toContain('white-space:pre-wrap');
     });
 
@@ -41,8 +46,20 @@ describe('contactEmailHtml', () => {
         expect(html).toContain(`href="${SITE}/"`);
     });
 
-    it('turns every class into styles, because mail programs drop classes', () => {
-        expect(html).not.toMatch(/\sclass="/u);
-        expect(html).toContain('background-color:rgb(244,244,245)');
+    it('says the same as plain text', () => {
+        expect(text.split(/\n+/u)).toEqual([
+            'مرکز مطالعات راهبردی توسعه ایران',
+            'اصلاح نظام آموزشی ایران',
+            'پیام تازه',
+            'نام',
+            'خواننده <i>',
+            'ایمیل',
+            'reader@example.org',
+            expect.stringMatching(/^-+$/u),
+            'پیام',
+            'خط نخست',
+            '<b>دو</b>',
+            'book.example.org https://book.example.org/',
+        ]);
     });
 });

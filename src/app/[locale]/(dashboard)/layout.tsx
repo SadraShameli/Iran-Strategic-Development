@@ -70,7 +70,7 @@ export default async function DashboardLayout({
                                                 account={{ member }}
                                                 variant="inset"
                                             />
-                                            <SidebarInset className="min-w-0 ring-border has-data-[slot=connection-bar]:not-with-ended-login:[--header-height:--spacing(24)] max-[24rem]:has-[[data-slot=connection-bar][role=status]]:not-with-ended-login:not-with-failed-load:[--header-height:--spacing(28)] md:peer-data-[variant=inset]:border-0 md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-0 with-ended-login:**:data-[slot=connection-bar]:hidden with-failed-load:has-[[data-slot=connection-bar][role=status]]:[--header-height:--spacing(12)] with-failed-load:[&_[data-slot=connection-bar][role=status]]:hidden">
+                                            <SidebarInset className="min-w-0 ring-border [--bars-above:var(--header-height)] has-data-[slot=connection-bar]:not-with-ended-login:[--header-height:--spacing(24)] max-[24rem]:has-[[data-slot=connection-bar][role=status]]:not-with-ended-login:not-with-failed-load:[--header-height:--spacing(28)] md:peer-data-[variant=inset]:border-0 md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-0 with-ended-login:**:data-[slot=connection-bar]:hidden with-failed-load:has-[[data-slot=connection-bar][role=status]]:[--header-height:--spacing(12)] with-failed-load:[&_[data-slot=connection-bar][role=status]]:hidden">
                                                 <SiteHeader
                                                     actions={
                                                         <>

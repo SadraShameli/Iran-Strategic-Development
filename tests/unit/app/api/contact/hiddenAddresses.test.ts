@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    keepMail,
+    mockMailDatabase,
+    stubMailSettings,
+} from '~tests/stubs/keptMail';
 
 const SITE = 'https://garden.example.org';
 const HIDDEN = '172.18.0.1';
-const send = vi.fn<typeof fetch>();
 const site: { post?: (request: Request) => Promise<Response> } = {};
 
 async function statusesFrom(addresses: readonly string[]): Promise<number[]> {
@@ -35,12 +39,8 @@ function times(count: number, address: string): string[] {
 
 beforeEach(async () => {
     vi.resetModules();
-    vi.stubEnv('CONTACT_FROM', 'Garden <garden@example.org>');
-    vi.stubEnv('RESEND_API_KEY', 'test_key');
-    send.mockReset().mockImplementation(() =>
-        Promise.resolve(new Response('{}')),
-    );
-    vi.stubGlobal('fetch', send);
+    stubMailSettings();
+    mockMailDatabase();
     vi.spyOn(console, 'error').mockReturnValue();
     vi.doMock('~/server/contact/clientAddress', () => ({
         clientAddress: (headers: Headers) => {
@@ -54,37 +54,35 @@ beforeEach(async () => {
 
 afterEach(() => {
     vi.doUnmock('~/server/contact/clientAddress');
-    vi.unstubAllGlobals();
+    vi.doUnmock('~/server/db');
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
     vi.resetModules();
 });
 
 describe('the limits of the contact form', () => {
-    it('counts only messages that were sent', async () => {
-        send.mockImplementation(() =>
-            Promise.resolve(new Response('{}', { status: 500 })),
-        );
+    it('counts only messages that were kept', async () => {
+        keepMail.mockRejectedValue(new Error('no room'));
         await expect(statusesFrom(times(8, '203.0.113.1'))).resolves.toEqual(
-            Array.from({ length: 8 }, () => 502),
+            Array.from({ length: 8 }, () => 500),
         );
-        send.mockImplementation(() => Promise.resolve(new Response('{}')));
+        keepMail.mockResolvedValue();
 
         await expect(statusesFrom(times(6, '203.0.113.1'))).resolves.toEqual([
             200, 200, 200, 200, 200, 429,
         ]);
     });
 
-    it('holds a place while a message is on its way', async () => {
-        const { promise, resolve } = Promise.withResolvers<Response>();
-        send.mockReturnValue(promise);
+    it('holds a place while a message is being kept', async () => {
+        const { promise, resolve } = Promise.withResolvers<undefined>();
+        keepMail.mockReturnValue(promise);
         const waiting = Array.from({ length: 6 }, () =>
             statusesFrom(['203.0.113.1']),
         );
         await vi.waitFor(() => {
-            expect(send).toHaveBeenCalledTimes(5);
+            expect(keepMail).toHaveBeenCalledTimes(5);
         });
-        resolve(new Response('{}'));
+        resolve(undefined);
 
         const statuses = await Promise.all(waiting);
         expect(statuses.flat().toSorted((a, b) => a - b)).toEqual([
@@ -102,7 +100,7 @@ describe('the limits of the contact form', () => {
         await expect(statusesFrom(['203.0.113.99'])).resolves.toEqual([200]);
     });
 
-    it('sends ninety messages a day in all, within the free plan of Resend', async () => {
+    it('takes ninety messages a day in all', async () => {
         vi.useFakeTimers({ now: 0, toFake: ['Date'] });
         const visitors = Array.from(
             { length: 90 },

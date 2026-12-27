@@ -4,6 +4,7 @@ import { FileClockIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useCallback, useState } from 'react';
 
+import { MarkedText } from '~/components/book/MarkedText';
 import { Persian } from '~/components/book/Persian';
 import type { FileVersion, HistoryPage } from '~/components/editor/BookApi';
 import { changeText } from '~/components/editor/changeText';
@@ -145,11 +146,8 @@ export function HistorySheet({
                         {name === null ? (
                             t('history.description')
                         ) : (
-                            <bdi
-                                className="font-persian"
-                                lang={file === MANIFEST_FILE ? undefined : 'fa'}
-                            >
-                                {name}
+                            <bdi>
+                                <MarkedText text={name} />
                             </bdi>
                         )}
                     </SheetDescription>

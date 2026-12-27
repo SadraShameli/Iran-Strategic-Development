@@ -85,6 +85,12 @@ describe('the seeds', () => {
             'on another computer',
             { url: 'postgresql://postgres:secret@db.example.org/site' },
         ],
+        [
+            'that the end of the address names',
+            {
+                url: 'postgresql://postgres:secret@localhost/site?host=db.example.org',
+            },
+        ],
         ['behind a tunnel on this computer', { isLive: true }],
     ])('leave the live database %s alone', async (_, place) => {
         await seed(['run', '--all'], place);

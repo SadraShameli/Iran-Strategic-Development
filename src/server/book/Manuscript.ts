@@ -10,6 +10,7 @@ import {
     CONTENT_DIRECTORY,
     MANIFEST_FILE,
 } from '~/lib/book/editing/contentPath';
+import { withoutTranslations } from '~/lib/book/editing/manifestEdits';
 import {
     type BookManifest,
     type ManifestResult,
@@ -142,7 +143,12 @@ export class Manuscript {
             this.#files.values().map(async (file) => {
                 const target = path.join(folder, ...file.path.split('/'));
                 await mkdir(path.dirname(target), { recursive: true });
-                await writeFile(target, file.text);
+                await writeFile(
+                    target,
+                    file.path === MANIFEST_FILE
+                        ? withoutTranslations(file.text)
+                        : file.text,
+                );
             }),
         );
     }

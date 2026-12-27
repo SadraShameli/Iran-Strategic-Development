@@ -340,26 +340,29 @@ test('the picker lists every chapter and note file in book order', async ({
     await page.goto('/en/edit');
 
     await expect(page.getByText('What do you want to work on?')).toBeVisible();
-    const written = [...book.chapters, ...book.notes].filter(
-        (entry) => !entry.planned && entry.file,
-    );
+    const nameOf = ({ number, title }: { number: number; title: string }) =>
+        `Chapter ${String(number)}: ${title}`;
+    const written = [
+        ...book.chapters.map((entry) => ({ ...entry, name: nameOf(entry) })),
+        ...book.notes.map((entry) => ({
+            ...entry,
+            name: `${entry.label}: ${entry.title}`,
+        })),
+    ].filter((entry) => !entry.planned && entry.file);
     const outside = page.locator('[cmdk-group]', {
         hasText: 'Not in the book',
     });
-    for (const { label, title } of written) {
+    for (const { name, title } of written) {
         await expect(
-            page.getByRole('option', {
-                exact: true,
-                name: title ? `${label}: ${title}` : label,
-            }),
+            page.getByRole('option', { exact: true, name }),
         ).toHaveCount(1);
         await expect(
-            outside.getByRole('option', { exact: true, name: title || label }),
+            outside.getByRole('option', { exact: true, name: title }),
         ).toHaveCount(0);
     }
     await page
         .locator('[cmdk-item]', {
-            hasText: `${chapter.label}: ${chapter.title}`,
+            hasText: nameOf(chapter),
         })
         .click();
     await expect(page).toHaveURL(editHref(chapter.file));
@@ -421,7 +424,7 @@ test.describe('the menu of an entry in the outline', () => {
         const { edits, request } = await openEntryMenu(page, book);
         await page.getByRole('menuitem', { name: 'Rename…' }).click();
         const dialog = page.getByRole('dialog', { name: 'Rename' });
-        await dialog.getByLabel('Title').fill('عنوان آزمایشی');
+        await dialog.getByLabel('Title', { exact: true }).fill('عنوان آزمایشی');
         await dialog.getByRole('button', { name: 'Rename' }).click();
         await expect(dialog).toBeHidden();
 

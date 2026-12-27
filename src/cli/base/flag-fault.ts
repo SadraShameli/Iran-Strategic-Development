@@ -122,12 +122,11 @@ function faultOf(
             ? null
             : `${rawName} is a switch and takes no value. Leave it out for no.`;
     }
-    if (
-        value === undefined ||
-        value.trim() === '' ||
-        (!inlineValue && LOOKS_LIKE_FLAG.test(value))
-    ) {
+    if (value === undefined || value.trim() === '') {
         return `${rawName} needs a value.`;
+    }
+    if (!inlineValue && LOOKS_LIKE_FLAG.test(value)) {
+        return `${rawName} needs a value. If ${value} is the value, write ${rawName}="${value}".`;
     }
     return flag.choices === undefined || flag.choices.includes(value)
         ? null

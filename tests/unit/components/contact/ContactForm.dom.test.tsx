@@ -8,6 +8,7 @@ import {
     it,
     vi,
 } from 'vitest';
+import { z } from 'zod';
 import {
     click,
     mount,
@@ -106,8 +107,8 @@ describe('ContactForm', () => {
         return view?.container.querySelector('button[type="submit"]');
     }
 
-    function sent(): unknown {
-        const body = send.mock.calls[0]?.[1].body;
+    function sent(place = 0): unknown {
+        const body = send.mock.calls[place]?.[1].body;
         return typeof body === 'string' ? JSON.parse(body) : null;
     }
 
@@ -222,6 +223,7 @@ describe('ContactForm', () => {
         expect(send.mock.calls[0]?.[1].method).toBe('POST');
         expect(sent()).toEqual({
             email: EMAIL,
+            id: expect.any(String) as string,
             message: NOTE,
             name: NAME,
             website: '',
@@ -263,8 +265,8 @@ describe('ContactForm', () => {
     });
 
     it.each([
-        [Locale.English, 'Your message was sent', 'Write another message'],
-        [Locale.Persian, 'پیام شما فرستاده شد', 'نوشتن پیام دیگر'],
+        [Locale.English, 'Your message was received', 'Write another message'],
+        [Locale.Persian, 'پیام شما دریافت شد', 'نوشتن پیام دیگر'],
     ])(
         'confirms in %s and starts over when asked',
         async (locale, heading, again) => {
@@ -351,10 +353,25 @@ describe('ContactForm', () => {
         await submit();
 
         expect(send).toHaveBeenCalledTimes(2);
-        expect(textOf(view?.container)).toContain('Your message was sent');
+        expect(textOf(view?.container)).toContain('Your message was received');
     });
 
-    it('no longer says that a message was sent on the next visit', async () => {
+    it('names a message that is sent again the same, and a changed one anew', async () => {
+        send.mockResolvedValue(Response.json({}, { status: 500 }));
+        render();
+        fill();
+        await submit();
+        await submit();
+        expect(sent(1)).toEqual(sent(0));
+
+        type(field('message'), `${NOTE}!`);
+        await submit();
+        const { id } = z.object({ id: z.uuid() }).parse(sent(0));
+        expect(sent(2)).toMatchObject({ message: `${NOTE}!` });
+        expect(sent(2)).not.toMatchObject({ id });
+    });
+
+    it('no longer says that a message was received on the next visit', async () => {
         render();
         view?.rerender(contact('visible'));
         fill();

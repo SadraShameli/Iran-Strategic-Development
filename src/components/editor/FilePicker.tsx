@@ -11,6 +11,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { MarkedText } from '~/components/book/MarkedText';
 import type { BookFiles } from '~/components/editor/BookApi';
 import { useEditing } from '~/components/editor/EditingProvider';
 import { freeze } from '~/components/editor/frozenTarget';
@@ -58,7 +59,7 @@ import {
     PickerItemKind,
     pickerSections,
 } from '~/lib/book/editing/pickerSections';
-import { entryName } from '~/lib/book/labels';
+import { entryName, searchedNames } from '~/lib/book/labels';
 import { hasNoBook } from '~/lib/book/newBook';
 import { textMatcher } from '~/lib/book/search/textMatcher';
 import { useRouter } from '~/lib/i18n/navigation';
@@ -192,7 +193,11 @@ export function FilePicker() {
                                         heading={
                                             section.title ===
                                             null ? undefined : (
-                                                <bdi>{section.title}</bdi>
+                                                <bdi>
+                                                    <MarkedText
+                                                        text={section.title}
+                                                    />
+                                                </bdi>
                                             )
                                         }
                                         key={section.key}
@@ -248,14 +253,16 @@ function PickerRow({
                 value={label}
             >
                 <BookPlusIcon />
-                <span className="min-w-0 flex-1 wrap-anywhere">{label}</span>
+                <span className="min-w-0 flex-1 wrap-anywhere">
+                    <MarkedText text={label} />
+                </span>
             </CommandItem>
         );
     }
     const name = entryName(item);
     const isBookOrder =
         item.kind === PickerItemKind.File && item.file === MANIFEST_FILE;
-    const value = `${name} ${
+    const value = `${searchedNames(item).join(' ')} ${
         item.kind === PickerItemKind.File ? item.file : t('picker.planned')
     }`;
     return (
@@ -281,8 +288,8 @@ function PickerRow({
                     {isBookOrder ? (
                         name
                     ) : (
-                        <bdi className="font-persian" lang="fa">
-                            {name}
+                        <bdi>
+                            <MarkedText text={name} />
                         </bdi>
                     )}
                 </span>

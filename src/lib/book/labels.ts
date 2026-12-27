@@ -1,4 +1,8 @@
 import { HALF_SPACE } from '~/lib/book/characters';
+import { textDirection } from '~/lib/book/textDirection';
+import { type Named, ownLabel, ownTitle } from '~/lib/book/translations';
+import { isolated } from '~/lib/i18n/bidi';
+
 export const PERSIAN_ORDINALS: readonly string[] = [
     'نخست',
     'دوم',
@@ -137,7 +141,10 @@ export function entryName({
     label,
     title,
 }: Readonly<{ label: string; title: string }>): string {
-    return label && title ? `${label}: ${title}` : title || label;
+    if (label === '' || title === '') return title || label;
+    return textDirection(label) === textDirection(title)
+        ? `${label}: ${title}`
+        : `${isolated(label)}: ${isolated(title)}`;
 }
 
 export function entryTitle({
@@ -153,6 +160,13 @@ export function parsePersianOrdinal(word: string): null | number {
 
 export function partLabel(number: number): string {
     return `بخش ${persianOrdinal(number)}`;
+}
+
+export function searchedNames(entry: Named): readonly string[] {
+    return [
+        entryName(entry),
+        entryName({ label: ownLabel(entry), title: ownTitle(entry) }),
+    ];
 }
 
 export function persianOrdinal(number: number): string {

@@ -44,6 +44,7 @@ export function ContactForm() {
     const [isBusy, setIsBusy] = useState(false);
     const [sentFrom, setSentFrom] = useState<null | string>(null);
 
+    const messageId = useRef<null | string>(null);
     const nameField = useRef<HTMLInputElement>(null);
     const [isWritingAgain, setIsWritingAgain] = useState(false);
 
@@ -98,18 +99,22 @@ export function ContactForm() {
         }
         setWrong(NOTHING_WRONG);
         const message = parsed?.data ?? writtenIn(data);
+        messageId.current ??= crypto.randomUUID();
         const found = await sendMessage({
             ...message,
+            id: messageId.current,
             website: formText(data, 'website'),
         });
         setIsBusy(false);
         setProblem(found);
         if (found !== null) return;
+        messageId.current = null;
         setIsWritingAgain(false);
         setSentFrom(message.email);
     };
 
     const change = (name: FieldName, text: string) => {
+        messageId.current = null;
         setProblem(null);
         const before = wrong.get(name);
         if (before === undefined) return;

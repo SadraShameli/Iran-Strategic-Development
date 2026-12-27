@@ -47,6 +47,12 @@ describe('the service on the server', () => {
         );
     });
 
+    it('builds its image once, so that a deploy without changes replaces nothing', () => {
+        expect(service.match(/^ +build:/gmu)).toHaveLength(1);
+        expect(service.match(/^ +image: localhost\//gmu)).toHaveLength(1);
+        expect(service).toContain('pull_policy: never');
+    });
+
     it('lets only the migration in as the owner of the database', () => {
         expect(service.match(/postgresql:\/\/postgres:/gu)).toHaveLength(1);
         expect(service).toContain('postgresql://site:');

@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { scopeHref } from '~/components/book/bookLocation';
-import { Persian } from '~/components/book/Persian';
+import { BookText } from '~/components/book/BookText';
 import { ChartCard } from '~/components/overview/ChartCard';
 import { ChartRow } from '~/components/overview/ChartRow';
 import { LengthPlot } from '~/components/overview/LazyPlots';
@@ -40,7 +40,7 @@ export function ChapterLengths({
                         wordCount: words,
                         words: format.count(words),
                     })}
-                    title={<Persian className="ltr:text-end">{title}</Persian>}
+                    title={<BookText text={title} />}
                 />
             ))}
         </ChartCard>
