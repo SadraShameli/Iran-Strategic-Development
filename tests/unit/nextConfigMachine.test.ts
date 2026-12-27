@@ -1,3 +1,5 @@
+import type * as OperatingSystem from 'node:os';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const GIGABYTE = 1024 ** 3;
@@ -5,7 +7,7 @@ const GIGABYTE = 1024 ** 3;
 const machine = vi.hoisted(() => ({ cores: 1, memory: 0 }));
 
 vi.mock('node:os', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('node:os')>()),
+    ...(await importOriginal<typeof OperatingSystem>()),
     availableParallelism: () => machine.cores,
     totalmem: () => machine.memory,
 }));

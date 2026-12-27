@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { goTo } from '~tests/stubs/addressBar';
 
 import type { ResearchDocumentView } from '~/components/research/ResearchDocumentView';
+import type * as LazyPartModule from '~/lib/request/LazyPart';
 
 import { documentView } from '~/components/research/documentView';
 import { ResearchReader } from '~/components/research/ResearchReader';
@@ -18,7 +19,7 @@ const code = vi.hoisted(() => ({
 
 vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 vi.mock('~/lib/request/LazyPart', async (original) => {
-    const actual = await original<typeof import('~/lib/request/LazyPart')>();
+    const actual = await original<typeof LazyPartModule>();
     return {
         ...actual,
         LazyPart: class extends actual.LazyPart<unknown> {
