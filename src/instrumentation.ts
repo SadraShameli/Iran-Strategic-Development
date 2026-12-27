@@ -23,4 +23,6 @@ export async function register(): Promise<void> {
     }
     const { buildInBackground } = await import('~/server/book/bookBuilds');
     buildInBackground();
+    const { startMail } = await import('~/server/email/mail');
+    startMail();
 }

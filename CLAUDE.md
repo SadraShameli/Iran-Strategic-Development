@@ -46,6 +46,8 @@ The checks in `src/lib/book/checks` enforce these, and the editor shows their fi
 - `bun run cli corpus import <folder or .zip> [--titles <file>] [--dry-run] [--yes]`: import a Google Drive export into the research archive.
 - `bun run weight`: after a production build, by hand and before a release, never on a commit: is every page within its limit in `weight-budgets.json`? `bun run weight:save` sets the limits to what the build has now; look at the difference first.
 - `bun run check` only looks, `bun run fix` repairs, `bun run verify` does both. The scripts, the lint rules, the formatting, the strict TypeScript settings and `scripts/program` are the same in all sites of the maintainer: change them everywhere or not at all.
+- `bun run cli email list | show | retry | remove`: mail that waits or could not be sent.
+- `bun run email:inbox`, `bun run email:preview`: take the mail of the local site, and look at every mail with sample texts.
 - `bun run cli tools doctor`: check the programs the research import needs.
 - `bun run test`: the unit tests and the tests with a DOM, without a database, a network or a build. `bun run test:watch` does the same while you write. `bun run test:integration`: what needs Postgres in Docker, Typst or Pandoc. `bun run test:e2e`: builds the site into `.next-e2e` and runs the browser tests on that program; `bunx playwright test <file>` uses the last build again.
 
@@ -69,6 +71,7 @@ The checks in `src/lib/book/checks` enforce these, and the editor shows their fi
 - `Link` and `useRouter` move inside a transition of `MovingProvider`: the left page fades (`data-leaving` on `<html>`) and a slow move is announced. The grey shapes of a `loading.tsx` carry `appear-late`.
 - Load a heavy part with `LazyPart` and `useLazyPart`, ahead with `useAhead`, and again with `retryPart`, which asks first when a text is unsaved. A press before the code of a page has arrived is kept by `src/components/early` and done afterwards; letters are never repeated.
 - `src/lib/i18n/textGroups.ts` says which texts go to the browser: `SITE_TEXTS` everywhere, `FRAME_TEXTS` in the workspace and `PAGE_TEXTS` for one page. `pageTexts.test.ts` compares them with what the code reads. The server compiles the texts once per language (`compiledMessages.ts`), and the browser can only format compiled ones, so `textIn`, which gives raw texts, is for tests.
+- Mail goes through `MailQueue` in `src/server/email`, never straight to Lettermint. Those files are shared with the other projects, letter for letter, except `theme.tsx`, `rules.ts` and `mail.ts`: change the shared copy first. Classes such as `text-ink` take both their colours from `theme.tsx`, so a mail names no other colour.
 - New browser requests to our own API go through `reach` and `RequestError.answered` from `~/lib/request/requestFailure`. Show a failure with `FailureMessage`, `FailedLoad` or `useFailureToast`, never with its raw text. The toast says that the texts are safe, so do not use it for a failed save.
 - A link to a `#place` on a dashboard page navigates with `useAnchorNavigation`, which also scrolls when the address stays the same.
 - UI: shadcn/ui components everywhere (`src/components/ui`, add missing ones with `shadcn add`); no native controls or ad-hoc styled elements.

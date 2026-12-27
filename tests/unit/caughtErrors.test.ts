@@ -2,34 +2,58 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { safeAuthHandler } from '~/app/api/auth/safeAuthHandler';
 import { failure } from '~/app/api/book/_editing/requests';
+import { POST as sendContactMessage } from '~/app/api/contact/route';
 import { unexpected } from '~/app/api/research/library';
 import { BookBuilder } from '~/server/book/BookBuilder';
 import { buildInBackground, requestBuild } from '~/server/book/bookBuilds';
-import { sendContactMessage } from '~/server/contact/sendContactMessage';
+import { startMail } from '~/server/email/mail';
+import type { keepSending as KeepSending } from '~/server/email/mail-sender';
 
 import { readSourceModules } from './sourceModules';
 
 const REQUEST = new Request('https://book.example.test/api', {
     method: 'POST',
 });
-const LETTER = {
-    email: 'noor@example.test',
-    message: 'invented',
-    name: 'Noor',
-};
+const SITE = 'https://book.example.test';
 
-const reportCaught = vi.hoisted(() =>
-    vi.fn<(error: unknown, place: string) => void>(),
-);
+const { broken, keepSending, reportCaught } = vi.hoisted(() => ({
+    broken: new Error('the disk is full'),
+    keepSending: vi.fn<typeof KeepSending>(),
+    reportCaught: vi.fn<(error: unknown, place: string) => void>(),
+}));
 
 vi.mock('~/lib/observability/server-sentry', () => ({ reportCaught }));
+vi.mock('~/server/contact/addContactMessage', () => ({
+    addContactMessage: () => Promise.reject(broken),
+}));
+vi.mock('~/server/email/lettermint', () => ({
+    lettermintSettings: () => ({ from: 'site', token: 'invented', url: SITE }),
+}));
+vi.mock('~/server/email/mail-sender', () => ({ keepSending }));
 
-const broken = new Error('the disk is full');
+function letter(): Request {
+    return new Request(`${SITE}/api/contact`, {
+        body: JSON.stringify({
+            email: 'noor@example.test',
+            message: 'invented',
+            name: 'Noor',
+        }),
+        headers: {
+            'content-type': 'application/json',
+            host: new URL(SITE).host,
+            origin: SITE,
+            'sec-fetch-site': 'same-origin',
+        },
+        method: 'POST',
+    });
+}
 
 beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', 'https://a@errors.example.test/1');
     vi.stubGlobal('bookBuildQueue', undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    keepSending.mockReset().mockResolvedValue();
     reportCaught.mockReset();
 });
 
@@ -56,6 +80,7 @@ describe('an error that our own code answers', () => {
                 )(REQUEST.clone()),
             'login',
         ],
+        ['a contact message', () => sendContactMessage(letter()), 'contact'],
     ])('still reaches Sentry: %s', async (_, answer, place) => {
         expect((await answer()).status).toBe(500);
         await vi.waitFor(() => {
@@ -76,22 +101,23 @@ describe('an error that our own code answers', () => {
         await expect(requestBuild()).rejects.toBe(broken);
     });
 
-    it.each([
-        () => Promise.resolve(new Response(null, { status: 500 })),
-        () => Promise.reject(new TypeError('Failed for noor@example.test')),
-    ])(
-        'still reaches Sentry: a letter that was not sent, without the letter',
-        async (answer) => {
-            vi.stubGlobal('fetch', answer);
-            await sendContactMessage(LETTER, { from: 'site', key: 'key' });
+    it('still reaches Sentry: mail that needs somebody, and no other news', async () => {
+        startMail();
+        const [sending, onProblem] = keepSending.mock.calls[0] ?? [];
+        sending?.tell({ isSerious: false, line: 'Mail 1 was removed.' });
+        sending?.tell({ isSerious: true, line: 'Mail 2 was refused.' });
+        onProblem?.(broken);
 
-            await vi.waitFor(() => {
-                expect(reportCaught).toHaveBeenCalledOnce();
-            });
-            const [error] = reportCaught.mock.calls[0] ?? [];
-            expect(String(error)).not.toMatch(/noor|invented/iu);
-        },
-    );
+        await vi.waitFor(() => {
+            expect(reportCaught.mock.calls).toEqual([
+                [new Error('Mail 2 was refused.'), 'mail'],
+                [broken, 'mail'],
+            ]);
+        });
+        expect(console.info).toHaveBeenCalledExactlyOnceWith(
+            'Mail 1 was removed.',
+        );
+    });
 });
 
 it('no code of the server only writes an error in the log', async () => {

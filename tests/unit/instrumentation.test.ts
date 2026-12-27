@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const buildInBackground = vi.hoisted(() => vi.fn());
+const { buildInBackground, startMail } = vi.hoisted(() => ({
+    buildInBackground: vi.fn(),
+    startMail: vi.fn(),
+}));
 const reports = vi.hoisted(() => ({
     reportRequestError: vi.fn(),
     startServerReports: vi.fn(),
@@ -10,6 +13,7 @@ const DSN = 'https://invented@errors.example.test/1';
 
 vi.mock('~/lib/observability/server-sentry', () => reports);
 vi.mock('~/server/book/bookBuilds', () => ({ buildInBackground }));
+vi.mock('~/server/email/mail', () => ({ startMail }));
 
 beforeEach(() => {
     vi.resetModules();
@@ -26,16 +30,18 @@ async function startOn(runtime: string): Promise<void> {
     await register();
 }
 
-it('builds the book when the site starts', async () => {
+it('builds the book and sends what waits when the site starts', async () => {
     await startOn('nodejs');
 
     expect(buildInBackground).toHaveBeenCalledOnce();
+    expect(startMail).toHaveBeenCalledOnce();
 });
 
 it('does nothing on another runtime', async () => {
     await startOn('edge');
 
     expect(buildInBackground).not.toHaveBeenCalled();
+    expect(startMail).not.toHaveBeenCalled();
 });
 
 async function breakOn(runtime: string): Promise<void> {

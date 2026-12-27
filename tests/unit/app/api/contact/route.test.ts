@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    keepMail,
+    mockMailDatabase,
+    stubMailSettings,
+} from '~tests/stubs/keptMail';
+
+import { CONTACT_EMAIL } from '~/lib/site/contact';
 
 const SITE = 'https://book.example.org';
-const KEY = 're_test_key';
 const HOUR = 3_600_000;
 const NOW = Date.UTC(2026, 11, 24);
 const MESSAGE = {
@@ -10,7 +16,7 @@ const MESSAGE = {
     name: 'خواننده',
 };
 
-const send = vi.fn<typeof fetch>();
+const complaints: string[] = [];
 const route: { post?: (request: Request) => Promise<Response> } = {};
 
 interface Sent {
@@ -24,14 +30,8 @@ function from(address: string): Sent {
 
 async function load(settings: Record<string, string> = {}): Promise<void> {
     vi.resetModules();
-    const stubbed = Object.entries({
-        CONTACT_FROM: 'Site <site@example.org>',
-        RESEND_API_KEY: KEY,
-        ...settings,
-    });
-    for (const [name, value] of stubbed) {
-        vi.stubEnv(name, value);
-    }
+    stubMailSettings(settings);
+    mockMailDatabase();
     const { POST } = await import('~/app/api/contact/route');
     route.post = POST;
 }
@@ -69,33 +69,42 @@ async function statusOf(sent: Sent = {}): Promise<number> {
 
 beforeEach(async () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
-    send.mockReset().mockImplementation(() =>
-        Promise.resolve(new Response('{}')),
-    );
-    vi.stubGlobal('fetch', send);
-    vi.spyOn(console, 'error').mockReturnValue();
+    complaints.length = 0;
+    vi.spyOn(console, 'error').mockImplementation((...parts) => {
+        complaints.push(parts.map(String).join(' '));
+    });
     await load();
 });
 
 afterEach(() => {
     vi.useRealTimers();
-    vi.unstubAllGlobals();
+    vi.doUnmock('~/server/db');
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
     vi.resetModules();
 });
 
 describe('POST /api/contact', () => {
-    it('sends the message of a visitor who is not signed in', async () => {
-        const response = await post(requestOf({}));
+    it('keeps the message of a visitor who is not signed in, as a mail to the author', async () => {
+        const id = crypto.randomUUID();
+        const response = await post(
+            requestOf({ body: JSON.stringify({ ...MESSAGE, id }) }),
+        );
 
         expect(response.status).toBe(200);
         expect(response.headers.get('cache-control')).toBe('no-store');
-        expect(await response.json()).toEqual({ sent: true });
-        expect(send).toHaveBeenCalledOnce();
-        expect(send.mock.calls[0]?.[1]?.body).toEqual(
-            expect.stringContaining(MESSAGE.email),
-        );
+        expect(await response.json()).toEqual({ received: true });
+        expect(keepMail).toHaveBeenCalledOnce();
+        const [mail] = keepMail.mock.calls[0] ?? [];
+        expect(mail).toMatchObject({ id, kind: 'contact' });
+        expect(JSON.parse(mail?.body ?? '')).toMatchObject({
+            from: 'Site <site@example.org>',
+            html: expect.stringContaining(MESSAGE.message) as string,
+            reply_to: [MESSAGE.email],
+            subject: 'پیام تازه از فرم تماس وب‌سایت',
+            text: expect.stringContaining(MESSAGE.message) as string,
+            to: [CONTACT_EMAIL],
+        });
     });
 
     it('refuses other sites and requests that do not say where they come from', async () => {
@@ -109,7 +118,7 @@ describe('POST /api/contact', () => {
                 { headers: { host: 'evil.example' } },
             ]),
         ).resolves.toEqual([403, 403, 403, 403, 403, 403]);
-        expect(send).not.toHaveBeenCalled();
+        expect(keepMail).not.toHaveBeenCalled();
     });
 
     it('takes only JSON', async () => {
@@ -136,7 +145,7 @@ describe('POST /api/contact', () => {
                 { headers: { 'content-length': '40000' } },
             ]),
         ).resolves.toEqual([413, 413, 413]);
-        expect(send).not.toHaveBeenCalled();
+        expect(keepMail).not.toHaveBeenCalled();
     });
 
     it('refuses what is not a message', async () => {
@@ -151,49 +160,58 @@ describe('POST /api/contact', () => {
                     JSON.stringify({ ...MESSAGE, name: 'a\r\nBcc: b' }),
                     JSON.stringify({ ...MESSAGE, message: ' ' }),
                     JSON.stringify({ ...MESSAGE, website: 1 }),
+                    JSON.stringify({ ...MESSAGE, id: 'one' }),
                 ].map((body) => ({ body })),
             ),
-        ).resolves.toEqual(Array.from({ length: 8 }, () => 400));
-        expect(send).not.toHaveBeenCalled();
+        ).resolves.toEqual(Array.from({ length: 9 }, () => 400));
+        expect(keepMail).not.toHaveBeenCalled();
     });
 
-    it('tells a robot that fills in the hidden field that all went well, and sends nothing', async () => {
+    it('tells a robot that fills in the hidden field that all went well, and keeps nothing', async () => {
         const response = await post(
             requestOf({
                 body: JSON.stringify({ ...MESSAGE, website: 'spam.example' }),
             }),
         );
 
-        expect(await response.json()).toEqual({ sent: true });
-        expect(send).not.toHaveBeenCalled();
+        expect(await response.json()).toEqual({ received: true });
+        expect(keepMail).not.toHaveBeenCalled();
     });
 
-    it.each(['CONTACT_FROM', 'RESEND_API_KEY'])(
+    it.each(['EMAIL_FROM', 'LETTERMINT_PROJECT_TOKEN'])(
         'says that sending is not set up without %s',
         async (name) => {
             await load({ [name]: '' });
 
             await expect(statusOf()).resolves.toBe(503);
-            expect(send).not.toHaveBeenCalled();
+            expect(keepMail).not.toHaveBeenCalled();
         },
     );
 
-    it('says when the message could not be sent, without the reason', async () => {
-        send.mockResolvedValue(new Response(KEY, { status: 500 }));
+    it('says when the message could not be kept, and logs neither its text nor who wrote it', async () => {
+        keepMail.mockRejectedValue(
+            new Error(
+                `Failed query: insert into "mail"\nparams: ${JSON.stringify(MESSAGE)}`,
+                { cause: new Error('connection refused') },
+            ),
+        );
 
         const response = await post(requestOf({}));
 
-        expect(response.status).toBe(502);
+        expect(response.status).toBe(500);
         expect(await response.json()).toEqual({
-            error: 'The message could not be sent.',
+            error: 'The message could not be kept.',
         });
+        expect(complaints).toEqual([
+            'A contact message could not be kept: Error: A database query failed; caused by Error: connection refused',
+        ]);
     });
 });
 
 describe('POST /api/contact and its limits', () => {
     const five = Array.from({ length: 5 }, () => from('203.0.113.1'));
 
-    it('sends five messages an hour from one address, whatever addresses it claims', async () => {
+    it('takes five messages an hour from one address, whatever addresses it claims', async () => {
         await expect(statusesOf(five)).resolves.toEqual([
             200, 200, 200, 200, 200,
         ]);
@@ -205,10 +223,10 @@ describe('POST /api/contact and its limits', () => {
                 from('203.0.113.2'),
             ]),
         ).resolves.toEqual([429, 429, 429, 200]);
-        expect(send).toHaveBeenCalledTimes(6);
+        expect(keepMail).toHaveBeenCalledTimes(6);
     });
 
-    it('sends again an hour later', async () => {
+    it('takes more an hour later', async () => {
         await statusesOf(five);
         vi.setSystemTime(NOW + HOUR - 1);
         await expect(statusOf()).resolves.toBe(429);

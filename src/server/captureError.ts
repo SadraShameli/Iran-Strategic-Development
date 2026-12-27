@@ -12,6 +12,7 @@ export enum FaultPlace {
     Front = 'front',
     Highlight = 'highlight',
     Login = 'login',
+    Mail = 'mail',
     Research = 'research',
 }
 

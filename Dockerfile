@@ -34,7 +34,7 @@ RUN --mount=type=cache,id=iran-strategic-development-next,sharing=locked,target=
 RUN test -z "$(find .next/static -name '*.map' -print -quit)"
 RUN bun build --target=bun --conditions=react-server --outdir=dist/server \
     --entry-naming='[name].js' src/server/db/migrate.ts src/cli/accounts.ts \
-    src/cli/content.ts
+    src/cli/content.ts src/cli/email.ts
 RUN test -z "$(find .next/standalone/node_modules -name '*.node' -print -quit)"
 
 FROM ${BUN_IMAGE} AS runtime
