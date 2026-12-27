@@ -90,28 +90,30 @@ function Header({
                 </Link>
                 <nav aria-label={t('label')} className="hidden lg:flex">
                     {LINKS.map(({ id, label }) => (
-                        <WhenPlanned hasPlan={presenceOf(label)} key={id}><Button
-                            asChild
-                            className={NAV_LINK}
-                            size="sm"
-                            variant="ghost"
-                        >
-                            <SectionLink
-                                aria-current={section === id}
-                                hasStory={hasStory}
-                                id={id}
+                        <WhenPlanned hasPlan={presenceOf(label)} key={id}>
+                            <Button
+                                asChild
+                                className={NAV_LINK}
+                                size="sm"
+                                variant="ghost"
                             >
-                                {t(label)}
-                                {hasStory ? (
-                                    <span
-                                        aria-hidden
-                                        className="front-milestone"
-                                        data-for={id}
-                                        data-story="milestone"
-                                    />
-                                ) : null}
-                            </SectionLink>
-                        </Button></WhenPlanned>
+                                <SectionLink
+                                    aria-current={section === id}
+                                    hasStory={hasStory}
+                                    id={id}
+                                >
+                                    {t(label)}
+                                    {hasStory ? (
+                                        <span
+                                            aria-hidden
+                                            className="front-milestone"
+                                            data-for={id}
+                                            data-story="milestone"
+                                        />
+                                    ) : null}
+                                </SectionLink>
+                            </Button>
+                        </WhenPlanned>
                     ))}
                 </nav>
                 <div className="-me-2.5 flex items-center lg:justify-self-end pointer-coarse:-me-3.5">
@@ -130,20 +132,27 @@ function Header({
                             {...placement}
                         >
                             {LINKS.map(({ id, label }) => (
-                                <WhenPlanned hasPlan={presenceOf(label)} key={id}><DropdownMenuItem
-                                    asChild
-                                    className={MENU_ROW}
+                                <WhenPlanned
+                                    hasPlan={presenceOf(label)}
+                                    key={id}
                                 >
-                                    <SectionLink
-                                        aria-current={
-                                            section === id ? true : undefined
-                                        }
-                                        hasStory={hasStory}
-                                        id={id}
+                                    <DropdownMenuItem
+                                        asChild
+                                        className={MENU_ROW}
                                     >
-                                        {t(label)}
-                                    </SectionLink>
-                                </DropdownMenuItem></WhenPlanned>
+                                        <SectionLink
+                                            aria-current={
+                                                section === id
+                                                    ? true
+                                                    : undefined
+                                            }
+                                            hasStory={hasStory}
+                                            id={id}
+                                        >
+                                            {t(label)}
+                                        </SectionLink>
+                                    </DropdownMenuItem>
+                                </WhenPlanned>
                             ))}
                         </DropdownMenuContent>
                     </DropdownMenu>

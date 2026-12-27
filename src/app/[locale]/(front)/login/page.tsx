@@ -11,7 +11,7 @@ import { PublicPage } from '~/components/front/PublicPage';
 import { StoryCanvas } from '~/components/front/StoryCanvas';
 import { NEXT_PARAM, safeNextPath } from '~/lib/access/privateRoutes';
 import { Access, entryFor } from '~/server/access/member';
-import { readFrontPlan } from '~/server/front/readFrontPlan';
+import { hasRequestedPlan } from '~/server/front/requestedPlan';
 
 export const instant = false;
 
@@ -25,13 +25,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LoginPage({
     searchParams,
 }: PageProps<'/[locale]/login'>) {
-    const [query, locale, t, closing, plan, requestHeaders] = await Promise.all(
+    const [query, locale, t, closing, hasPlan, requestHeaders] = await Promise.all(
         [
             searchParams,
             getLocale(),
             getTranslations('access'),
             getTranslations('front.closing'),
-            readFrontPlan(),
+            hasRequestedPlan(),
             headers(),
         ],
     );
@@ -54,7 +54,7 @@ export default async function LoginPage({
                 asideClassName="hidden content-end lg:grid"
                 contentId={CONTENT_ID}
                 footerClassName="lg:hidden"
-                hasPlan={plan !== null}
+                hasPlan={hasPlan}
             >
                 <PublicHeading>
                     <span className="text-foreground">{t('title')}</span>

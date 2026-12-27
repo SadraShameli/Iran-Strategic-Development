@@ -67,6 +67,7 @@ export function StoryCanvas({
         }
         return () => {
             abort.abort();
+            delete element.dataset.ready;
             running.stop();
         };
     }, [direction, isLoginOnly, layers, locale, story]);

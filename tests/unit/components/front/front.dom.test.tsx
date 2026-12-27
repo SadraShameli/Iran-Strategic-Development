@@ -281,9 +281,9 @@ describe('the ten countries', () => {
         [Locale.Dutch, '10 van de 13 landen'],
         [Locale.Persian, '۱۰ کشور از ۱۳ کشور'],
     ])('are a choice out of all studies in %s', (locale, text) => {
-        expect(show(<StudiedLands studied={13} />, locale).textContent).toContain(
-            text,
-        );
+        expect(
+            show(<StudiedLands studied={13} />, locale).textContent,
+        ).toContain(text);
     });
 
     it('say nothing about a choice when there are no more studies', () => {

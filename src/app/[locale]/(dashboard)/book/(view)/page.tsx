@@ -5,14 +5,18 @@ import { Suspense } from 'react';
 
 import { openChapterName } from '~/app/[locale]/(dashboard)/openNames';
 import { BookView } from '~/components/book/BookView';
+import { OpeningBook } from '~/components/book/OpeningBook';
+import { FreshVisit } from '~/components/dashboard/FreshVisit';
 import { tabTitle } from '~/lib/site/tabTitle';
 import { requireMember } from '~/server/access/requireMember';
 
 export default async function BookPage() {
     await requireMember();
     return (
-        <Suspense>
-            <BookView />
+        <Suspense fallback={<OpeningBook />}>
+            <FreshVisit>
+                <BookView />
+            </FreshVisit>
         </Suspense>
     );
 }

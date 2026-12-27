@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { openFileName } from '~/app/[locale]/(dashboard)/openNames';
+import { FreshVisit } from '~/components/dashboard/FreshVisit';
 import { EditorView } from '~/components/editor/EditorView';
 import { OpeningEdit } from '~/components/editor/OpeningEdit';
 import { tabTitle } from '~/lib/site/tabTitle';
@@ -13,7 +14,9 @@ export default async function EditPage() {
     await requireMember();
     return (
         <Suspense fallback={<OpeningEdit />}>
-            <EditorView />
+            <FreshVisit>
+                <EditorView />
+            </FreshVisit>
         </Suspense>
     );
 }
