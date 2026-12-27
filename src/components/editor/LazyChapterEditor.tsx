@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 
 import { OpeningEditor } from '~/components/editor/OpeningEditor';
 import { FailedFile } from '~/components/editor/UnopenedFile';
+import { reloadPage } from '~/lib/request/reloadPage';
 
 export const LazyChapterEditor = dynamic(
     async () => {
@@ -25,13 +26,5 @@ export async function preloadChapterEditor(): Promise<void> {
 }
 
 function UnloadedEditor() {
-    return (
-        <FailedFile
-            failure={null}
-            hasDraft={false}
-            onRetry={() => {
-                globalThis.location.reload();
-            }}
-        />
-    );
+    return <FailedFile failure={null} hasDraft={false} onRetry={reloadPage} />;
 }

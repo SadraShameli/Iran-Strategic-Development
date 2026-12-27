@@ -1,29 +1,29 @@
 'use client';
 
-import dynamic from 'next/dynamic';
+import type {
+    LengthPlotProps,
+    ProgressPlotProps,
+} from '~/components/overview/OverviewPlots';
 
-export const LengthPlot = dynamic(
-    async () => {
-        const plots = await loadPlots();
-        return plots?.LengthPlot ?? PlotSpace;
-    },
-    { loading: PlotSpace },
+import { useLazyPart } from '~/hooks/useLazyPart';
+import { LazyPart, PartState } from '~/lib/request/LazyPart';
+
+export const overviewPlots = new LazyPart(
+    () => import('~/components/overview/OverviewPlots'),
 );
 
-export const ProgressPlot = dynamic(
-    async () => {
-        const plots = await loadPlots();
-        return plots?.ProgressPlot ?? PlotSpace;
-    },
-    { loading: PlotSpace },
-);
+export function LengthPlot(props: LengthPlotProps) {
+    const plots = useLazyPart(overviewPlots);
+    if (plots.state !== PartState.Ready) return <PlotSpace />;
+    const { LengthPlot: Plot } = plots.part;
+    return <Plot {...props} />;
+}
 
-export async function loadPlots() {
-    try {
-        return await import('~/components/overview/OverviewPlots');
-    } catch {
-        return null;
-    }
+export function ProgressPlot(props: ProgressPlotProps) {
+    const plots = useLazyPart(overviewPlots);
+    if (plots.state !== PartState.Ready) return <PlotSpace />;
+    const { ProgressPlot: Plot } = plots.part;
+    return <Plot {...props} />;
 }
 
 function PlotSpace() {
