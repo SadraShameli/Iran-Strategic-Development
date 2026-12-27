@@ -1,9 +1,8 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import { EditorView } from '~/components/editor/EditorView';
-
-import { mount, type Mounted, textOf } from '../dom';
 
 const address = vi.hoisted(() => ({ file: '' }));
 const code = vi.hoisted(() => ({ opened: vi.fn() }));

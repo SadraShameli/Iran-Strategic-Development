@@ -15,7 +15,7 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 export function StoryCanvas({
     isLoginOnly = false,
     layers,
-}: Readonly<{ isLoginOnly?: boolean; layers?: number }>) {
+}: Readonly<{ isLoginOnly?: boolean; layers?: Promise<number | undefined> }>) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const story = useStory();
     const direction = useDirection();
@@ -38,10 +38,12 @@ export function StoryCanvas({
         const { signal } = abort;
         const draw = async () => {
             try {
-                const { PointField } =
-                    await import('~/components/front/scene/PointField');
+                const [{ PointField }, count] = await Promise.all([
+                    import('~/components/front/scene/PointField'),
+                    layers,
+                ]);
                 if (signal.aborted) return;
-                const field = new PointField(element, COUNTRY_PLACES, layers);
+                const field = new PointField(element, COUNTRY_PLACES, count);
                 const isPrepared = await field.prepare(signal);
                 if (!isPrepared) {
                     field.dispose();

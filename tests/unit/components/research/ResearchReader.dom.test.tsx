@@ -8,6 +8,13 @@ import {
     it,
     vi,
 } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import { documentView } from '~/components/research/documentView';
 import {
@@ -23,7 +30,6 @@ import { SnapshotContext } from '~/components/snapshot/SnapshotProvider';
 import { lineAnchor } from '~/lib/book/research/researchLocation';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 
-import { click, mount, type Mounted, settle, textOf } from '../dom';
 import { sampleDocument, sampleIndex } from './researchSample';
 
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));

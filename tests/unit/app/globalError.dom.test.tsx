@@ -8,7 +8,6 @@ const address = vi.hoisted(() => ({ pathname: '/' }));
 vi.mock('next/navigation', () => ({ usePathname: () => address.pathname }));
 vi.mock('~/app/fonts', () => ({
     geist: { variable: 'geist' },
-    vazirmatn: { variable: 'vazirmatn' },
 }));
 
 describe('the page for a broken site', () => {

@@ -1,10 +1,15 @@
 import { Activity, useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import { FreshVisit } from '~/components/dashboard/FreshVisit';
 import { Button } from '~/components/ui/button';
-
-import { click, mount, type Mounted, settle, textOf } from '../dom';
 
 function Counter() {
     const [count, setCount] = useState(0);

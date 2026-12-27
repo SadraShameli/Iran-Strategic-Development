@@ -1,5 +1,14 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import type { SearchFilters } from '~/components/search/searchLocation';
 
@@ -11,9 +20,6 @@ import { bookStructure } from '~/lib/book/editing/bookStructure';
 import { type SearchHit, SearchOrder } from '~/lib/book/search/BookSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { BlockKind, EntryKind } from '~/lib/book/snapshot';
-
-import { click, mount, type Mounted, press, textOf, type } from '../dom';
-import { sampleSnapshot } from '../fixtures';
 
 const HITS: SearchHit[] = [
     {

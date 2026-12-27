@@ -1,11 +1,10 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted } from '~tests/unit/components/dom';
 
 import { SidebarResizeHandle } from '~/components/dashboard/SidebarResizeHandle';
 import { SidebarProvider } from '~/components/ui/sidebar';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { mount, type Mounted } from '../dom';
 
 function drag(view: Mounted, clientX: number): void {
     const handle = handleOf(view);

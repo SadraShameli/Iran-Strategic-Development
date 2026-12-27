@@ -1,11 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import { OutlineNavigatorDialog } from '~/components/dashboard/OutlineNavigatorDialog';
-import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
-import { bookStructure } from '~/lib/book/editing/bookStructure';
-import { NavKind, type NavNode, navTree } from '~/lib/book/outlineTree';
-import { Locale } from '~/lib/i18n/Locale';
-
 import {
     click,
     mount,
@@ -14,8 +7,14 @@ import {
     settle,
     textOf,
     type,
-} from '../dom';
-import { sampleSnapshot } from '../fixtures';
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+
+import { OutlineNavigatorDialog } from '~/components/dashboard/OutlineNavigatorDialog';
+import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
+import { bookStructure } from '~/lib/book/editing/bookStructure';
+import { NavKind, type NavNode, navTree } from '~/lib/book/outlineTree';
+import { Locale } from '~/lib/i18n/Locale';
 
 const tree = navTree(bookStructure(sampleSnapshot()));
 

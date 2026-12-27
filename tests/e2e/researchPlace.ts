@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { LONG_RESEARCH_IDS } from '../stubs/sampleBook';
+import { LONG_RESEARCH_IDS } from '~tests/stubs/sampleBook';
+
 import { expect } from './support';
 
 const [LARGEST] = LONG_RESEARCH_IDS;

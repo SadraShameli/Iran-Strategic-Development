@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import {
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import { ThumbnailSheet } from '~/components/book/ThumbnailSheet';
-
-import { mount, type Mounted, settle, textOf } from '../dom';
 
 function Panel({
     current,

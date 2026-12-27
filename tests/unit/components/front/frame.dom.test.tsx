@@ -1,5 +1,16 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    roleNamed,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
+
+import type { StoryState } from '~/components/front/StoryState';
 
 import { Closing } from '~/components/front/Closing';
 import { FrontFooter } from '~/components/front/FrontFooter';
@@ -7,12 +18,9 @@ import { FrontHeader } from '~/components/front/FrontHeader';
 import { LightTrail } from '~/components/front/LightTrail';
 import { FrontSection } from '~/components/front/sections';
 import { StoryProvider, useStory } from '~/components/front/StoryProvider';
-import { type StoryState } from '~/components/front/StoryState';
-import { Locale } from '~/lib/i18n/Locale';
+import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
-
-import { mount, type Mounted, press, roleNamed, settle, textOf } from '../dom';
 
 const address = vi.hoisted(() => ({ pathname: '/' }));
 
@@ -23,6 +31,7 @@ vi.mock('~/lib/access/loginRequests', () => ({
 }));
 
 const LAST_WORD_TIED = /\u{A0}\S+$/u;
+const NAMES = ['problem', 'school', 'lands', 'plan', 'horizons'] as const;
 const SECTIONS = new Set<string | undefined>(Object.values(FrontSection));
 
 function links(page: HTMLElement): HTMLAnchorElement[] {
@@ -296,10 +305,65 @@ describe('the frame of the public pages', () => {
                     [textIn(locale, 'common.site')('name'), '/'],
                     [contact, CONTACT_PATH],
                     [instagram, INSTAGRAM_URL],
+                    ...NAMES.map((name) => [
+                        textIn(locale, 'front.nav')(name),
+                        `/#${name}`,
+                    ]),
                     [members, '/login'],
                 ]);
             },
         );
+
+        it('offers the languages of the header menu, the current one chosen', async () => {
+            view = mount(<FrontFooter />, Locale.Dutch);
+            await settle();
+            const button = view.container.querySelector('footer button');
+            expect(textOf(button)).toBe('Taal Nederlands');
+
+            press(button, 'Enter');
+            await settle();
+
+            const choices = [
+                ...document.querySelectorAll('[role="menuitemradio"]'),
+            ].map((choice) => [
+                textOf(choice),
+                choice.getAttribute('aria-checked'),
+            ]);
+            expect(choices).toHaveLength(LOCALES.length);
+            expect(
+                choices.filter(([, isChosen]) => isChosen === 'true'),
+            ).toEqual([['Nederlands', 'true']]);
+        });
+
+        it('leads to the sections on its own page, and only to a plan there is', async () => {
+            view = mount(<FrontFooter hasPlan={false} hasStory />);
+            await settle();
+
+            expect(
+                [...view.container.querySelectorAll('footer li a')].map(
+                    (link) => link.getAttribute('href'),
+                ),
+            ).toEqual(['#problem', '#school', '#lands', '#horizons']);
+        });
+
+        it('offers the themes of the header menu, and stays open to compare them', async () => {
+            view = mount(<FrontFooter />);
+            await settle();
+            const button = [...view.container.querySelectorAll('button')].find(
+                (one) => textOf(one).startsWith('Theme'),
+            );
+
+            press(button ?? null, 'Enter');
+            await settle();
+            const choices = () => [
+                ...document.querySelectorAll('[role="menuitemradio"]'),
+            ];
+            expect(choices()).toHaveLength(3);
+            click(choices()[0] ?? null);
+            await settle();
+
+            expect(choices()).toHaveLength(3);
+        });
 
         it('offers the workspace to a member', async () => {
             session.data = { user: {} };

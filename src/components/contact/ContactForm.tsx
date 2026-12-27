@@ -2,7 +2,7 @@
 
 import { SendIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import type { ContactMessage } from '~/lib/site/contactMessage';
 
@@ -51,6 +51,15 @@ export function ContactForm() {
     useEffect(() => {
         if (isWritingAgain) nameField.current?.focus();
     }, [isWritingAgain]);
+
+    useLayoutEffect(
+        () => () => {
+            setIsWritingAgain(false);
+            setProblem(null);
+            setSentFrom(null);
+        },
+        [],
+    );
 
     if (sentFrom !== null) {
         return (

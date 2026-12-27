@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { goTo } from '~tests/stubs/addressBar';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import type { ResearchSearchState } from '~/hooks/useResearchSearch';
 import type { ResearchSearchResult } from '~/lib/book/research/researchSearch';
@@ -13,8 +21,6 @@ import { LoadState } from '~/hooks/useLoaded';
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { FailureKind } from '~/lib/request/requestFailure';
-
-import { click, mount, type Mounted, press, settle, textOf } from '../dom';
 
 vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 

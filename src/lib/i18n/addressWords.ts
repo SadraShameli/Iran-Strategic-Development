@@ -7,7 +7,6 @@ export const DUTCH_WORDS: ReadonlyMap<string, string> = new Map([
     ['dashboard', 'overzicht'],
     ['edit', 'bewerken'],
     ['login', 'inloggen'],
-    ['missing', 'niet-gevonden'],
     ['research', 'onderzoek'],
     ['search', 'zoeken'],
 ]);

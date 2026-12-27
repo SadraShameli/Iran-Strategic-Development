@@ -33,10 +33,7 @@ export function proxy(request: NextRequest): Response {
     const { pathname, search } = request.nextUrl;
     if (pathname.startsWith(API_PREFIX)) return localRead(request);
     const { locale, pathname: page } = splitLocale(pathname);
-    if (!isReadable(pathname)) {
-        return redirectTo(request, localizedPath(MISSING_PATH, locale));
-    }
-    if (!hasOwnWords(pathname)) {
+    if (!isReadable(pathname) || !hasOwnWords(pathname)) {
         return NextResponse.rewrite(
             new URL(`/${locale}${MISSING_PATH}`, request.url),
         );

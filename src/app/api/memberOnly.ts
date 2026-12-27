@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { MEMBER_HEADER } from '~/lib/book/snapshot';
 import {
     Access,
     type AdmittedEntry,
@@ -33,13 +34,15 @@ async function admitted(
     answer: (entry: AdmittedEntry) => Promise<Response> | Response,
 ): Promise<Response> {
     const entry = await entryFor(request.headers);
-    return entry.access === Access.Refused
-        ? Response.json(
-              { error: 'Sign in to read the book.' },
-              {
-                  headers: { 'Cache-Control': 'no-store' },
-                  status: UNAUTHORIZED,
-              },
-          )
-        : answer(entry);
+    if (entry.access === Access.Refused) {
+        return Response.json(
+            { error: 'Sign in to read the book.' },
+            { headers: { 'Cache-Control': 'no-store' }, status: UNAUTHORIZED },
+        );
+    }
+    const response = await answer(entry);
+    if (entry.access === Access.Member) {
+        response.headers.set(MEMBER_HEADER, entry.member.id);
+    }
+    return response;
 }

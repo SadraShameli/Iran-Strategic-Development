@@ -1,10 +1,9 @@
 import { act } from 'react';
 import { expect, it, vi } from 'vitest';
+import { click, mount, settle, textOf } from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { OverviewCharts } from '~/components/overview/OverviewCharts';
-
-import { click, mount, textOf } from '../dom';
-import { sampleSnapshot } from '../fixtures';
 
 vi.mock('next/navigation', async () => ({
     ...(await import('~tests/stubs/addressBar')),
@@ -14,7 +13,7 @@ vi.mock('~/components/overview/OverviewPlots', () => {
     throw new Error('replaced by a newer version of the site');
 });
 
-it('says once that the charts are missing and reloads the page when asked', async () => {
+it('says once that the charts are missing, asks for them again, and then for a new page', async () => {
     const reload = vi.fn();
     const view = mount(<OverviewCharts snapshot={sampleSnapshot()} />);
     await act(async () => {
@@ -30,6 +29,7 @@ it('says once that the charts are missing and reloads the page when asked', asyn
     const button = view.container.querySelector('button');
     expect(textOf(button)).toBe('Try again');
     click(button);
+    await settle(10);
 
     expect(reload).toHaveBeenCalledTimes(1);
     view.unmount();

@@ -5,11 +5,11 @@ import {
     type Locator,
     type Page,
 } from '@playwright/test';
+import { STALE_REFERENCE } from '~tests/stubs/sampleBook';
 
 import { type BookSnapshot, BuildState } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 
-import { STALE_REFERENCE } from '../stubs/sampleBook';
 import { restoreSample } from './sampleSite';
 
 const builtSchema = bookSnapshotSchema.pick({ build: true });

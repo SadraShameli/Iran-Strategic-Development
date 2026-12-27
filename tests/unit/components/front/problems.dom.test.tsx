@@ -1,4 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import BrokenWorkspacePage from '~/app/[locale]/(dashboard)/error';
 import MissingWorkspacePage from '~/app/[locale]/(dashboard)/not-found';
@@ -6,8 +13,6 @@ import BrokenPage from '~/app/[locale]/error';
 import { PublicProblem } from '~/components/front/PublicProblem';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
-
-import { click, mount, type Mounted, settle, textOf } from '../dom';
 
 const address = vi.hoisted(() => ({ pathname: '/nope' }));
 const session = vi.hoisted(() => ({ data: null as null | object }));

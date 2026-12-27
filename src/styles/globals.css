@@ -21,6 +21,9 @@
     }
 }
 
+@custom-variant with-ended-login (&:has([data-slot='ended-login']:not([style*='display: none'], [style*='display: none'] *)));
+@custom-variant with-failed-load (&:has([data-slot='failed-load']:not([style*='display: none'], [style*='display: none'] *)));
+
 @custom-variant data-active {
     &:where([data-state='active']),
     &:where([data-active]:not([data-active='false'])) {
@@ -80,8 +83,71 @@
     padding-inline: --spacing(3);
 }
 
+@utility appear-late {
+    animation: appear-late 0.15s ease-out 0.1s backwards;
+}
+
+@keyframes appear-late {
+    from {
+        opacity: 0;
+    }
+}
+
 @theme static {
     --container-text: 45rem;
+}
+
+@font-face {
+    ascent-override: 111%;
+    descent-override: 45.2%;
+    font-display: swap;
+    font-family: Vazirmatn;
+    font-style: normal;
+    font-weight: 400;
+    line-gap-override: 0%;
+    src: url('/fonts/vazirmatn-33.003/Regular.woff2') format('woff2');
+}
+
+@font-face {
+    ascent-override: 111%;
+    descent-override: 45.2%;
+    font-display: swap;
+    font-family: Vazirmatn;
+    font-style: normal;
+    font-weight: 500;
+    line-gap-override: 0%;
+    src: url('/fonts/vazirmatn-33.003/Medium.woff2') format('woff2');
+}
+
+@font-face {
+    ascent-override: 111%;
+    descent-override: 45.2%;
+    font-display: swap;
+    font-family: Vazirmatn;
+    font-style: normal;
+    font-weight: 600;
+    line-gap-override: 0%;
+    src: url('/fonts/vazirmatn-33.003/SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+    ascent-override: 111%;
+    descent-override: 45.2%;
+    font-display: swap;
+    font-family: Vazirmatn;
+    font-style: normal;
+    font-weight: 700;
+    line-gap-override: 0%;
+    src: url('/fonts/vazirmatn-33.003/Bold.woff2') format('woff2');
+}
+
+@font-face {
+    ascent-override: 101.52%;
+    descent-override: 53.18%;
+    font-family: 'Vazirmatn Fallback';
+    line-gap-override: 0%;
+    size-adjust: 101%;
+    src: local('Arial');
 }
 
 @theme inline {
@@ -229,6 +295,15 @@
         background-color: var(--color-background);
         color: var(--color-foreground);
     }
+
+    main {
+        transition: opacity 0.15s;
+    }
+
+    :root[data-leaving] main {
+        opacity: 0.6;
+        transition-delay: 0.1s;
+    }
 }
 
 :is(input, textarea, select):autofill {
@@ -237,18 +312,48 @@
     -webkit-text-fill-color: var(--foreground);
 }
 
-@supports (scrollbar-gutter: stable) {
-    html {
-        scrollbar-gutter: stable;
-    }
-
-    html body[data-scroll-locked] {
-        margin-right: 0 !important;
-    }
+html {
+    scrollbar-gutter: stable;
 }
 
-:root:has([data-slot='sidebar-wrapper']) {
-    background-color: var(--sidebar);
+html body[data-scroll-locked] {
+    margin-right: 0 !important;
+    overflow: visible !important;
+}
+
+:root {
+    --font-vazirmatn: 'Vazirmatn', 'Vazirmatn Fallback';
+    --ground: var(--background);
+    --scrim: 20%;
+    --scrim-twice: 36%;
+}
+
+:root.dark {
+    --scrim: 50%;
+    --scrim-twice: 75%;
+}
+
+:root[data-surface='workspace'] {
+    --ground: var(--sidebar);
+
+    background-color: var(--ground);
+}
+
+:root:has(
+        [data-slot$='-overlay'][data-state='open']:not([style*='display: none'])
+    ) {
+    background-color: color-mix(in srgb, black var(--scrim), var(--ground));
+}
+
+:root:has(
+        [data-slot$='-overlay'][data-state='open']:not([style*='display: none'])
+            ~ [data-slot$='-overlay'][data-state='open']:not([style*='display: none'])
+    ) {
+    background-color: color-mix(
+        in srgb,
+        black var(--scrim-twice),
+        var(--ground)
+    );
 }
 
 :root:lang(fa) {
@@ -279,7 +384,8 @@
     *:not([data-slot='spinner']),
     *::before,
     *::after {
-        animation: none !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
 }

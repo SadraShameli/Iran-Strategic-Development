@@ -1,11 +1,17 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    focus,
+    mount,
+    type Mounted,
+    press,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import type { ResearchHeading } from '~/lib/book/research/researchLayout';
 
 import { ResearchToc } from '~/components/research/ResearchToc';
-
-import { click, focus, mount, type Mounted, press, textOf } from '../dom';
 
 const VIEWPORT_HEIGHT = 300;
 const ROW_HEIGHT = 32;

@@ -21,12 +21,16 @@ import {
     researchFixture,
     writeResearchArchive,
 } from '~tests/unit/lib/book/research/researchFixtures';
+import {
+    DATABASE_TIMEOUT_MS,
+    emptyTables,
+} from '~tests/unit/server/siteDatabase';
 
+import type { ResearchRecord } from '~/lib/book/research/researchRecord';
 import type { ResearchSearchRequest } from '~/lib/book/research/researchSearch';
 
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import { FileChange } from '~/lib/book/corpus/researchArchive';
-import { type ResearchRecord } from '~/lib/book/research/researchRecord';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { sha256Of } from '~/server/book/atomicFiles';
@@ -37,8 +41,6 @@ import { ResearchArchive } from '~/server/book/ResearchArchive';
 import { ResearchLibrary } from '~/server/book/ResearchLibrary';
 import { ResearchTexts } from '~/server/book/ResearchTexts';
 import { bookFiles, researchDocuments } from '~/server/db/schema';
-
-import { DATABASE_TIMEOUT_MS, emptyTables } from '../siteDatabase';
 
 const BYTE_ORDER_MARK = '\u{FEFF}';
 const MANIFEST_FILE = 'content/book/book.yml';
@@ -358,6 +360,10 @@ describe.skipIf(!isDockerReady)('imported content in Postgres', () => {
         it('has no index, documents or results before the first import', async () => {
             await expect(library.index()).resolves.toBeNull();
             await expect(library.isImported()).resolves.toBe(false);
+            await expect(library.counts()).resolves.toEqual({
+                countries: 0,
+                documents: 0,
+            });
             await expect(
                 library.document('countries/finland'),
             ).resolves.toBeNull();
@@ -367,6 +373,10 @@ describe.skipIf(!isDockerReady)('imported content in Postgres', () => {
         it('lists the archive by kind and gives one document by its id', async () => {
             await importArchive();
 
+            await expect(library.counts()).resolves.toEqual({
+                countries: 1,
+                documents: 2,
+            });
             const index = await library.index();
             expect(
                 index?.kinds.map((group) => [

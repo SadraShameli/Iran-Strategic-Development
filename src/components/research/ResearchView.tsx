@@ -17,8 +17,8 @@ import {
 } from '~/components/research/ResearchDocuments';
 import { MissingArchive } from '~/components/research/ResearchMessage';
 import { ResearchReader } from '~/components/research/ResearchReader';
+import { useAhead } from '~/hooks/useAhead';
 import { useElementWidth } from '~/hooks/useElementWidth';
-import { useIdleLoad } from '~/hooks/useLazyPart';
 import { LoadState } from '~/hooks/useLoaded';
 import { useResearchIndex } from '~/hooks/useResearchIndex';
 import {
@@ -52,7 +52,7 @@ export function ResearchView() {
     const [query, setQuery] = useState(location.query);
     const [mode, setMode] = useState(location.mode);
     const search = useResearchSearch(query, mode);
-    useIdleLoad(documentView);
+    useAhead(documentView);
     const written = useRef<SettledSearch>({
         mode: location.mode,
         query: location.query,
@@ -61,14 +61,6 @@ export function ResearchView() {
         index.state === LoadState.Ready ? index.value : null,
         location.doc,
     );
-
-    useEffect(() => {
-        if (isSameSearch(location, written.current)) return;
-        written.current = { mode: location.mode, query: location.query };
-        setQuery(location.query);
-        setMode(location.mode);
-        setPanel(panelFor(location));
-    }, [location]);
 
     const addressWith = (next: Partial<ResearchLocation>): string =>
         localizedPath(hrefWith(researchHref({ ...location, ...next })), locale);
@@ -82,6 +74,14 @@ export function ResearchView() {
     useEffect(() => {
         writeSearch(search.settled);
     }, [search.settled]);
+
+    useEffect(() => {
+        if (isSameSearch(location, written.current)) return;
+        written.current = { mode: location.mode, query: location.query };
+        setQuery(location.query);
+        setMode(location.mode);
+        setPanel(panelFor(location));
+    }, [location]);
 
     const { doc } = location;
     const entry = list.documents.find(({ id }) => id === doc) ?? null;
@@ -115,8 +115,6 @@ export function ResearchView() {
     return (
         <div
             className="flex h-[calc(100svh-var(--header-height))] overflow-hidden bg-background md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl"
-            onFocus={loadReader}
-            onPointerOver={loadReader}
             ref={measure}
         >
             <ResearchBrowser
@@ -182,10 +180,6 @@ function isSameSearch(first: SettledSearch, second: SettledSearch): boolean {
 function listPlace(doc: null | string, width: number): ListPlace {
     if (doc === null) return ListPlace.Page;
     return width >= ALL_COLUMNS_PX ? ListPlace.Beside : ListPlace.Hidden;
-}
-
-function loadReader(): void {
-    void documentView.load();
 }
 
 function panelFor({ query }: ResearchLocation): ResearchPanel {

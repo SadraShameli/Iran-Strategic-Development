@@ -1,6 +1,12 @@
 import 'server-only';
 
-import { errorResponse, leftResponse } from '~/app/api/book/http';
+import {
+    errorResponse,
+    isEtagMatch,
+    KEPT_BUT_RECHECKED,
+    leftResponse,
+} from '~/app/api/book/http';
+import { sha256Of } from '~/server/book/atomicFiles';
 import { ResearchLibrary } from '~/server/book/ResearchLibrary';
 import { describeError } from '~/server/describeError';
 
@@ -10,8 +16,20 @@ export function badRequest(message: string): Response {
     return errorResponse(400, message);
 }
 
-export function json(body: unknown): Response {
-    return Response.json(body, { headers: { 'Cache-Control': 'no-store' } });
+export function json(request: Request, value: unknown): Response {
+    const body = JSON.stringify(value);
+    const headers = {
+        'Cache-Control': KEPT_BUT_RECHECKED,
+        ETag: `"${sha256Of(body)}"`,
+    };
+    return isEtagMatch(request, headers.ETag)
+        ? new Response(null, { headers, status: 304 })
+        : new Response(body, {
+              headers: {
+                  ...headers,
+                  'Content-Type': 'application/json; charset=utf-8',
+              },
+          });
 }
 
 export function notFound(message: string): Response {

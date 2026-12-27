@@ -4,6 +4,14 @@ const CARD_PLACEHOLDERS = ['pages', 'words', 'chapters', 'build'];
 
 export function OpeningOverview() {
     return (
+        <div className="flex flex-1 appear-late flex-col">
+            <OverviewShapes />
+        </div>
+    );
+}
+
+export function OverviewShapes() {
+    return (
         <div
             aria-busy
             className="@container/main flex flex-1 flex-col gap-4 page-inset"

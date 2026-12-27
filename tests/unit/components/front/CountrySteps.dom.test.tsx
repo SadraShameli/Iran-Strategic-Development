@@ -1,10 +1,9 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted } from '~tests/unit/components/dom';
 
 import { CountrySteps } from '~/components/front/CountrySteps';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { mount, type Mounted } from '../dom';
 
 const LAST = 9;
 const JOURNEY = 1000;

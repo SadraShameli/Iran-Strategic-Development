@@ -1,0 +1,154 @@
+export interface PressSettings {
+    readonly missingPartId: string;
+    readonly readyEvent: string;
+}
+
+export function keepPresses({
+    missingPartId,
+    readyEvent,
+}: PressSettings): void {
+    const SUBMIT = 'form[method="post" i] [type="submit"]';
+    const SCRIPTED = `button:not([type="submit"]), ${SUBMIT}, [role="button"], [role="checkbox"], [role="option"], [role="radio"], [role="switch"], [role="tab"]`;
+    const FOLLOWERS = 'a[href], [type="submit"]';
+    const COUNTING = '[data-slot="button-group"] button';
+    const WRITTEN =
+        'input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [contenteditable="true"]';
+    const SITE_SCRIPTS = '/_next/';
+    const LONGEST_WAIT_MS = 20_000;
+
+    let kept: Element[] = [];
+    let isReady = false;
+    let isMissing = false;
+
+    const missingPart = () =>
+        document.querySelector<HTMLElement>(`#${missingPartId}`);
+
+    const explain = () => {
+        const message = missingPart();
+        if (message) message.hidden = false;
+    };
+
+    const controlOf = (target: Element) =>
+        target.closest(SCRIPTED) ??
+        (kept.length > 0 ? target.closest(FOLLOWERS) : null);
+
+    const takeKept = () => {
+        const taken = kept;
+        kept = [];
+        return taken;
+    };
+
+    const isWriting = () => document.activeElement?.matches(WRITTEN) ?? false;
+
+    const press = (control: Element) => {
+        if (!(control instanceof HTMLElement) || !control.isConnected) return;
+        if (isWriting() && !control.matches(SUBMIT)) return;
+        const { height, left, top, width } = control.getBoundingClientRect();
+        const init = {
+            bubbles: true,
+            button: 0,
+            cancelable: true,
+            clientX: left + width / 2,
+            clientY: top + height / 2,
+        };
+        const pointer = { ...init, isPrimary: true, pointerType: 'mouse' };
+        control.dispatchEvent(new PointerEvent('pointerdown', pointer));
+        control.dispatchEvent(new MouseEvent('mousedown', init));
+        control.dispatchEvent(new PointerEvent('pointerup', pointer));
+        control.dispatchEvent(new MouseEvent('mouseup', init));
+        control.click();
+    };
+
+    const pressInTurn = ([control, ...rest]: readonly Element[]) => {
+        if (!control) return;
+        press(control);
+        setTimeout(pressInTurn, 0, rest);
+    };
+
+    const keep = (event: MouseEvent) => {
+        const { target } = event;
+        if (
+            isReady ||
+            !event.isTrusted ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            !(target instanceof Element) ||
+            missingPart()?.contains(target)
+        ) {
+            return;
+        }
+        const control = controlOf(target);
+        if (!control) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (isMissing) {
+            explain();
+            return;
+        }
+        if (!control.matches(COUNTING)) {
+            kept = kept.filter((earlier) => earlier !== control);
+        }
+        kept.push(control);
+    };
+
+    const hasWritten = () =>
+        [
+            ...document.querySelectorAll<
+                HTMLInputElement | HTMLTextAreaElement
+            >('input, textarea'),
+        ].some(({ defaultValue, value }) => value !== defaultValue);
+
+    const answerMissingPart = ({ target }: MouseEvent) => {
+        const message = missingPart();
+        if (!(target instanceof Element) || !message?.contains(target)) return;
+        if (target.closest('[data-close]')) message.hidden = true;
+        if (!target.closest('[data-reload]')) return;
+        if (hasWritten()) {
+            addEventListener(
+                'beforeunload',
+                (event) => {
+                    event.preventDefault();
+                },
+                { once: true },
+            );
+        }
+        location.reload();
+    };
+
+    const fail = () => {
+        if (isReady || isMissing) return;
+        isMissing = true;
+        const lost = takeKept();
+        const followed = lost.filter((control) => !control.matches(SCRIPTED));
+        if (lost.length > followed.length) explain();
+        const last = followed.at(-1);
+        if (last instanceof HTMLElement && last.isConnected) last.click();
+    };
+
+    const start = () => {
+        isReady = true;
+        const message = missingPart();
+        if (message) message.hidden = true;
+        pressInTurn(takeKept());
+    };
+
+    document.addEventListener(readyEvent, start);
+    addEventListener('click', keep, { capture: true });
+    addEventListener('click', answerMissingPart);
+    addEventListener(
+        'error',
+        ({ target }) => {
+            if (
+                target instanceof HTMLScriptElement &&
+                target.src.includes(SITE_SCRIPTS)
+            ) {
+                fail();
+            }
+        },
+        { capture: true },
+    );
+    setTimeout(fail, LONGEST_WAIT_MS);
+}

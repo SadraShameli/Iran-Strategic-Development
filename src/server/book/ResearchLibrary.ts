@@ -1,6 +1,7 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, count, eq, sql } from 'drizzle-orm';
 import 'server-only';
 
+import { DocumentKind } from '~/lib/book/corpus/enums';
 import {
     isResearchId,
     parseResearchDocument,
@@ -20,6 +21,11 @@ import { db, type Queries } from '~/server/db';
 import { researchDocuments } from '~/server/db/schema';
 import { takeTurns } from '~/server/takeTurns';
 
+export interface ResearchCounts {
+    readonly countries: number;
+    readonly documents: number;
+}
+
 export interface ResearchSearchOptions {
     readonly budgetMs?: number;
     readonly signal?: AbortSignal;
@@ -32,6 +38,19 @@ export class ResearchLibrary {
 
     constructor(private readonly database: Queries = db) {
         this.#texts = new ResearchTexts(database);
+    }
+
+    async counts(): Promise<ResearchCounts> {
+        const isCountry = eq(researchDocuments.kind, DocumentKind.Country);
+        const [row] = await this.database
+            .select({
+                countries: sql`count(*) filter (where ${isCountry})`.mapWith(
+                    Number,
+                ),
+                documents: count(),
+            })
+            .from(researchDocuments);
+        return row ?? { countries: 0, documents: 0 };
     }
 
     async document(

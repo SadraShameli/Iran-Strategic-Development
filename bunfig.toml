@@ -111,6 +111,7 @@ typeAware = true
 "@typescript-eslint/no-for-in-array" = "error"
 "@typescript-eslint/no-generated-empty-object-type" = "error"
 "@typescript-eslint/no-implied-eval" = "error"
+"@typescript-eslint/no-import-type-side-effects" = "error"
 "@typescript-eslint/no-inferrable-types" = "error"
 "@typescript-eslint/no-invalid-void-type" = "error"
 "@typescript-eslint/no-meaningless-void-operator" = "error"
@@ -1203,8 +1204,8 @@ files = [
                 regex = "^\\.\\.(?:/|$)",
             },
             {
-                message = "Browser code reaches the server through the API only: no database, auth, tRPC server or env imports.",
-                regex = "^~/(?:env|server/db|server/better-auth|trpc/server)(?:[/.]|$)",
+                message = "Browser code reaches the server through the API only: no database, auth or env imports.",
+                regex = "^~/(?:env|server/db|server/better-auth)(?:[/.]|$)",
             },
         ],
     },

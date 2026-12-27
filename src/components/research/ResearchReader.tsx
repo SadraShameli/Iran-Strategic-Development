@@ -21,6 +21,7 @@ import {
     ResearchMessage,
 } from '~/components/research/ResearchMessage';
 import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
+import { retryPart } from '~/hooks/retryPart';
 import { useLazyPart } from '~/hooks/useLazyPart';
 import { LoadState } from '~/hooks/useLoaded';
 import { useResearchDocument } from '~/hooks/useResearchDocument';
@@ -29,7 +30,6 @@ import {
     PersianPattern,
 } from '~/lib/book/search/PersianPattern';
 import { PartState } from '~/lib/request/LazyPart';
-import { reloadPage } from '~/lib/request/reloadPage';
 
 export interface ResearchReaderProps {
     readonly back: BackLink;
@@ -124,7 +124,9 @@ export function ResearchReader({
             <FailedLoad
                 action={<BackButton back={back} />}
                 failure={null}
-                onRetry={reloadPage}
+                onRetry={() => {
+                    void retryPart(documentView);
+                }}
                 title={t('reader.failed')}
             />
         );

@@ -1,4 +1,5 @@
 import type { StubSession } from '~tests/stubs/betterAuth';
+import type { SampleDatabase } from '~tests/stubs/sampleBook';
 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -13,7 +14,6 @@ import {
     vi,
 } from 'vitest';
 import { z } from 'zod';
-import { type SampleDatabase } from '~tests/stubs/sampleBook';
 import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
 import {
     DATABASE_TIMEOUT_MS,
@@ -54,7 +54,7 @@ const FROM_PAGE = {
 };
 const IMPORTED = { author: 'import', kind: RevisionKind.Imported };
 const MEMBER: StubSession = {
-    user: { email: 'gardener@example.org', name: 'باغبان' },
+    user: { email: 'gardener@example.org', id: 'gardener', name: 'باغبان' },
 };
 const BUILD: BuildInfo = {
     diagnostics: [],

@@ -7,7 +7,7 @@ export function OpeningBook() {
     return (
         <div
             aria-busy
-            className="flex h-[calc(100svh-var(--header-height))] flex-col overflow-hidden bg-background md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl"
+            className="flex appear-late h-[calc(100svh-var(--header-height))] flex-col overflow-hidden bg-background md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl"
         >
             <div className="flex h-12 shrink-0 items-center gap-2 border-b toolbar-inset">
                 <Skeleton className="h-7 w-24" />

@@ -1,11 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { manuscriptOf } from '~tests/unit/server/book/manuscriptFixtures';
 
 import type { readFrontPlan as ReadFrontPlan } from '~/server/front/readFrontPlan';
-
-import { DocumentKind } from '~/lib/book/corpus/enums';
-import { researchIndexOf } from '~/lib/book/research/researchIndex';
-
-import { manuscriptOf } from '../book/manuscriptFixtures';
 
 const MINUTE = 60_000;
 const PATIENCE_MS = 3000;
@@ -30,23 +26,9 @@ const CHAPTERS = {
     'start.md': '# پیش از کاشت\n',
     'untitled.md': '## فقط بخش\n',
 };
-const DOCUMENTS = [
-    ['countries/finland', DocumentKind.Country],
-    ['countries/japan', DocumentKind.Country],
-    ['rc/p16-rc02', DocumentKind.Rc],
-] as const;
-const INDEX = researchIndexOf(
-    DOCUMENTS.map(([id, kind]) => ({
-        id,
-        kind,
-        parts: [],
-        title: id,
-        words: 1,
-    })),
-);
+const COUNTS = { countries: 2, documents: 3 };
 const PLAN = {
-    countries: 2,
-    documents: 3,
+    ...COUNTS,
     looseChapters: [
         { isWritten: true, partsBefore: 0, title: 'پیش از کاشت' },
         { isWritten: false, partsBefore: 0, title: 'تقویم باغبان' },
@@ -71,25 +53,25 @@ async function load() {
         import('~/server/front/readFrontPlan'),
     ]);
     return {
-        index: vi
-            .spyOn(ResearchLibrary.prototype, 'index')
-            .mockResolvedValue(INDEX),
+        counts: vi
+            .spyOn(ResearchLibrary.prototype, 'counts')
+            .mockResolvedValue(COUNTS),
         manuscript: vi
-            .spyOn(ContentStore.prototype, 'manuscript')
+            .spyOn(ContentStore.prototype, 'titles')
             .mockResolvedValue(manuscriptOf(MANIFEST, CHAPTERS)),
         readFrontPlan: front.readFrontPlan,
     };
 }
 
 describe('readFrontPlan', () => {
-    let index: Awaited<ReturnType<typeof load>>['index'];
+    let counts: Awaited<ReturnType<typeof load>>['counts'];
     let manuscript: Awaited<ReturnType<typeof load>>['manuscript'];
     let readFrontPlan: typeof ReadFrontPlan;
 
     beforeEach(async () => {
         vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
         vi.spyOn(console, 'error').mockReturnValue();
-        ({ index, manuscript, readFrontPlan } = await load());
+        ({ counts, manuscript, readFrontPlan } = await load());
     });
 
     afterEach(() => {
@@ -111,18 +93,14 @@ describe('readFrontPlan', () => {
     });
 
     it('counts no research before the first research import', async () => {
-        index.mockResolvedValue(null);
+        const none = { countries: 0, documents: 0 };
+        counts.mockResolvedValue(none);
 
-        await expect(readFrontPlan()).resolves.toEqual({
-            ...PLAN,
-            countries: 0,
-            documents: 0,
-        });
+        await expect(readFrontPlan()).resolves.toEqual({ ...PLAN, ...none });
     });
 
     it('has no plan before the first import', async () => {
         manuscript.mockResolvedValue(manuscriptOf(null));
-        index.mockResolvedValue(null);
 
         await expect(readFrontPlan()).resolves.toBeNull();
     });

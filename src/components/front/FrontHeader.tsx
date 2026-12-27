@@ -2,14 +2,13 @@
 
 import { MailIcon, MenuIcon, UserRoundIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type ComponentProps } from 'react';
 
 import { AccountMenu } from '~/components/access/AccountMenu';
 import { MENU_PANEL, MENU_ROW } from '~/components/access/menuLook';
 import { Wordmark } from '~/components/brand/Wordmark';
 import { HeaderButton, PLAIN } from '~/components/front/HeaderButton';
 import { LightTrail } from '~/components/front/LightTrail';
-import { FrontSection } from '~/components/front/sections';
+import { SECTION_LINKS, SectionLink } from '~/components/front/SectionLink';
 import { useStoryValue } from '~/components/front/StoryProvider';
 import { type PlanPresence, WhenPlanned } from '~/components/front/WhenPlanned';
 import { Button } from '~/components/ui/button';
@@ -27,19 +26,6 @@ const NAV_LINK = `${PLAIN} relative h-8 px-3 text-sm aria-current:text-foregroun
 const TOUCH = '(pointer: coarse)';
 const UNDER_THE_LINE = { alignOffset: 10, sideOffset: 22 };
 const UNDER_THE_LINE_ON_TOUCH = { alignOffset: 14, sideOffset: 18 };
-
-const LINKS: readonly {
-    readonly id: string;
-    readonly label: FrontSectionName;
-}[] = [
-    { id: FrontSection.Problem, label: 'problem' },
-    { id: FrontSection.School, label: 'school' },
-    { id: FrontSection.Lands, label: 'lands' },
-    { id: FrontSection.Plan, label: 'plan' },
-    { id: FrontSection.Horizons, label: 'horizons' },
-];
-
-type FrontSectionName = 'horizons' | 'lands' | 'plan' | 'problem' | 'school';
 
 interface HeaderProps {
     readonly contentId: string;
@@ -65,7 +51,7 @@ function Header({
         ? UNDER_THE_LINE_ON_TOUCH
         : UNDER_THE_LINE;
     const hasStory = section !== undefined;
-    const presenceOf = (label: FrontSectionName): PlanPresence =>
+    const presenceOf = (label: string): PlanPresence =>
         label === 'plan' ? hasPlan : true;
     return (
         <header className="fixed inset-x-0 top-0 z-20 border-b bg-background">
@@ -89,7 +75,7 @@ function Header({
                     <Wordmark />
                 </Link>
                 <nav aria-label={t('label')} className="hidden lg:flex">
-                    {LINKS.map(({ id, label }) => (
+                    {SECTION_LINKS.map(({ id, label }) => (
                         <WhenPlanned hasPlan={presenceOf(label)} key={id}>
                             <Button
                                 asChild
@@ -131,7 +117,7 @@ function Header({
                             className={MENU_PANEL}
                             {...placement}
                         >
-                            {LINKS.map(({ id, label }) => (
+                            {SECTION_LINKS.map(({ id, label }) => (
                                 <WhenPlanned
                                     hasPlan={presenceOf(label)}
                                     key={id}
@@ -178,26 +164,6 @@ function Header({
                 </div>
             </div>
         </header>
-    );
-}
-
-function SectionLink({
-    children,
-    hasStory,
-    id,
-    ...anchor
-}: Omit<ComponentProps<'a'>, 'href' | 'id'> & {
-    readonly hasStory: boolean;
-    readonly id: string;
-}) {
-    return hasStory ? (
-        <a {...anchor} href={`#${id}`}>
-            {children}
-        </a>
-    ) : (
-        <Link {...anchor} href={`/#${id}`}>
-            {children}
-        </Link>
     );
 }
 

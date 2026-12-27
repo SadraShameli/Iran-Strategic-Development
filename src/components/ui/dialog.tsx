@@ -70,7 +70,7 @@ function DialogContent({
                     onInteractOutside?.(event);
                 }}
                 className={cn(
-                    'fixed inset-s-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-1/2 gap-4 overflow-y-auto rounded-xl border bg-popover p-5 text-sm text-popover-foreground shadow-lg duration-100 outline-none max-sm:in-[body:has([data-sonner-toast])]:top-auto max-sm:in-[body:has([data-sonner-toast])]:bottom-2 max-sm:in-[body:has([data-sonner-toast])]:translate-y-0 sm:max-w-md rtl:translate-x-1/2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
+                    'fixed inset-s-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-1/2 gap-4 overflow-y-auto overscroll-contain rounded-xl border bg-popover p-5 text-sm text-popover-foreground shadow-lg duration-100 outline-none max-sm:in-[body:has([data-sonner-toast])]:top-auto max-sm:in-[body:has([data-sonner-toast])]:bottom-2 max-sm:in-[body:has([data-sonner-toast])]:translate-y-0 sm:max-w-md rtl:translate-x-1/2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
                     className,
                 )}
                 {...props}

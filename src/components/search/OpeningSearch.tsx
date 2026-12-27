@@ -4,7 +4,7 @@ export function OpeningSearch() {
     return (
         <div
             aria-busy
-            className="mx-auto flex w-full max-w-4xl flex-col gap-4 page-inset"
+            className="mx-auto flex w-full max-w-4xl appear-late flex-col gap-4 page-inset"
         >
             <div className="flex flex-col gap-3">
                 <Skeleton className="h-10 w-full" />

@@ -2,6 +2,18 @@ import { EditorView } from '@codemirror/view';
 import { act, type ReactElement } from 'react';
 import { Toaster } from 'sonner';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    textOf,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { AddEntryButton } from '~/components/editor/AddEntryButton';
 import { CodeEditor } from '~/components/editor/CodeEditor';
@@ -31,9 +43,6 @@ import { EntryKind } from '~/lib/book/snapshot';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 
-import { click, mount, type Mounted, press, textOf } from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 import { fakeBookServer } from './fakeBookServer';
 
 vi.mock('next/navigation', () => ({

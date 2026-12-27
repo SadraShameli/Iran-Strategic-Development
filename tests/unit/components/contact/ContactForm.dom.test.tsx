@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, Activity } from 'react';
 import {
     afterEach,
     beforeAll,
@@ -8,6 +8,14 @@ import {
     it,
     vi,
 } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
 
 import { ContactForm } from '~/components/contact/ContactForm';
 import { leftToRight } from '~/lib/i18n/bidi';
@@ -15,8 +23,6 @@ import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import { CONTACT_EMAIL } from '~/lib/site/contact';
 import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactLimits';
-
-import { click, mount, type Mounted, settle, textOf, type } from '../dom';
 
 const NOTE = 'چه گیاهی برای بالکن رو به شمال خوب است؟\nسپاس';
 const EMAIL = 'mina@example.org';
@@ -43,6 +49,14 @@ describe('ContactForm', () => {
     function render(locale = Locale.English): void {
         view = mount(<ContactForm />, locale);
         vi.stubGlobal('fetch', send);
+    }
+
+    function contact(mode: 'hidden' | 'visible') {
+        return (
+            <Activity mode={mode}>
+                <ContactForm />
+            </Activity>
+        );
     }
 
     function field(name: string): HTMLInputElement | HTMLTextAreaElement {
@@ -338,5 +352,29 @@ describe('ContactForm', () => {
 
         expect(send).toHaveBeenCalledTimes(2);
         expect(textOf(view?.container)).toContain('Your message was sent');
+    });
+
+    it('no longer says that a message was sent on the next visit', async () => {
+        render();
+        view?.rerender(contact('visible'));
+        fill();
+        await submit();
+        expect(view?.container.querySelector('form')).toBeNull();
+
+        view?.rerender(contact('hidden'));
+        view?.rerender(contact('visible'));
+
+        expect(field('message').value).toBe('');
+    });
+
+    it('keeps a message that is not sent yet when the reader looks elsewhere', () => {
+        render();
+        view?.rerender(contact('visible'));
+        fill();
+
+        view?.rerender(contact('hidden'));
+        view?.rerender(contact('visible'));
+
+        expect(field('message').value).toBe(NOTE);
     });
 });

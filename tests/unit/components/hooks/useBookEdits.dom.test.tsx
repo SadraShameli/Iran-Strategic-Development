@@ -1,14 +1,4 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-
-import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
-
-import { AddEntryButton } from '~/components/editor/AddEntryButton';
-import { EditingProvider } from '~/components/editor/EditingProvider';
-import { EntryActions } from '~/components/editor/EntryActions';
-import { structureDialog } from '~/components/editor/LazyStructureDialog';
-import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
-import { bookStructure } from '~/lib/book/editing/bookStructure';
-
 import {
     click,
     leave,
@@ -19,14 +9,30 @@ import {
     roleNamed,
     settle,
     textOf,
-} from '../dom';
+} from '~tests/unit/components/dom';
 import {
     fakeBookServer,
     NEXT_MANIFEST_SHA,
     type SentRequest,
-} from '../editor/fakeBookServer';
-import { failedSnapshot, MANIFEST_SHA, sampleSnapshot } from '../fixtures';
-import { controlledSnapshotClient, WithSnapshot } from '../seededSnapshot';
+} from '~tests/unit/components/editor/fakeBookServer';
+import {
+    failedSnapshot,
+    MANIFEST_SHA,
+    sampleSnapshot,
+} from '~tests/unit/components/fixtures';
+import {
+    controlledSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
+
+import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
+
+import { AddEntryButton } from '~/components/editor/AddEntryButton';
+import { EditingProvider } from '~/components/editor/EditingProvider';
+import { EntryActions } from '~/components/editor/EntryActions';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
+import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
+import { bookStructure } from '~/lib/book/editing/bookStructure';
 
 const push = vi.hoisted(() => vi.fn());
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));

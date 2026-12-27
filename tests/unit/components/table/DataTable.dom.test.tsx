@@ -1,12 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { goTo } from '~tests/stubs/addressBar';
-
-import type { DataColumn } from '~/components/table/dataColumn';
-
-import { DataTable } from '~/components/table/DataTable';
-import { Locale } from '~/lib/i18n/Locale';
-import { TableLayout } from '~/lib/table/tableLayout';
-
 import {
     click,
     mount,
@@ -16,7 +9,13 @@ import {
     settle,
     textOf,
     type,
-} from '../dom';
+} from '~tests/unit/components/dom';
+
+import type { DataColumn } from '~/components/table/dataColumn';
+
+import { DataTable } from '~/components/table/DataTable';
+import { Locale } from '~/lib/i18n/Locale';
+import { TableLayout } from '~/lib/table/tableLayout';
 
 vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 

@@ -16,14 +16,16 @@ import {
     startEmptyDatabase,
 } from '~tests/stubs/sampleBook';
 import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
+import {
+    DATABASE_TIMEOUT_MS,
+    emptyTables,
+} from '~tests/unit/server/siteDatabase';
 
 import { RevisionKind } from '~/lib/book/revisionKind';
 import { BookHistory } from '~/server/book/BookHistory';
 import { ContentImporter } from '~/server/book/ContentImporter';
 import { ContentStore, SaveStatus } from '~/server/book/ContentStore';
 import { researchDocuments } from '~/server/db/schema';
-
-import { DATABASE_TIMEOUT_MS, emptyTables } from '../siteDatabase';
 
 const SOIL = 'content/book/soil.md';
 const WATER = 'content/book/water.md';

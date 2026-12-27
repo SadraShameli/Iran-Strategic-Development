@@ -3,7 +3,6 @@ import 'server-only';
 
 import type { FrontPlan, PlanChapter } from '~/lib/front/frontPlan';
 
-import { DocumentKind } from '~/lib/book/corpus/enums';
 import { type ManifestChapter, manifestParts } from '~/lib/book/manifest';
 import { EntryKind } from '~/lib/book/snapshot';
 import { ContentStore } from '~/server/book/ContentStore';
@@ -31,9 +30,9 @@ export async function readFrontPlan(): Promise<FrontPlan | null> {
 }
 
 async function planFromDatabase(): Promise<FrontPlan | null> {
-    const [manuscript, index] = await Promise.all([
-        new ContentStore().manuscript(),
-        new ResearchLibrary().index(),
+    const [manuscript, counts] = await Promise.all([
+        new ContentStore().titles(),
+        new ResearchLibrary().counts(),
     ]);
     if (manuscript.isEmpty) return null;
     const { issues, manifest } = manuscript.readManifest();
@@ -44,7 +43,6 @@ async function planFromDatabase(): Promise<FrontPlan | null> {
     }
     const parts = manifestParts(manifest);
     if (parts.length === 0) return null;
-    const documents = (index?.kinds ?? []).flatMap((group) => group.documents);
     const sources = manuscript.chapterSources(manifest);
     const chapterOf = (chapter: ManifestChapter): PlanChapter[] => {
         const title = chapter.planned
@@ -53,9 +51,7 @@ async function planFromDatabase(): Promise<FrontPlan | null> {
         return title === null ? [] : [{ isWritten: !chapter.planned, title }];
     };
     return {
-        countries: documents.filter(({ kind }) => kind === DocumentKind.Country)
-            .length,
-        documents: documents.length,
+        ...counts,
         looseChapters: manifest.entries.flatMap((entry, index) => {
             if (entry.kind !== EntryKind.Chapter) return [];
             const partsBefore = manifest.entries

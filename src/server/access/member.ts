@@ -17,6 +17,7 @@ export type Entry = AdmittedEntry | { readonly access: Access.Refused };
 
 interface Member {
     readonly email: string;
+    readonly id: string;
     readonly name: string;
 }
 
@@ -48,8 +49,8 @@ async function memberOf(
     try {
         const session = await auth.api.getSession({ headers });
         if (session === null) return { member: null };
-        const { email, name } = session.user;
-        return { member: { email, name } };
+        const { email, id, name } = session.user;
+        return { member: { email, id, name } };
     } catch (error) {
         return { failure: describeError(error), member: null };
     }

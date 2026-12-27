@@ -1,5 +1,20 @@
 import { act } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    settle,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    controlledSnapshotClient,
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { AddEntryButton } from '~/components/editor/AddEntryButton';
 import { EditingProvider } from '~/components/editor/EditingProvider';
@@ -9,21 +24,6 @@ import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { EntryKind } from '~/lib/book/snapshot';
 import { Locale } from '~/lib/i18n/Locale';
 
-import {
-    click,
-    mount,
-    type Mounted,
-    press,
-    settle,
-    textOf,
-    type,
-} from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import {
-    controlledSnapshotClient,
-    seededSnapshotClient,
-    WithSnapshot,
-} from '../seededSnapshot';
 import { fakeBookServer, NEXT_MANIFEST_SHA } from './fakeBookServer';
 
 const push = vi.fn();
@@ -122,6 +122,7 @@ describe('choosing a file', () => {
     }
 
     it('fetches the editor when a person points at the list', async () => {
+        vi.stubGlobal('requestIdleCallback', vi.fn());
         await open();
         expect(code.isAsked).toBe(false);
 

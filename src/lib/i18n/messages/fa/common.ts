@@ -36,7 +36,13 @@ export const persianCommonMessages: Translated<typeof commonMessages> = {
         secondsAgo: '{value} ثانیه پیش',
     },
     language: 'زبان',
+    loading: 'در حال بارگذاری',
+    missingPart: {
+        hint: 'بخشی از این صفحه نرسیده است و شاید بعضی دکمه‌ها کار نکنند. برای تلاش دوباره صفحه را تازه کنید.',
+        reload: 'تازه کردن صفحه',
+    },
     notifications: 'اعلان‌ها',
+    opening: 'صفحه در حال باز شدن است',
     problem: persianProblemMessages,
     sidebar: {
         description: 'صفحه‌های میز کار و فهرست کتاب.',

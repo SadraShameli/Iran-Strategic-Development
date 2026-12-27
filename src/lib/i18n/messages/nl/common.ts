@@ -35,7 +35,13 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         secondsAgo: '{value} sec. geleden',
     },
     language: 'Taal',
+    loading: 'Bezig met laden',
+    missingPart: {
+        hint: 'Een deel van deze pagina is niet aangekomen, dus sommige knoppen werken misschien niet. Laad de pagina opnieuw om het nog eens te proberen.',
+        reload: 'Opnieuw laden',
+    },
     notifications: 'Meldingen',
+    opening: 'De pagina wordt geopend',
     problem: dutchProblemMessages,
     sidebar: {
         description: 'Pagina’s van de werkomgeving en de inhoud van het boek.',

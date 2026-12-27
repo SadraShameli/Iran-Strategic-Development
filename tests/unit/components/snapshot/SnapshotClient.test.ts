@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sampleSnapshot, VERSION_B } from '~tests/unit/components/fixtures';
 
 import {
     orderToEdit,
@@ -7,8 +8,6 @@ import {
     type VisibilitySource,
 } from '~/components/snapshot/SnapshotClient';
 import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
-
-import { sampleSnapshot, VERSION_B } from '../fixtures';
 
 const URL = '/api/book/snapshot';
 const INTERVAL = 5000;
@@ -87,6 +86,7 @@ describe('SnapshotClient', () => {
         expect(client.getState()).toEqual({
             etag: null,
             isBuilding: false,
+            member: null,
             snapshot: null,
             status: SnapshotStatus.Loading,
             storedOrder: null,
@@ -105,6 +105,7 @@ describe('SnapshotClient', () => {
         expect(client.getState()).toEqual({
             etag: '"v1"',
             isBuilding: false,
+            member: null,
             snapshot: sampleSnapshot(),
             status: SnapshotStatus.Ready,
             storedOrder: null,
@@ -230,6 +231,7 @@ describe('SnapshotClient', () => {
         expect(client.getState()).toEqual({
             etag: null,
             isBuilding: false,
+            member: null,
             snapshot: null,
             status: SnapshotStatus.Missing,
             storedOrder: null,
@@ -247,6 +249,7 @@ describe('SnapshotClient', () => {
         expect(client.getState()).toEqual({
             etag: '"v1"',
             isBuilding: false,
+            member: null,
             snapshot: sampleSnapshot(),
             status: SnapshotStatus.Unreachable,
             storedOrder: null,

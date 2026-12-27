@@ -1,3 +1,6 @@
+import type { EditorState, Extension } from '@codemirror/state';
+import type { EditorView } from '@codemirror/view';
+
 import {
     findNext,
     getSearchQuery,
@@ -7,8 +10,6 @@ import {
     SearchQuery,
     setSearchQuery as searchQueryChange,
 } from '@codemirror/search';
-import { type EditorState, type Extension } from '@codemirror/state';
-import { type EditorView } from '@codemirror/view';
 
 import { HALF_SPACE } from '~/lib/book/characters';
 import { MatchMode, PersianPattern } from '~/lib/book/search/PersianPattern';

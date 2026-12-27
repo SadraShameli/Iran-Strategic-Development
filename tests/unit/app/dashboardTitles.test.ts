@@ -9,12 +9,11 @@ import {
     it,
     vi,
 } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { isolated } from '~/lib/i18n/bidi';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
-
-import { sampleSnapshot } from '../components/fixtures';
 
 type Query = Record<string, string | string[] | undefined>;
 

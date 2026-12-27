@@ -50,7 +50,7 @@ async function handleGet(request: Request): Promise<Response> {
             },
             { signal: request.signal },
         );
-        return result === null ? notImported() : json(result);
+        return result === null ? notImported() : json(request, result);
     } catch (error) {
         return unexpected(error, request);
     }

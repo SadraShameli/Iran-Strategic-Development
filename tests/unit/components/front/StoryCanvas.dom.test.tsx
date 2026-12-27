@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted, settle } from '~tests/unit/components/dom';
 
 import { StoryCanvas } from '~/components/front/StoryCanvas';
 import { StoryProvider } from '~/components/front/StoryProvider';
-
-import { mount, type Mounted, settle } from '../dom';
 
 const field = vi.hoisted(() => ({
     dispose: vi.fn(),
@@ -23,8 +22,8 @@ vi.mock('~/components/front/scene/PointField', () => ({
         readonly resize = field.resize;
         readonly setLight = field.setLight;
 
-        constructor() {
-            made();
+        constructor(...given: readonly unknown[]) {
+            made(...given);
         }
     },
 }));
@@ -179,5 +178,25 @@ describe('StoryCanvas', () => {
         width.dispatchEvent(new Event('change'));
         await settle(20);
         expect(made).toHaveBeenCalledTimes(1);
+    });
+
+    it('starts the story at once and draws when the plan is known', async () => {
+        const layers = Promise.withResolvers<number | undefined>();
+        const listen = vi.spyOn(globalThis, 'addEventListener');
+        view = mount(
+            <StoryProvider>
+                <StoryCanvas layers={layers.promise} />
+            </StoryProvider>,
+        );
+        await settle(20);
+        expect(listen.mock.calls.map(([type]) => type)).toContain('scroll');
+        expect(made).not.toHaveBeenCalled();
+
+        layers.resolve(4);
+        await vi.waitFor(() => {
+            expect(made).toHaveBeenCalledTimes(1);
+        });
+        expect(made.mock.calls[0]?.[2]).toBe(4);
+        listen.mockRestore();
     });
 });

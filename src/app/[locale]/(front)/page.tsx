@@ -17,11 +17,13 @@ import { PlanParts } from '~/components/front/PlanParts';
 import { Evening, School } from '~/components/front/School';
 import { FrontSection } from '~/components/front/sections';
 import { StoryCanvas } from '~/components/front/StoryCanvas';
+import { PageTexts } from '~/components/i18n/PageTexts';
 import { shownPlan } from '~/lib/front/frontPlan';
 import { pageAlternates } from '~/server/front/pageAlternates';
 import { hasRequestedPlan, requestedPlan } from '~/server/front/requestedPlan';
 
 const CONTENT_ID = 'content';
+const SOME_COUNTRIES = 100;
 
 export const ensureStatic = 'prefetch';
 
@@ -31,10 +33,8 @@ export default function FrontPage() {
     const plan = requestedPlan();
     const hasPlan = hasRequestedPlan();
     return (
-        <>
-            <Suspense>
-                <PlannedCanvas plan={plan} />
-            </Suspense>
+        <PageTexts page="front">
+            <StoryCanvas layers={layersOf(plan)} />
             <FrontHeader contentId={CONTENT_ID} hasPlan={hasPlan} hasStory />
             <main
                 className="relative z-1 outline-none"
@@ -56,20 +56,33 @@ export default function FrontPage() {
                 </section>
                 <section data-story="section" id={FrontSection.Lands}>
                     <Lands>
-                        <Suspense>
+                        <Suspense
+                            fallback={
+                                <div aria-hidden className="invisible">
+                                    <StudiedLands studied={SOME_COUNTRIES} />
+                                </div>
+                            }
+                        >
                             <PlannedLands plan={plan} />
                         </Suspense>
                     </Lands>
                 </section>
-                <Suspense fallback={<section id={FrontSection.Plan} />}>
+                <Suspense
+                    fallback={
+                        <section
+                            className="front-plan-room"
+                            id={FrontSection.Plan}
+                        />
+                    }
+                >
                     <PlanSection plan={plan} />
                 </Suspense>
                 <section data-story="section" id={FrontSection.Horizons}>
                     <Horizons />
                 </section>
             </main>
-            <Closing />
-        </>
+            <Closing hasPlan={hasPlan} />
+        </PageTexts>
     );
 }
 
@@ -77,9 +90,11 @@ export async function generateMetadata(): Promise<Metadata> {
     return { alternates: await pageAlternates('/') };
 }
 
-async function PlannedCanvas({ plan }: Planned) {
+async function layersOf(
+    plan: Promise<FrontPlan | null>,
+): Promise<number | undefined> {
     const known = await plan;
-    return <StoryCanvas layers={known?.parts.length} />;
+    return known?.parts.length;
 }
 
 async function PlannedLands({ plan }: Planned) {

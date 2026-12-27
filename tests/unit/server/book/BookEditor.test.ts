@@ -5,6 +5,11 @@ import {
     startEmptyDatabase,
 } from '~tests/stubs/sampleBook';
 import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
+import {
+    DATABASE_TIMEOUT_MS,
+    emptyTables,
+    whileSomeoneElse,
+} from '~tests/unit/server/siteDatabase';
 
 import { compareText } from '~/lib/book/compareText';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
@@ -38,12 +43,6 @@ import {
 import { BookHistory } from '~/server/book/BookHistory';
 import { ContentStore } from '~/server/book/ContentStore';
 import { bookFiles, bookRevisions } from '~/server/db/schema';
-
-import {
-    DATABASE_TIMEOUT_MS,
-    emptyTables,
-    whileSomeoneElse,
-} from '../siteDatabase';
 
 const BOOK = `title: کتاب
 firstChapter: 0

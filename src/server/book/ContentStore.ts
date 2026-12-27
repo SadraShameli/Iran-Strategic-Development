@@ -40,6 +40,8 @@ export type SaveResult =
 
 type Stored = Omit<ContentFile, 'file'>;
 
+const TITLE_LINE = String.raw`(?n)^#[\t ]+.+$`;
+
 export class ContentPathError extends Error {
     constructor(file: string) {
         super(`${file} is not a chapter file or book.yml inside content/book`);
@@ -145,6 +147,19 @@ export class ContentStore {
             .select({ path: bookFiles.path, sha256: bookFiles.sha256 })
             .from(bookFiles);
         return new Map(rows.map((row) => [row.path, row.sha256]));
+    }
+
+    async titles(): Promise<Manuscript> {
+        return new Manuscript(
+            await this.database
+                .select({
+                    path: bookFiles.path,
+                    sha256: bookFiles.sha256,
+                    text: sql<string>`case when ${bookFiles.path} = ${MANIFEST_FILE} then ${bookFiles.text} else coalesce(substring(${bookFiles.text} from ${TITLE_LINE}::text), '') end`,
+                    updatedAt: bookFiles.updatedAt,
+                })
+                .from(bookFiles),
+        );
     }
 
     async write(

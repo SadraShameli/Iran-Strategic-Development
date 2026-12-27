@@ -1,9 +1,8 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted } from '~tests/unit/components/dom';
 
 import { type PinchTarget, usePinchZoom } from '~/hooks/usePinchZoom';
-
-import { mount, type Mounted } from '../dom';
 
 interface WheelInit {
     readonly clientX?: number;

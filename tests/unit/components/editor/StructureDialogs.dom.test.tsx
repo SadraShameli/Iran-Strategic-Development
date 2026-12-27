@@ -1,5 +1,17 @@
 import { act } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    textOf,
+} from '~tests/unit/components/dom';
+import { MANIFEST_SHA, sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    controlledSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 
@@ -13,9 +25,6 @@ import { type BookNode, bookStructure } from '~/lib/book/editing/bookStructure';
 import { identityKeys, identityOf } from '~/lib/book/editing/entryIdentity';
 import { type BookSnapshot, EntryKind } from '~/lib/book/snapshot';
 
-import { click, mount, type Mounted, press, textOf } from '../dom';
-import { MANIFEST_SHA, sampleSnapshot } from '../fixtures';
-import { controlledSnapshotClient, WithSnapshot } from '../seededSnapshot';
 import { fakeBookServer, type SentRequest } from './fakeBookServer';
 
 vi.mock('next/navigation', () => ({

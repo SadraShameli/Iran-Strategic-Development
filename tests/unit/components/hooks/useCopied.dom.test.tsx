@@ -1,9 +1,8 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import { useCopied } from '~/hooks/useCopied';
-
-import { mount, type Mounted, textOf } from '../dom';
 
 const onFailure = vi.fn();
 const writeText = vi.fn<(text: string) => Promise<void>>();

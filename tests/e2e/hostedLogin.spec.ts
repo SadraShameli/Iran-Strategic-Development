@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -9,7 +9,7 @@ import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
 
-import { HOSTED_ADDRESS } from './isolation';
+import { HOSTED_ADDRESS, repositoryRoot } from './isolation';
 import {
     DATABASE_VARIABLE,
     endEveryLogin,
@@ -132,6 +132,48 @@ test('a login that expired on the server returns to the wanted page too', async 
     ).toBeVisible();
 });
 
+test('an ended login leaves no private page readable, also through Back', async ({
+    page,
+}) => {
+    await page.goto('/en/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+    await page.locator('a[href="/en/research"]').first().click();
+    await expect(page).toHaveURL(/\/en\/research$/u);
+    await page.locator('a[href="/en/search"]').first().click();
+    await expect(page).toHaveURL(/\/en\/search$/u);
+
+    await endEveryLogin();
+    await page.goBack();
+
+    await expect(page.locator('input[name="password"]')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('input[name="password"]')).toBeVisible();
+});
+
+test('an ended login keeps an unsaved text on the page', async ({ page }) => {
+    await page.goto('/en/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+    await page.goto(`/en/edit?file=${encodeURIComponent(MANIFEST_FILE)}`);
+    await page.locator('.cm-content').click();
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.type('\n# not saved yet');
+
+    await endEveryLogin();
+
+    await expect(
+        page.locator('[data-slot="connection-bar"][role="alert"]'),
+    ).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(6000);
+    await expect(page.locator('.cm-content')).toContainText('not saved yet');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(page.locator('.cm-content')).not.toContainText('not saved');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(page.locator('.cm-content')).toContainText('not saved yet');
+});
+
 test('a dashboard page shows its shape before the server answers', async ({
     page,
 }) => {
@@ -153,6 +195,7 @@ test('a dashboard page shows its shape before the server answers', async ({
     await link.click();
 
     await expect(page.locator('main [aria-busy="true"]').first()).toBeVisible();
+    await expect(page.locator('main .appear-late')).toHaveCSS('opacity', '1');
     await expect(page).toHaveURL(/\/en\/research$/u);
     answer.resolve(undefined);
     await expect(
@@ -285,6 +328,7 @@ for (const { address, home } of [
         const response = await page.goto(address);
 
         expect(response?.status()).toBe(404);
+        expect(new URL(page.url()).pathname).toBe(address);
         await expect(
             page.getByRole('main').getByRole('link').first(),
         ).toHaveAttribute('href', home);
@@ -303,6 +347,96 @@ test('the public pages name the address of the site, not of the build', async ({
     await page.goto('/en');
     await expect(page.getByRole('main').locator('#plan')).toBeVisible();
 });
+
+test('the script policy of the server blocks nothing the site needs', async ({
+    page,
+}) => {
+    const compose = await readFile(
+        path.join(repositoryRoot, 'docker-compose.production.yml'),
+        'utf8',
+    );
+    const policy = /contentSecurityPolicy=(?<policy>.+)/u.exec(compose)?.groups
+        ?.policy;
+    expect(policy).toContain('script-src ');
+    const refused: string[] = [];
+    await page.exposeFunction('noteRefusal', (what: string) => {
+        refused.push(what);
+    });
+    await page.addInitScript(() => {
+        document.addEventListener(
+            'securitypolicyviolation',
+            ({ blockedURI, violatedDirective }) => {
+                const note: unknown = Reflect.get(globalThis, 'noteRefusal');
+                if (typeof note === 'function')
+                    note(`${violatedDirective} ${blockedURI}`);
+            },
+        );
+    });
+    await page.route(
+        (url) => url.origin === HOSTED_ADDRESS,
+        async (route) => {
+            const response = await route.fetch({ maxRedirects: 0 });
+            await route.fulfill({
+                headers: {
+                    ...response.headers(),
+                    'content-security-policy': policy ?? '',
+                },
+                response,
+            });
+        },
+    );
+
+    await page.goto('/en');
+    await expect(page.locator('canvas[data-ready]')).toBeAttached({
+        timeout: 30_000,
+    });
+    await page.goto('/en/contact');
+    await page.locator('main form button[type="submit"]').click();
+    await expect(page.locator('main [aria-invalid="true"]')).toHaveCount(3);
+    await page.goto('/en/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+    await page.goto('/en/book');
+    await expect(
+        page.getByTestId('book-viewer').locator('.page canvas').first(),
+    ).toBeVisible({ timeout: FIRST_BUILD_TIMEOUT_MS });
+    await page.goto(`/en/edit?file=${encodeURIComponent(MANIFEST_FILE)}`);
+    await expect(page.locator('.cm-content')).toBeVisible();
+
+    expect(refused).toEqual([]);
+});
+
+test('only the Persian pages ask for the Persian letters ahead, and keep them', async ({
+    page,
+}) => {
+    const ahead = page.locator('link[rel="preload"][as="font"]');
+    await page.goto('/en');
+    await expect(ahead).toHaveCount(0);
+
+    await page.goto('/');
+    await expect(ahead).toHaveCount(2);
+    const font = await page.request.get(
+        (await ahead.first().getAttribute('href')) ?? '',
+    );
+
+    expect(font.status()).toBe(200);
+    expect(font.headers()['cache-control']).toContain('immutable');
+});
+
+for (const { address, text, type } of [
+    { address: '/robots.txt', text: 'Disallow: /nl/boek', type: 'text/plain' },
+    { address: '/sitemap.xml', text: '/nl/contact</loc>', type: 'xml' },
+]) {
+    test(`search engines get ${address} and not a page of the site`, async ({
+        request,
+    }) => {
+        const answer = await request.get(address);
+
+        expect(answer.status()).toBe(200);
+        expect(answer.headers()['content-type']).toContain(type);
+        expect(await answer.text()).toContain(text);
+    });
+}
 
 test('an address that does not exist answers with 404', async ({ page }) => {
     const response = await page.goto('/en/nowhere');

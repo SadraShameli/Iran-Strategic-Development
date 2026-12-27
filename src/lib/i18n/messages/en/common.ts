@@ -31,7 +31,13 @@ export const commonMessages = {
         secondsAgo: '{value} sec ago',
     },
     language: 'Language',
+    loading: 'Loading',
+    missingPart: {
+        hint: 'Part of this page did not arrive, so some buttons may not work. Reload the page to try again.',
+        reload: 'Reload',
+    },
     notifications: 'Notifications',
+    opening: 'The page is opening',
     problem: problemMessages,
     sidebar: {
         description: 'Pages of the workspace and the outline of the book.',

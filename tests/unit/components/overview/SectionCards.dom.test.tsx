@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { mount, type Mounted, textOf } from '~tests/unit/components/dom';
+import {
+    failedSnapshot,
+    sampleSnapshot,
+} from '~tests/unit/components/fixtures';
 
 import { SectionCards } from '~/components/overview/SectionCards';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { mount, type Mounted, textOf } from '../dom';
-import { failedSnapshot, sampleSnapshot } from '../fixtures';
 
 const NOW = Date.parse('2026-10-10T08:02:00.000Z');
 

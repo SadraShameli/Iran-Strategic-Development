@@ -1,9 +1,9 @@
 'use client';
 
+import type { Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 
-import { redo, undo } from '@codemirror/commands';
-import { type Text } from '@codemirror/state';
+import { redo, redoDepth, undo } from '@codemirror/commands';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import {
@@ -50,6 +50,7 @@ import {
     ResizablePanelGroup,
     useSavedLayout,
 } from '~/components/ui/resizable';
+import { useUnsavedWork } from '~/hooks/unsavedWork';
 import { useDebouncedValue } from '~/hooks/useDebouncedValue';
 import { useElementWidth } from '~/hooks/useElementWidth';
 import { useLeaveGuard } from '~/hooks/useLeaveGuard';
@@ -96,6 +97,12 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
     const lineChoice = useGoToLine(view);
     const settledText = useDebouncedValue(text, COUNT_DELAY_MS) ?? text;
     const leave = useLeaveGuard(state.isDirty);
+    useUnsavedWork(
+        () =>
+            state.isDirty ||
+            state.save === SaveState.Saving ||
+            (view !== null && redoDepth(view.state) > 0),
+    );
 
     useEffect(() => {
         if (view) {

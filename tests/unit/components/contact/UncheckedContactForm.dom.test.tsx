@@ -1,9 +1,8 @@
 import { act } from 'react';
 import { expect, it, vi } from 'vitest';
+import { mount, settle, textOf, type } from '~tests/unit/components/dom';
 
 import { ContactForm } from '~/components/contact/ContactForm';
-
-import { mount, settle, textOf, type } from '../dom';
 
 vi.mock('~/lib/site/contactMessage', () => {
     throw new Error('offline');

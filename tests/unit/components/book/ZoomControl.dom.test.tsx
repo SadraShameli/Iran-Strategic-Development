@@ -1,4 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import { ZoomPreset } from '~/components/book/viewer/types';
 import {
@@ -7,8 +14,6 @@ import {
 } from '~/components/book/ZoomControl';
 import { signOnTheLeft } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { click, mount, type Mounted, press, textOf } from '../dom';
 
 function button(label: string): HTMLButtonElement | null {
     return document.body.querySelector(

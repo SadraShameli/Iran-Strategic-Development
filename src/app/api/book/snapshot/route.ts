@@ -1,12 +1,15 @@
 import { failure } from '~/app/api/book/_editing/requests';
-import { bookStore, errorResponse, isEtagMatch } from '~/app/api/book/http';
+import {
+    bookStore,
+    errorResponse,
+    isEtagMatch,
+    KEPT_BUT_RECHECKED,
+} from '~/app/api/book/http';
 import { memberOnly } from '~/app/api/memberOnly';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
 import { buildWhenOutdated, isBookBuilding } from '~/server/book/bookBuilds';
 import { ContentStore } from '~/server/book/ContentStore';
-
-const KEPT_BUT_RECHECKED = 'private, no-cache';
 
 export const GET = memberOnly(handleGet);
 export const HEAD = memberOnly(handleHead);

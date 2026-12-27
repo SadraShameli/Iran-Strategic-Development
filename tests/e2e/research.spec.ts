@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
 
+import { LONG_RESEARCH_IDS } from '~tests/stubs/sampleBook';
+
 import { readingLine } from '~/lib/scroll/readingLine';
 
-import { LONG_RESEARCH_IDS } from '../stubs/sampleBook';
 import { SAMPLE_DOCUMENTS } from './sampleArchive';
 import { expect, test } from './support';
 

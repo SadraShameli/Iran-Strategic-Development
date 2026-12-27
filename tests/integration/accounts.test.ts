@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+    type SampleDatabase,
+    startEmptyDatabase,
+} from '~tests/stubs/sampleBook';
+import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
 
 import { AccountBook } from '~/server/access/AccountBook';
-
-import { type SampleDatabase, startEmptyDatabase } from '../stubs/sampleBook';
-import { ThrowawayPostgres } from '../stubs/ThrowawayPostgres';
 
 const SITE = 'https://book.example';
 const PASSWORD = 'a long enough password';

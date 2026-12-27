@@ -30,7 +30,7 @@ async function handleGet(request: Request): Promise<Response> {
             parsed.data.id,
             request.signal,
         );
-        if (document !== null) return json(document);
+        if (document !== null) return json(request, document);
         return (await researchLibrary.isImported())
             ? notFound(`There is no research document ${parsed.data.id}.`)
             : notImported();

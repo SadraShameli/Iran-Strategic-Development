@@ -1,14 +1,24 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { AddEntryButton } from '~/components/editor/AddEntryButton';
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 
-import { click, mount, type Mounted, press, settle, textOf } from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 import { fakeBookServer } from './fakeBookServer';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -16,7 +26,7 @@ vi.mock('~/components/editor/StructureDialog', () => {
     throw new Error('replaced by a newer version of the site');
 });
 
-describe('a window that cannot be fetched', () => {
+describe('a window that is waited for and cannot be fetched', () => {
     let view: Mounted | undefined;
 
     afterEach(() => {
@@ -42,6 +52,9 @@ describe('a window that cannot be fetched', () => {
             opener?.focus();
         });
         click(opener);
+        expect(textOf(document.querySelector('[aria-busy="true"]'))).toContain(
+            'Loading',
+        );
         await act(() => structureDialog.load());
         await settle();
         return opener;
@@ -59,6 +72,7 @@ describe('a window that cannot be fetched', () => {
                 (button) => textOf(button) === 'Try again',
             ) ?? null,
         );
+        await settle(10);
 
         expect(reload).toHaveBeenCalledTimes(1);
     });

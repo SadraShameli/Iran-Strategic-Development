@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
+import { failedSnapshot } from '~tests/unit/components/fixtures';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { BuildDiagnostics } from '~/components/overview/BuildDiagnostics';
 import { Severity } from '~/lib/book/checks/Check';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { click, mount, type Mounted, textOf } from '../dom';
-import { failedSnapshot } from '../fixtures';
 
 const BOOK = failedSnapshot();
 

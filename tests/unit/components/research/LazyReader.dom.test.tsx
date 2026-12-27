@@ -1,6 +1,13 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { goTo } from '~tests/stubs/addressBar';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import type { ResearchDocumentView } from '~/components/research/ResearchDocumentView';
 import type * as LazyPartModule from '~/lib/request/LazyPart';
@@ -9,7 +16,6 @@ import { documentView } from '~/components/research/documentView';
 import { ResearchReader } from '~/components/research/ResearchReader';
 import { ResearchView } from '~/components/research/ResearchView';
 
-import { click, mount, type Mounted, settle, textOf } from '../dom';
 import { sampleDocument, sampleIndex } from './researchSample';
 
 const code = vi.hoisted(() => ({
@@ -92,7 +98,11 @@ describe('the code of the reader', () => {
         vi.stubGlobal('location', { reload });
         const button = alert?.querySelector('button') ?? null;
         expect(textOf(button)).toBe('Try again');
+        code.answer = Promise.withResolvers();
+        code.answer.reject(new Error('replaced by a newer version'));
         click(button);
+        await settle(10);
+        expect(code.asked).toBe(2);
         expect(reload).toHaveBeenCalledTimes(1);
     });
 
@@ -106,7 +116,7 @@ describe('the code of the reader', () => {
         for (let move = 0; move < 2; move += 1) {
             act(() => {
                 view?.container
-                    .querySelector(':scope [data-slot="table-scroller"]')
+                    .querySelector(':scope tbody a')
                     ?.dispatchEvent(
                         new PointerEvent('pointerover', { bubbles: true }),
                     );

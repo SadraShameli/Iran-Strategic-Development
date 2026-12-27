@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted, press, settle } from '~tests/unit/components/dom';
 
 import { SidebarResizeHandle } from '~/components/dashboard/SidebarResizeHandle';
 import { SidebarProvider } from '~/components/ui/sidebar';
-
-import { mount, type Mounted, press, settle } from '../dom';
 
 describe('the sidebar width without cookieStore', () => {
     let view: Mounted | undefined;

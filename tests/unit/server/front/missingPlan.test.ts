@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { manuscriptOf } from '../book/manuscriptFixtures';
+import { manuscriptOf } from '~tests/unit/server/book/manuscriptFixtures';
 
 const MINUTE = 60_000;
 const NOW = Date.UTC(2026, 11, 24);
@@ -22,9 +21,12 @@ async function load() {
         import('~/server/book/ResearchLibrary'),
         import('~/server/front/readFrontPlan'),
     ]);
-    vi.spyOn(ResearchLibrary.prototype, 'index').mockResolvedValue(null);
+    vi.spyOn(ResearchLibrary.prototype, 'counts').mockResolvedValue({
+        countries: 0,
+        documents: 0,
+    });
     return {
-        manuscript: vi.spyOn(ContentStore.prototype, 'manuscript'),
+        manuscript: vi.spyOn(ContentStore.prototype, 'titles'),
         readFrontPlan: front.readFrontPlan,
     };
 }

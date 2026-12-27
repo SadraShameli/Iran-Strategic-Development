@@ -2,16 +2,12 @@ import path from 'node:path';
 import 'server-only';
 
 import type { BookManifest } from '~/lib/book/manifest';
+import type { BookInfo, BookSnapshot, BuildInfo } from '~/lib/book/snapshot';
+import type { Manuscript } from '~/server/book/Manuscript';
 
 import { buildSnapshot, checksFor } from '~/lib/book/buildSnapshot';
 import { CONTENT_DIRECTORY } from '~/lib/book/editing/contentPath';
-import {
-    type BookInfo,
-    type BookSnapshot,
-    type BuildInfo,
-} from '~/lib/book/snapshot';
 import { sha256File } from '~/server/book/atomicFiles';
-import { type Manuscript } from '~/server/book/Manuscript';
 import { PdfReader } from '~/server/book/PdfReader';
 import { DRAFT_PDF, type SnapshotStore } from '~/server/book/SnapshotStore';
 

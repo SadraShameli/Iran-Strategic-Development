@@ -2,6 +2,14 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+    type BookProject,
+    buildSuccessfully,
+    canBuildBooks,
+    PROJECT_TIMEOUT_MS,
+    startProject,
+} from '~tests/stubs/bookProject';
+import { REPOSITORY, STALE_REFERENCE } from '~tests/stubs/sampleBook';
 
 import { BookCheckCode } from '~/lib/book/checks/bookCheckCodes';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
@@ -12,15 +20,6 @@ import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 import { ExportStatus } from '~/server/book/Exporter';
 import { PdfReader } from '~/server/book/PdfReader';
 import { TypstTool } from '~/server/book/TypstTool';
-
-import {
-    type BookProject,
-    buildSuccessfully,
-    canBuildBooks,
-    PROJECT_TIMEOUT_MS,
-    startProject,
-} from '../stubs/bookProject';
-import { REPOSITORY, STALE_REFERENCE } from '../stubs/sampleBook';
 
 describe.skipIf(!(await canBuildBooks()))('building the sample book', () => {
     let project: BookProject;

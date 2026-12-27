@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import { type PlanPresence, WhenPlanned } from '~/components/front/WhenPlanned';
-
-import { mount, type Mounted, settle, textOf } from '../dom';
 
 describe('a way to the plan', () => {
     let view: Mounted | undefined;

@@ -9,6 +9,27 @@ import {
     vi,
 } from 'vitest';
 import { goTo } from '~tests/stubs/addressBar';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
+import {
+    fakeBookServer,
+    NEXT_MANIFEST_SHA,
+} from '~tests/unit/components/editor/fakeBookServer';
+import {
+    sampleSnapshot,
+    withChapterBefore,
+} from '~tests/unit/components/fixtures';
+import {
+    controlledSnapshotClient,
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { structureDialog } from '~/components/editor/LazyStructureDialog';
@@ -18,15 +39,6 @@ import { useSnapshot } from '~/hooks/useSnapshot';
 import { EntryKind } from '~/lib/book/snapshot';
 import { withoutDirectionMarks } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { click, mount, type Mounted, settle, textOf, type } from '../dom';
-import { fakeBookServer, NEXT_MANIFEST_SHA } from '../editor/fakeBookServer';
-import { sampleSnapshot, withChapterBefore } from '../fixtures';
-import {
-    controlledSnapshotClient,
-    seededSnapshotClient,
-    WithSnapshot,
-} from '../seededSnapshot';
 
 vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 

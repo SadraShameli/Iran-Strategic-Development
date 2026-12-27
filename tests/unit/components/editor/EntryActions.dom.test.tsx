@@ -1,5 +1,19 @@
 import { act } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    focus,
+    mount,
+    type Mounted,
+    press,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
+import { MANIFEST_SHA, sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { EntryActions } from '~/components/editor/EntryActions';
@@ -10,9 +24,6 @@ import { type BookNode, bookStructure } from '~/lib/book/editing/bookStructure';
 import { EntryKind } from '~/lib/book/snapshot';
 import { isolated } from '~/lib/i18n/bidi';
 
-import { click, focus, mount, type Mounted, press, textOf, type } from '../dom';
-import { MANIFEST_SHA, sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 import { fakeBookServer, type SentRequest } from './fakeBookServer';
 
 const push = vi.fn();

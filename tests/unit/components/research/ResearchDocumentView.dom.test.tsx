@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import type { ResearchDocument } from '~/lib/book/research/researchDocument';
 import type * as InlineModule from '~/lib/book/research/researchInline';
@@ -15,8 +16,6 @@ import {
     layoutResearchDocument,
 } from '~/lib/book/research/researchLayout';
 import { lineAnchor } from '~/lib/book/research/researchLocation';
-
-import { click, mount, type Mounted, textOf } from '../dom';
 
 vi.mock('~/lib/book/research/researchInline', async (importOriginal) => {
     const actual = await importOriginal<typeof InlineModule>();

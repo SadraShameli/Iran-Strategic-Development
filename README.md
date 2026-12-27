@@ -99,7 +99,7 @@ The last line restores the backup.
 - `src/server/db/schema.ts` describes the database, and `drizzle/` holds its migrations.
 - `src/cli/` contains the administrator's commands: `accounts`, `content import`, `corpus import` and `tools doctor`.
 - `scripts/compileSite.ts` turns the built site into one program and embeds only the files the server reads. `scripts/prepareRuntime.ts` runs first in it.
-- `typst/` and `fonts/` contain the Persian typesetting.
+- `typst/` and `fonts/` contain the Persian typesetting. The same letters for the browser are in `public/fonts/`.
 
 ## Status
 

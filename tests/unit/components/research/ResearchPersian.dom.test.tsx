@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import type { ResearchSearchState } from '~/hooks/useResearchSearch';
 
@@ -14,7 +15,6 @@ import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 
-import { click, mount, type Mounted, textOf } from '../dom';
 import { sampleDocument } from './researchSample';
 
 vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));

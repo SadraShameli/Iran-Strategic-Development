@@ -5,6 +5,11 @@ import {
     startEmptyDatabase,
 } from '~tests/stubs/sampleBook';
 import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
+import {
+    DATABASE_TIMEOUT_MS,
+    emptyTables,
+    whileSomeoneElse,
+} from '~tests/unit/server/siteDatabase';
 
 import { compareText } from '~/lib/book/compareText';
 import { RevisionKind } from '~/lib/book/revisionKind';
@@ -17,12 +22,6 @@ import {
     SaveStatus,
 } from '~/server/book/ContentStore';
 import { bookFiles, bookRevisions } from '~/server/db/schema';
-
-import {
-    DATABASE_TIMEOUT_MS,
-    emptyTables,
-    whileSomeoneElse,
-} from '../siteDatabase';
 
 const BYTE_ORDER_MARK = '\u{FEFF}';
 const FILE = 'content/book/part-1/soil.md';
@@ -92,6 +91,32 @@ describe.skipIf(!isDockerReady)('the texts of the book in Postgres', () => {
             await expect(store.isEmpty()).resolves.toBe(true);
             const manuscript = await store.manuscript();
             expect(manuscript.isEmpty).toBe(true);
+        });
+
+        it('gives the order of the book and only the title line of each text', async () => {
+            const order =
+                'title: باغ\ncontents:\n    - part-1/soil.md\n    - untitled.md\n';
+            await store.write(MANIFEST, order, sha256Of('title: باغ\n'), SAVED);
+            await store.write(
+                FILE,
+                'پیش از عنوان\n\n#\t خاک برگ \n\n## بخش\n# دوم\n',
+                sha256Of(FIRST),
+                SAVED,
+            );
+            await store.write(
+                'content/book/untitled.md',
+                '## فقط بخش\n#بی‌فاصله\n',
+                null,
+                CREATED,
+            );
+
+            const titles = await store.titles();
+
+            const { manifest } = titles.readManifest();
+            expect(manifest && [...titles.chapterSources(manifest)]).toEqual([
+                ['part-1/soil.md', '#\t خاک برگ '],
+                ['untitled.md', ''],
+            ]);
         });
 
         it('reads a file with the sha256 of its text, exactly as it was saved', async () => {

@@ -12,6 +12,7 @@ import {
 import { getSession, SIGNED_IN } from '~tests/stubs/betterAuth';
 
 import { memberOnly, memberOnlyAs } from '~/app/api/memberOnly';
+import { MEMBER_HEADER } from '~/lib/book/snapshot';
 
 const API = path.join(process.cwd(), 'src', 'app', 'api');
 const OPEN = new Set(['auth/[...all]/route.ts', 'contact/route.ts']);
@@ -67,7 +68,7 @@ describe('memberOnlyAs', () => {
         await expect(authorFor('production')).resolves.toBe('Reader');
         await expect(authorFor('development')).resolves.toBe('local');
         getSession.mockResolvedValue({
-            user: { email: 'reader@example.org', name: ' ' },
+            user: { email: 'reader@example.org', id: 'reader', name: ' ' },
         });
         await expect(authorFor('production')).resolves.toBe(
             'reader@example.org',
@@ -151,5 +152,6 @@ describe('every private API route', () => {
             new Request(URL_ON_SITE),
         );
         expect(await response.text()).toBe('ok');
+        expect(response.headers.get(MEMBER_HEADER)).toBe('reader');
     });
 });

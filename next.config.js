@@ -14,6 +14,18 @@ const FILES = [
     })),
 ];
 
+const LASTING_FONTS = [
+    {
+        headers: [
+            {
+                key: 'Cache-Control',
+                value: 'public, max-age=31536000, immutable',
+            },
+        ],
+        source: '/fonts/:path*',
+    },
+];
+
 const MEMORY_PER_WORKER = 4 * 1024 ** 3;
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -37,6 +49,7 @@ const config = {
         staleTimes: { static: 30 },
         turbopackRustReactCompiler: true,
     },
+    headers: () => Promise.resolve(LASTING_FONTS),
     images: { unoptimized: true },
     logging: isProduction ? undefined : { browserToTerminal: true },
     outputFileTracingExcludes: {
@@ -49,7 +62,17 @@ const config = {
     ...(process.env.NEXT_STANDALONE === '1' && { output: 'standalone' }),
 };
 
-const withNextIntl = createNextIntlPlugin('./src/lib/i18n/request.ts');
+const withNextIntl = createNextIntlPlugin({
+    experimental: {
+        messages: {
+            format: 'json',
+            locales: 'infer',
+            path: './src/lib/i18n/messages',
+            precompile: true,
+        },
+    },
+    requestConfig: './src/lib/i18n/request.ts',
+});
 
 const nextConfig = withNextIntl(config);
 

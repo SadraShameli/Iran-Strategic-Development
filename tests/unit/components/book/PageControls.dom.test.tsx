@@ -1,13 +1,5 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import {
-    PageControls,
-    type PageControlsProps,
-} from '~/components/book/PageControls';
-import { ViewMode } from '~/components/book/viewer/types';
-import { Locale } from '~/lib/i18n/Locale';
-
 import {
     click,
     focus,
@@ -17,7 +9,14 @@ import {
     settle,
     textOf,
     type,
-} from '../dom';
+} from '~tests/unit/components/dom';
+
+import {
+    PageControls,
+    type PageControlsProps,
+} from '~/components/book/PageControls';
+import { ViewMode } from '~/components/book/viewer/types';
+import { Locale } from '~/lib/i18n/Locale';
 
 function button(view: Mounted, label: string): HTMLButtonElement | null {
     return view.container.querySelector(

@@ -11,6 +11,7 @@ import {
 
 import { type Leave, LeaveOutcome, onLeaving } from '~/hooks/leaveQuestion';
 import { parseEditRequest } from '~/lib/book/editing/editTargets';
+import { useMove } from '~/lib/i18n/moving';
 
 export interface LeaveGuard {
     readonly cancel: () => void;
@@ -21,6 +22,7 @@ export interface LeaveGuard {
 
 export function useLeaveGuard(isDirty: boolean): LeaveGuard {
     const router = useRouter();
+    const move = useMove();
     const leaving = useRef(false);
     const [pendingHref, setPendingHref] = useState<null | string>(null);
     const [pendingLeave, setPendingLeave] = useState<Leave | null>(null);
@@ -92,7 +94,11 @@ export function useLeaveGuard(isDirty: boolean): LeaveGuard {
 
     const confirm = useCallback(() => {
         cancel();
-        if (pendingHref !== null) router.push(pendingHref);
+        if (pendingHref !== null) {
+            move(() => {
+                router.push(pendingHref);
+            });
+        }
         if (pendingLeave === null) return;
         const leave = async () => {
             leaving.current = true;
@@ -100,7 +106,7 @@ export function useLeaveGuard(isDirty: boolean): LeaveGuard {
             leaving.current = outcome === LeaveOutcome.Left;
         };
         void leave();
-    }, [cancel, pendingHref, pendingLeave, router]);
+    }, [cancel, move, pendingHref, pendingLeave, router]);
 
     return {
         cancel,

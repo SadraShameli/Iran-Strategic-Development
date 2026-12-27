@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import { DiffView } from '~/components/editor/DiffView';
-
-import { click, mount, type Mounted, textOf } from '../dom';
 
 const BEFORE = 'یک\nدو\nسه\n';
 const AFTER = 'یک\nدو تازه\nسه\n';

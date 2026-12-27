@@ -15,7 +15,7 @@ import type { BookFiles } from '~/components/editor/BookApi';
 
 import { useEditing } from '~/components/editor/EditingProvider';
 import { freeze } from '~/components/editor/frozenTarget';
-import { preloadChapterEditor } from '~/components/editor/LazyChapterEditor';
+import { chapterEditor } from '~/components/editor/LazyChapterEditor';
 import { OpeningRows } from '~/components/editor/OpeningEditor';
 import {
     StructureDialogKind,
@@ -43,6 +43,7 @@ import {
 } from '~/components/ui/command';
 import { InputGroupButton } from '~/components/ui/input-group';
 import { IconTooltip } from '~/components/ui/tooltip';
+import { useAhead } from '~/hooks/useAhead';
 import { useBookEdits } from '~/hooks/useBookEdits';
 import { LoadState, useLoaded } from '~/hooks/useLoaded';
 import { useSnapshot } from '~/hooks/useSnapshot';
@@ -71,6 +72,7 @@ export function FilePicker() {
     const openDialog = useStructureDialogs();
     const t = useTranslations('editor');
     const table = useTranslations('table');
+    useAhead(chapterEditor);
     const inputRef = useRef<HTMLInputElement>(null);
     const [query, setQuery] = useState('');
     const loadFiles = useCallback(() => api.files(), [api]);
@@ -144,12 +146,6 @@ export function FilePicker() {
                             className="overflow-visible bg-transparent"
                             filter={matchingRow}
                             label={t('picker.search')}
-                            onFocus={() => {
-                                void preloadChapterEditor();
-                            }}
-                            onPointerEnter={() => {
-                                void preloadChapterEditor();
-                            }}
                         >
                             <CommandInput
                                 dir={typedDirection(query)}
@@ -179,7 +175,7 @@ export function FilePicker() {
                                 )}
                             </CommandInput>
                             <CommandList
-                                className="max-h-none"
+                                className="max-h-none overflow-visible overscroll-auto"
                                 label={t('picker.title')}
                             >
                                 <CommandEmpty className="p-0">

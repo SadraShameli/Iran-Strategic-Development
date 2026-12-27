@@ -3,10 +3,14 @@
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 
+import { LanguageMenu } from '~/components/access/LanguageChoice';
 import { Membership } from '~/components/access/MembershipCheck';
+import { ThemeMenu } from '~/components/access/ThemeChoice';
 import { useMembership } from '~/components/access/useMembership';
 import { InstagramIcon } from '~/components/brand/InstagramIcon';
 import { LogoOnSight } from '~/components/brand/LogoOnSight';
+import { SECTION_LINKS, SectionLink } from '~/components/front/SectionLink';
+import { type PlanPresence, WhenPlanned } from '~/components/front/WhenPlanned';
 import { Button } from '~/components/ui/button';
 import { HOME_PATH, LOGIN_PATH } from '~/lib/access/privateRoutes';
 import { Link, usePathname } from '~/lib/i18n/navigation';
@@ -14,11 +18,22 @@ import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
 
 const TEXT_LINK =
     '-mx-2 px-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground pointer-coarse:min-w-11';
+const CHOICE =
+    '-mx-2 px-2 font-normal text-muted-foreground hover:text-foreground pointer-coarse:min-h-11';
 const ICON_LINK =
     'size-8 rounded-full text-muted-foreground hover:text-foreground';
 
-export function FrontFooter({ className }: Readonly<{ className?: string }>) {
+export function FrontFooter({
+    className,
+    hasPlan = true,
+    hasStory = false,
+}: Readonly<{
+    className?: string;
+    hasPlan?: PlanPresence;
+    hasStory?: boolean;
+}>) {
     const t = useTranslations('front.closing');
+    const sections = useTranslations('front.nav');
     const account = useTranslations('access.menu');
     const site = useTranslations('common.site');
     const pathname = usePathname();
@@ -80,10 +95,36 @@ export function FrontFooter({ className }: Readonly<{ className?: string }>) {
                     </Button>
                 </div>
             </div>
-            <div className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-1 border-t pt-4">
+            <ul
+                aria-label={sections('label')}
+                className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-1"
+            >
+                {SECTION_LINKS.map(({ id, label }) => (
+                    <WhenPlanned
+                        hasPlan={label === 'plan' ? hasPlan : true}
+                        key={id}
+                    >
+                        <li>
+                            <Button
+                                asChild
+                                className={TEXT_LINK}
+                                size="sm"
+                                variant="link"
+                            >
+                                <SectionLink hasStory={hasStory} id={id}>
+                                    {sections(label)}
+                                </SectionLink>
+                            </Button>
+                        </li>
+                    </WhenPlanned>
+                ))}
+            </ul>
+            <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-1 border-t pt-4">
                 <span className="me-auto">{t('volume')}</span>
                 <div className="flex flex-wrap items-center gap-x-7 gap-y-1">
                     <span>{t('rights')}</span>
+                    <LanguageMenu className={CHOICE} />
+                    <ThemeMenu className={CHOICE} />
                     <Button
                         asChild
                         className={cn(

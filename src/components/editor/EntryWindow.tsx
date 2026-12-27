@@ -39,6 +39,7 @@ import {
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { Spinner } from '~/components/ui/spinner';
+import { useUnsavedWork } from '~/hooks/unsavedWork';
 import { type EditProblem, EditProblemKind } from '~/hooks/useBookEdits';
 import { reloadPage } from '~/lib/request/reloadPage';
 import { failureOf } from '~/lib/request/requestFailure';
@@ -213,6 +214,7 @@ export function EntryWindow({
     const t = useTranslations('editor.entry');
     const [isAsking, setIsAsking] = useState(false);
     const lastField = useRef<HTMLElement | null>(null);
+    useUnsavedWork(() => isTyped);
     const leave = () => {
         if (edit.isBusy) return;
         if (isTyped) setIsAsking(true);

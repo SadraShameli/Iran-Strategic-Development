@@ -1,8 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import { Button } from '~/components/ui/button';
-import { IconTooltip, ReasonTooltip } from '~/components/ui/tooltip';
-
 import {
     focus,
     leave,
@@ -11,7 +7,10 @@ import {
     point,
     settle,
     textOf,
-} from '../dom';
+} from '~tests/unit/components/dom';
+
+import { Button } from '~/components/ui/button';
+import { IconTooltip, ReasonTooltip } from '~/components/ui/tooltip';
 
 function reasoned(reason: null | string) {
     return (
