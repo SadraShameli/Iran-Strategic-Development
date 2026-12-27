@@ -1,3 +1,4 @@
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     mount,
@@ -34,14 +35,17 @@ describe('a way to the plan', () => {
         'is there until the answer comes, and then follows it: %s',
         async (hasPlan, text) => {
             const answer = Promise.withResolvers<boolean>();
-            const container = show(answer.promise);
-            expect(textOf(container)).toBe('plan');
+            await act(async () => {
+                show(answer.promise);
+                await Promise.resolve();
+            });
+            expect(textOf(view?.container)).toBe('plan');
 
             answer.resolve(hasPlan);
 
             await vi.waitFor(async () => {
                 await settle();
-                expect(textOf(container)).toBe(text);
+                expect(textOf(view?.container)).toBe(text);
             });
         },
     );

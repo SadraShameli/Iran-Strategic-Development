@@ -8,7 +8,7 @@ const run = promisify(execFile);
 
 const ENV_MODULE = path.join(import.meta.dirname, '../../src/env.js');
 const PRINT_SETTINGS = `const { env } = await import(${JSON.stringify(ENV_MODULE)}); console.log(JSON.stringify(env));`;
-const LOCAL = 'http://localhost:3000';
+const LOCAL = 'http://localhost:3100';
 const SITE = 'https://book.example.org';
 const PLAIN_HTTP = SITE.replace('https:', 'http:');
 const REFUSAL = 'Invalid environment variables';

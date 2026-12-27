@@ -52,8 +52,8 @@ describe('the page the whole document is styled for', () => {
         expect(rules).toHaveLength(2);
         for (const rule of rules) {
             expect(rule.match(/\[data-state='open'\]/gu)).toHaveLength(
-                rule.match(/:not\(\[style\*='display: none'\]\)/gu)?.length ??
-                    0,
+                rule.match(/:not\(\s*\[style\*='display: none'\]\s*\)/gu)
+                    ?.length ?? 0,
             );
         }
     });
