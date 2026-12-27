@@ -19,7 +19,9 @@ import { MissingArchive } from '~/components/research/ResearchMessage';
 import { ResearchReader } from '~/components/research/ResearchReader';
 import { useAhead } from '~/hooks/useAhead';
 import { useElementWidthInRem } from '~/hooks/useElementWidth';
+import { useIntent } from '~/hooks/useIntent';
 import { LoadState } from '~/hooks/useLoaded';
+import { researchDocuments } from '~/hooks/useResearchDocument';
 import { useResearchIndex } from '~/hooks/useResearchIndex';
 import {
     type SettledSearch,
@@ -103,6 +105,10 @@ export function ResearchView() {
         return neighboursOf(isListed ? list.ordered : list.documents, doc);
     }, [doc, list.documents, list.ordered]);
 
+    const intent = useIntent(documentAt, (id) => {
+        if (id !== doc) researchDocuments.prepare(id);
+    });
+
     if (index.state === LoadState.Missing) {
         return (
             <div className="flex min-h-[calc(100svh-var(--header-height)-1rem)]">
@@ -116,6 +122,7 @@ export function ResearchView() {
         <div
             className="flex h-[calc(100svh-var(--header-height))] overflow-hidden bg-background [--bars-above:0px] md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl"
             ref={measure}
+            {...intent}
         >
             <ResearchBrowser
                 index={index}
@@ -171,6 +178,13 @@ export function ResearchView() {
             )}
         </div>
     );
+}
+
+function documentAt(element: Element): null | string {
+    const link = element.closest<HTMLAnchorElement>('a[href]');
+    return link?.origin === globalThis.location.origin
+        ? parseResearchLocation(new URLSearchParams(link.search)).doc
+        : null;
 }
 
 function isSameSearch(first: SettledSearch, second: SettledSearch): boolean {

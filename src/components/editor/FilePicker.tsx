@@ -45,6 +45,7 @@ import { InputGroupButton } from '~/components/ui/input-group';
 import { IconTooltip } from '~/components/ui/tooltip';
 import { useAhead } from '~/hooks/useAhead';
 import { useBookEdits } from '~/hooks/useBookEdits';
+import { useIntent } from '~/hooks/useIntent';
 import { LoadState, useLoaded } from '~/hooks/useLoaded';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import {
@@ -124,13 +125,20 @@ export function FilePicker() {
         });
     };
 
+    const intent = useIntent(fileAt, (file) => {
+        api.prepare(file);
+    });
+
     const isNew = snapshot !== null && hasNoBook(snapshot);
     if (isNew && shown !== null && sections.length === 0) {
         return <NoBookYet />;
     }
 
     return (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 page-inset">
+        <div
+            className="mx-auto flex w-full max-w-3xl flex-col gap-4 page-inset"
+            {...intent}
+        >
             <Card>
                 <CardHeader>
                     <CardTitle>{t('picker.title')}</CardTitle>
@@ -226,6 +234,10 @@ export function FilePicker() {
     );
 }
 
+function fileAt(element: Element): null | string {
+    return element.closest<HTMLElement>('[data-file]')?.dataset.file ?? null;
+}
+
 function matchingRow(value: string, query: string): number {
     const isMatch = textMatcher(query);
     return isMatch === null || isMatch(value) ? 1 : 0;
@@ -268,6 +280,9 @@ function PickerRow({
     return (
         <CommandItem
             className="scroll-mt-16 items-start py-2 pointer-coarse:py-3 [&>svg]:mt-0.5"
+            data-file={
+                item.kind === PickerItemKind.File ? item.file : undefined
+            }
             disabled={item.kind === PickerItemKind.Planned && !canStart}
             onSelect={() => {
                 onOpen(item);

@@ -111,6 +111,23 @@ describe('BookApi', () => {
         expect(asked).toEqual([`"${SHA}"`, `"${SHA}"`, null]);
     });
 
+    it('uses a text it asked for ahead once, and never after a save', async () => {
+        const { api, sent } = fakeServer(() =>
+            json({ sha256: SHA, text: '# باغ\n' }),
+        );
+        const asked = () =>
+            sent.filter(({ url }) => url.includes('content?file=')).length;
+
+        api.prepare(FILE);
+        await expect(api.read(FILE)).resolves.toMatchObject({ sha256: SHA });
+        expect(asked()).toBe(1);
+
+        api.prepare(FILE);
+        await api.save(FILE, '# باغ\n', SHA);
+        await api.read(FILE);
+        expect(asked()).toBe(3);
+    });
+
     it('reads a missing file as nothing', async () => {
         const { api } = fakeServer(() =>
             json({ error: 'does not exist yet.' }, 404),
