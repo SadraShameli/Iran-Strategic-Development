@@ -3,6 +3,7 @@
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 
+import { LanguageMenu } from '~/components/access/LanguageChoice';
 import { Membership } from '~/components/access/MembershipCheck';
 import { useMembership } from '~/components/access/useMembership';
 import { InstagramIcon } from '~/components/brand/InstagramIcon';
@@ -84,6 +85,7 @@ export function FrontFooter({ className }: Readonly<{ className?: string }>) {
                 <span className="me-auto">{t('volume')}</span>
                 <div className="flex flex-wrap items-center gap-x-7 gap-y-1">
                     <span>{t('rights')}</span>
+                    <LanguageMenu className="-mx-2 px-2 font-normal text-muted-foreground hover:text-foreground pointer-coarse:min-h-11" />
                     <Button
                         asChild
                         className={cn(

@@ -9,7 +9,7 @@ import { FrontHeader } from '~/components/front/FrontHeader';
 import { LightTrail } from '~/components/front/LightTrail';
 import { FrontSection } from '~/components/front/sections';
 import { StoryProvider, useStory } from '~/components/front/StoryProvider';
-import { Locale } from '~/lib/i18n/Locale';
+import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
 
@@ -301,6 +301,27 @@ describe('the frame of the public pages', () => {
                 ]);
             },
         );
+
+        it('offers the languages of the header menu, the current one chosen', async () => {
+            view = mount(<FrontFooter />, Locale.Dutch);
+            await settle();
+            const button = view.container.querySelector('footer button');
+            expect(textOf(button)).toBe('TaalNederlands');
+
+            press(button, 'Enter');
+            await settle();
+
+            const choices = [
+                ...document.querySelectorAll('[role="menuitemradio"]'),
+            ].map((choice) => [
+                textOf(choice),
+                choice.getAttribute('aria-checked'),
+            ]);
+            expect(choices).toHaveLength(LOCALES.length);
+            expect(
+                choices.filter(([, isChosen]) => isChosen === 'true'),
+            ).toEqual([['Nederlands', 'true']]);
+        });
 
         it('offers the workspace to a member', async () => {
             session.data = { user: {} };

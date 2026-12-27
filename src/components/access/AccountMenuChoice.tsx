@@ -20,21 +20,22 @@ export interface AccountMenuOption {
     readonly value: string;
 }
 
+interface AccountMenuOptionsProps {
+    readonly id?: string;
+    readonly isKeptOpen?: boolean;
+    readonly label: string;
+    readonly onChoose: (value: string) => void;
+    readonly options: readonly AccountMenuOption[];
+    readonly value: string;
+}
+
 export function AccountMenuChoice({
     icon: Icon,
-    isKeptOpen = false,
     label,
-    onChoose,
     options,
     value,
-}: Readonly<{
-    icon: LucideIcon;
-    isKeptOpen?: boolean;
-    label: string;
-    onChoose: (value: string) => void;
-    options: readonly AccountMenuOption[];
-    value: string;
-}>) {
+    ...choice
+}: AccountMenuOptionsProps & { readonly icon: LucideIcon }) {
     const optionsId = useId();
     const [isOpen, setIsOpen] = useState(false);
     const current = options.find((option) => option.value === value);
@@ -57,34 +58,53 @@ export function AccountMenuChoice({
                 <ChevronDownIcon className="transition-transform group-aria-expanded:rotate-180" />
             </DropdownMenuItem>
             {isOpen ? (
-                <DropdownMenuRadioGroup
-                    aria-label={label}
+                <AccountMenuOptions
+                    {...choice}
                     id={optionsId}
-                    onValueChange={onChoose}
+                    label={label}
+                    options={options}
                     value={value}
-                >
-                    {options.map((option) => (
-                        <DropdownMenuRadioItem
-                            className={`${MENU_ROW} ps-8`}
-                            key={option.value}
-                            onClick={(event) => {
-                                if (event.detail > 1) event.preventDefault();
-                            }}
-                            onSelect={(event) => {
-                                if (isKeptOpen) event.preventDefault();
-                            }}
-                            value={option.value}
-                        >
-                            {option.icon ? (
-                                <option.icon className="text-muted-foreground" />
-                            ) : null}
-                            <span dir={option.direction} lang={option.language}>
-                                {option.label}
-                            </span>
-                        </DropdownMenuRadioItem>
-                    ))}
-                </DropdownMenuRadioGroup>
+                />
             ) : null}
         </>
+    );
+}
+
+export function AccountMenuOptions({
+    id,
+    isKeptOpen = false,
+    label,
+    onChoose,
+    options,
+    value,
+}: AccountMenuOptionsProps) {
+    return (
+        <DropdownMenuRadioGroup
+            aria-label={label}
+            id={id}
+            onValueChange={onChoose}
+            value={value}
+        >
+            {options.map((option) => (
+                <DropdownMenuRadioItem
+                    className={`${MENU_ROW} ps-8`}
+                    key={option.value}
+                    onClick={(event) => {
+                        if (event.detail > 1) event.preventDefault();
+                    }}
+                    onSelect={(event) => {
+                        if (isKeptOpen) event.preventDefault();
+                    }}
+                    value={option.value}
+                >
+                    {option.icon ? (
+                        <option.icon className="text-muted-foreground" />
+                    ) : null}
+                    <span dir={option.direction} lang={option.language}>
+                        {option.label}
+                    </span>
+                </DropdownMenuRadioItem>
+            ))}
+        </DropdownMenuRadioGroup>
     );
 }
