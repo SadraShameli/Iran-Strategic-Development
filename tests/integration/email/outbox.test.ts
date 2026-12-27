@@ -81,6 +81,19 @@ describe.skipIf(!isDockerReady)('the outbox', () => {
         return row;
     }
 
+    async function cutOffBeforeAsking(): Promise<void> {
+        const { body } = await onlyRow();
+        desk.fake.answerWith({ isTaken: false, status: 401 });
+        await sendDueMail(desk.sending);
+        await database.queries.update(mails).set({
+            body,
+            nextTryAt: new Date(),
+            reason: null,
+            state: MailState.Sending,
+        });
+        desk.news.length = 0;
+    }
+
     it('keeps a mail before it is sent, and nothing of it afterwards', async () => {
         await add('question', { replyTo: 'visitor@example.org' });
         const { id, state } = await onlyRow();
@@ -264,11 +277,7 @@ describe.skipIf(!isDockerReady)('the outbox', () => {
 
     it('gives a mail its sender that was cut off before it had one', async () => {
         await add('question');
-        await database.queries.update(mails).set({
-            nextTryAt: new Date(),
-            state: MailState.Sending,
-            triedAt: new Date(),
-        });
+        await cutOffBeforeAsking();
 
         await sendDueMail(desk.sending);
 
@@ -441,11 +450,7 @@ describe.skipIf(!isDockerReady)('the outbox', () => {
         async (_, answer) => {
             await add('question');
             if (answer === null) {
-                await database.queries.update(mails).set({
-                    nextTryAt: new Date(),
-                    state: MailState.Sending,
-                    triedAt: new Date(),
-                });
+                await cutOffBeforeAsking();
             } else {
                 desk.fake.answerWith(answer);
                 await sendDueMail(desk.sending);
