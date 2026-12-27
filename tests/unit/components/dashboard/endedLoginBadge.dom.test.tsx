@@ -46,8 +46,9 @@ describe('the header after the login ended or the connection was lost', () => {
     ): Promise<Mounted> {
         const left = [...answers];
         const created = new SnapshotClient({
+            buildingIntervalMs: 3_600_000,
             fetch: () => Promise.resolve(left.shift() ?? Response.error()),
-            intervalMs: 3_600_000,
+            idleIntervalMs: 3_600_000,
             url: '/api/book/snapshot',
             visibility: {
                 isHidden: () => false,

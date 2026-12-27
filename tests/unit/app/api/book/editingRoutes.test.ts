@@ -202,6 +202,38 @@ describe.skipIf(!isDockerReady)('the editing routes on the hosted site', () => {
             expect(read.headers.get('cache-control')).toBe('no-store');
         });
 
+        it('answers 304 to a reader who has the text, without reading it', async () => {
+            const first = await routes.readContent(
+                get('content', { file: FILE }),
+            );
+            const etag = first.headers.get('etag') ?? '';
+            const again = () => {
+                const request = get('content', { file: FILE });
+                request.headers.set('if-none-match', etag);
+                return routes.readContent(request);
+            };
+            const read = vi.spyOn(ContentStore.prototype, 'read');
+
+            const unchanged = await again();
+            expect(etag).toBe(`"${sha256Of(ONE)}"`);
+            expect(unchanged.status).toBe(304);
+            expect(unchanged.headers.get('etag')).toBe(etag);
+            expect(unchanged.headers.get('cache-control')).toBe('no-store');
+            expect(await unchanged.text()).toBe('');
+            expect(read).not.toHaveBeenCalled();
+            read.mockRestore();
+
+            await store.write(FILE, '# نو\n', sha256Of(ONE), IMPORTED);
+            const changed = await again();
+            expect(changed.status).toBe(200);
+            expect(changed.headers.get('etag')).toBe(`"${sha256Of('# نو\n')}"`);
+            expect(await changed.json()).toMatchObject({ text: '# نو\n' });
+
+            await store.discard(FILE, sha256Of('# نو\n'), 'همسایه');
+            const gone = await again();
+            expect(gone.status).toBe(404);
+        });
+
         it('names the files that were removed, so their history can be found', async () => {
             await store.discard(FILE, sha256Of(ONE), 'همسایه');
 

@@ -543,6 +543,14 @@ function ignoreClosedStage(): void {
 }
 
 async function importRuntime(): Promise<PdfJsRuntime> {
+    const [runtime] = await Promise.all([
+        importScripts(),
+        import('pdfjs-dist/web/pdf_viewer.css'),
+    ]);
+    return runtime;
+}
+
+async function importScripts(): Promise<PdfJsRuntime> {
     if (isModernBuildSupported()) {
         const lib = await import('pdfjs-dist');
         lib.GlobalWorkerOptions.workerPort ??= new Worker(

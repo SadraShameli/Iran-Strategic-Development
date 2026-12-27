@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookApi, type StoredFile } from '~/components/editor/BookApi';
 import { ChapterEditor } from '~/components/editor/ChapterEditor';
 import { EditingProvider } from '~/components/editor/EditingProvider';
+import { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 import { toast } from '~/components/ui/toast';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 
@@ -187,6 +188,54 @@ describe('ChapterEditor', () => {
         expect(checkedTexts(sent)).toEqual([SAVED]);
     });
 
+    describe('the book after a save', () => {
+        it('is asked for at once, so that the update shows', async () => {
+            const askForBook = vi.spyOn(SnapshotClient.prototype, 'reload');
+            await open();
+            typeText(MINE);
+            expect(askForBook).not.toHaveBeenCalled();
+
+            pressInText('s');
+            await settle();
+
+            expect(askForBook).toHaveBeenCalledOnce();
+        });
+
+        it('is asked for only when a conflict was settled, not when it came up', async () => {
+            const askForBook = vi.spyOn(SnapshotClient.prototype, 'reload');
+            const theirs = { sha256: OLDER_SHA, text: '# دیگری\n' };
+            await open(({ body, method }) =>
+                method === 'PUT' &&
+                (body as { sha256: string }).sha256 !== OLDER_SHA
+                    ? Response.json({ current: theirs }, { status: 409 })
+                    : null,
+            );
+            typeText(MINE);
+            pressInText('s');
+            await settle();
+            expect(askForBook).not.toHaveBeenCalled();
+
+            click(byName('Keep my version'));
+            await settle();
+
+            expect(askForBook).toHaveBeenCalledOnce();
+        });
+
+        it('is left alone when the save failed', async () => {
+            const askForBook = vi.spyOn(SnapshotClient.prototype, 'reload');
+            await open(({ method }) =>
+                method === 'PUT'
+                    ? Response.json({ error: 'busy' }, { status: 503 })
+                    : null,
+            );
+            typeText(MINE);
+            pressInText('s');
+            await settle();
+
+            expect(askForBook).not.toHaveBeenCalled();
+        });
+    });
+
     describe('the keys', () => {
         it.each([
             ['b', 'b', '**متن**'],
@@ -314,6 +363,7 @@ describe('ChapterEditor', () => {
         });
 
         it('brings back an old version of a file that was deleted', async () => {
+            const askForBook = vi.spyOn(SnapshotClient.prototype, 'reload');
             const server: { file: null | string } = { file: null };
             const sent = await open(({ method, url }) => {
                 if (url.includes('/history?')) {
@@ -361,6 +411,7 @@ describe('ChapterEditor', () => {
             ).toEqual({ file: FILE, revision: '1', sha256: null });
             expect(editor().state.doc.toString()).toBe(SAVED);
             expect(document.activeElement).toBe(editor().contentDOM);
+            expect(askForBook).toHaveBeenCalledOnce();
         });
 
         it('does not ask about a deleted text again while it is being brought back', async () => {

@@ -143,6 +143,21 @@ test('the canvas follows the system when it changes under the system theme', asy
     await expect.poll(() => backdropBrightness(page)).toBeGreaterThan(LIGHT);
 });
 
+test('the login page of a narrow window draws only once there is room for it', async ({
+    page,
+}) => {
+    await page.setViewportSize({ height: 844, width: 390 });
+    await page.goto('/en/login');
+    const canvas = page.locator('canvas.front-canvas');
+    await expect(page.getByRole('textbox', { name: 'Email' })).toBeEditable();
+    await page.waitForLoadState('networkidle');
+    await expect(canvas).not.toHaveAttribute('data-ready');
+
+    await page.setViewportSize({ height: 900, width: 1440 });
+
+    await expect(canvas).toHaveAttribute('data-ready', '', { timeout: 30_000 });
+});
+
 test('the front page counts the plan of the book in the database', async ({
     page,
     request,

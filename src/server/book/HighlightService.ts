@@ -54,7 +54,7 @@ export class HighlightService {
         const workspace = await BookWorkspace.open();
         return new HighlightService(
             workspace,
-            new SnapshotStore(workspace.outputDirectory),
+            SnapshotStore.sharedIn(workspace.outputDirectory),
         );
     }
 

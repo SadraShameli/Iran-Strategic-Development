@@ -32,6 +32,7 @@ class FakeApi implements EditingApi {
     disk: null | StoredFile = { sha256: SHA, text: '# پشت‌بام\n' };
     problems: CheckProblem[] = [];
     readGate: null | Promise<unknown> = null;
+    readonly known: (null | StoredFile | undefined)[] = [];
     reads = 0;
     saveGate: null | Promise<unknown> = null;
     readonly saves: { sha256: null | string; text: string }[] = [];
@@ -50,8 +51,12 @@ class FakeApi implements EditingApi {
         return Promise.resolve(this.problems);
     }
 
-    async read(): Promise<null | StoredFile> {
+    async read(
+        _file: string,
+        known?: null | StoredFile,
+    ): Promise<null | StoredFile> {
         this.reads += 1;
+        this.known.push(known);
         const disk = this.disk;
         await this.readGate;
         return disk;
@@ -118,6 +123,17 @@ describe('EditorSession', () => {
         api = new FakeApi();
         drafts = new EditorDrafts(new MemoryStorage());
         session = new EditorSession(FILE, api, drafts, () => NOW);
+    });
+
+    it('reads the whole text on opening, and after that only a newer one', async () => {
+        await session.open();
+        const { base } = session.getState();
+        await session.refresh();
+        await session.reload();
+        await session.open();
+
+        expect(base).not.toBeNull();
+        expect(api.known).toEqual([undefined, base, base, undefined]);
     });
 
     it('opens the file and starts clean', async () => {

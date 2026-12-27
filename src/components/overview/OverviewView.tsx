@@ -1,12 +1,14 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useEffect } from 'react';
 
 import { Persian } from '~/components/book/Persian';
 import { BookChecks } from '~/components/overview/BookChecks';
 import { BuildDiagnostics } from '~/components/overview/BuildDiagnostics';
 import { CHAPTERS_ANCHOR } from '~/components/overview/chapterFilter';
 import { ChapterTable } from '~/components/overview/ChapterTable';
+import { loadPlots } from '~/components/overview/LazyPlots';
 import { OverviewCharts } from '~/components/overview/OverviewCharts';
 import { SectionCards } from '~/components/overview/SectionCards';
 import { NoBookYet } from '~/components/snapshot/NoBookYet';
@@ -31,6 +33,10 @@ export function OverviewView() {
     const t = useTranslations('overview.chapters');
     const { isBuilding, snapshot, status } = useSnapshot();
     const now = useNow(EVERY_FEW_SECONDS);
+
+    useEffect(() => {
+        void loadPlots();
+    }, []);
 
     if (!snapshot) {
         return status === SnapshotStatus.Loading ? (

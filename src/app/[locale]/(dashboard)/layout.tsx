@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 import { NextIntlClientProvider } from 'next-intl';
+import { getMessages } from 'next-intl/server';
 import { cookies } from 'next/headers';
 
 import { ViewerProvider } from '~/components/book/ViewerProvider';
@@ -30,7 +31,11 @@ const SIDEBAR_STATE_COOKIE = 'sidebar_state';
 export default async function DashboardLayout({
     children,
 }: Readonly<{ children: ReactNode }>) {
-    const [entry, jar] = await Promise.all([requireMember(), cookies()]);
+    const [entry, jar, messages] = await Promise.all([
+        requireMember(),
+        cookies(),
+        getMessages(),
+    ]);
     const shellStyle: CSSProperties & Record<`--${string}`, string> = {
         '--header-height': 'calc(var(--spacing) * 12)',
         '--sidebar-width': sidebarWidthStyle(
@@ -38,7 +43,9 @@ export default async function DashboardLayout({
         ),
     };
     return (
-        <NextIntlClientProvider>
+        <NextIntlClientProvider
+            messages={{ ...messages, contact: undefined, front: undefined }}
+        >
             <EditingProvider>
                 <SnapshotProvider>
                     <StructureDialogsProvider>

@@ -69,8 +69,14 @@ describe('readFrontPlan without a plan', () => {
         vi.setSystemTime(NOW + MINUTE);
         manuscript.mockRejectedValueOnce(new Error('connection refused'));
         await expect(readFrontPlan()).resolves.not.toBeNull();
+        await vi.waitFor(() => {
+            expect(console.error).toHaveBeenCalledOnce();
+        });
 
-        manuscript.mockResolvedValueOnce(manuscriptOf(null));
-        await expect(readFrontPlan()).resolves.toBeNull();
+        manuscript.mockResolvedValue(manuscriptOf(null));
+        await expect(readFrontPlan()).resolves.not.toBeNull();
+        await vi.waitFor(async () => {
+            await expect(readFrontPlan()).resolves.toBeNull();
+        });
     });
 });

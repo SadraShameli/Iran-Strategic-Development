@@ -25,6 +25,7 @@ import {
 } from '~/components/editor/EditorSession';
 import { toast } from '~/components/ui/toast';
 import { useDebouncedValue } from '~/hooks/useDebouncedValue';
+import { useSnapshotClient } from '~/hooks/useSnapshot';
 
 export interface EditorSessionHandle {
     readonly changed: (doc: Text) => void;
@@ -51,6 +52,7 @@ export function useEditorSession(
     view: EditorView | null,
 ): EditorSessionHandle {
     const { api, drafts, openText } = useEditing();
+    const snapshots = useSnapshotClient();
     const t = useTranslations('editor');
     const session = useMemo(
         () => new EditorSession(file, api, drafts),
@@ -154,17 +156,28 @@ export function useEditorSession(
         show(await session.open());
     };
 
+    const showUpdate = useCallback(
+        async (attempt: Promise<SaveAttempt>) => {
+            const outcome = await attempt;
+            if (outcome === SaveAttempt.Saved) void snapshots.reload();
+            return outcome;
+        },
+        [snapshots],
+    );
+
     const save = useCallback(() => {
         if (!view) return;
         setPutAside(null);
         const attempt = async () => {
-            const outcome = await session.save(view.state.doc.toString());
+            const outcome = await showUpdate(
+                session.save(view.state.doc.toString()),
+            );
             if (outcome === SaveAttempt.Locked) {
                 toast.info(t('draft.chooseFirst'));
             }
         };
         void attempt();
-    }, [session, t, view]);
+    }, [session, showUpdate, t, view]);
 
     const changed = useCallback(
         (doc: Text) => {
@@ -183,7 +196,9 @@ export function useEditorSession(
         },
         initialText,
         keepMine: () => {
-            if (view) void session.keepMine(view.state.doc.toString());
+            if (view) {
+                void showUpdate(session.keepMine(view.state.doc.toString()));
+            }
         },
         leaveBehind: () => {
             if (state.isKept) session.rememberDraft();
@@ -194,6 +209,7 @@ export function useEditorSession(
             setPutAside(state.conflict);
         },
         reloadAfterRestore: async () => {
+            void snapshots.reload();
             setPutAside(session.getState().conflict);
             if (session.getState().status === SessionStatus.Missing) {
                 await openAgain();

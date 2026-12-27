@@ -49,8 +49,9 @@ function shows(state: Partial<ViewerState>): void {
 
 function waitingClient(): SnapshotClient {
     return new SnapshotClient({
+        buildingIntervalMs: 3_600_000,
         fetch: vi.fn(),
-        intervalMs: 3_600_000,
+        idleIntervalMs: 3_600_000,
         url: '/api/book/snapshot',
         visibility: { isHidden: () => false, onChange: () => vi.fn() },
     });

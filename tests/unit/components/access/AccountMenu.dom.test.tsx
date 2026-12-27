@@ -213,6 +213,7 @@ describe('AccountMenu', () => {
                     <button type="button">menu</button>
                 </AccountMenu>,
             );
+            await settle();
             expect(auth.getSession).toHaveBeenCalledTimes(1);
 
             await toggle();
