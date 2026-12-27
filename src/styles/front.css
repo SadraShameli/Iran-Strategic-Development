@@ -832,3 +832,15 @@ a:hover .front-logo-brief .front-logo-guide {
         transform: translateY(22px);
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    [data-surface='front'] *,
+    [data-surface='front'] *::before,
+    [data-surface='front'] *::after {
+        animation-delay: 0s !important;
+    }
+
+    [data-surface='front'] .front-enter {
+        animation: none;
+    }
+}
