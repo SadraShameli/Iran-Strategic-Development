@@ -64,21 +64,21 @@ describe('the settings in production', () => {
     it('run without the contact form, and treat an empty setting as none', async () => {
         const settled = await settingsWith({
             BETTER_AUTH_URL: SITE,
-            CONTACT_FROM: '',
-            RESEND_API_KEY: '',
+            EMAIL_FROM: '',
+            LETTERMINT_PROJECT_TOKEN: '',
         });
 
-        expect(settled).not.toHaveProperty('CONTACT_FROM');
-        expect(settled).not.toHaveProperty('RESEND_API_KEY');
+        expect(settled).not.toHaveProperty('EMAIL_FROM');
+        expect(settled).not.toHaveProperty('LETTERMINT_PROJECT_TOKEN');
         await expect(
             settingsWith({
                 BETTER_AUTH_URL: SITE,
-                CONTACT_FROM: 'Site <site@example.org>',
-                RESEND_API_KEY: 'key',
+                EMAIL_FROM: 'Site <site@example.org>',
+                LETTERMINT_PROJECT_TOKEN: 'key',
             }),
         ).resolves.toMatchObject({
-            CONTACT_FROM: 'Site <site@example.org>',
-            RESEND_API_KEY: 'key',
+            EMAIL_FROM: 'Site <site@example.org>',
+            LETTERMINT_PROJECT_TOKEN: 'key',
         });
     });
 

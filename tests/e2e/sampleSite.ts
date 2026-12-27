@@ -136,9 +136,9 @@ export function siteEnvironment(databaseUrl: string): NodeJS.ProcessEnv {
         ...process.env,
         BETTER_AUTH_SECRET: 'a secret that only the browser tests use',
         BOOK_ROOT: '',
-        CONTACT_FROM: '',
         DATABASE_URL: databaseUrl,
-        RESEND_API_KEY: '',
+        EMAIL_FROM: '',
+        LETTERMINT_PROJECT_TOKEN: '',
     };
 }
 
