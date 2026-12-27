@@ -11,6 +11,10 @@ const pages = names.filter((name) =>
     /(?:^|\/)(?:layout|page)\.tsx$/u.test(name),
 );
 
+const views = pages.filter(
+    (name) => name.endsWith('page.tsx') && !name.includes('[...missing]'),
+);
+
 describe('the pages behind the login', () => {
     it('are the layout and at least the five known pages', () => {
         expect(pages.length).toBeGreaterThanOrEqual(6);
@@ -22,4 +26,14 @@ describe('the pages behind the login', () => {
 
         expect(body).toContain('requireMember()');
     });
+
+    it.each(views)(
+        '%s shows its shape while it loads, and leaves a missing address its 404',
+        (page) => {
+            const folder = path.dirname(page);
+
+            expect(names).toContain(path.join(folder, 'loading.tsx'));
+            expect(path.basename(folder)).toBe('(view)');
+        },
+    );
 });
