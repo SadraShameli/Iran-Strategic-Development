@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 
 export const geist = Geist({
     adjustFontFallback: false,
+    preload: false,
     subsets: ['latin'],
     variable: '--font-geist-sans',
 });
@@ -14,6 +15,7 @@ export const vazirmatn = localFont({
         { prop: 'line-gap-override', value: '0%' },
     ],
     display: 'swap',
+    preload: false,
     src: [
         {
             path: '../../fonts/Vazirmatn-Regular.woff2',
