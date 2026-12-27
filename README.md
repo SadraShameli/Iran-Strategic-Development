@@ -63,6 +63,16 @@ The image holds the site as one program, which `bun run build` compiles to machi
 
     The contact form needs two more values, both optional: `RESEND_API_KEY`, a sending key from [Resend](https://resend.com/api-keys), and `CONTACT_FROM`, the sender on a domain verified there, such as `Website <contact@example.org>`. Messages go to the address in `src/lib/site/contact.ts`, and a reply goes to the visitor. Without these values the page still works and asks visitors to write to that address themselves.
 
+    Error reports go to [Sentry](https://sentry.io) with four more values, all optional. They count from the next deploy, because the build writes them into the site. Without `SENTRY_DSN` nothing of Sentry is in the site.
+
+    | Variable                       | Value                                                                                                  |
+    | ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+    | `SENTRY_DSN`                   | The client key of the project for this site: Sentry, **Settings**, **Projects**, **Client Keys (DSN)** |
+    | `SENTRY_ORG`, `SENTRY_PROJECT` | The short names of the organisation and the project, for the source maps                               |
+    | `SENTRY_AUTH_TOKEN`            | An organisation token, which can only send source maps; without it a report names packed code          |
+
+    A report holds the kind of error, its place in the code, the page, the version, the account ID, the internet address and the kind of browser of the visitor, and the times of one visit in ten. It never holds the words of the error or a text of the book: those stay in the log of the `web` container. The error page shows a number, which the report has as `request`.
+
 6. Deploy. The images are built, the database starts, `migrate` updates its tables, and only then the site starts.
 7. Open the terminal of the `web` container and create the first account. It asks for the password, at least 12 characters, without showing it:
 
@@ -128,6 +138,7 @@ A backup holds no rights, so run the `migrate` step of the deploy command afterw
 - `src/app/` and `src/components/` contain the website, `src/server/book/` the services behind it, and `src/lib/book/` the rules without any input or output.
 - `src/server/db/schema.ts` describes the database, and `drizzle/` holds its migrations.
 - `src/cli/` contains the administrator's commands: `accounts`, `content import`, `corpus import` and `tools doctor`.
+- `src/lib/observability/` and `src/app/monitoring/route.ts` send the error reports. They are the same files in all projects of the maintainer, so a change belongs in all of them; only `choices.ts` differs. A caught error that nobody expected goes to `captureError` in `src/server/captureError.ts`.
 - `scripts/compileSite.ts` turns the built site into one program and embeds only the files the server reads. `scripts/program/prepare-runtime.ts` runs first in it.
 - `typst/` and `fonts/` contain the Persian typesetting. The same letters for the browser are in `public/fonts/`.
 
