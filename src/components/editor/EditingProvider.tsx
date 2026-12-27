@@ -14,6 +14,7 @@ import {
 
 import { BookApi } from '~/components/editor/BookApi';
 import { EditorDrafts } from '~/components/editor/EditorDrafts';
+import { useUnsavedWork } from '~/hooks/unsavedWork';
 
 export interface OpenText {
     readonly file: string;
@@ -69,6 +70,8 @@ export function EditingProvider({
             setIsBusy(false);
         }
     }, []);
+
+    useUnsavedWork(() => running.current || drafts.hasUnstored);
 
     useEffect(() => {
         const onBeforeUnload = (event: BeforeUnloadEvent) => {

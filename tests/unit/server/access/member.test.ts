@@ -52,7 +52,7 @@ describe('authorOf', () => {
         const memberNamed = (name: string) =>
             authorOf({
                 access: Access.Member,
-                member: { email: 'reader@example.org', name },
+                member: { email: 'reader@example.org', id: 'reader', name },
             });
 
         expect([

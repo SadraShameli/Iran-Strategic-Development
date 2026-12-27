@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { cookies } from 'next/headers';
 
+import { EndedLoginGuard } from '~/components/access/EndedLoginGuard';
 import { ViewerProvider } from '~/components/book/ViewerProvider';
 import { AppSidebar } from '~/components/dashboard/AppSidebar';
 import { OpenDocumentProvider } from '~/components/dashboard/OpenDocument';
@@ -40,6 +41,7 @@ export default async function DashboardLayout({
         cookies(),
         getMessages(),
     ]);
+    const member = entry.access === Access.Member ? entry.member : null;
     const shellStyle: CSSProperties & Record<`--${string}`, string> = {
         '--header-height': 'calc(var(--spacing) * 12)',
         '--sidebar-width': sidebarWidthStyle(
@@ -53,6 +55,7 @@ export default async function DashboardLayout({
             <PageSurface surface={Surface.Workspace} />
             <EditingProvider>
                 <SnapshotProvider>
+                    <EndedLoginGuard memberId={member?.id ?? null} />
                     <StructureDialogsProvider>
                         <SearcherProvider>
                             <ViewerProvider>
@@ -66,13 +69,7 @@ export default async function DashboardLayout({
                                             style={shellStyle}
                                         >
                                             <AppSidebar
-                                                account={{
-                                                    member:
-                                                        entry.access ===
-                                                        Access.Member
-                                                            ? entry.member
-                                                            : null,
-                                                }}
+                                                account={{ member }}
                                                 variant="inset"
                                             />
                                             <SidebarInset className="min-w-0 ring-border has-data-[slot=connection-bar]:not-has-data-[slot=ended-login]:[--header-height:--spacing(24)] has-data-[slot=failed-load]:has-[[data-slot=connection-bar][role=status]]:[--header-height:--spacing(12)] has-data-[slot=ended-login]:**:data-[slot=connection-bar]:hidden max-[24rem]:has-[[data-slot=connection-bar][role=status]]:not-has-data-[slot=ended-login]:not-has-data-[slot=failed-load]:[--header-height:--spacing(28)] md:peer-data-[variant=inset]:border-0 md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-0 has-data-[slot=failed-load]:[&_[data-slot=connection-bar][role=status]]:hidden">

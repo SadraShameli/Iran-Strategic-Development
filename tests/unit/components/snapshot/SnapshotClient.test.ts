@@ -86,6 +86,7 @@ describe('SnapshotClient', () => {
         expect(client.getState()).toEqual({
             etag: null,
             isBuilding: false,
+            member: null,
             snapshot: null,
             status: SnapshotStatus.Loading,
             storedOrder: null,
@@ -104,6 +105,7 @@ describe('SnapshotClient', () => {
         expect(client.getState()).toEqual({
             etag: '"v1"',
             isBuilding: false,
+            member: null,
             snapshot: sampleSnapshot(),
             status: SnapshotStatus.Ready,
             storedOrder: null,
@@ -229,6 +231,7 @@ describe('SnapshotClient', () => {
         expect(client.getState()).toEqual({
             etag: null,
             isBuilding: false,
+            member: null,
             snapshot: null,
             status: SnapshotStatus.Missing,
             storedOrder: null,
@@ -246,6 +249,7 @@ describe('SnapshotClient', () => {
         expect(client.getState()).toEqual({
             etag: '"v1"',
             isBuilding: false,
+            member: null,
             snapshot: sampleSnapshot(),
             status: SnapshotStatus.Unreachable,
             storedOrder: null,

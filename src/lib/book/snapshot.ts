@@ -26,6 +26,7 @@ export enum EntryKind {
 
 export const SNAPSHOT_SCHEMA_VERSION = 2;
 export const BUILDING_HEADER = 'X-Book-Building';
+export const MEMBER_HEADER = 'X-Book-Member';
 export const ORDER_HEADER = 'X-Book-Order';
 
 export type BookInfo = BookSnapshot['book'];

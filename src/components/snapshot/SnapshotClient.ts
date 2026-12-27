@@ -2,6 +2,7 @@ import {
     type BookSnapshot,
     BUILDING_HEADER,
     isCurrentSnapshot,
+    MEMBER_HEADER,
     ORDER_HEADER,
 } from '~/lib/book/snapshot';
 
@@ -24,6 +25,7 @@ export interface SnapshotClientOptions {
 export interface SnapshotState {
     readonly etag: null | string;
     readonly isBuilding: boolean;
+    readonly member: null | string;
     readonly snapshot: BookSnapshot | null;
     readonly status: SnapshotStatus;
     readonly storedOrder: null | string;
@@ -45,6 +47,7 @@ const UNREACHABLE: Partial<SnapshotState> = {
 export const INITIAL_SNAPSHOT_STATE: SnapshotState = {
     etag: null,
     isBuilding: false,
+    member: null,
     snapshot: null,
     status: SnapshotStatus.Loading,
     storedOrder: null,
@@ -79,6 +82,7 @@ export class SnapshotClient {
             next.status === this.#state.status &&
             next.etag === this.#state.etag &&
             next.isBuilding === this.#state.isBuilding &&
+            next.member === this.#state.member &&
             next.storedOrder === this.#state.storedOrder &&
             next.snapshot === this.#state.snapshot
         ) {
@@ -95,12 +99,14 @@ export class SnapshotClient {
         });
         const etag = response.headers.get('etag');
         const isBuilding = response.headers.get(BUILDING_HEADER) === 'true';
+        const member = response.headers.get(MEMBER_HEADER);
         const order = response.headers.get(ORDER_HEADER);
         const storedOrder = order === '' ? null : order;
         if (response.status === HTTP_NOT_FOUND) {
             return {
                 etag: null,
                 isBuilding,
+                member,
                 snapshot: null,
                 status: SnapshotStatus.Missing,
                 storedOrder,
@@ -112,13 +118,19 @@ export class SnapshotClient {
         if (!response.ok) return UNREACHABLE;
         if (etag !== null && etag === this.#state.etag) {
             await response.body?.cancel();
-            return { isBuilding, status: SnapshotStatus.Ready, storedOrder };
+            return {
+                isBuilding,
+                member,
+                status: SnapshotStatus.Ready,
+                storedOrder,
+            };
         }
         const snapshot: unknown = await response.json();
         if (!isCurrentSnapshot(snapshot)) return UNREACHABLE;
         return {
             etag,
             isBuilding,
+            member,
             snapshot,
             status: SnapshotStatus.Ready,
             storedOrder,

@@ -132,6 +132,48 @@ test('a login that expired on the server returns to the wanted page too', async 
     ).toBeVisible();
 });
 
+test('an ended login leaves no private page readable, also through Back', async ({
+    page,
+}) => {
+    await page.goto('/en/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+    await page.locator('a[href="/en/research"]').first().click();
+    await expect(page).toHaveURL(/\/en\/research$/u);
+    await page.locator('a[href="/en/search"]').first().click();
+    await expect(page).toHaveURL(/\/en\/search$/u);
+
+    await endEveryLogin();
+    await page.goBack();
+
+    await expect(page.locator('input[name="password"]')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('input[name="password"]')).toBeVisible();
+});
+
+test('an ended login keeps an unsaved text on the page', async ({ page }) => {
+    await page.goto('/en/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+    await page.goto(`/en/edit?file=${encodeURIComponent(MANIFEST_FILE)}`);
+    await page.locator('.cm-content').click();
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.type('\n# not saved yet');
+
+    await endEveryLogin();
+
+    await expect(
+        page.locator('[data-slot="connection-bar"][role="alert"]'),
+    ).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(6000);
+    await expect(page.locator('.cm-content')).toContainText('not saved yet');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(page.locator('.cm-content')).not.toContainText('not saved');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(page.locator('.cm-content')).toContainText('not saved yet');
+});
+
 test('a dashboard page shows its shape before the server answers', async ({
     page,
 }) => {
