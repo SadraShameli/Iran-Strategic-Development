@@ -42,6 +42,7 @@ export const persianCommonMessages: Translated<typeof commonMessages> = {
         reload: 'تازه کردن صفحه',
     },
     notifications: 'اعلان‌ها',
+    opening: 'صفحه در حال باز شدن است',
     problem: persianProblemMessages,
     sidebar: {
         description: 'صفحه‌های میز کار و فهرست کتاب.',

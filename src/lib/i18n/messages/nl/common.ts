@@ -41,6 +41,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         reload: 'Opnieuw laden',
     },
     notifications: 'Meldingen',
+    opening: 'De pagina wordt geopend',
     problem: dutchProblemMessages,
     sidebar: {
         description: 'Pagina’s van de werkomgeving en de inhoud van het boek.',

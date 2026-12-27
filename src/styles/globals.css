@@ -80,6 +80,16 @@
     padding-inline: --spacing(3);
 }
 
+@utility appear-late {
+    animation: appear-late 0.15s ease-out 0.1s backwards;
+}
+
+@keyframes appear-late {
+    from {
+        opacity: 0;
+    }
+}
+
 @theme static {
     --container-text: 45rem;
 }
@@ -228,6 +238,15 @@
     body {
         background-color: var(--color-background);
         color: var(--color-foreground);
+    }
+
+    main {
+        transition: opacity 0.15s;
+    }
+
+    :root[data-leaving] main {
+        opacity: 0.6;
+        transition-delay: 0.1s;
     }
 }
 

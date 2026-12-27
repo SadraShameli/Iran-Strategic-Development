@@ -37,6 +37,7 @@ export const commonMessages = {
         reload: 'Reload',
     },
     notifications: 'Notifications',
+    opening: 'The page is opening',
     problem: problemMessages,
     sidebar: {
         description: 'Pages of the workspace and the outline of the book.',

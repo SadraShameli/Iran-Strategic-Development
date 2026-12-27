@@ -9,7 +9,7 @@ import { BuildDiagnostics } from '~/components/overview/BuildDiagnostics';
 import { CHAPTERS_ANCHOR } from '~/components/overview/chapterFilter';
 import { ChapterTable } from '~/components/overview/ChapterTable';
 import { overviewPlots } from '~/components/overview/LazyPlots';
-import { OpeningOverview } from '~/components/overview/OpeningOverview';
+import { OverviewShapes } from '~/components/overview/OpeningOverview';
 import { OverviewCharts } from '~/components/overview/OverviewCharts';
 import { SectionCards } from '~/components/overview/SectionCards';
 import { NoBookYet } from '~/components/snapshot/NoBookYet';
@@ -38,7 +38,7 @@ export function OverviewView() {
 
     if (!snapshot) {
         return status === SnapshotStatus.Loading ? (
-            <OpeningOverview />
+            <OverviewShapes />
         ) : (
             <SnapshotEmptyState status={status} />
         );

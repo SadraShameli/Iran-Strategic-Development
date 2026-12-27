@@ -13,6 +13,7 @@ import {
     EarlyPressesAnswer,
 } from '~/components/early/EarlyPresses';
 import { KeptPage } from '~/components/i18n/KeptPage';
+import { MovingProvider } from '~/components/moving/MovingProvider';
 import { ThemeColor } from '~/components/ThemeColor';
 import { DirectionProvider } from '~/components/ui/direction';
 import { Toaster } from '~/components/ui/sonner';
@@ -88,7 +89,7 @@ export default async function RootLayout({
                                     },
                                 }}
                             >
-                                {children}
+                                <MovingProvider>{children}</MovingProvider>
                             </NextIntlClientProvider>
                         </TooltipProvider>
                         <Toaster

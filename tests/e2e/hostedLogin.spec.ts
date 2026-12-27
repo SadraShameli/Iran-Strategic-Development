@@ -153,6 +153,7 @@ test('a dashboard page shows its shape before the server answers', async ({
     await link.click();
 
     await expect(page.locator('main [aria-busy="true"]').first()).toBeVisible();
+    await expect(page.locator('main .appear-late')).toHaveCSS('opacity', '1');
     await expect(page).toHaveURL(/\/en\/research$/u);
     answer.resolve(undefined);
     await expect(
