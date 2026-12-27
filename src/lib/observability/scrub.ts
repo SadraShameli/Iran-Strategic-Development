@@ -422,6 +422,10 @@ function hideInText(text: string): string {
             /(?<![\w:])(?=[\da-f:]*\d)(?:[\da-f]{1,4}:){3,7}[\da-f]{0,4}(?![\w:])|(?<![\w:])(?:[\da-f]{1,4}:)+:(?:[\da-f]{1,4}(?::[\da-f]{1,4})*)?(?![\w:])/gi,
             '[ip]',
         )
+        .replaceAll(
+            /\b(?:[A-Z]{2}\d{2}(?:[\s.-]?[A-Z\d]{4}){2,7}(?:[\s.-]?[A-Z\d]{1,3})?|[a-z]{2}\d{2}[a-z\d]{4}\d{6,24})\b/g,
+            '[account]',
+        )
         .replaceAll(/\b(?=[\w-]*\d)[\w-]{20,}(?:\.[\w-]+)*/g, '[key]')
         .replaceAll(/(?:\+|\b)\d(?:[\s().-]{0,2}\d){5,}\b/g, '[number]')
         .replaceAll(/\b[1-9]\d{3}\s?[A-Z]{2}\b/g, '[postcode]')

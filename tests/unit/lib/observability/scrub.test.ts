@@ -310,6 +310,11 @@ describe('a text', () => {
         ['a name in a field', 'first_name=noor, other', 'noor'],
         ['a quoted name', "No reader 'Noor'", 'Noor'],
         ['a phone number', `Call ${PRIVATE.phone} now`, '34 56'],
+        ['a bank account', 'Pay to NL91ABNA0417164300 now', '0417'],
+        ['a spaced bank account', 'Pay to NL91 ABNA 0417 1643 00.', 'ABNA'],
+        ['a small bank account', 'iban nl91abna0417164300', 'abna'],
+        ['a foreign bank account', 'Pay to BE68 5390 0754 7034', '5390'],
+        ['a citizen number', 'No person 111222333 here', '222'],
         ['an email address', `Mail to ${PRIVATE.email}`, 'voorbeeld'],
         ['an address', `Send to ${PRIVATE.address}`, 'Verzonnenstraat'],
         ['a loose key', `Token ${PRIVATE.key} is old`, PRIVATE.key],
@@ -337,6 +342,7 @@ describe('a text', () => {
         "Cannot read properties of undefined (reading 'items')",
         'The book has no state after 12 tries',
         'connect ECONNREFUSED',
+        'ISO88 with some other words',
     ])('keeps "%s"', (text) => {
         expect(cleanText(text)).toBe(text);
     });
