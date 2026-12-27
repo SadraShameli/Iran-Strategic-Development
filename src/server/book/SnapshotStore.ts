@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import {
     mkdir,
     readdir,
@@ -179,7 +179,7 @@ export class SnapshotStore {
     async newDraft(): Promise<string> {
         await mkdir(this.draftsDirectory, { recursive: true });
         await this.sweepAbandoned();
-        const draft = path.join(this.draftsDirectory, randomUUID());
+        const draft = path.join(this.draftsDirectory, crypto.randomUUID());
         await mkdir(draft);
         return draft;
     }
@@ -226,7 +226,7 @@ export class SnapshotStore {
         await mkdir(this.outputDirectory, { recursive: true });
         const temporary = path.join(
             this.outputDirectory,
-            `.${SNAPSHOT_FILE}.${randomUUID()}.tmp`,
+            `.${SNAPSHOT_FILE}.${crypto.randomUUID()}.tmp`,
         );
         try {
             await writeFile(temporary, `${JSON.stringify(snapshot)}\n`);
