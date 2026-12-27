@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 
 import { getLocale, getTranslations } from 'next-intl/server';
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { LoginForm } from '~/components/access/LoginForm';
@@ -10,7 +9,8 @@ import { PublicHeading, PublicLead } from '~/components/front/PublicHeading';
 import { PublicPage } from '~/components/front/PublicPage';
 import { StoryCanvas } from '~/components/front/StoryCanvas';
 import { NEXT_PARAM, safeNextPath } from '~/lib/access/privateRoutes';
-import { Access, entryFor } from '~/server/access/member';
+import { Access } from '~/server/access/member';
+import { currentEntry } from '~/server/access/requireMember';
 import { hasRequestedPlan } from '~/server/front/requestedPlan';
 
 export const instant = false;
@@ -25,21 +25,18 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LoginPage({
     searchParams,
 }: PageProps<'/[locale]/login'>) {
-    const [query, locale, t, closing, hasPlan, requestHeaders] =
-        await Promise.all([
-            searchParams,
-            getLocale(),
-            getTranslations('access'),
-            getTranslations('front.closing'),
-            hasRequestedPlan(),
-            headers(),
-        ]);
+    const [entry, query, locale, t, closing] = await Promise.all([
+        currentEntry(),
+        searchParams,
+        getLocale(),
+        getTranslations('access'),
+        getTranslations('front.closing'),
+    ]);
     const next = query[NEXT_PARAM];
     const nextPath = safeNextPath(
         typeof next === 'string' ? next : null,
         locale,
     );
-    const entry = await entryFor(requestHeaders);
     if (entry.access === Access.Member) redirect(nextPath);
     return (
         <>
@@ -53,7 +50,7 @@ export default async function LoginPage({
                 asideClassName="hidden content-end lg:grid"
                 contentId={CONTENT_ID}
                 footerClassName="lg:hidden"
-                hasPlan={hasPlan}
+                hasPlan={hasRequestedPlan()}
             >
                 <PublicHeading>
                     <span className="text-foreground">{t('title')}</span>

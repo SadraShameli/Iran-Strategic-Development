@@ -12,7 +12,7 @@ import {
 import { localizedPath } from '~/lib/i18n/localePath';
 import { Access, type AdmittedEntry, entryFor } from '~/server/access/member';
 
-const currentEntry = cache(async () => entryFor(await headers()));
+export const currentEntry = cache(async () => entryFor(await headers()));
 
 export const requireMember = cache(async (): Promise<AdmittedEntry> => {
     const [entry, login] = await Promise.all([currentEntry(), loginAddress()]);
