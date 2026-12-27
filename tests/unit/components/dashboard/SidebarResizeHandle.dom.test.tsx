@@ -148,9 +148,24 @@ describe('SidebarResizeHandle', () => {
         expect(handle.getAttribute('aria-valuenow')).toBe('224');
     });
 
-    it('shows the width kept in the cookie', async () => {
+    it('shows the width kept in the cookie and goes on from there', async () => {
         document.cookie = 'sidebar-width=400; path=/';
         view = await mountHandle();
         expect(handleOf(view).getAttribute('aria-valuenow')).toBe('400');
+
+        pressArrow(handleOf(view), 'ArrowRight');
+
+        expect(handleOf(view).getAttribute('aria-valuenow')).toBe('416');
+        expect(document.cookie).toContain('sidebar-width=416');
+    });
+
+    it('goes on with the keys from the width it was pulled to', async () => {
+        view = await mountHandle();
+        drag(view, 400);
+
+        pressArrow(handleOf(view), 'ArrowLeft');
+
+        expect(handleOf(view).getAttribute('aria-valuenow')).toBe('384');
+        expect(document.cookie).toContain('sidebar-width=384');
     });
 });
