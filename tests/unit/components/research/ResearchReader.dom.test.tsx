@@ -16,12 +16,11 @@ import {
     textOf,
 } from '~tests/unit/components/dom';
 
+import type { ReaderTarget } from '~/components/research/ResearchDocumentView';
+
 import { documentView } from '~/components/research/documentView';
 import {
     FIRST_RENDER_MEASURE,
-    type ReaderTarget,
-} from '~/components/research/ResearchDocumentView';
-import {
     ResearchReader,
     type ResearchReaderProps,
 } from '~/components/research/ResearchReader';

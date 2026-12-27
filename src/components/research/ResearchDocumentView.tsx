@@ -7,7 +7,6 @@ import {
     useEffectEvent,
     useMemo,
     useRef,
-    useState,
 } from 'react';
 
 import type { Neighbours } from '~/lib/book/research/researchBrowse';
@@ -74,8 +73,6 @@ interface ReaderSearch {
     readonly query: string;
 }
 
-export const FIRST_RENDER_MEASURE = 'research:first-render';
-
 const HEADING_OFFSET = 24;
 const NARROWEST_PX = 240;
 const SIDE_PX = 48;
@@ -94,17 +91,10 @@ export function ResearchDocumentView({
 }: ResearchDocumentViewProps) {
     const tToc = useTranslations('research.toc');
     const format = useFormat();
-    const prepared = useMemo(() => {
-        const startedAt = performance.now();
-        return {
-            layout: layoutResearchDocument(
-                research.body,
-                research.bodyStartLine,
-            ),
-            startedAt,
-        };
-    }, [research]);
-    const { layout } = prepared;
+    const layout = useMemo(
+        () => layoutResearchDocument(research.body, research.bodyStartLine),
+        [research],
+    );
     const anchor = useMemo(() => targetLine(layout, target), [layout, target]);
     const expression = search?.expression ?? null;
     const matches = useMemo(
@@ -114,8 +104,6 @@ export function ResearchDocumentView({
     const scroller = useRef<HTMLDivElement>(null);
     const headingElements = useRef(new Map<number, HTMLElement>());
     const navigatedTo = useRef<null | number>(null);
-    const [chosen, setChosen] = useState<null | number>(null);
-    const [current, setCurrent] = useState({ expression, index: -1 });
     const [measure, width] = useElementWidth();
     const column = Math.min(
         TEXT_COLUMN_PX,
@@ -125,15 +113,15 @@ export function ResearchDocumentView({
         () => layout.chunks.map((chunk) => chunkHeight(chunk, column)),
         [column, layout],
     );
-    const release = useCallback(() => {
-        setChosen(null);
-    }, []);
-    const { goTo, lineInView, materialize, materialized } = useReaderScroll(
-        scroller,
-        { heights, layout },
-        anchor,
+    const {
+        chosen,
+        goTo,
+        lineInView,
+        marked,
+        materialize,
+        materialized,
         release,
-    );
+    } = useReaderScroll(scroller, { heights, layout }, anchor);
     const observe = useChunkObserver(scroller, materialize);
     const read = useReadHeading(
         scroller,
@@ -141,10 +129,8 @@ export function ResearchDocumentView({
         layout,
         materialized,
     );
-    const matchIndex =
-        current.expression === expression && current.index >= 0
-            ? current.index
-            : null;
+    const markedIndex = marked === null ? -1 : matches.indexOf(marked);
+    const matchIndex = markedIndex === -1 ? null : markedIndex;
 
     const onHeading = useCallback(
         (heading: number, element: HTMLElement | null) => {
@@ -158,8 +144,8 @@ export function ResearchDocumentView({
     );
     const goToLine = (line: number, match?: ResearchMatch): void => {
         const section = sectionAt(layout, line);
-        setChosen(section && layout.headings.indexOf(section));
         goTo({
+            heading: section && layout.headings.indexOf(section),
             line,
             ...(match && { match }),
             ...(section?.line === line && { offset: HEADING_OFFSET }),
@@ -168,8 +154,6 @@ export function ResearchDocumentView({
     const goToMatch = (index: number): void => {
         const match = matches[index];
         if (!match) return;
-        setChosen(null);
-        setCurrent({ expression, index });
         goTo({ line: match.anchor, match });
     };
     const matchFrom = (line: number): number =>
@@ -192,27 +176,17 @@ export function ResearchDocumentView({
         const place = keptPlace(KeptPlace.Reader);
         const line = lineOf(place?.key);
         if (place && line !== null) {
-            setChosen(null);
             goTo({ line, offset: place.offset });
         } else if (anchor === null) {
             goToMatch(0);
         } else {
             const index = matchAt(matches, anchor, target.line ?? anchor);
             goToLine(anchor, matches[index]);
-            if (index !== -1) setCurrent({ expression, index });
         }
     });
     useEffect(() => {
         open();
     }, [anchor, target.line]);
-
-    useEffect(() => {
-        performance.measure(FIRST_RENDER_MEASURE, {
-            detail: { id: research.id },
-            end: performance.now(),
-            start: prepared.startedAt,
-        });
-    }, [prepared, research.id]);
 
     useEffect(() => {
         const box = scroller.current;
