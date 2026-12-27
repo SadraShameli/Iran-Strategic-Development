@@ -27,7 +27,8 @@ interface EditingContextValue {
     readonly drafts: EditorDrafts;
     readonly isBusy: boolean;
     readonly openedTitle: null | string;
-    readonly openText: RefObject<null | OpenText>;
+    readonly openText: Readonly<RefObject<null | OpenText>>;
+    readonly publishOpenText: (text: null | OpenText) => void;
     readonly runAlone: RunAlone;
     readonly setChangedEntry: (identity: null | string) => void;
     readonly setOpenedTitle: (title: null | string) => void;
@@ -44,6 +45,7 @@ const EditingContext = createContext<EditingContextValue>({
     isBusy: false,
     openedTitle: null,
     openText: { current: null },
+    publishOpenText: ignore,
     runAlone: (run) => run(),
     setChangedEntry: ignore,
     setOpenedTitle: ignore,
@@ -57,6 +59,9 @@ export function EditingProvider({
     const [openedTitle, setOpenedTitle] = useState<null | string>(null);
     const [changedEntry, setChangedEntry] = useState<null | string>(null);
     const openText = useRef<null | OpenText>(null);
+    const publishOpenText = useCallback((text: null | OpenText) => {
+        openText.current = text;
+    }, []);
     const running = useRef(false);
     const [isBusy, setIsBusy] = useState(false);
     const runAlone = useCallback<RunAlone>(async (run) => {
@@ -91,11 +96,20 @@ export function EditingProvider({
             isBusy,
             openedTitle,
             openText,
+            publishOpenText,
             runAlone,
             setChangedEntry,
             setOpenedTitle,
         }),
-        [api, changedEntry, drafts, isBusy, openedTitle, runAlone],
+        [
+            api,
+            changedEntry,
+            drafts,
+            isBusy,
+            openedTitle,
+            publishOpenText,
+            runAlone,
+        ],
     );
     return <EditingContext value={value}>{children}</EditingContext>;
 }

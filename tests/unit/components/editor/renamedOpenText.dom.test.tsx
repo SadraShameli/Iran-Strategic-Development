@@ -89,7 +89,10 @@ describe('renaming the chapter that is open in the editor', () => {
         localStorage.clear();
     });
 
-    async function open(): Promise<SentRequest[]> {
+    async function open(): Promise<{
+        readonly closeText: () => void;
+        readonly sent: SentRequest[];
+    }> {
         const stored = { current: BEFORE };
         const { api, sent } = fakeBookServer(({ url }) => {
             if (url.endsWith('/check')) return Response.json({ problems: [] });
@@ -110,7 +113,7 @@ describe('renaming the chapter that is open in the editor', () => {
         );
         if (!vision) throw new Error('no chapter');
         const client = await seededSnapshotClient(sampleSnapshot());
-        view = mount(
+        const page = (isOpen: boolean) => (
             <WithSnapshot client={client}>
                 <EditingProvider api={api}>
                     <StructureDialogsProvider>
@@ -119,13 +122,22 @@ describe('renaming the chapter that is open in the editor', () => {
                                 actions
                             </button>
                         </EntryActions>
-                        <ChapterEditor file={FILE} line={null} />
+                        {isOpen ? (
+                            <ChapterEditor file={FILE} line={null} />
+                        ) : null}
                     </StructureDialogsProvider>
                 </EditingProvider>
-            </WithSnapshot>,
+            </WithSnapshot>
         );
+        const mounted = mount(page(true));
+        view = mounted;
         await settle(10);
-        return sent;
+        return {
+            closeText: () => {
+                mounted.rerender(page(false));
+            },
+            sent,
+        };
     }
 
     it('shows the new title in the text before the window closes', async () => {
@@ -138,8 +150,22 @@ describe('renaming the chapter that is open in the editor', () => {
         expect(editor().state.doc.toString()).toBe(AFTER.text);
     });
 
+    it('reads the text again only while it is open', async () => {
+        const { closeText, sent } = await open();
+        const reads = () => sent.filter(({ url }) => url.includes('/content?'));
+
+        await rename();
+        const read = reads().length;
+        expect(read).toBeGreaterThan(1);
+        closeText();
+        await rename();
+
+        expect(renames(sent)).toHaveLength(2);
+        expect(reads()).toHaveLength(read);
+    });
+
     it('asks to save first and leaves the unsaved text alone', async () => {
-        const sent = await open();
+        const { sent } = await open();
         act(() => {
             editor().dispatch({
                 changes: { from: editor().state.doc.length, insert: 'تازه' },

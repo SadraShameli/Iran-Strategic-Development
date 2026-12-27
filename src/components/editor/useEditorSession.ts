@@ -51,7 +51,7 @@ export function useEditorSession(
     file: string,
     view: EditorView | null,
 ): EditorSessionHandle {
-    const { api, drafts, openText } = useEditing();
+    const { api, drafts, publishOpenText } = useEditing();
     const snapshots = useSnapshotClient();
     const t = useTranslations('editor');
     const session = useMemo(
@@ -127,7 +127,7 @@ export function useEditorSession(
             refreshText(view, next);
             setText(next);
         };
-        openText.current = { file, refresh: poll };
+        publishOpenText({ file, refresh: poll });
         const timer = setInterval(() => {
             void poll();
         }, SERVER_POLL_MS);
@@ -136,11 +136,11 @@ export function useEditorSession(
         };
         globalThis.addEventListener('focus', onFocus);
         return () => {
-            openText.current = null;
+            publishOpenText(null);
             clearInterval(timer);
             globalThis.removeEventListener('focus', onFocus);
         };
-    }, [file, isReady, openText, session, view]);
+    }, [file, isReady, publishOpenText, session, view]);
 
     const replaceWith = (next: null | string) => {
         if (next === null) return;
