@@ -138,7 +138,6 @@ export function SearchField() {
     return (
         <SidebarMenuItem>
             <SidebarMenuButton
-                aria-label={t('label')}
                 className="rounded-lg text-muted-foreground"
                 onClick={({ currentTarget }) => {
                     currentTarget.focus({ focusVisible: false });

@@ -17,7 +17,7 @@ import { Locale } from '~/lib/i18n/Locale';
 
 function button(label: string): HTMLButtonElement | null {
     return document.body.querySelector(
-        `button[aria-label="${CSS.escape(label)}"]`,
+        `button[aria-label^="${CSS.escape(label)}"]`,
     );
 }
 

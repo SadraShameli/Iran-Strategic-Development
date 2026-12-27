@@ -68,7 +68,6 @@ export function OutlineNavigator() {
         <>
             <IconTooltip label={t('openOutline')} shortcut="Control+J">
                 <Button
-                    aria-label={t('openOutline')}
                     className="size-8 gap-2 px-2 font-normal text-muted-foreground @3xl/bar:w-auto @3xl/bar:justify-between @3xl/bar:border @3xl/bar:border-input @3xl/bar:px-2.5 @4xl/bar:pe-1.5 pointer-coarse:min-w-11"
                     onClick={({ currentTarget }) => {
                         currentTarget.focus({ focusVisible: false });
@@ -78,7 +77,7 @@ export function OutlineNavigator() {
                 >
                     <span className="flex items-center gap-2">
                         <ListTreeIcon />
-                        <span className="hidden @3xl/bar:inline">
+                        <span className="sr-only @3xl/bar:not-sr-only">
                             {t('outline')}
                         </span>
                     </span>

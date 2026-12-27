@@ -37,6 +37,12 @@ vi.mock('next/navigation', () => ({
     useRouter: () => ({ push }),
 }));
 
+function buttonsNamed(page: Element, name: string): HTMLButtonElement[] {
+    return [...page.querySelectorAll('button')].filter((button) =>
+        (button.getAttribute('aria-label') ?? textOf(button)).startsWith(name),
+    );
+}
+
 function dialog(): Element | null {
     return document.body.querySelector('[role="dialog"]');
 }
@@ -93,11 +99,7 @@ describe('SearchPaletteProvider', () => {
         'opens one palette from the field and from the button in %s',
         async (locale, label, placeholder) => {
             const page = await render(locale);
-            const triggers = [
-                ...page.querySelectorAll(
-                    `button[aria-label="${CSS.escape(label)}"]`,
-                ),
-            ];
+            const triggers = buttonsNamed(page, label);
             expect(triggers).toHaveLength(2);
             expect(textOf(triggers[0])).toContain(placeholder);
             expect(dialog()).toBeNull();
@@ -120,9 +122,7 @@ describe('SearchPaletteProvider', () => {
         const page = await render();
 
         expect(page.querySelector('button.compact')).toBeNull();
-        expect(
-            page.querySelector('button[aria-label="Search the book"]'),
-        ).toBeNull();
+        expect(buttonsNamed(page, 'Search the book')).toHaveLength(0);
         press(document.body, 'k', { metaKey: true });
         expect(dialog()).not.toBeNull();
     });

@@ -245,7 +245,8 @@ function Sidebar({
                         : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon)',
                 )}
             />
-            <div
+            <nav
+                aria-label={t('title')}
                 data-slot="sidebar-container"
                 className={cn(
                     'fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear group-data-[resizing=true]/sidebar-wrapper:transition-none md:flex',
@@ -266,7 +267,7 @@ function Sidebar({
                 >
                     {children}
                 </div>
-            </div>
+            </nav>
         </div>
     );
 }
