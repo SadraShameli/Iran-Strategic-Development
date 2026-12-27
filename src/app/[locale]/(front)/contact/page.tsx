@@ -14,6 +14,8 @@ import { hasRequestedPlan } from '~/server/front/requestedPlan';
 
 const CONTENT_ID = 'contact';
 
+export const ensureStatic = 'prefetch';
+
 export default async function ContactPage() {
     const t = await getTranslations('contact');
     return (

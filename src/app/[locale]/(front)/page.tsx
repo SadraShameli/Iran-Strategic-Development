@@ -23,6 +23,8 @@ import { hasRequestedPlan, requestedPlan } from '~/server/front/requestedPlan';
 
 const CONTENT_ID = 'content';
 
+export const ensureStatic = 'prefetch';
+
 type Planned = Readonly<{ plan: Promise<FrontPlan | null> }>;
 
 export default function FrontPage() {
