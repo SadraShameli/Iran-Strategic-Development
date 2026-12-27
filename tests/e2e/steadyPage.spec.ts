@@ -20,31 +20,53 @@ function placesIn(page: Page) {
     );
 }
 
+function barOf(page: Page) {
+    return page.evaluate(() => ({
+        isShown: getComputedStyle(document.body).overflowY === 'visible',
+        room: innerWidth - document.documentElement.clientWidth,
+    }));
+}
+
 for (const address of ['/dashboard', '/en/dashboard']) {
-    test(`nothing moves on ${address} when a list or a window opens`, async ({
+    test(`nothing moves on ${address} and the bar stays when a list or a window opens`, async ({
         page,
     }) => {
         await page.goto(address);
         const lists = page.locator('main [role="combobox"]');
         await expect(lists.first()).toBeVisible();
-        expect(
-            await page.evaluate(
-                () => innerWidth - document.documentElement.clientWidth,
-            ),
-        ).toBeGreaterThan(0);
+        const bar = await barOf(page);
+        expect(bar.isShown).toBe(true);
+        expect(bar.room).toBeGreaterThan(0);
         const before = await placesIn(page);
 
         await lists.first().click();
         await expect(page.getByRole('listbox')).toBeVisible();
         expect(await placesIn(page)).toEqual(before);
+        expect(await barOf(page)).toEqual(bar);
         await page.keyboard.press('Escape');
         await expect(page.getByRole('listbox')).toBeHidden();
 
         await page.keyboard.press('ControlOrMeta+k');
         await expect(page.getByRole('dialog')).toBeVisible();
         expect(await placesIn(page)).toEqual(before);
+        expect(await barOf(page)).toEqual(bar);
     });
 }
+
+test('the page behind a window stays where it is', async ({ page }) => {
+    await page.goto('/en/dashboard');
+    await expect(page.locator('main [role="combobox"]').first()).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+k');
+    await expect(page.getByRole('dialog')).toBeVisible();
+
+    await page.keyboard.press('PageDown');
+    await page.mouse.move(640, 650);
+    await page.mouse.wheel(0, 600);
+
+    await expect
+        .poll(() => page.evaluate(() => scrollY), { intervals: [300] })
+        .toBe(0);
+});
 
 test('a page that scrolls is as wide as a page that does not', async ({
     page,

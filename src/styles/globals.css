@@ -237,18 +237,45 @@
     -webkit-text-fill-color: var(--foreground);
 }
 
-@supports (scrollbar-gutter: stable) {
-    html {
-        scrollbar-gutter: stable;
-    }
+html {
+    scrollbar-gutter: stable;
+}
 
-    html body[data-scroll-locked] {
-        margin-right: 0 !important;
-    }
+html body[data-scroll-locked] {
+    margin-right: 0 !important;
+    overflow: visible !important;
+}
+
+:root {
+    --ground: var(--background);
+    --scrim: 20%;
+    --scrim-twice: 36%;
+}
+
+:root.dark {
+    --scrim: 50%;
+    --scrim-twice: 75%;
 }
 
 :root:has([data-slot='sidebar-wrapper']) {
-    background-color: var(--sidebar);
+    --ground: var(--sidebar);
+
+    background-color: var(--ground);
+}
+
+:root:has([data-slot$='-overlay'][data-state='open']) {
+    background-color: color-mix(in srgb, black var(--scrim), var(--ground));
+}
+
+:root:has(
+        [data-slot$='-overlay'][data-state='open']
+            ~ [data-slot$='-overlay'][data-state='open']
+    ) {
+    background-color: color-mix(
+        in srgb,
+        black var(--scrim-twice),
+        var(--ground)
+    );
 }
 
 :root:lang(fa) {
