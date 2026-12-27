@@ -236,15 +236,22 @@ function lookAtFocus(
                     parent !== null && cutBy === null;
                     parent = parent.parentElement
                 ) {
-                    const { overflowX, overflowY } = getComputedStyle(parent);
+                    const { overflowClipMargin, overflowX, overflowY } =
+                        getComputedStyle(parent);
+                    const isClipped =
+                        overflowX === 'clip' && overflowY === 'clip';
+                    const beyond = isClipped
+                        ? Number(overflowClipMargin.replace('px', '')) || 0
+                        : 0;
+                    const reach = grow - beyond - 0.5;
                     const area = parent.getBoundingClientRect();
                     const doesCut =
                         (overflowX !== 'visible' || overflowY !== 'visible') &&
                         box.height <= area.height &&
-                        (box.left - grow < area.left - 0.5 ||
-                            box.top - grow < area.top - 0.5 ||
-                            box.right + grow > area.right + 0.5 ||
-                            box.bottom + grow > area.bottom + 0.5);
+                        (box.left - reach < area.left ||
+                            box.top - reach < area.top ||
+                            box.right + reach > area.right ||
+                            box.bottom + reach > area.bottom);
                     cutBy = doesCut ? parent : null;
                 }
                 return [
