@@ -305,8 +305,10 @@ const SCENES: Readonly<Record<string, Scene>> = {
                     text: '# خاک',
                 }}
                 isFileMissing={false}
+                isMine
                 isStale
                 onDiscard={vi.fn()}
+                onLeave={vi.fn()}
                 onRestore={vi.fn()}
                 others={2}
             />

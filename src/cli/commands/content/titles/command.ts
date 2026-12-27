@@ -3,9 +3,9 @@ import type { ArgsDef, ParsedArgs } from 'citty';
 import path from 'node:path';
 import { z } from 'zod';
 
+import { withSpinner } from '~/cli/base/spinner';
+import { ui } from '~/cli/base/ui';
 import { CliCommand } from '~/cli/CliCommand';
-import { withSpinner } from '~/cli/importOutput';
-import { ui } from '~/cli/ui';
 import { withDatabase } from '~/cli/withDatabase';
 import { countOf } from '~/lib/book/corpus/displayText';
 
