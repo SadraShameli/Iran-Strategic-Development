@@ -131,24 +131,17 @@ export function keepPresses({
         if (last instanceof HTMLElement && last.isConnected) last.click();
     };
 
-    const isShapeLeft = () =>
-        isScriptLost && document.querySelector(WAITING) !== null;
-
     const explainShape = () => {
-        if (isShapeLeft()) explain();
-    };
-
-    const fetchAgain = (src: string) => {
-        fetchedAgain.add(src);
-        const script = document.createElement('script');
-        script.async = true;
-        script.src = src;
-        document.head.append(script);
+        if (isScriptLost && document.querySelector(WAITING)) explain();
     };
 
     const loseScript = (src: string) => {
         if (!fetchedAgain.has(src)) {
-            fetchAgain(src);
+            fetchedAgain.add(src);
+            const script = document.createElement('script');
+            script.async = true;
+            script.src = src;
+            document.head.append(script);
             return;
         }
         if (isReady) return;
@@ -160,11 +153,12 @@ export function keepPresses({
     const start = () => {
         isReady = true;
         const message = missingPart();
-        if (message) message.hidden = !isShapeLeft();
+        if (message) message.hidden = true;
         pressInTurn(takeKept());
     };
 
     document.addEventListener(readyEvent, start);
+    document.addEventListener(readyEvent, explainShape);
     addEventListener('click', keep, { capture: true });
     addEventListener('click', answerMissingPart);
     addEventListener(
