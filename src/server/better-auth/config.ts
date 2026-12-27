@@ -2,6 +2,8 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 
 import { env } from '~/env';
+import { SessionLimit } from '~/server/better-auth/SessionLimit';
+import { sessionRateLimit } from '~/server/better-auth/sessionRateLimit';
 import { CLIENT_ADDRESS } from '~/server/clientAddressSource';
 import { clientAddress } from '~/server/contact/clientAddress';
 import { db } from '~/server/db';
@@ -12,6 +14,7 @@ const DAY_SECONDS = 24 * 60 * MINUTE_SECONDS;
 const LOGIN_WINDOW_SECONDS = 15 * MINUTE_SECONDS;
 const LOGINS_PER_ADDRESS = 10;
 const LOGINS_WITHOUT_ADDRESS = 100;
+const SESSION_READS = 120;
 
 export const auth = betterAuth({
     advanced: {
@@ -38,6 +41,11 @@ export const auth = betterAuth({
         },
     },
     onAPIError: { throw: true },
+    plugins: [
+        sessionRateLimit(
+            new SessionLimit(SESSION_READS, MINUTE_SECONDS * 1000),
+        ),
+    ],
     rateLimit: {
         customRules: {
             '/get-session': false,
