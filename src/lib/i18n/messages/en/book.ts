@@ -8,6 +8,8 @@ export const bookMessages = {
         lastPage: 'To page',
         pageRange: 'Choose pages…',
         pdf: 'Download PDF',
+        preparing: 'The PDF is being prepared. The download starts by itself.',
+        preparingPrint: 'The book is being prepared for printing.',
         print: 'Print…',
         printFrame: 'Print the book',
         rangeDescription: 'The pages keep the numbers they have in the book.',

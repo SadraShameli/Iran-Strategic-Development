@@ -15,6 +15,7 @@ import {
     DownloadMenu,
     type DownloadMenuProps,
 } from '~/components/book/DownloadMenu';
+import { toast } from '~/components/ui/toast';
 import { Locale } from '~/lib/i18n/Locale';
 
 function item(name: string): HTMLElement | null {
@@ -48,6 +49,7 @@ describe('DownloadMenu', () => {
         view?.unmount();
         view = undefined;
         document.body.replaceChildren();
+        vi.restoreAllMocks();
     });
 
     function render(
@@ -107,6 +109,20 @@ describe('DownloadMenu', () => {
         );
         expect(item('This chapter')?.getAttribute('download')).toBe(
             'chapter-6.pdf',
+        );
+    });
+
+    it('says at once that a part of the book is being prepared', () => {
+        const said = vi.spyOn(toast, 'info');
+        render({
+            exports: [{ fileName: '', href: '#part', label: 'This chapter' }],
+        });
+
+        press(trigger(), 'Enter');
+        click(item('This chapter'));
+
+        expect(said).toHaveBeenCalledExactlyOnceWith(
+            'The PDF is being prepared. The download starts by itself.',
         );
     });
 

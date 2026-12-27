@@ -11,6 +11,8 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
         lastPage: 'Tot en met pagina',
         pageRange: 'Pagina’s kiezen…',
         pdf: 'PDF downloaden',
+        preparing: 'De PDF wordt voorbereid. Het downloaden begint vanzelf.',
+        preparingPrint: 'Het boek wordt klaargemaakt om af te drukken.',
         print: 'Afdrukken…',
         printFrame: 'Het boek afdrukken',
         rangeDescription:

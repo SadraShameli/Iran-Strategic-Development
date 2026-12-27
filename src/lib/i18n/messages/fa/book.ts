@@ -12,6 +12,8 @@ export const persianBookMessages: Translated<typeof bookMessages> = {
         lastPage: 'تا صفحه',
         pageRange: 'انتخاب صفحه‌ها…',
         pdf: 'دریافت PDF',
+        preparing: 'نسخه PDF آماده می‌شود و دریافت آن خودبه‌خود آغاز می‌شود.',
+        preparingPrint: 'کتاب برای چاپ آماده می‌شود.',
         print: 'چاپ…',
         printFrame: 'چاپ کتاب',
         rangeDescription: 'شماره صفحه‌ها همان شماره‌های کتاب می‌ماند.',
