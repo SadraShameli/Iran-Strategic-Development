@@ -17,6 +17,7 @@ export interface SiteOptions {
     readonly site: Site;
 }
 
+const STILL_FRAMES = 10;
 const READ_ONLY_POSTS = new Set(['/api/book/check']);
 
 export const SNAPSHOT = '/api/book/snapshot';
@@ -150,6 +151,21 @@ export async function typeInEditor(page: Page, text: string): Promise<void> {
     await page.locator('.cm-content').click();
     await page.keyboard.press('ControlOrMeta+End');
     await page.keyboard.type(text);
+}
+
+export function untilStill(scroller: Locator): Promise<void> {
+    return scroller.evaluate(async (box, frames) => {
+        let before = '';
+        for (let still = 0; still < frames; still += 1) {
+            await new Promise((resolve) => {
+                requestAnimationFrame(resolve);
+            });
+            const { clientHeight, scrollHeight, scrollTop } = box;
+            const now = [clientHeight, scrollHeight, scrollTop].join(' ');
+            if (now !== before) still = 0;
+            before = now;
+        }
+    }, STILL_FRAMES);
 }
 
 export function visiblePage(page: Page, number: number): Locator {

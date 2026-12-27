@@ -7,19 +7,32 @@ import {
 } from '~/components/book/highlights';
 import type { BookSnapshot } from '~/lib/book/snapshot';
 
-import { expect, pageInput, required, test } from './support';
+import {
+    expect,
+    pageInput,
+    required,
+    SNAPSHOT,
+    test,
+    VISIBLE_STAGE,
+} from './support';
 
 const HIGHLIGHT_API = '/api/book/highlight';
 const WORD = 'پوشال';
 const HIGHLIGHTED_PDF = /\/api\/book\/pdf\/[\da-f]{40}$/u;
 const PLAIN_PDF = /\/api\/book\/pdf\/[\da-f]{64}$/u;
 const MATCH_POSITION = /^(\d+) of \d+$/u;
-const SETTLE_MS = 1500;
 const FIRST_PAGE = /pp?\.\D*(\d+)/u;
 
 interface Watch {
     readonly plainPdfRequests: string[];
     readonly problems: string[];
+}
+
+async function drawnAndAskedAgain(page: Page): Promise<void> {
+    await expect(
+        page.locator(`${VISIBLE_STAGE} .page canvas`).first(),
+    ).toBeVisible();
+    await page.waitForResponse(`**${SNAPSHOT}`);
 }
 
 async function prepareHighlight(
@@ -86,7 +99,7 @@ test('a search hit opens its page with the match highlighted', async ({
         new RegExp(`^${String(before + 1)} of `, 'u'),
     );
 
-    await page.waitForTimeout(SETTLE_MS);
+    await drawnAndAskedAgain(page);
     expect(watched.problems).toEqual([]);
     expect(watched.plainPdfRequests).toEqual([]);
 });
@@ -148,7 +161,7 @@ test('opening a highlighted page directly loads only the highlighted PDF, quietl
         HIGHLIGHTED_PDF,
         { timeout: 30_000 },
     );
-    await page.waitForTimeout(SETTLE_MS);
+    await drawnAndAskedAgain(page);
     expect(watched.problems).toEqual([]);
     expect(watched.plainPdfRequests).toEqual([]);
     await expect(page.locator('[data-slot="pdf-stage"]')).toHaveCount(1);

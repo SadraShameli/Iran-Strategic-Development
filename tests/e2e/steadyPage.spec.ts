@@ -1,9 +1,12 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { expect, test } from './support';
 
 test.use({
-    launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
+    launchOptions: {
+        args: ['--disable-smooth-scrolling'],
+        ignoreDefaultArgs: ['--hide-scrollbars'],
+    },
     viewport: { height: 700, width: 1280 },
 });
 
@@ -25,6 +28,34 @@ function barOf(page: Page) {
         isShown: getComputedStyle(document.body).overflowY === 'visible',
         room: innerWidth - document.documentElement.clientWidth,
     }));
+}
+
+function isMoving(element: Locator): Promise<boolean> {
+    return element.evaluate((shown) =>
+        shown.getAnimations().some(({ playState }) => playState === 'running'),
+    );
+}
+
+async function turnWheel(page: Page): Promise<void> {
+    const turned = page.evaluate(
+        () =>
+            new Promise<void>((resolve) => {
+                const afterDrawing = () => {
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            resolve();
+                        });
+                    });
+                };
+                addEventListener('wheel', afterDrawing, {
+                    capture: true,
+                    once: true,
+                    passive: true,
+                });
+            }),
+    );
+    await page.mouse.wheel(0, 600);
+    await turned;
 }
 
 for (const address of ['/dashboard', '/en/dashboard']) {
@@ -145,7 +176,7 @@ for (const [name, { holdsPage, open, window }] of OPENINGS) {
         await open(page);
         const opened = page.locator(window).last();
         await expect(opened).toBeVisible();
-        await page.waitForTimeout(300);
+        await expect.poll(() => isMoving(opened)).toBe(false);
         const bar = await barOf(page);
         expect(bar.isShown).toBe(true);
         expect(bar.room).toBeGreaterThan(0);
@@ -160,12 +191,11 @@ for (const [name, { holdsPage, open, window }] of OPENINGS) {
         const box = await opened.boundingBox();
         if (!box) throw new Error(`${name} is not shown`);
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-        await page.mouse.wheel(0, 600);
+        await turnWheel(page);
         if (holdsPage) {
             await page.mouse.move(590, 690);
-            await page.mouse.wheel(0, 600);
+            await turnWheel(page);
         }
-        await page.waitForTimeout(300);
 
         expect(await page.evaluate(() => scrollY)).toBe(0);
     });

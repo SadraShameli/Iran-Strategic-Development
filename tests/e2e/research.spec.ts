@@ -4,7 +4,7 @@ import { LONG_RESEARCH_IDS } from '~tests/stubs/sampleBook';
 import { readingLine } from '~/lib/scroll/readingLine';
 
 import { SAMPLE_DOCUMENTS } from './sampleArchive';
-import { expect, test } from './support';
+import { expect, test, untilStill } from './support';
 
 const [LARGEST] = LONG_RESEARCH_IDS;
 const FIRST_RENDER = 'research:first-render';
@@ -240,7 +240,7 @@ test.describe('research browser', () => {
         await page.goto(`/en/research?doc=${LARGEST}&line=${String(middle)}`);
         const target = reader(page).locator('[data-opened]').first();
         await expect(target).toBeVisible({ timeout: 30_000 });
-        await page.waitForTimeout(1000);
+        await untilStill(reader(page));
 
         await expect(target).toBeInViewport();
     });
