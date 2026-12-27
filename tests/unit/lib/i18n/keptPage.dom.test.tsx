@@ -115,6 +115,36 @@ describe('the page a reader keeps when the language changes', () => {
         expect(scrollTo).not.toHaveBeenCalled();
     });
 
+    it('sees nothing of a page that stays in the background', () => {
+        const left = document.createElement('main');
+        left.innerHTML = '<div><input data-kept name="email" /></div>';
+        const hidden = [left, ...left.querySelectorAll('*')];
+        for (const element of hidden) {
+            Object.defineProperty(element, 'getClientRects', {
+                value: () => [],
+            });
+        }
+        show([1000, 3000, 600, 900]);
+        document.body.prepend(left);
+        const typed = document.createElement('input');
+        typed.dataset.kept = '';
+        typed.name = 'email';
+        typed.value = 'reader@example.org';
+        document.querySelector('#hero')?.append(typed);
+        vi.stubGlobal('scrollY', 1300);
+
+        expect(keepPage('/en')).toEqual({ block: 2, passed: 0.1 });
+        typed.value = '';
+        restorePage();
+
+        expect(typed.value).toBe('reader@example.org');
+        expect(left.querySelector('input')?.value).toBe('');
+        expect(scrollTo).toHaveBeenCalledWith({
+            behavior: 'instant',
+            top: 1300,
+        });
+    });
+
     it('brings typed text along once, and only marked fields', () => {
         const form = `
             <input data-kept name="name" /><textarea data-kept name="message"></textarea>

@@ -1,7 +1,7 @@
 import { isNumber, isText, orNull, recordOf, shape } from '~/lib/guards';
 
 const STORAGE_KEY = 'kept-page';
-const BLOCKS = 'main > *, main > section > *, main ~ *';
+const INNER_BLOCKS = ':scope > *, :scope > section > *';
 const STILL = 2;
 
 export interface Place {
@@ -44,7 +44,13 @@ export function restorePage(): void {
 }
 
 function blocks(): Element[] {
-    return [...document.querySelectorAll(BLOCKS)];
+    const main = [...document.querySelectorAll('main')].find(isShown);
+    if (!main) return [];
+    const siblings = [...(main.parentElement?.children ?? [])];
+    return [
+        ...main.querySelectorAll(INNER_BLOCKS),
+        ...siblings.slice(siblings.indexOf(main) + 1),
+    ].filter(isShown);
 }
 
 function currentPlace(): null | Place {
@@ -71,7 +77,11 @@ function keptFields(): (HTMLInputElement | HTMLTextAreaElement)[] {
         ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
             ':is(input, textarea)[data-kept]',
         ),
-    ];
+    ].filter(isShown);
+}
+
+function isShown(element: Element): boolean {
+    return element.getClientRects().length > 0;
 }
 
 async function returnTo(place: Place): Promise<void> {
