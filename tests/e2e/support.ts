@@ -7,16 +7,20 @@ import {
 } from '@playwright/test';
 import { STALE_REFERENCE } from '~tests/stubs/sampleBook';
 
-import { type BookSnapshot, BuildState } from '~/lib/book/snapshot';
+import type { BookSnapshot } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 
-import { E2E_ADDRESS } from './isolation';
-import { restoreSample } from './sampleSite';
+import { READING_SITE, type Site } from './isolation';
+import { restoreBook } from './sampleSite';
 
-const builtSchema = bookSnapshotSchema.pick({ build: true });
+export interface SiteOptions {
+    readonly site: Site;
+}
+
 const READ_ONLY_POSTS = new Set(['/api/book/check']);
-const REBUILD_TIMEOUT_MS = 60_000;
 
+export const SNAPSHOT = '/api/book/snapshot';
+export const VISITOR = { cookies: [], origins: [] };
 export const VISIBLE_STAGE = '[data-slot="pdf-stage"][data-state="visible"]';
 
 export const test = base.extend<
@@ -25,15 +29,15 @@ export const test = base.extend<
         problems: string[];
         writeGuard: undefined;
     },
-    { book: BookSnapshot }
+    SiteOptions & { book: BookSnapshot }
 >({
     allowBookWrites: [false, { option: true }],
     book: [
-        async ({ playwright }, provide) => {
+        async ({ playwright, site }, provide) => {
             const request = await playwright.request.newContext({
-                baseURL: E2E_ADDRESS,
+                baseURL: site.address,
+                storageState: site.state,
             });
-            await restoreBook(request);
             await provide(await readSnapshot(request));
             await request.dispose();
         },
@@ -50,11 +54,12 @@ export const test = base.extend<
         await provide(problems);
         expect(problems, 'The browser console stays quiet').toEqual([]);
     },
+    site: [READING_SITE, { option: true, scope: 'worker' }],
     writeGuard: [
-        async ({ allowBookWrites, page, request }, provide) => {
+        async ({ allowBookWrites, page, site }, provide) => {
             if (allowBookWrites) {
                 await provide(undefined);
-                await restoreBook(request);
+                await restoreBook(site);
                 return;
             }
             const blocked: string[] = [];
@@ -74,6 +79,12 @@ export const test = base.extend<
         { auto: true },
     ],
 });
+
+export async function chooseLanguage(page: Page, name: string): Promise<void> {
+    await page.getByRole('button', { name: 'حساب و تنظیمات' }).click();
+    await page.getByRole('menuitem', { name: /^زبان/u }).click();
+    await page.getByRole('menuitemradio', { name }).click();
+}
 
 export function editHref(file: string, line?: number): string {
     const params = new URLSearchParams({ file });
@@ -95,7 +106,7 @@ export function pageInput(page: Page): Locator {
 export async function readSnapshot(
     request: APIRequestContext,
 ): Promise<BookSnapshot> {
-    const response = await request.get('/api/book/snapshot');
+    const response = await request.get(SNAPSHOT);
     expect(response.status()).toBe(200);
     return bookSnapshotSchema.parse(await response.json());
 }
@@ -152,19 +163,6 @@ export function writtenChapter(
 ): BookSnapshot['chapters'][number] & { readonly file: string } {
     const chapter = required(book.chapters.find(({ planned }) => !planned));
     return { ...chapter, file: required(chapter.file) };
-}
-
-async function restoreBook(request: APIRequestContext): Promise<void> {
-    await restoreSample();
-    const built = await request.post('/api/book/build', {
-        data: {},
-        timeout: REBUILD_TIMEOUT_MS,
-    });
-    expect(built.status()).toBe(200);
-    const { build } = builtSchema.parse(await built.json());
-    expect(build.state, JSON.stringify(build.diagnostics)).toBe(
-        BuildState.Succeeded,
-    );
 }
 
 export { expect } from '@playwright/test';

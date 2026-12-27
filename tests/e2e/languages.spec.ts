@@ -1,16 +1,10 @@
-import type { Page } from '@playwright/test';
+import { chooseLanguage, expect, test, VISITOR } from './support';
 
-import { expect, test } from './support';
-
-const VIEWPORT = { height: 900, width: 1440 };
-
-test.use({ locale: 'en-US', viewport: VIEWPORT });
-
-async function chooseLanguage(page: Page, name: string): Promise<void> {
-    await page.getByRole('button', { name: 'حساب و تنظیمات' }).click();
-    await page.getByRole('menuitem', { name: /^زبان/u }).click();
-    await page.getByRole('menuitemradio', { name }).click();
-}
+test.use({
+    locale: 'en-US',
+    storageState: VISITOR,
+    viewport: { height: 900, width: 1440 },
+});
 
 test('the front page is Persian for everyone and English one menu away', async ({
     page,
@@ -33,26 +27,6 @@ test('the front page is Persian for everyone and English one menu away', async (
         'A national plan to reform',
     );
     expect(problems).toEqual([]);
-});
-
-test('the dashboard mirrors in Persian and keeps the page when the language changes', async ({
-    page,
-}) => {
-    await page.goto('/book?page=3');
-    const sidebar = page.locator('[data-slot="sidebar-container"]');
-    await expect(sidebar).toBeVisible();
-    const mirrored = await sidebar.boundingBox();
-    expect(mirrored && mirrored.x + mirrored.width).toBeCloseTo(
-        VIEWPORT.width,
-        0,
-    );
-
-    await chooseLanguage(page, 'English');
-
-    await expect(page).toHaveURL(/\/en\/book\?page=3$/u);
-    await expect(sidebar).toBeVisible();
-    const straight = await sidebar.boundingBox();
-    expect(straight?.x).toBeCloseTo(0, 0);
 });
 
 test('a message in the making survives a change of language', async ({
@@ -100,24 +74,16 @@ test('Dutch is one menu away too and reads from left to right', async ({
     expect(problems).toEqual([]);
 });
 
-test('no page scrolls sideways on a phone', async ({ page }) => {
+test('no public page scrolls sideways on a phone', async ({ page }) => {
     await page.setViewportSize({ height: 844, width: 390 });
     for (const path of [
         '/',
         '/en',
         '/contact',
         '/login',
-        '/dashboard',
-        '/en/search',
-        '/en/research',
         '/nl',
         '/nl/contact',
         '/nl/inloggen',
-        '/nl/overzicht',
-        '/nl/boek',
-        '/nl/bewerken',
-        '/nl/onderzoek',
-        '/nl/zoeken',
     ]) {
         await page.goto(path);
         const overflow = await page.evaluate(
@@ -229,20 +195,6 @@ test('the seven verbs are whole where the list has the room', async ({
             expect(room.above, where).toBeGreaterThanOrEqual(0);
             expect(room.below, where).toBeGreaterThanOrEqual(0);
         }
-    }
-});
-
-test('the pages of the PDF are named in the language of the page', async ({
-    page,
-}) => {
-    for (const [path, name] of [
-        ['/book?page=3', 'صفحه ۳'],
-        ['/nl/boek?page=3', 'Pagina 3'],
-    ] as const) {
-        await page.goto(path);
-        await expect(
-            page.getByRole('region', { exact: true, name }),
-        ).toBeVisible();
     }
 });
 

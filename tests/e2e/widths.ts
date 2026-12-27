@@ -1,13 +1,11 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './support';
+import { expect, test, VISITOR } from './support';
 
 const HEIGHT = 900;
 const WIDTHS = [640, 768, 900, 1024, 1100, 1280];
-const PAGES = [
-    '/nl',
-    '/nl/contact',
-    '/nl/inloggen',
+const PUBLIC_PAGES = ['/nl', '/nl/contact', '/nl/inloggen'];
+const PRIVATE_PAGES = [
     '/nl/overzicht',
     '/nl/boek',
     '/nl/bewerken',
@@ -19,35 +17,11 @@ const softly = expect.configure({ soft: true });
 export function tryWidths(letters: number): void {
     test.use({ viewport: { height: HEIGHT, width: 1280 } });
 
-    for (const path of PAGES) {
-        test(`${path} has room for its columns with letters of ${String(letters)} pixels`, async ({
-            page,
-        }) => {
-            test.slow();
-            await page.emulateMedia({ reducedMotion: 'reduce' });
-            await page.goto(path);
-            await expect(page.locator('main')).toBeVisible();
-            await expect(page.locator('main .appear-late')).toHaveCount(0);
-            await expect(page.locator('html')).toHaveCSS(
-                'font-size',
-                `${String(letters)}px`,
-            );
-            for (const width of WIDTHS) {
-                await page.setViewportSize({ height: HEIGHT, width });
-                const where = `${path} at ${String(width)}`;
-                await softly
-                    .poll(() => pushedOut(page), {
-                        message: `Too wide: ${where}`,
-                    })
-                    .toBe(0);
-                await softly
-                    .poll(() => textsOverEachOther(page), {
-                        message: `Texts over each other: ${where}`,
-                    })
-                    .toEqual([]);
-            }
-        });
-    }
+    test.describe('for a visitor', () => {
+        test.use({ storageState: VISITOR });
+        for (const path of PUBLIC_PAGES) tryPage(path, letters);
+    });
+    for (const path of PRIVATE_PAGES) tryPage(path, letters);
 }
 
 function pushedOut(page: Page): Promise<number> {
@@ -149,5 +123,35 @@ function textsOverEachOther(page: Page): Promise<string[]> {
             }
         }
         return [...found];
+    });
+}
+
+function tryPage(path: string, letters: number): void {
+    test(`${path} has room for its columns with letters of ${String(letters)} pixels`, async ({
+        page,
+    }) => {
+        test.slow();
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto(path);
+        await expect(page.locator('main')).toBeVisible();
+        await expect(page.locator('main .appear-late')).toHaveCount(0);
+        await expect(page.locator('html')).toHaveCSS(
+            'font-size',
+            `${String(letters)}px`,
+        );
+        for (const width of WIDTHS) {
+            await page.setViewportSize({ height: HEIGHT, width });
+            const where = `${path} at ${String(width)}`;
+            await softly
+                .poll(() => pushedOut(page), {
+                    message: `Too wide: ${where}`,
+                })
+                .toBe(0);
+            await softly
+                .poll(() => textsOverEachOther(page), {
+                    message: `Texts over each other: ${where}`,
+                })
+                .toEqual([]);
+        }
     });
 }
