@@ -149,14 +149,19 @@ test('a dashboard page shows its shape before the server answers', async ({
     ).toBeVisible();
 });
 
-test('a missing page of the dashboard keeps its 404', async ({ page }) => {
+test('a missing page of the dashboard says so inside the dashboard', async ({ page }) => {
     await page.goto('/en/login');
     await logIn(page);
     await expect(page).toHaveURL(/\/en\/dashboard$/u);
 
-    const response = await page.goto('/en/book/nowhere');
+    await page.goto('/en/book/nowhere');
 
-    expect(response?.status()).toBe(404);
+    await expect(
+        page.getByRole('main').getByText('This page does not exist'),
+    ).toBeVisible();
+    await expect(
+        page.locator('[data-slot="sidebar-container"]'),
+    ).toBeVisible();
 });
 
 for (const { address, tree } of [
@@ -275,3 +280,53 @@ for (const { address, home } of [
         ).toHaveAttribute('href', home);
     });
 }
+
+test('the public pages name the address of the site, not of the build', async ({
+    page,
+}) => {
+    await page.goto('/en/contact');
+
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        `${HOSTED_ADDRESS}/en/contact`,
+    );
+    await page.goto('/en');
+    await expect(page.getByRole('main').locator('#plan')).toBeVisible();
+});
+
+test('an address that does not exist answers with 404', async ({ page }) => {
+    const response = await page.goto('/en/nowhere');
+
+    expect(response?.status()).toBe(404);
+});
+
+test('a member who opens the login goes on to the dashboard', async ({
+    page,
+}) => {
+    await page.goto('/en/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+
+    await page.goto('/en/login');
+
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+});
+
+test('the drawing of the front page is there again after a visit elsewhere', async ({
+    page,
+}) => {
+    const problems: string[] = [];
+    page.on('pageerror', (error) => {
+        problems.push(error.message);
+    });
+    await page.goto('/en');
+    const drawing = page.locator('canvas.front-canvas[data-ready]');
+    await expect(drawing).toBeAttached();
+    await page.locator('header a[href="/en/contact"]').click();
+    await expect(page).toHaveURL(/\/en\/contact$/u);
+
+    await page.goBack();
+
+    await expect(drawing).toBeVisible();
+    expect(problems).toEqual([]);
+});

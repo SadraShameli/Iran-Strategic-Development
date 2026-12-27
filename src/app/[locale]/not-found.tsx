@@ -6,7 +6,5 @@ export { missingMetadata as generateMetadata } from '~/app/[locale]/missingMetad
 
 export default async function MissingPage() {
     const t = await getTranslations('common.problem');
-    return (
-        <PublicProblem hint={t('missingHint')} title={t('missingTitle')} />
-    );
+    return <PublicProblem hint={t('missingHint')} title={t('missingTitle')} />;
 }
