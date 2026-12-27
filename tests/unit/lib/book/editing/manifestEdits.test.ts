@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 
 import {
     alreadyWritten,
@@ -9,14 +10,22 @@ import {
 } from '~/lib/book/editing/editRefusals';
 import {
     attachFile,
+    fillTranslations,
     insertEntry,
+    type ListedEntry,
     moveEntry,
+    newManifest,
     removeEntry,
     renameEntry,
+    withoutTranslations,
 } from '~/lib/book/editing/manifestEdits';
-import { PlacementPosition } from '~/lib/book/editing/structureEdits';
+import {
+    type EntryRef,
+    PlacementPosition,
+} from '~/lib/book/editing/structureEdits';
 import { manifestChapters, parseManifest } from '~/lib/book/manifest';
 import { EntryKind } from '~/lib/book/snapshot';
+import type { Translations } from '~/lib/book/translations';
 
 const BOOK = `title: کتاب
 firstChapter: 0
@@ -290,5 +299,244 @@ describe('attachFile', () => {
             ),
             ok: false,
         });
+    });
+});
+
+describe('translated names', () => {
+    const SIX = '    - chapters/six.md\n';
+    const SIX_IN_ENGLISH =
+        '    - file: chapters/six.md\n      titles:\n          en: Six\n';
+
+    function renamed(
+        text: string,
+        ref: EntryRef,
+        names: Parameters<typeof renameEntry>[2],
+    ): string {
+        return edited(renameEntry(text, ref, names));
+    }
+
+    it('make a mapping of a written chapter, and a plain file name of it again', () => {
+        const translated = renamed(BOOK, chapter(3), { titles: { en: 'Six' } });
+
+        expect(translated).toBe(BOOK.replace(SIX, SIX_IN_ENGLISH));
+        expect(renamed(translated, chapter(3), { titles: {} })).toBe(BOOK);
+    });
+
+    it('stand right after the name they translate', () => {
+        const text = renamed(
+            renamed(BOOK, part(1), { titles: { en: 'One', nl: 'Een' } }),
+            firstNote(),
+            { labels: { en: 'Method' }, titles: { nl: 'Van grond tot pot' } },
+        );
+
+        expect(text).toContain(
+            `    - part: بخش یک
+      titles:
+          en: One
+          nl: Een
+      chapters:
+          - planned: اول
+`,
+        );
+        expect(text).toContain(
+            `    - note: یادداشت روش
+      labels:
+          en: Method
+      planned: از خاک تا گلدان
+      titles:
+          nl: Van grond tot pot
+`,
+        );
+    });
+
+    it('keep the note of the maintainer above a chapter', () => {
+        const book = BOOK.replace(SIX, `    # مهم\n${SIX}`);
+        const translated = renamed(book, chapter(3), { titles: { en: 'Six' } });
+
+        expect(translated).toBe(book.replace(SIX, SIX_IN_ENGLISH));
+        expect(renamed(translated, chapter(3), { titles: {} })).toBe(book);
+    });
+
+    it('come with a new entry', () => {
+        const end = { position: PlacementPosition.End } as const;
+        const titles = { en: 'New', nl: ' ' };
+        const text = [
+            { file: 'new.md', kind: EntryKind.Chapter, title: 'تازه', titles },
+            { kind: EntryKind.Part, title: 'بخش تازه', titles },
+            {
+                kind: EntryKind.Note,
+                label: 'یادداشت',
+                labels: { nl: 'Notitie' },
+                title: 'پایان',
+                titles,
+            },
+        ].reduce<string>(
+            (book, entry) =>
+                edited(insertEntry(book, entry as ListedEntry, end)),
+            BOOK,
+        );
+
+        expect(text.slice(BOOK.length)).toBe(`    - file: new.md
+      titles:
+          en: New
+    - part: بخش تازه
+      titles:
+          en: New
+      chapters: []
+    - note: یادداشت
+      labels:
+          nl: Notitie
+      planned: پایان
+      titles:
+          en: New
+`);
+    });
+
+    it('go along when an entry moves or is written', () => {
+        const planned = renamed(BOOK, chapter(0), {
+            titles: { en: 'Foundations' },
+        });
+        const moved = edited(
+            moveEntry(planned, chapter(0), {
+                part: 2,
+                position: PlacementPosition.End,
+            }),
+        );
+        const written = edited(
+            attachFile(planned, chapter(0), 'foundations.md'),
+        );
+
+        expect(moved).toContain(
+            `          - planned: مبانی
+            titles:
+                en: Foundations
+`,
+        );
+        expect(written).toContain(
+            `    - file: foundations.md
+      titles:
+          en: Foundations
+`,
+        );
+    });
+
+    it('start with the book itself', () => {
+        expect(newManifest({ title: 'باغ' }, 'soil.md')).toBe(
+            'title: باغ\nfirstChapter: 0\ncontents:\n    - soil.md\n',
+        );
+        expect(
+            newManifest({ title: 'باغ', titles: { en: 'Garden' } }, 'soil.md', {
+                nl: 'Grond',
+            }),
+        ).toBe(`title: باغ
+titles:
+    en: Garden
+firstChapter: 0
+contents:
+    - file: soil.md
+      titles:
+          nl: Grond
+`);
+    });
+});
+
+describe('fillTranslations', () => {
+    const BOTH = { en: 'English', nl: 'Nederlands' };
+    const TITLES = new Map([
+        ['chapters/six.md', 'شش'],
+        ['part-1/one.md', 'یک'],
+    ]);
+
+    function translated(names: readonly string[]) {
+        const known: Record<string, Translations> = {};
+        for (const name of names) known[name] = BOTH;
+        return known;
+    }
+
+    function filled(text: string, known: Record<string, Translations>) {
+        const result = fillTranslations(
+            text,
+            TITLES,
+            new Map(Object.entries(known)),
+        );
+        if (!result.ok) throw new Error(result.error);
+        return result;
+    }
+
+    it('fills every name of the book by its exact Persian text', () => {
+        const names = ['کتاب', 'مبانی', 'بخش یک', 'یک', 'یادداشت روش', 'شش'];
+        const result = filled(BOOK, translated([...names, 'شش ']));
+        const { manifest } = parseManifest(result.text, 'book.yml');
+
+        expect(new Set(result.filled)).toEqual(new Set(names));
+        expect(result.unused).toEqual(['شش ']);
+        expect(result.missing).toEqual(['اول', 'از خاک تا گلدان', 'بخش دو']);
+        expect(manifest?.titles).toEqual(BOTH);
+        expect(manifest?.entries[2]).toMatchObject({ labels: BOTH });
+        expect(manifest?.entries[3]).toMatchObject({
+            file: 'chapters/six.md',
+            titles: BOTH,
+        });
+    });
+
+    it('never replaces what the author typed', () => {
+        const typed = edited(
+            renameEntry(BOOK, chapter(3), { titles: { en: 'My six' } }),
+        );
+        const { filled: names, text } = filled(typed, { شش: BOTH });
+
+        expect(names).toEqual(['شش']);
+        expect(text).toContain('en: My six\n          nl: Nederlands\n');
+    });
+
+    it('changes nothing the second time', () => {
+        const first = filled(BOOK, { شش: BOTH });
+        const second = filled(first.text, { شش: BOTH });
+
+        expect(second.text).toBe(first.text);
+        expect(second.filled).toEqual([]);
+        expect(second.kept).toEqual(['شش']);
+    });
+
+    it('refuses a book whose order has a mistake', () => {
+        expect(
+            fillTranslations('title: 5', new Map(), new Map()),
+        ).toMatchObject({ ok: false });
+    });
+});
+
+describe('withoutTranslations', () => {
+    it('gives the typesetter the book as it would be without translations', () => {
+        const names = new Map([
+            ['chapters/six.md', 'شش'],
+            ['part-1/one.md', 'یک'],
+        ]);
+        const every = [
+            'کتاب',
+            'مبانی',
+            'بخش یک',
+            'اول',
+            'یک',
+            'یادداشت روش',
+            'از خاک تا گلدان',
+            'شش',
+            'بخش دو',
+        ];
+        const translated = fillTranslations(
+            BOOK,
+            names,
+            new Map(every.map((name) => [name, { en: 'E', nl: 'N' }])),
+        );
+        if (!translated.ok) throw new Error(translated.error);
+
+        expect(translated.filled).toHaveLength(every.length);
+        expect(parse(translated.text)).not.toEqual(parse(BOOK));
+        expect(withoutTranslations(translated.text)).toBe(BOOK);
+    });
+
+    it('keeps the text of a book without translations letter for letter', () => {
+        const text = '\uFEFFtitle:   باغ\ncontents: [ a.md,b.md ]\n\n# پایان';
+
+        expect(withoutTranslations(text)).toBe(text);
     });
 });

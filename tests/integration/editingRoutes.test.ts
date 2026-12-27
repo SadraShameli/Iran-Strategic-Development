@@ -416,7 +416,18 @@ describe.skipIf(!isDockerReady)('the editing routes on the hosted site', () => {
                 send('start', 'POST', { ...NAMES, title: ' ' }),
             );
 
+            const wronglyTranslated = await Promise.all(
+                [{ fa: 'باغ' }, { en: ' ' }, { de: 'Garten' }].map((titles) =>
+                    routes.startBook(
+                        send('start', 'POST', { ...NAMES, titles }),
+                    ),
+                ),
+            );
+
             expect([second.status, nameless.status]).toEqual([409, 400]);
+            expect(wronglyTranslated.map(({ status }) => status)).toEqual([
+                400, 400, 400,
+            ]);
             expect(requestBuild).not.toHaveBeenCalled();
         });
     });

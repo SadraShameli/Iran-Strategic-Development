@@ -7,6 +7,7 @@ import {
     EntryKind,
     SNAPSHOT_SCHEMA_VERSION,
 } from '~/lib/book/snapshot';
+import { Locale } from '~/lib/i18n/Locale';
 
 const pageNumber = z.number().int().positive();
 const count = z.number().int().nonnegative();
@@ -61,9 +62,18 @@ const checkSchema = z.object({
     severity: z.enum(Severity),
 });
 
+const translationsSchema = z
+    .object({
+        [Locale.Dutch]: z.string().min(1).optional(),
+        [Locale.English]: z.string().min(1).optional(),
+        [Locale.Persian]: z.string().optional(),
+    })
+    .optional();
+
 const chapterSchema = z.object({
     file: z.string().min(1).optional(),
     label: z.string().min(1),
+    labels: translationsSchema,
     modifiedAt: timestamp.optional(),
     number: chapterNumber,
     pages: pageRangeSchema,
@@ -71,18 +81,21 @@ const chapterSchema = z.object({
     planned: z.boolean(),
     sections: z.array(sectionSchema),
     title: z.string(),
+    titles: translationsSchema,
     words: count,
 });
 
 const noteSchema = z.object({
     file: z.string().min(1).optional(),
     label: z.string().min(1),
+    labels: translationsSchema,
     modifiedAt: timestamp.optional(),
     number: pageNumber,
     pages: pageRangeSchema,
     planned: z.boolean(),
     sections: z.array(sectionSchema),
     title: z.string(),
+    titles: translationsSchema,
     words: count,
 });
 
@@ -93,9 +106,11 @@ const entrySchema = z.object({
 
 const partSchema = z.object({
     label: z.string().min(1),
+    labels: translationsSchema,
     number: pageNumber,
     page: pageNumber,
     title: z.string().min(1),
+    titles: translationsSchema,
 });
 
 const blockSchema = z
@@ -117,8 +132,11 @@ const bookInfoSchema = z.object({
     pageCount: count,
     pageLabels: z.array(z.string()),
     subtitle: z.string().min(1).optional(),
+    subtitles: translationsSchema,
     title: z.string(),
+    titles: translationsSchema,
     volume: z.string().min(1).optional(),
+    volumes: translationsSchema,
 });
 
 const statsSchema = z.object({

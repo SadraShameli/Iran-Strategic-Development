@@ -15,7 +15,12 @@ import {
     MANIFEST_FILE,
 } from '~/lib/book/editing/contentPath';
 import { type ChangeSummary, changeSummary } from '~/lib/book/editing/diffRows';
-import { parseManifest, writtenEntries } from '~/lib/book/manifest';
+import {
+    parseManifest,
+    type WrittenChapter,
+    writtenEntries,
+    type WrittenNote,
+} from '~/lib/book/manifest';
 import { headingTitle } from '~/lib/book/markdown';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import { EntryKind } from '~/lib/book/snapshot';
@@ -105,30 +110,6 @@ export class BookHistory {
         return row?.text ?? null;
     }
 
-    async #lastNoteLabel(file: string): Promise<null | string> {
-        for (let skipped = 0; ; skipped += 1) {
-            const [row] = await this.database
-                .select({ text: bookRevisions.text })
-                .from(bookRevisions)
-                .where(
-                    and(
-                        eq(bookRevisions.path, MANIFEST_FILE),
-                        sql`strpos(${bookRevisions.text}, ${file}) > 0`,
-                    ),
-                )
-                .orderBy(desc(bookRevisions.createdAt))
-                .limit(1)
-                .offset(skipped);
-            if (row === undefined) return null;
-            const entry = listedIn(row.text ?? '').find(
-                (candidate) => candidate.file === file,
-            );
-            if (entry !== undefined) {
-                return entry.kind === EntryKind.Note ? entry.label : null;
-            }
-        }
-    }
-
     async #lastTexts(files: readonly string[]): Promise<NamedText[]> {
         return this.database
             .selectDistinctOn([bookRevisions.path], {
@@ -148,15 +129,15 @@ export class BookHistory {
     async #noteLabels(
         files: readonly string[],
     ): Promise<Record<string, string>> {
-        const labels = await Promise.all(
+        const listings = await Promise.all(
             files.map(async (file) => ({
+                entry: await this.lastListing(file),
                 file,
-                label: await this.#lastNoteLabel(insideBook(file)),
             })),
         );
         return Object.fromEntries(
-            labels.flatMap(({ file, label }) =>
-                label === null ? [] : [[file, label]],
+            listings.flatMap(({ entry, file }) =>
+                entry?.kind === EntryKind.Note ? [[file, entry.label]] : [],
             ),
         );
     }
@@ -200,6 +181,31 @@ export class BookHistory {
             this.#text(allowed, to),
         ]);
         return { after, before, file: allowed, from, to };
+    }
+
+    async lastListing(
+        file: string,
+    ): Promise<null | WrittenChapter | WrittenNote> {
+        const listed = insideBook(file);
+        for (let skipped = 0; ; skipped += 1) {
+            const [row] = await this.database
+                .select({ text: bookRevisions.text })
+                .from(bookRevisions)
+                .where(
+                    and(
+                        eq(bookRevisions.path, MANIFEST_FILE),
+                        sql`strpos(${bookRevisions.text}, ${listed}) > 0`,
+                    ),
+                )
+                .orderBy(desc(bookRevisions.createdAt))
+                .limit(1)
+                .offset(skipped);
+            if (row === undefined) return null;
+            const entry = listedIn(row.text ?? '').find(
+                (candidate) => candidate.file === listed,
+            );
+            if (entry !== undefined) return entry;
+        }
     }
 
     async looseTexts(

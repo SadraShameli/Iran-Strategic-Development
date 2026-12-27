@@ -24,7 +24,6 @@ import {
     attachFile,
     type EditResult,
     insertEntry,
-    type ListedEntry,
     moveEntry,
     newManifest,
     removeEntry,
@@ -55,6 +54,7 @@ import { headingTitle } from '~/lib/book/markdown';
 import type { NewBook } from '~/lib/book/newBook';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import { EntryKind } from '~/lib/book/snapshot';
+import { BookHistory } from '~/server/book/BookHistory';
 import {
     type ContentFile,
     ContentStore,
@@ -89,6 +89,7 @@ interface OpenManifest {
 class BookEdit {
     constructor(
         private readonly store: ContentStore,
+        private readonly history: BookHistory,
         private readonly author: string,
     ) {}
 
@@ -182,7 +183,7 @@ class BookEdit {
         if (entry.kind === EntryKind.Part || entry.write !== true) {
             return this.#save(
                 open.current,
-                insertEntry(open.current.text, plannedOf(entry), placement),
+                insertEntry(open.current.text, entry, placement),
             );
         }
         const file = await this.#fileFor(
@@ -191,17 +192,8 @@ class BookEdit {
             partOf(open.manifest, placement),
             entry.title,
         );
-        const written: ListedEntry =
-            entry.kind === EntryKind.Chapter
-                ? { file, kind: entry.kind, title: entry.title }
-                : {
-                      file,
-                      kind: entry.kind,
-                      label: entry.label,
-                      title: entry.title,
-                  };
         return this.#create(open, file, entry.title, (text) =>
-            insertEntry(text, written, placement),
+            insertEntry(text, { ...entry, file }, placement),
         );
     }
 
@@ -234,13 +226,23 @@ class BookEdit {
         );
         if (isListed) return invalid(alreadyListed(stored.file));
         const title = headingTitle(stored.text) ?? listed;
+        const earlier = await this.history.lastListing(stored.file);
+        const text = { file: listed, title, titles: earlier?.titles };
+        const noteLabel = label ?? title;
+        const hasSameLabel =
+            earlier?.kind === EntryKind.Note && earlier.label === noteLabel;
         return this.#save(
             open.current,
             insertEntry(
                 open.current.text,
                 kind === EntryKind.Note
-                    ? { file: listed, kind, label: label ?? title, title }
-                    : { file: listed, kind, title },
+                    ? {
+                          ...text,
+                          kind,
+                          label: noteLabel,
+                          labels: hasSameLabel ? earlier.labels : undefined,
+                      }
+                    : { ...text, kind },
                 placement,
             ),
         );
@@ -257,13 +259,18 @@ class BookEdit {
                 renameEntry(open.current.text, operation.entry, operation),
             );
         }
-        const labelled =
-            operation.label === undefined
-                ? null
-                : renameEntry(open.current.text, operation.entry, {
-                      label: operation.label,
-                  });
-        if (labelled !== null && !labelled.ok) return invalid(labelled);
+        const { label, labels, titles } = operation;
+        const isListedAnew = [label, labels, titles].some(
+            (names) => names !== undefined,
+        );
+        const listed = isListedAnew
+            ? renameEntry(open.current.text, operation.entry, {
+                  label,
+                  labels,
+                  titles,
+              })
+            : null;
+        if (listed !== null && !listed.ok) return invalid(listed);
         const repoFile = `${CONTENT_DIRECTORY}/${file}`;
         const chapter = await this.store.read(repoFile);
         if (chapter === null) return invalid(fileMissing(repoFile));
@@ -277,12 +284,12 @@ class BookEdit {
             return conflict(fileChanged(repoFile), open.current.sha256);
         }
         const outcome =
-            labelled === null
+            listed === null
                 ? {
                       manifestSha: open.current.sha256,
                       status: EditStatus.Saved as const,
                   }
-                : await this.#save(open.current, labelled);
+                : await this.#save(open.current, listed);
         return outcome.status === EditStatus.Saved
             ? {
                   ...outcome,
@@ -358,7 +365,12 @@ class BookEdit {
         return isTooLate ? invalid(undoTooLate()) : open;
     }
 
-    async startBook({ chapter, title }: NewBook): Promise<EditOutcome> {
+    async startBook({
+        chapter,
+        chapterTitles,
+        title,
+        titles,
+    }: NewBook): Promise<EditOutcome> {
         const existing = await this.store.lock(MANIFEST_FILE);
         if (existing !== null) {
             return conflict(manifestChanged(), existing.sha256);
@@ -373,7 +385,7 @@ class BookEdit {
         const change = { author: this.author, kind: RevisionKind.Created };
         const manifest = await this.store.write(
             MANIFEST_FILE,
-            newManifest(title, file),
+            newManifest({ title, titles }, file, chapterTitles),
             null,
             change,
         );
@@ -433,7 +445,11 @@ export class BookEditor {
         try {
             return await this.database.transaction(async (transaction) => {
                 const outcome = await work(
-                    new BookEdit(new ContentStore(transaction), author),
+                    new BookEdit(
+                        new ContentStore(transaction),
+                        new BookHistory(transaction),
+                        author,
+                    ),
                 );
                 if (outcome.status === EditStatus.Saved) return outcome;
                 throw new RefusedEdit(outcome);
@@ -537,20 +553,6 @@ function plannedEntryOf(
         part: entry.kind === EntryKind.Chapter ? entry.part : null,
         title: entry.title,
     };
-}
-
-function plannedOf(entry: NewEntry): ListedEntry {
-    switch (entry.kind) {
-        case EntryKind.Chapter: {
-            return { kind: entry.kind, title: entry.title };
-        }
-        case EntryKind.Note: {
-            return { kind: entry.kind, label: entry.label, title: entry.title };
-        }
-        case EntryKind.Part: {
-            return { kind: entry.kind, title: entry.title };
-        }
-    }
 }
 
 function referenceOf(operation: StructureOperation): EntryRef | null {
