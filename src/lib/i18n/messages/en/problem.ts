@@ -6,6 +6,8 @@ export const problemMessages = {
     missingHint:
         'The address may have changed, or the page may never have existed.',
     missingTitle: 'This page does not exist',
+    offline:
+        'There is no connection. This page tries again by itself when it is back.',
     overview: 'Go to the overview',
     retry: 'Try again',
 };

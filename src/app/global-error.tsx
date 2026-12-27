@@ -9,6 +9,7 @@ import { geist } from '~/app/fonts';
 import { Logo } from '~/components/brand/Logo';
 import { Button } from '~/components/ui/button';
 import { type PageError, useErrorNumber } from '~/hooks/useErrorNumber';
+import { useRetry } from '~/hooks/useRetry';
 import { directionOf, Locale } from '~/lib/i18n/Locale';
 import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
 import { problemMessages } from '~/lib/i18n/messages/en/problem';
@@ -26,6 +27,7 @@ export default function BrokenSite({
     retry,
 }: Readonly<{ error: PageError; retry: () => void }>) {
     const number = useErrorNumber(error);
+    const { isWaiting, tryAgain } = useRetry(retry);
     const { locale } = splitLocale(usePathname());
     const texts = TEXTS[locale];
     return (
@@ -47,8 +49,11 @@ export default function BrokenSite({
                         <h1 className="text-3xl/snug font-medium text-balance lg:text-5xl/snug">
                             {texts.errorTitle}
                         </h1>
-                        <p className="text-lg/loose text-balance text-muted-foreground">
-                            {texts.errorHint}
+                        <p
+                            className="text-lg/loose text-balance text-muted-foreground"
+                            role="status"
+                        >
+                            {isWaiting ? texts.offline : texts.errorHint}
                         </p>
                         {number === null ? null : (
                             <p className="text-sm text-muted-foreground">
@@ -56,7 +61,7 @@ export default function BrokenSite({
                             </p>
                         )}
                         <div className="mt-5 flex flex-wrap justify-center gap-3">
-                            <Button onClick={retry} size="pill">
+                            <Button onClick={tryAgain} size="pill">
                                 {texts.retry}
                             </Button>
                             <Button asChild size="pill" variant="outline">

@@ -9,6 +9,8 @@ export const persianProblemMessages: Translated<typeof problemMessages> = {
     home: 'رفتن به صفحه اصلی',
     missingHint: 'شاید نشانی آن عوض شده یا چنین صفحه‌ای هرگز وجود نداشته است.',
     missingTitle: 'این صفحه وجود ندارد',
+    offline:
+        'ارتباط قطع است. وقتی دوباره برقرار شود، این صفحه خودش دوباره تلاش می‌کند.',
     overview: 'رفتن به نمای کلی',
     retry: 'تلاش دوباره',
 };

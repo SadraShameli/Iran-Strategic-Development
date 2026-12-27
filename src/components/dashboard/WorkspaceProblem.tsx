@@ -40,7 +40,7 @@ export function WorkspaceProblem({
                 <EmptyTitle>
                     <h2>{title}</h2>
                 </EmptyTitle>
-                <EmptyDescription>{hint}</EmptyDescription>
+                <EmptyDescription role="status">{hint}</EmptyDescription>
                 {number === null ? null : <ErrorNumber number={number} />}
             </EmptyHeader>
             <EmptyContent className="flex-row flex-wrap justify-center gap-2">

@@ -45,7 +45,9 @@ export function PublicProblem({
                 <PublicHeading>
                     <span className="text-foreground">{title}</span>
                 </PublicHeading>
-                <PublicLead>{hint}</PublicLead>
+                <PublicLead>
+                    <span role="status">{hint}</span>
+                </PublicLead>
                 {number === null ? null : <ErrorNumber number={number} />}
                 <div className="mt-9 flex flex-wrap gap-3">
                     {onRetry ? (

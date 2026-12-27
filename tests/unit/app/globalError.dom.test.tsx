@@ -1,7 +1,10 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 import BrokenSite from '~/app/global-error';
+import { problemMessages } from '~/lib/i18n/messages/en/problem';
 
 const address = vi.hoisted(() => ({ pathname: '/' }));
 
@@ -9,6 +12,8 @@ vi.mock('next/navigation', () => ({ usePathname: () => address.pathname }));
 vi.mock('~/app/fonts', () => ({
     geist: { variable: 'geist' },
 }));
+
+const BROKEN = Object.assign(new Error('gone'), { digest: '4521' });
 
 describe('the page for a broken site', () => {
     it.each([
@@ -20,10 +25,7 @@ describe('the page for a broken site', () => {
         (pathname, language, direction, title, retry, home) => {
             address.pathname = pathname;
             const markup = renderToStaticMarkup(
-                <BrokenSite
-                    error={Object.assign(new Error('gone'), { digest: '4521' })}
-                    retry={vi.fn()}
-                />,
+                <BrokenSite error={BROKEN} retry={vi.fn()} />,
             );
             const page = new DOMParser().parseFromString(markup, 'text/html');
             const [opening = ''] = /<html[^>]*>/u.exec(markup) ?? [];
@@ -36,4 +38,33 @@ describe('the page for a broken site', () => {
             expect(page.querySelector('main')?.textContent).toContain('4521');
         },
     );
+
+    it('waits for the connection before it tries again', () => {
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        address.pathname = '/en';
+        const isOnline = vi.spyOn(navigator, 'onLine', 'get');
+        const retry = vi.fn();
+        const root = createRoot(document);
+        act(() => {
+            root.render(<BrokenSite error={BROKEN} retry={retry} />);
+        });
+
+        isOnline.mockReturnValue(false);
+        act(() => {
+            document.querySelector('button')?.click();
+        });
+        expect(document.querySelector('[role="status"]')?.textContent).toBe(
+            problemMessages.offline,
+        );
+        expect(retry).not.toHaveBeenCalled();
+
+        isOnline.mockReturnValue(true);
+        act(() => {
+            window.dispatchEvent(new Event('online'));
+        });
+        expect(retry).toHaveBeenCalledTimes(1);
+        act(() => {
+            root.unmount();
+        });
+    });
 });

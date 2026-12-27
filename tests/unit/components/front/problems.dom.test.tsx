@@ -1,3 +1,4 @@
+import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     click,
@@ -84,6 +85,72 @@ describe('pages for what went wrong', () => {
             view.unmount();
             view = undefined;
             expect(document.title).toBe('Overview');
+        },
+    );
+
+    describe.each([BrokenPage, BrokenWorkspacePage])(
+        'without a connection',
+        (Page) => {
+            const isOnline = vi.spyOn(navigator, 'onLine', 'get');
+
+            function comeOnline(): void {
+                isOnline.mockReturnValue(true);
+                act(() => {
+                    window.dispatchEvent(new Event('online'));
+                });
+            }
+
+            afterEach(() => {
+                isOnline.mockReset();
+            });
+
+            it.each(LOCALES)(
+                'stay, say so in %s and try once when it is back',
+                (locale) => {
+                    const retry = vi.fn();
+                    const t = textIn(locale, 'common.problem');
+                    isOnline.mockReturnValue(false);
+                    view = mount(
+                        <Page error={BROKEN_ON_SERVER} retry={retry} />,
+                        locale,
+                    );
+                    const said = () =>
+                        textOf(
+                            view?.container.querySelector('[role="status"]') ??
+                                null,
+                        );
+                    const button = view.container.querySelector(
+                        ':scope :is([data-slot="empty"], main) button',
+                    );
+                    expect(said()).toBe(t('errorHint'));
+
+                    click(button);
+                    click(button);
+                    expect(said()).toBe(t('offline'));
+                    expect(retry).not.toHaveBeenCalled();
+
+                    comeOnline();
+                    comeOnline();
+                    expect(said()).toBe(t('errorHint'));
+                    expect(retry).toHaveBeenCalledTimes(1);
+                },
+            );
+
+            it('forget it when the page is left', () => {
+                const retry = vi.fn();
+                isOnline.mockReturnValue(false);
+                view = mount(<Page error={BROKEN_ON_SERVER} retry={retry} />);
+                click(
+                    view.container.querySelector(
+                        ':scope :is([data-slot="empty"], main) button',
+                    ),
+                );
+                view.unmount();
+                view = undefined;
+
+                comeOnline();
+                expect(retry).not.toHaveBeenCalled();
+            });
         },
     );
 
