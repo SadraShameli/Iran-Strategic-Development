@@ -23,7 +23,7 @@ bun run dev
 
 The site starts without a book. Start a new one in the dashboard, or load an existing one with `bun run cli content import <folder>`. This loads a folder with `book/` (`book.yml` and the chapters), `research/` (`INDEX.md` and the documents), or both. It never replaces a book or research documents that are already in the database unless you add `--yes`; `--dry-run` shows what would change.
 
-The dashboard at `http://localhost:3000/dashboard` needs no login under `bun run dev`. Anyone on the local network can open it too and so read and change the book; `bun run dev --hostname 127.0.0.1` limits it to your own computer. The PDFs are written to a folder in the system's temporary directory; set `BOOK_OUTPUT_DIRECTORY` to choose another one, and `SOURCE_DATE_EPOCH` for a reproducible PDF timestamp.
+The dashboard at `http://localhost:3000/dashboard` needs no login under `bun run dev`. Anyone on the local network can open it too and so read and change the book; `bun run dev --hostname localhost` limits it to your own computer. The PDFs are written to a folder in the system's temporary directory; set `BOOK_OUTPUT_DIRECTORY` to choose another one, and `SOURCE_DATE_EPOCH` for a reproducible PDF timestamp.
 
 ## Host on Dokploy
 

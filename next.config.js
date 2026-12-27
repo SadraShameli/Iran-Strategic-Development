@@ -2,14 +2,6 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 import './src/env.js';
 
-const PERSIAN_PAGES = [
-    { destination: '/fa', source: '/' },
-    {
-        destination: '/fa/:path',
-        source: String.raw`/:path((?!(?:en|fa|nl)(?:/|$)|api/|_next/|.*\..*).+)`,
-    },
-];
-
 const FILES = [
     {
         destination: '/fa/:path',
@@ -33,11 +25,7 @@ const config = {
         'next-server': ['**/node_modules/@img/**', '**/node_modules/sharp/**'],
     },
     poweredByHeader: false,
-    rewrites: () =>
-        Promise.resolve({
-            afterFiles: FILES,
-            beforeFiles: PERSIAN_PAGES,
-        }),
+    rewrites: () => Promise.resolve({ afterFiles: FILES }),
     ...(process.env.NEXT_STANDALONE === '1' && { output: 'standalone' }),
 };
 

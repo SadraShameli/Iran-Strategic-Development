@@ -40,10 +40,10 @@ vi.mock('~/app/api/research/library', () => ({
 vi.resetModules();
 const { getSession, SIGNED_IN } = await import('../../stubs/betterAuth');
 const PAGES = {
-    book: await import('~/app/[locale]/(dashboard)/book/page'),
-    edit: await import('~/app/[locale]/(dashboard)/edit/page'),
-    research: await import('~/app/[locale]/(dashboard)/research/page'),
-    search: await import('~/app/[locale]/(dashboard)/search/page'),
+    book: await import('~/app/[locale]/(dashboard)/book/(view)/page'),
+    edit: await import('~/app/[locale]/(dashboard)/edit/(view)/page'),
+    research: await import('~/app/[locale]/(dashboard)/research/(view)/page'),
+    search: await import('~/app/[locale]/(dashboard)/search/(view)/page'),
 };
 
 afterAll(() => {
