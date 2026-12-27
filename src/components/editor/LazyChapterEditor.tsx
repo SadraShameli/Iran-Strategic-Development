@@ -8,9 +8,9 @@ import { FailedFile } from '~/components/editor/UnopenedFile';
 export const LazyChapterEditor = dynamic(
     async () => {
         try {
-            const { ChapterEditor } =
-                await import('~/components/editor/ChapterEditor');
-            return ChapterEditor;
+            const { HydratedEditor } =
+                await import('~/components/editor/HydratedEditor');
+            return HydratedEditor;
         } catch {
             return UnloadedEditor;
         }
@@ -20,7 +20,7 @@ export const LazyChapterEditor = dynamic(
 
 export async function preloadChapterEditor(): Promise<void> {
     try {
-        await import('~/components/editor/ChapterEditor');
+        await import('~/components/editor/HydratedEditor');
     } catch {}
 }
 
