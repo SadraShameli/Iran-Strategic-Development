@@ -145,4 +145,38 @@ describe('useBookHistory', () => {
 
         expect(viewer.shown).toEqual([{ page: 4, top: 222 }]);
     });
+
+    it('returns to the saved place again in the viewer of a next visit', () => {
+        globalThis.history.replaceState(
+            { bookTarget: { page: 4, top: 222 } },
+            '',
+            '/book?page=4',
+        );
+        const mounted = render(new FakeViewer());
+        const next = new FakeViewer();
+
+        mounted.rerender(<Probe isReady={false} viewer={null} />);
+        mounted.rerender(<Probe isReady={false} viewer={next} />);
+        mounted.rerender(<Probe isReady viewer={next} />);
+
+        expect(next.shown).toEqual([{ page: 4, top: 222 }]);
+    });
+
+    it('leaves the other page alone when the browser goes back to it', () => {
+        const viewer = new FakeViewer();
+        const mounted = render(viewer);
+        mounted.container
+            .querySelector('[data-testid="scroller"]')
+            ?.dispatchEvent(new Event('scroll'));
+        const kept = { places: { 'book-search': 'kept' } };
+        globalThis.history.replaceState(kept, '', '/search?q=soil&page=2');
+
+        act(() => {
+            globalThis.dispatchEvent(new PopStateEvent('popstate'));
+            vi.advanceTimersByTime(SAVE_DELAY_MS);
+        });
+
+        expect(viewer.shown).toEqual([]);
+        expect(globalThis.history.state).toEqual(kept);
+    });
 });

@@ -62,14 +62,6 @@ export function ResearchView() {
         location.doc,
     );
 
-    useEffect(() => {
-        if (isSameSearch(location, written.current)) return;
-        written.current = { mode: location.mode, query: location.query };
-        setQuery(location.query);
-        setMode(location.mode);
-        setPanel(panelFor(location));
-    }, [location]);
-
     const addressWith = (next: Partial<ResearchLocation>): string =>
         localizedPath(hrefWith(researchHref({ ...location, ...next })), locale);
     const writeSearch = useEffectEvent((next: SettledSearch) => {
@@ -82,6 +74,14 @@ export function ResearchView() {
     useEffect(() => {
         writeSearch(search.settled);
     }, [search.settled]);
+
+    useEffect(() => {
+        if (isSameSearch(location, written.current)) return;
+        written.current = { mode: location.mode, query: location.query };
+        setQuery(location.query);
+        setMode(location.mode);
+        setPanel(panelFor(location));
+    }, [location]);
 
     const { doc } = location;
     const entry = list.documents.find(({ id }) => id === doc) ?? null;

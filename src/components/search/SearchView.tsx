@@ -51,6 +51,7 @@ export function SearchView() {
 
     useEffect(() => {
         const href = searchHref(debounced);
+        if (href === written.current) return;
         const address = localizedPath(href, locale);
         written.current = href;
         if (

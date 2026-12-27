@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 
 import { failureOf, type RequestFailure } from '~/lib/request/requestFailure';
 
@@ -36,8 +36,16 @@ export function useLoaded<T>(load: Load<T> | null): Reloadable<T> {
         setAttempt((current) => current + 1);
     }, []);
 
+    const isCurrent =
+        settled !== null &&
+        (load === null ||
+            (settled.load === load && settled.attempt === attempt));
+    const hasAnswer = useEffectEvent(
+        () => isCurrent && settled.loaded.state !== LoadState.Failed,
+    );
+
     useEffect(() => {
-        if (!load) return;
+        if (!load || hasAnswer()) return;
         const request = new AbortController();
         const settle = (loaded: Loaded<T>): void => {
             if (!request.signal.aborted) setSettled({ attempt, load, loaded });
@@ -61,9 +69,5 @@ export function useLoaded<T>(load: Load<T> | null): Reloadable<T> {
         };
     }, [attempt, load]);
 
-    const isCurrent =
-        settled !== null &&
-        (load === null ||
-            (settled.load === load && settled.attempt === attempt));
     return { ...(isCurrent ? settled.loaded : LOADING), reload };
 }

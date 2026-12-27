@@ -1,0 +1,89 @@
+import { expect, openBook, pageInput, test } from './support';
+
+const WORD = 'خاک';
+
+test('a search is as it was left after a look in the book', async ({
+    page,
+}) => {
+    const address = `/en/search?q=${encodeURIComponent(WORD)}&page=2&size=10`;
+    await page.setViewportSize({ height: 600, width: 1280 });
+    await page.goto(address);
+    const results = page.getByRole('listbox', { name: 'Search results' });
+    const hit = results.getByRole('option').nth(6);
+    await hit.scrollIntoViewIfNeeded();
+    await expect
+        .poll(() =>
+            page.evaluate(() => JSON.stringify(globalThis.history.state)),
+        )
+        .toContain('"book-search"');
+    const text = await hit.innerText();
+    const scrolled = await page.evaluate(() => globalThis.scrollY);
+    const searched = page.url();
+    expect(scrolled).toBeGreaterThan(0);
+
+    await hit.click();
+    await expect(page).toHaveURL(/\/en\/book\?page=\d+&q=/u);
+    await expect(
+        page
+            .getByRole('toolbar', { name: 'Search highlights' })
+            .getByText(/^\d+ of \d+$/u),
+    ).toBeVisible({ timeout: 45_000 });
+    const opened = await pageInput(page).inputValue();
+    await page.getByRole('button', { name: 'Next page' }).click();
+    await expect(pageInput(page)).not.toHaveValue(opened);
+    await expect(page).toHaveURL(
+        new RegExp(`page=${await pageInput(page).inputValue()}`, 'u'),
+    );
+    await page.goBack();
+
+    await expect(page).toHaveURL(searched);
+    await expect(
+        page.getByRole('combobox', { name: 'Search the book' }),
+    ).toHaveValue(WORD);
+    await expect(hit).toHaveText(text, { useInnerText: true });
+    await expect
+        .poll(async () =>
+            Math.abs(
+                (await page.evaluate(() => globalThis.scrollY)) - scrolled,
+            ),
+        )
+        .toBeLessThanOrEqual(2);
+    await page.waitForTimeout(1000);
+    expect(page.url()).toBe(searched);
+});
+
+test('the search in the sidebar starts with an empty field', async ({
+    page,
+}) => {
+    await page.goto(`/en/search?q=${encodeURIComponent(WORD)}`);
+    const field = page.getByRole('combobox', { name: 'Search the book' });
+    await expect(field).toHaveValue(WORD);
+    const pages = page.locator('[data-slot="sidebar-container"]');
+
+    await pages.getByRole('link', { exact: true, name: 'Overview' }).click();
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+    await pages.getByRole('link', { exact: true, name: 'Search' }).click();
+
+    await expect(page).toHaveURL(/\/en\/search$/u);
+    await expect(field).toHaveValue('');
+});
+
+test('the book draws its pages again after a look elsewhere', async ({
+    page,
+}) => {
+    await openBook(page, '?page=3');
+    await page
+        .locator('[data-slot="sidebar-container"]')
+        .getByRole('link', { exact: true, name: 'Overview' })
+        .click();
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+
+    await page.goBack();
+
+    await expect(
+        page.getByTestId('book-viewer').locator('.page canvas').first(),
+    ).toBeVisible({ timeout: 45_000 });
+    await expect(pageInput(page)).toHaveValue('3');
+    await page.getByRole('button', { name: 'Previous page' }).click();
+    await expect(pageInput(page)).toHaveValue('2');
+});
