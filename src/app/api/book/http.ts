@@ -4,6 +4,7 @@ import { PerBookRoot } from '~/app/api/book/PerBookRoot';
 import { SnapshotStore } from '~/server/book/SnapshotStore';
 
 const CLIENT_CLOSED_REQUEST = 499;
+const NEVER_KEPT = { 'Cache-Control': 'no-store' };
 const WEAK_PREFIX = /^W\//u;
 
 const stores = new PerBookRoot(() => SnapshotStore.open());
@@ -15,17 +16,12 @@ export function bookStore(): Promise<SnapshotStore> {
 export function errorResponse(
     status: number,
     message: string,
-    options: {
-        readonly cacheControl?: string;
-        readonly hasBody?: boolean;
-    } = {},
+    { hasBody = true }: { readonly hasBody?: boolean } = {},
 ): Response {
-    const headers = options.cacheControl
-        ? { 'Cache-Control': options.cacheControl }
-        : undefined;
-    return options.hasBody === false
-        ? new Response(null, { headers, status })
-        : Response.json({ error: message }, { headers, status });
+    const init = { headers: NEVER_KEPT, status };
+    return hasBody
+        ? Response.json({ error: message }, init)
+        : new Response(null, init);
 }
 
 export function isEtagMatch(request: Request, etag: string): boolean {
@@ -37,7 +33,10 @@ export function isEtagMatch(request: Request, etag: string): boolean {
 }
 
 export function leftResponse(): Response {
-    return new Response(null, { status: CLIENT_CLOSED_REQUEST });
+    return new Response(null, {
+        headers: NEVER_KEPT,
+        status: CLIENT_CLOSED_REQUEST,
+    });
 }
 
 function withoutWeakPrefix(tag: string): string {

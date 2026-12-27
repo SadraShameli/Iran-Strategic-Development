@@ -4,20 +4,18 @@ import { errorResponse, leftResponse } from '~/app/api/book/http';
 import { ResearchLibrary } from '~/server/book/ResearchLibrary';
 import { describeError } from '~/server/describeError';
 
-const NO_STORE = 'no-store';
-
 export const researchLibrary = new ResearchLibrary();
 
 export function badRequest(message: string): Response {
-    return errorResponse(400, message, { cacheControl: NO_STORE });
+    return errorResponse(400, message);
 }
 
 export function json(body: unknown): Response {
-    return Response.json(body, { headers: { 'Cache-Control': NO_STORE } });
+    return Response.json(body, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export function notFound(message: string): Response {
-    return errorResponse(404, message, { cacheControl: NO_STORE });
+    return errorResponse(404, message);
 }
 
 export function notImported(): Response {
@@ -29,7 +27,5 @@ export function unexpected(error: unknown, request: Request): Response {
     console.error(
         `The research archive could not be read: ${describeError(error)}`,
     );
-    return errorResponse(500, 'The research archive could not be read.', {
-        cacheControl: NO_STORE,
-    });
+    return errorResponse(500, 'The research archive could not be read.');
 }

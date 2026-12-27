@@ -47,10 +47,7 @@ async function snapshotResponse(
         return errorResponse(
             404,
             'The book is being built for the first time; try again in a moment.',
-            {
-                cacheControl: NO_STORE,
-                hasBody,
-            },
+            { hasBody },
         );
     }
     const headers = { 'Cache-Control': NO_STORE, ETag: raw.etag };
