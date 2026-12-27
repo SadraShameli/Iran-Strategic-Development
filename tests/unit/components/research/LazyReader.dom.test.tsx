@@ -109,7 +109,7 @@ describe('the code of the reader', () => {
         for (let move = 0; move < 2; move += 1) {
             act(() => {
                 view?.container
-                    .querySelector(':scope [data-slot="table-scroller"]')
+                    .querySelector(':scope tbody a')
                     ?.dispatchEvent(
                         new PointerEvent('pointerover', { bubbles: true }),
                     );

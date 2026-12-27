@@ -122,6 +122,7 @@ describe('choosing a file', () => {
     }
 
     it('fetches the editor when a person points at the list', async () => {
+        vi.stubGlobal('requestIdleCallback', vi.fn());
         await open();
         expect(code.isAsked).toBe(false);
 

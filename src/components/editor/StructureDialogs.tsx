@@ -18,8 +18,8 @@ import {
     LazyStructureDialog,
     structureDialog,
 } from '~/components/editor/LazyStructureDialog';
+import { useAhead } from '~/hooks/useAhead';
 import { useBookEdits } from '~/hooks/useBookEdits';
-import { useIdleLoad } from '~/hooks/useLazyPart';
 import { useReturnFocus } from '~/hooks/useReturnFocus';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { bookStructure } from '~/lib/book/editing/bookStructure';
@@ -66,7 +66,7 @@ export function StructureDialogsProvider({
     const { snapshot } = useSnapshot();
     const { manifestSha } = useBookEdits();
     const { remember, restore } = useReturnFocus();
-    useIdleLoad(structureDialog);
+    useAhead(structureDialog);
     const places = useMemo(
         () => new BookPlaces(snapshot ? bookStructure(snapshot) : []),
         [snapshot],
