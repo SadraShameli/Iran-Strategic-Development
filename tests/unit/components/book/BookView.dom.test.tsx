@@ -44,8 +44,8 @@ vi.mock('next/navigation', () => ({
 vi.mock('~/components/book/ViewerToolbar', () => ({
     ViewerToolbar: () => null,
 }));
-vi.mock('~/components/book/viewer/PdfJsEngine', () => ({
-    preloadPdfJs: () => Promise.resolve(),
+vi.mock('~/components/book/viewer/pdfJsRuntime', () => ({
+    pdfJsRuntime: { load: () => Promise.resolve() },
 }));
 vi.mock('~/hooks/usePdfViewer', async () => {
     const { useSyncExternalStore } = await import('react');
@@ -55,6 +55,7 @@ vi.mock('~/hooks/usePdfViewer', async () => {
             return {
                 controller: viewer,
                 hostRef: vi.fn(),
+                retry: vi.fn(),
                 state: useSyncExternalStore(viewer.subscribe, viewer.getState),
             };
         },

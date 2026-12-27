@@ -61,6 +61,8 @@ interface OpenedStage {
 }
 
 export class PdfViewerController {
+    #again: (() => Promise<void>) | null = null;
+
     readonly #askListeners = new Set<(page: number) => void>();
 
     readonly #engine: PdfEngine;
@@ -142,6 +144,7 @@ export class PdfViewerController {
         last: null | number,
     ): Promise<void> {
         if (this.#isDestroyed) return;
+        this.#again = null;
         this.#closeOpening();
         if (
             this.#front &&
@@ -194,6 +197,7 @@ export class PdfViewerController {
             stage.destroy();
             if (this.#opening === stage) this.#opening = null;
             if (generation !== this.#generation) return;
+            this.#again = () => this.#display(source, target, first, last);
             this.#update({
                 failure: failureOf(error),
                 ...(previous
@@ -385,6 +389,10 @@ export class PdfViewerController {
 
     resetZoom(): void {
         this.setZoom(DEFAULT_ZOOM);
+    }
+
+    retry(): Promise<void> {
+        return this.#again?.() ?? Promise.resolve();
     }
 
     setDimmed(isDimmed: boolean): void {

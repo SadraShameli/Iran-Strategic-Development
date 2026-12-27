@@ -14,11 +14,14 @@ export function keepPresses({
     const WRITTEN =
         'input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [contenteditable="true"]';
     const SITE_SCRIPTS = '/_next/';
+    const WAITING = '[aria-busy="true"]';
     const LONGEST_WAIT_MS = 20_000;
 
     let kept: Element[] = [];
     let isReady = false;
     let isMissing = false;
+    let isScriptLost = false;
+    const fetchedAgain = new Set<string>();
 
     const missingPart = () =>
         document.querySelector<HTMLElement>(`#${missingPartId}`);
@@ -128,6 +131,25 @@ export function keepPresses({
         if (last instanceof HTMLElement && last.isConnected) last.click();
     };
 
+    const explainShape = () => {
+        if (isScriptLost && document.querySelector(WAITING)) explain();
+    };
+
+    const loseScript = (src: string) => {
+        if (!fetchedAgain.has(src)) {
+            fetchedAgain.add(src);
+            const script = document.createElement('script');
+            script.async = true;
+            script.src = src;
+            document.head.append(script);
+            return;
+        }
+        if (isReady) return;
+        isScriptLost = true;
+        fail();
+        explainShape();
+    };
+
     const start = () => {
         isReady = true;
         const message = missingPart();
@@ -136,6 +158,7 @@ export function keepPresses({
     };
 
     document.addEventListener(readyEvent, start);
+    document.addEventListener(readyEvent, explainShape);
     addEventListener('click', keep, { capture: true });
     addEventListener('click', answerMissingPart);
     addEventListener(
@@ -145,10 +168,12 @@ export function keepPresses({
                 target instanceof HTMLScriptElement &&
                 target.src.includes(SITE_SCRIPTS)
             ) {
-                fail();
+                target.remove();
+                loseScript(target.getAttribute('src') ?? target.src);
             }
         },
         { capture: true },
     );
+    addEventListener('DOMContentLoaded', explainShape);
     setTimeout(fail, LONGEST_WAIT_MS);
 }
