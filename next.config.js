@@ -26,6 +26,7 @@ const config = {
         'next-server': ['**/node_modules/@img/**', '**/node_modules/sharp/**'],
     },
     poweredByHeader: false,
+    reactCompiler: true,
     rewrites: () => Promise.resolve({ afterFiles: FILES }),
     ...(process.env.NEXT_STANDALONE === '1' && { output: 'standalone' }),
 };
