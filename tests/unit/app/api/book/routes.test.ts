@@ -144,6 +144,32 @@ describe('book API routes', () => {
         });
     });
 
+    describe('the snapshot of an older version of the site', () => {
+        it.each([getSnapshot, headSnapshot])(
+            'is a fault of the server, so that a page keeps the book it shows',
+            async (ask) => {
+                await writeSnapshot({ ...sampleSnapshot(), schemaVersion: 1 });
+
+                const response = await ask(request(SNAPSHOT_URL));
+
+                expect(response.status).toBe(503);
+                expect(response.headers.get('etag')).toBeNull();
+                expect(response.headers.get('cache-control')).toBe('no-store');
+            },
+        );
+
+        it.each(['', '{', '[]', '{"schemaVersion":2}'])(
+            'and a broken file "%s" never reach the page',
+            async (text) => {
+                await writeFile(path.join(root, 'book.snapshot.json'), text);
+
+                const response = await getSnapshot(request(SNAPSHOT_URL));
+
+                expect(response.status).toBe(503);
+            },
+        );
+    });
+
     describe('GET /api/book/snapshot and a book that changed', () => {
         it('looks for a newer text in the background and answers at once', async () => {
             await writeSnapshot(sampleSnapshot());

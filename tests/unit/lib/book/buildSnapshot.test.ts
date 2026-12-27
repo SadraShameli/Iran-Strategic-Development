@@ -3,12 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { buildSnapshot, type SnapshotInput } from '~/lib/book/buildSnapshot';
 import { Severity } from '~/lib/book/checks/Check';
 import { parseManifest } from '~/lib/book/manifest';
-import {
-    BlockKind,
-    bookSnapshotSchema,
-    BuildState,
-    EntryKind,
-} from '~/lib/book/snapshot';
+import { BlockKind, BuildState, EntryKind } from '~/lib/book/snapshot';
+import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 
 const MANIFEST = `title: کتاب آزمایشی
 subtitle: زیرعنوان

@@ -14,12 +14,12 @@ import path from 'node:path';
 import {
     type BookInfo,
     type BookSnapshot,
-    bookSnapshotSchema,
     type BuildInfo,
     emptySnapshot,
     type SnapshotCheck,
     withBuild,
 } from '~/lib/book/snapshot';
+import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 import { BookWorkspace } from '~/server/book/BookWorkspace';
 import { isDirectory, isFile, modifiedAt, pathsIn } from '~/server/book/files';
 
@@ -103,6 +103,16 @@ export class SnapshotStore {
         await Promise.all(stale.map(remove));
     }
 
+    private snapshotIn(raw: RawSnapshot): BookSnapshot | null {
+        if (this.parsed?.raw !== raw) {
+            const { data = null } = bookSnapshotSchema.safeParse(
+                parseJson(raw.body),
+            );
+            this.parsed = { raw, snapshot: data };
+        }
+        return this.parsed.snapshot;
+    }
+
     private async sweepAbandoned(): Promise<void> {
         const [drafts, ...hidden] = await Promise.all([
             pathsIn(this.draftsDirectory),
@@ -162,6 +172,10 @@ export class SnapshotStore {
         return hasPdf && source !== null;
     }
 
+    isReadable(raw: RawSnapshot): boolean {
+        return this.snapshotIn(raw) !== null;
+    }
+
     async newDraft(): Promise<string> {
         await mkdir(this.draftsDirectory, { recursive: true });
         await this.sweepAbandoned();
@@ -181,14 +195,7 @@ export class SnapshotStore {
 
     async read(): Promise<BookSnapshot | null> {
         const raw = await this.readRaw();
-        if (raw === null) return null;
-        if (this.parsed?.raw !== raw) {
-            const { data = null } = bookSnapshotSchema.safeParse(
-                parseJson(raw.body),
-            );
-            this.parsed = { raw, snapshot: data };
-        }
-        return this.parsed.snapshot;
+        return raw === null ? null : this.snapshotIn(raw);
     }
 
     async readRaw(): Promise<null | RawSnapshot> {
