@@ -8,7 +8,7 @@ const DASHBOARD = path.join(
 );
 const names = await readdir(DASHBOARD, { recursive: true });
 const pages = names.filter((name) =>
-    /(?:^|\/)(?:layout|page)\.tsx$/u.test(name),
+    /(?:^layout|(?:^|\/)page)\.tsx$/u.test(name),
 );
 
 const views = pages.filter(
@@ -16,6 +16,21 @@ const views = pages.filter(
 );
 
 describe('the pages behind the login', () => {
+    it('have layouts of their own only to hand over texts', async () => {
+        const own = names.filter((name) => /\/layout\.tsx$/u.test(name));
+        const sources = await Promise.all(
+            own.map((name) => readFile(path.join(DASHBOARD, name), 'utf8')),
+        );
+
+        expect(own).toHaveLength(4);
+        for (const [index, source] of sources.entries()) {
+            const [page = ''] = own[index]?.split('/', 1) ?? [];
+            expect(source).toContain(
+                `return <PageTexts page="${page}">{children}</PageTexts>;`,
+            );
+        }
+    });
+
     it('are the layout and at least the five known pages', () => {
         expect(pages.length).toBeGreaterThanOrEqual(6);
     });

@@ -23,6 +23,7 @@ import {
 } from '~/components/search/SearchPalette';
 import { SnapshotProvider } from '~/components/snapshot/SnapshotProvider';
 import { SidebarInset, SidebarProvider } from '~/components/ui/sidebar';
+import { FRAME_TEXTS, pickTexts } from '~/lib/i18n/textGroups';
 import { Access } from '~/server/access/member';
 import { requireMember } from '~/server/access/requireMember';
 
@@ -46,7 +47,7 @@ export default async function DashboardLayout({
     };
     return (
         <NextIntlClientProvider
-            messages={{ ...messages, contact: undefined, front: undefined }}
+            messages={pickTexts(messages, FRAME_TEXTS)}
         >
             <EditingProvider>
                 <SnapshotProvider>
