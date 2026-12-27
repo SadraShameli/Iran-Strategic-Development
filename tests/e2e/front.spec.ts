@@ -143,6 +143,26 @@ test('the canvas follows the system when it changes under the system theme', asy
     await expect.poll(() => backdropBrightness(page)).toBeGreaterThan(LIGHT);
 });
 
+test('a press before the page has its code opens the menu once it has', async ({
+    page,
+}) => {
+    const code = Promise.withResolvers<undefined>();
+    await page.route('**/_next/static/**/*.js', async (route) => {
+        await code.promise;
+        await route.continue();
+    });
+    await page.goto('/en', { waitUntil: 'commit' });
+    const opener = page.getByRole('button', { name: 'Account and settings' });
+    await opener.click();
+    await expect(page.getByRole('menu')).toBeHidden();
+
+    code.resolve(undefined);
+
+    await expect(
+        page.getByRole('menu', { name: 'Account and settings' }),
+    ).toBeVisible();
+});
+
 test('the login page of a narrow window draws only once there is room for it', async ({
     page,
 }) => {

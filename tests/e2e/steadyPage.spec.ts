@@ -53,20 +53,123 @@ for (const address of ['/dashboard', '/en/dashboard']) {
     });
 }
 
-test('the page behind a window stays where it is', async ({ page }) => {
-    await page.goto('/en/dashboard');
-    await expect(page.locator('main [role="combobox"]').first()).toBeVisible();
-    await page.keyboard.press('ControlOrMeta+k');
-    await expect(page.getByRole('dialog')).toBeVisible();
+interface Opening {
+    readonly holdsPage: boolean;
+    readonly open: (page: Page) => Promise<void>;
+    readonly window: string;
+}
 
-    await page.keyboard.press('PageDown');
-    await page.mouse.move(640, 650);
-    await page.mouse.wheel(0, 600);
+const OPENINGS: readonly (readonly [string, Opening])[] = [
+    [
+        'a list of choices',
+        {
+            holdsPage: true,
+            open: (page) =>
+                page.locator('main [role="combobox"]').first().click(),
+            window: '[data-slot="select-content"]',
+        },
+    ],
+    [
+        'a menu',
+        {
+            holdsPage: false,
+            open: (page) =>
+                page.locator('[data-sidebar="footer"] button').first().click(),
+            window: '[data-slot="dropdown-menu-content"]',
+        },
+    ],
+    [
+        'a note at a button',
+        {
+            holdsPage: false,
+            open: (page) => page.locator('header button[data-tone]').click(),
+            window: '[data-slot="popover-content"]',
+        },
+    ],
+    [
+        'the search window',
+        {
+            holdsPage: true,
+            open: (page) => page.keyboard.press('ControlOrMeta+k'),
+            window: '[data-slot="dialog-content"]',
+        },
+    ],
+    [
+        'a window with nothing to scroll',
+        {
+            holdsPage: true,
+            open: (page) =>
+                page.getByRole('button', { exact: true, name: 'Add' }).click(),
+            window: '[data-slot="dialog-content"]',
+        },
+    ],
+    [
+        'a question',
+        {
+            holdsPage: true,
+            open: async (page) => {
+                const row = page.locator('[data-outline-key^="chapter-"]');
+                await row.first().hover();
+                await row
+                    .first()
+                    .getByRole('button', { name: /^More actions for/u })
+                    .click();
+                await page
+                    .getByRole('menuitem', { name: 'Take out of the book…' })
+                    .click();
+            },
+            window: '[data-slot="alert-dialog-content"]',
+        },
+    ],
+    [
+        'the sidebar of a phone',
+        {
+            holdsPage: true,
+            open: async (page) => {
+                await page.setViewportSize({ height: 700, width: 600 });
+                await page
+                    .getByRole('button', { name: 'Show or hide the sidebar' })
+                    .click();
+            },
+            window: '[data-slot="sheet-content"], [data-mobile="true"]',
+        },
+    ],
+];
 
-    await expect
-        .poll(() => page.evaluate(() => scrollY), { intervals: [300] })
-        .toBe(0);
-});
+for (const [name, { holdsPage, open, window }] of OPENINGS) {
+    test(`the page behind ${name} stays where it is`, async ({ page }) => {
+        await page.goto('/en/dashboard');
+        await expect(
+            page.locator('main [role="combobox"]').first(),
+        ).toBeVisible();
+        await open(page);
+        const opened = page.locator(window).last();
+        await expect(opened).toBeVisible();
+        await page.waitForTimeout(300);
+        const bar = await barOf(page);
+        expect(bar.isShown).toBe(true);
+        expect(bar.room).toBeGreaterThan(0);
+
+        await opened.evaluate((element) => {
+            const button = element.querySelector<HTMLElement>(
+                'button, [role="menuitem"], [role="option"]',
+            );
+            button?.focus();
+        });
+        await page.keyboard.press('PageDown');
+        const box = await opened.boundingBox();
+        if (!box) throw new Error(`${name} is not shown`);
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.wheel(0, 600);
+        if (holdsPage) {
+            await page.mouse.move(590, 690);
+            await page.mouse.wheel(0, 600);
+        }
+        await page.waitForTimeout(300);
+
+        expect(await page.evaluate(() => scrollY)).toBe(0);
+    });
+}
 
 test('a page that scrolls is as wide as a page that does not', async ({
     page,
