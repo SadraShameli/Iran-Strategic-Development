@@ -3,10 +3,9 @@ import { Server } from 'node:http';
 
 const REQUESTS = 'http.server.request.start';
 const SIGNALS = ['SIGTERM', 'SIGINT'] as const;
-const ENDS_WITHIN_MS = 10_000;
 const LOOK_EVERY_MS = 100;
 
-export function endWithoutWaiting(endsWithinMs = ENDS_WITHIN_MS): void {
+export function endWithoutWaiting(endsWithinMs: number): void {
     let server: null | Server = null;
     const keepServer = (message: unknown): void => {
         if (
