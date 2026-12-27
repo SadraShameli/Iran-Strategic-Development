@@ -45,19 +45,6 @@ test.afterAll(async () => {
     }
 });
 
-async function expectLoginFor(page: Page, address: string): Promise<void> {
-    await expect(page.locator('input[name="password"]')).toBeVisible();
-    const { pathname, searchParams } = new URL(page.url());
-    expect(pathname).toBe(`/${splitLocale(address).locale}/login`);
-    expect(searchParams.get('next')).toBe(address);
-}
-
-async function logIn(page: Page): Promise<void> {
-    await page.locator('input[name="email"]').fill(MEMBER.email);
-    await page.locator('input[name="password"]').fill(MEMBER.password);
-    await page.locator('main form button[type="submit"]').click();
-}
-
 async function askForBook(page: Page) {
     const answer = await page.evaluate(askInPage, SNAPSHOT);
     return {
@@ -82,6 +69,19 @@ async function askInPage(url: string) {
         status: response.status,
         stored: timing.encodedBodySize,
     };
+}
+
+async function expectLoginFor(page: Page, address: string): Promise<void> {
+    await expect(page.locator('input[name="password"]')).toBeVisible();
+    const { pathname, searchParams } = new URL(page.url());
+    expect(pathname).toBe(`/${splitLocale(address).locale}/login`);
+    expect(searchParams.get('next')).toBe(address);
+}
+
+async function logIn(page: Page): Promise<void> {
+    await page.locator('input[name="email"]').fill(MEMBER.email);
+    await page.locator('input[name="password"]').fill(MEMBER.password);
+    await page.locator('main form button[type="submit"]').click();
 }
 
 test('a visitor without a login gets the wanted page after logging in', async ({
