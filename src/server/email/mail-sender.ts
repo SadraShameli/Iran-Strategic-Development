@@ -84,7 +84,7 @@ export async function forgetOldMail({
     for (const mail of forgotten.filter(({ body }) => body !== '')) {
         tell({
             isSerious: true,
-            line: `${nameOf(mail)} is removed after ${String(KEPT_DAYS)} days and was not sent: ${String(mail.reason)}.`,
+            line: `${nameOf(mail)} is removed after ${String(KEPT_DAYS)} days. It was ${mail.state}: ${String(mail.reason)}.`,
         });
     }
 }

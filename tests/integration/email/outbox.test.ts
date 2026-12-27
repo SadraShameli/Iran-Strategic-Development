@@ -426,7 +426,7 @@ describe.skipIf(!isDockerReady)('the outbox', () => {
 
         await expect(rows()).resolves.toEqual([]);
         expect(desk.serious).toEqual([
-            expect.stringContaining('was not sent: status_422'),
+            expect.stringContaining('It was refused: status_422.'),
         ]);
     });
 
