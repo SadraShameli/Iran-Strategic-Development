@@ -536,11 +536,12 @@ describe('the worst report a stranger can send', () => {
         ' ',
     ])('costs nearly nothing, made of %j', (unit) => {
         const report = fields(worst(unit));
-        const start = performance.now();
+        const start = process.cpuUsage();
         cleanReport(report, { hasWords: true });
         cleanLogLine(worst(unit).repeat(5));
+        const { system, user } = process.cpuUsage(start);
 
-        expect(performance.now() - start).toBeLessThan(MOST_MS);
+        expect((system + user) / 1000).toBeLessThan(MOST_MS);
     });
 });
 
