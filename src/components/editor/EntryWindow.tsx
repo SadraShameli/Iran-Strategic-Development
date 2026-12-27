@@ -39,11 +39,8 @@ import {
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { Spinner } from '~/components/ui/spinner';
-import {
-    type EditProblem,
-    EditProblemKind,
-    reloadPage,
-} from '~/hooks/useBookEdits';
+import { type EditProblem, EditProblemKind } from '~/hooks/useBookEdits';
+import { reloadPage } from '~/lib/request/reloadPage';
 import { failureOf } from '~/lib/request/requestFailure';
 
 export interface EntryDialogProps extends Required<PlaceState>, WindowProps {

@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { goTo } from '~tests/stubs/addressBar';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { BookChecks } from '~/components/overview/BookChecks';
 import { Severity } from '~/lib/book/checks/Check';
 import { Locale } from '~/lib/i18n/Locale';
 
-import { goTo } from '../../../stubs/addressBar';
 import { click, mount, type Mounted, textOf } from '../dom';
 import { sampleSnapshot } from '../fixtures';
 
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 const BOOK = sampleSnapshot();
 const VISION = 'content/book/part-2/vision.md';

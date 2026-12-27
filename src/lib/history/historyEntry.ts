@@ -1,23 +1,36 @@
-import { z } from 'zod';
+import {
+    isNumber,
+    isPosition,
+    isRecord,
+    isText,
+    optional,
+    recordOf,
+    shape,
+} from '~/lib/guards';
 
-const targetSchema = z.object({
-    page: z.number().int().positive(),
-    top: z.number().nonnegative().optional(),
-});
-const placeSchema = z.object({
-    count: z.number(),
-    key: z.string(),
-    offset: z.number(),
-});
-const entrySchema = z.object({
-    bookTarget: targetSchema.optional().catch(undefined),
-    places: z.record(z.string(), placeSchema).optional().catch(undefined),
-});
+export interface HistoryTarget {
+    readonly page: number;
+    readonly top?: number;
+}
 
-export type HistoryTarget = z.infer<typeof targetSchema>;
-export type Place = Readonly<z.infer<typeof placeSchema>>;
+export interface Place {
+    readonly count: number;
+    readonly key: string;
+    readonly offset: number;
+}
 
-type HistoryEntry = z.infer<typeof entrySchema>;
+interface HistoryEntry {
+    readonly bookTarget?: HistoryTarget;
+    readonly places?: Readonly<Record<string, Place>>;
+}
+
+const isTarget = shape<HistoryTarget>({
+    page: isPosition,
+    top: optional(isOffset),
+});
+const isPlaces = recordOf(
+    shape<Place>({ count: isNumber, key: isText, offset: isNumber }),
+);
 
 export function historyState(
     target: HistoryTarget | null,
@@ -62,6 +75,14 @@ export function replaceAddress(
 }
 
 function entryOf(state: unknown): HistoryEntry {
-    const parsed = entrySchema.safeParse(state);
-    return parsed.success ? parsed.data : {};
+    if (!isRecord(state)) return {};
+    const { bookTarget, places } = state;
+    return {
+        ...(isTarget(bookTarget) && { bookTarget }),
+        ...(isPlaces(places) && { places }),
+    };
+}
+
+function isOffset(value: unknown): value is number {
+    return isNumber(value) && value >= 0;
 }

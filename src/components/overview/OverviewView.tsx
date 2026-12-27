@@ -8,7 +8,7 @@ import { BookChecks } from '~/components/overview/BookChecks';
 import { BuildDiagnostics } from '~/components/overview/BuildDiagnostics';
 import { CHAPTERS_ANCHOR } from '~/components/overview/chapterFilter';
 import { ChapterTable } from '~/components/overview/ChapterTable';
-import { loadPlots } from '~/components/overview/LazyPlots';
+import { overviewPlots } from '~/components/overview/LazyPlots';
 import { OpeningOverview } from '~/components/overview/OpeningOverview';
 import { OverviewCharts } from '~/components/overview/OverviewCharts';
 import { SectionCards } from '~/components/overview/SectionCards';
@@ -33,7 +33,7 @@ export function OverviewView() {
     const now = useNow(EVERY_FEW_SECONDS);
 
     useEffect(() => {
-        void loadPlots();
+        void overviewPlots.load();
     }, []);
 
     if (!snapshot) {

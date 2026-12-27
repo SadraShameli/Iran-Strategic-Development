@@ -1,9 +1,10 @@
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { AddEntryButton } from '~/components/editor/AddEntryButton';
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { FilePicker } from '~/components/editor/FilePicker';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { EntryKind } from '~/lib/book/snapshot';
 import { Locale } from '~/lib/i18n/Locale';
@@ -52,6 +53,8 @@ function options(): HTMLElement[] {
 }
 
 describe('choosing a file', () => {
+    beforeAll(() => structureDialog.load());
+
     let view: Mounted | undefined;
 
     afterEach(() => {

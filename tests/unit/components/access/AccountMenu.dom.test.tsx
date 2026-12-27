@@ -6,6 +6,7 @@ import type { DashboardAccount } from '~/components/access/dashboardAccount';
 import { AccountMenu } from '~/components/access/AccountMenu';
 import { FrontFooter } from '~/components/front/FrontFooter';
 import { Locale } from '~/lib/i18n/Locale';
+import { RequestError } from '~/lib/request/requestFailure';
 import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
 
 import {
@@ -18,19 +19,19 @@ import {
     textOf,
 } from '../dom';
 
-const auth = vi.hoisted(() => ({ getSession: vi.fn(), signOut: vi.fn() }));
+const auth = vi.hoisted(() => ({ endSession: vi.fn(), hasSession: vi.fn() }));
 const place = vi.hoisted(() => ({ pathname: '/' }));
 const theme = vi.hoisted(() => ({
     current: { setTheme: vi.fn(), theme: 'system' },
 }));
 
-vi.mock('~/lib/access/authClient', () => ({ authClient: auth }));
+vi.mock('~/lib/access/loginRequests', () => auth);
 vi.mock('next/navigation', () => ({ usePathname: () => place.pathname }));
 vi.mock('next-themes', () => ({ useTheme: () => theme.current }));
 
 const assign = vi.fn();
 const CHECKING = 'Checking whether you are logged in';
-const REFUSED = { data: null, error: { status: 429 } };
+const REFUSED = RequestError.answered(429);
 const MEMBER: DashboardAccount = {
     member: { email: 'mina@example.org', name: 'Mina' },
 };
@@ -58,8 +59,8 @@ describe('AccountMenu', () => {
     let view: Mounted | undefined;
 
     beforeEach(() => {
-        auth.getSession.mockResolvedValue({ data: null });
-        auth.signOut.mockResolvedValue({});
+        auth.hasSession.mockResolvedValue(false);
+        auth.endSession.mockResolvedValue(undefined);
         theme.current = { setTheme: vi.fn(), theme: 'system' };
         place.pathname = '/';
     });
@@ -114,7 +115,7 @@ describe('AccountMenu', () => {
         );
 
         it('offers the workspace to someone who is still logged in', async () => {
-            auth.getSession.mockResolvedValue({ data: { user: {} } });
+            auth.hasSession.mockResolvedValue(true);
 
             await open();
 
@@ -124,12 +125,12 @@ describe('AccountMenu', () => {
         });
 
         it.each([
-            ['refuses', () => Promise.resolve(REFUSED)],
+            ['refuses', () => Promise.reject(REFUSED)],
             ['is out of reach', () => Promise.reject(new Error('offline'))],
         ])(
             'takes nobody for a visitor while the server %s, and asks again',
             async (_, answer) => {
-                auth.getSession.mockImplementation(answer);
+                auth.hasSession.mockImplementation(answer);
 
                 await open();
 
@@ -140,7 +141,7 @@ describe('AccountMenu', () => {
 
                 press(roleNamed('menu', ''), 'Escape');
                 await settle();
-                auth.getSession.mockResolvedValue({ data: { user: {} } });
+                auth.hasSession.mockResolvedValue(true);
                 await toggle();
 
                 expect(linkOf('Workspace')).toBe('/dashboard');
@@ -150,7 +151,7 @@ describe('AccountMenu', () => {
 
         it('asks again by itself, each time after a longer pause', async () => {
             vi.useFakeTimers();
-            auth.getSession.mockResolvedValue(REFUSED);
+            auth.hasSession.mockRejectedValue(REFUSED);
             view = mount(
                 <AccountMenu>
                     <button type="button">menu</button>
@@ -159,14 +160,14 @@ describe('AccountMenu', () => {
             const asked: number[] = [];
             for (const pause of [0, 1900, 200, 3700, 400]) {
                 await act(() => vi.advanceTimersByTimeAsync(pause));
-                asked.push(auth.getSession.mock.calls.length);
+                asked.push(auth.hasSession.mock.calls.length);
             }
 
             expect(asked).toEqual([1, 1, 2, 2, 3]);
         });
 
         it('tells every part of the page from one answer', async () => {
-            auth.getSession.mockResolvedValue({ data: { user: {} } });
+            auth.hasSession.mockResolvedValue(true);
             view = mount(
                 <>
                     <AccountMenu>
@@ -177,7 +178,7 @@ describe('AccountMenu', () => {
             );
             await settle();
 
-            expect(auth.getSession).toHaveBeenCalledTimes(1);
+            expect(auth.hasSession).toHaveBeenCalledTimes(1);
             expect(
                 view.container.querySelector(
                     ':scope footer a[href$="/dashboard"]',
@@ -187,7 +188,7 @@ describe('AccountMenu', () => {
 
         it('never offers the login before it knows who is there', async () => {
             const session = Promise.withResolvers<{ data: object }>();
-            auth.getSession.mockReturnValue(session.promise);
+            auth.hasSession.mockReturnValue(session.promise);
 
             await open();
 
@@ -214,7 +215,7 @@ describe('AccountMenu', () => {
                 </AccountMenu>,
             );
             await settle();
-            expect(auth.getSession).toHaveBeenCalledTimes(1);
+            expect(auth.hasSession).toHaveBeenCalledTimes(1);
 
             await toggle();
             press(roleNamed('menu', ''), 'Escape');
@@ -223,7 +224,7 @@ describe('AccountMenu', () => {
             await toggle();
 
             expect(items('menu')).toHaveLength(1);
-            expect(auth.getSession).toHaveBeenCalledTimes(1);
+            expect(auth.hasSession).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -233,7 +234,7 @@ describe('AccountMenu', () => {
 
             expect(linkOf('Public website')).toBe('/');
             expect(roleNamed('menuitem', 'Log in')).toBeNull();
-            expect(auth.getSession).not.toHaveBeenCalled();
+            expect(auth.hasSession).not.toHaveBeenCalled();
         });
 
         it('has no log out where nobody had to log in', async () => {
@@ -252,7 +253,7 @@ describe('AccountMenu', () => {
             click(roleNamed('menuitem', 'Log out'));
             await settle();
 
-            expect(auth.signOut).toHaveBeenCalledTimes(1);
+            expect(auth.endSession).toHaveBeenCalledTimes(1);
             expect(assign).toHaveBeenCalledWith(home);
         });
     });

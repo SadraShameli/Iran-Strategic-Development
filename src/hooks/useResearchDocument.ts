@@ -5,7 +5,7 @@ import { useCallback } from 'react';
 import type { ResearchDocument } from '~/lib/book/research/researchDocument';
 
 import { type Reloadable, useLoaded } from '~/hooks/useLoaded';
-import { parseDocumentResponse } from '~/lib/book/research/researchSchemas';
+import { parseDocumentResponse } from '~/lib/book/research/researchAnswers';
 import { readJson } from '~/lib/request/readJson';
 
 const DOCUMENT_URL = '/api/research/document';

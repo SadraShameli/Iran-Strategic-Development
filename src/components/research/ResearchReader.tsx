@@ -4,30 +4,32 @@ import { FileQuestionIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
+import type { ReaderTarget } from '~/components/research/ResearchDocumentView';
 import type { Neighbours } from '~/lib/book/research/researchBrowse';
 import type { ResearchIndexEntry } from '~/lib/book/research/researchIndex';
 
+import { FailedLoad } from '~/components/failure/FailedLoad';
+import { documentView } from '~/components/research/documentView';
 import {
     BackButton,
     type BackLink,
     ReaderBar,
 } from '~/components/research/ReaderBar';
-import {
-    type ReaderTarget,
-    ResearchDocumentView,
-} from '~/components/research/ResearchDocumentView';
 import { RESEARCH_KIND_LABELS } from '~/components/research/researchKindLabels';
 import {
     ResearchFailure,
     ResearchMessage,
 } from '~/components/research/ResearchMessage';
 import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
+import { useLazyPart } from '~/hooks/useLazyPart';
 import { LoadState } from '~/hooks/useLoaded';
 import { useResearchDocument } from '~/hooks/useResearchDocument';
 import {
     type MatchMode,
     PersianPattern,
 } from '~/lib/book/search/PersianPattern';
+import { PartState } from '~/lib/request/LazyPart';
+import { reloadPage } from '~/lib/request/reloadPage';
 
 export interface ResearchReaderProps {
     readonly back: BackLink;
@@ -60,6 +62,7 @@ export function ResearchReader({
 }: ResearchReaderProps) {
     const t = useTranslations('research');
     const loaded = useResearchDocument(id);
+    const view = useLazyPart(documentView);
     const expression = useMemo(
         () =>
             highlight === null
@@ -70,10 +73,11 @@ export function ResearchReader({
                   )?.toRegExp() ?? null),
         [highlight],
     );
-    if (loaded.state === LoadState.Ready) {
+    if (loaded.state === LoadState.Ready && view.state === PartState.Ready) {
         const { kind } = loaded.value;
+        const { part: DocumentView } = view;
         return (
-            <ResearchDocumentView
+            <DocumentView
                 back={back}
                 document={loaded.value}
                 isTocBeside={isTocBeside}
@@ -111,6 +115,16 @@ export function ResearchReader({
                 action={<BackButton back={back} />}
                 failure={loaded.failure}
                 onRetry={loaded.reload}
+                title={t('reader.failed')}
+            />
+        );
+    }
+    if (view.state === PartState.Failed) {
+        return (
+            <FailedLoad
+                action={<BackButton back={back} />}
+                failure={null}
+                onRetry={reloadPage}
                 title={t('reader.failed')}
             />
         );

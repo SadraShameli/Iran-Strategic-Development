@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { bookStructure } from '~/lib/book/editing/bookStructure';
 import {
@@ -7,8 +8,6 @@ import {
 } from '~/lib/book/editing/pickerSections';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
-
-import { sampleSnapshot } from '../../../components/fixtures';
 
 const structure = bookStructure(sampleSnapshot());
 const t = textIn(Locale.English, 'editor');

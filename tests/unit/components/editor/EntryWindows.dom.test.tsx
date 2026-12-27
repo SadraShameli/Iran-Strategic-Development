@@ -1,11 +1,12 @@
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 
 import { AddEntryButton } from '~/components/editor/AddEntryButton';
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { EntryActions } from '~/components/editor/EntryActions';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { bookLeaves, bookStructure } from '~/lib/book/editing/bookStructure';
@@ -140,6 +141,8 @@ function VisionMenu() {
 }
 
 describe('the windows that change the book', () => {
+    beforeAll(() => structureDialog.load());
+
     let view: Mounted | undefined;
     let client: SnapshotClient | undefined;
 

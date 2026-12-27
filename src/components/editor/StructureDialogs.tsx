@@ -9,21 +9,15 @@ import {
     useState,
 } from 'react';
 
-import type { EntryDialogProps } from '~/components/editor/EntryWindow';
+import type { LooseEntry } from '~/components/editor/PlaceDialogs';
 
-import {
-    InsertEntryDialog,
-    RemoveEntryDialog,
-    RenameEntryDialog,
-    StartWritingDialog,
-} from '~/components/editor/EntryDialogs';
 import { freeze, type FrozenTarget } from '~/components/editor/frozenTarget';
 import {
-    type LooseEntry,
-    MoveEntryDialog,
-    PutBackDialog,
-} from '~/components/editor/PlaceDialogs';
+    LazyStructureDialog,
+    structureDialog,
+} from '~/components/editor/LazyStructureDialog';
 import { useBookEdits } from '~/hooks/useBookEdits';
+import { useIdleLoad } from '~/hooks/useLazyPart';
 import { useReturnFocus } from '~/hooks/useReturnFocus';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { bookStructure } from '~/lib/book/editing/bookStructure';
@@ -72,6 +66,7 @@ export function StructureDialogsProvider({
     const { snapshot } = useSnapshot();
     const { manifestSha } = useBookEdits();
     const { remember, restore } = useReturnFocus();
+    useIdleLoad(structureDialog);
     const places = useMemo(
         () => new BookPlaces(snapshot ? bookStructure(snapshot) : []),
         [snapshot],
@@ -90,41 +85,45 @@ export function StructureDialogsProvider({
     return (
         <StructureDialogsContext value={open}>
             {children}
-            {request
-                ? dialogFor(request, {
-                      frozen: request.frozen,
-                      isGone: identity !== null && node === null,
-                      onAddAtEnd:
-                          manifestSha === null
-                              ? null
-                              : () => {
-                                    setRequest({
-                                        ...request,
-                                        frozen: freeze(
-                                            null,
-                                            places.structure,
-                                            manifestSha,
-                                        ),
-                                    });
-                                },
-                      onClose: () => {
-                          setRequest(null);
-                      },
-                      onCloseAutoFocus: restore,
-                      onGoOn: isNewer
-                          ? () => {
-                                setRequest({
-                                    ...request,
-                                    frozen: freeze(
-                                        node,
-                                        places.structure,
-                                        manifestSha,
-                                    ),
-                                });
-                            }
-                          : null,
-                  })
-                : null}
+            {request ? (
+                <LazyStructureDialog
+                    frozen={request.frozen}
+                    isGone={identity !== null && node === null}
+                    onAddAtEnd={
+                        manifestSha === null
+                            ? null
+                            : () => {
+                                  setRequest({
+                                      ...request,
+                                      frozen: freeze(
+                                          null,
+                                          places.structure,
+                                          manifestSha,
+                                      ),
+                                  });
+                              }
+                    }
+                    onClose={() => {
+                        setRequest(null);
+                    }}
+                    onCloseAutoFocus={restore}
+                    onGoOn={
+                        isNewer
+                            ? () => {
+                                  setRequest({
+                                      ...request,
+                                      frozen: freeze(
+                                          node,
+                                          places.structure,
+                                          manifestSha,
+                                      ),
+                                  });
+                              }
+                            : null
+                    }
+                    request={request}
+                />
+            ) : null}
         </StructureDialogsContext>
     );
 }
@@ -137,42 +136,4 @@ export function useStructureDialogs(): OpenDialog {
         );
     }
     return open;
-}
-
-function dialogFor(
-    request: StructureDialogRequest,
-    {
-        onAddAtEnd,
-        ...dialog
-    }: EntryDialogProps & { readonly onAddAtEnd: (() => void) | null },
-): ReactNode {
-    if (request.kind === StructureDialogKind.Insert) {
-        return (
-            <InsertEntryDialog
-                {...dialog}
-                kinds={request.kinds}
-                onAddAtEnd={onAddAtEnd}
-                position={request.position}
-            />
-        );
-    }
-    if (request.kind === StructureDialogKind.PutBack) {
-        return <PutBackDialog {...dialog} text={request.text} />;
-    }
-    const { node } = request.frozen;
-    if (node === null) return null;
-    switch (request.kind) {
-        case StructureDialogKind.Move: {
-            return <MoveEntryDialog {...dialog} node={node} />;
-        }
-        case StructureDialogKind.Remove: {
-            return <RemoveEntryDialog {...dialog} node={node} />;
-        }
-        case StructureDialogKind.Rename: {
-            return <RenameEntryDialog {...dialog} node={node} />;
-        }
-        case StructureDialogKind.Start: {
-            return <StartWritingDialog {...dialog} node={node} />;
-        }
-    }
 }

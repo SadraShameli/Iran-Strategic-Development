@@ -6,11 +6,8 @@ import {
     type Page,
 } from '@playwright/test';
 
-import {
-    type BookSnapshot,
-    bookSnapshotSchema,
-    BuildState,
-} from '~/lib/book/snapshot';
+import { type BookSnapshot, BuildState } from '~/lib/book/snapshot';
+import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 
 import { STALE_REFERENCE } from '../stubs/sampleBook';
 import { restoreSample } from './sampleSite';

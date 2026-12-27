@@ -14,10 +14,17 @@ const config = defineConfig({
                 find: /^~\//u,
                 replacement: new URL('src/', import.meta.url).pathname,
             },
+            {
+                find: /^~tests\//u,
+                replacement: new URL('tests/', import.meta.url).pathname,
+            },
         ],
     },
     test: {
-        env: { DATABASE_URL: UNREACHABLE_DATABASE },
+        env: {
+            BETTER_AUTH_URL: 'http://localhost:3000',
+            DATABASE_URL: UNREACHABLE_DATABASE,
+        },
         exclude: ['**/node_modules/**', '**/.next/**'],
         projects: [
             {

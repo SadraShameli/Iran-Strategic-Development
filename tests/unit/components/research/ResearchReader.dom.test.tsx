@@ -1,6 +1,15 @@
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
 
+import { documentView } from '~/components/research/documentView';
 import {
     FIRST_RENDER_MEASURE,
     type ReaderTarget,
@@ -65,6 +74,8 @@ describe('ResearchReader', () => {
             return Response.json(body, { status });
         });
     }
+
+    beforeAll(() => documentView.load());
 
     beforeEach(() => {
         vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(
