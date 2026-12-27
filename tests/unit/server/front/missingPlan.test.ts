@@ -21,9 +21,12 @@ async function load() {
         import('~/server/book/ResearchLibrary'),
         import('~/server/front/readFrontPlan'),
     ]);
-    vi.spyOn(ResearchLibrary.prototype, 'index').mockResolvedValue(null);
+    vi.spyOn(ResearchLibrary.prototype, 'counts').mockResolvedValue({
+        countries: 0,
+        documents: 0,
+    });
     return {
-        manuscript: vi.spyOn(ContentStore.prototype, 'manuscript'),
+        manuscript: vi.spyOn(ContentStore.prototype, 'titles'),
         readFrontPlan: front.readFrontPlan,
     };
 }

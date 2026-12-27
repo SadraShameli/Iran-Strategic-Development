@@ -360,6 +360,10 @@ describe.skipIf(!isDockerReady)('imported content in Postgres', () => {
         it('has no index, documents or results before the first import', async () => {
             await expect(library.index()).resolves.toBeNull();
             await expect(library.isImported()).resolves.toBe(false);
+            await expect(library.counts()).resolves.toEqual({
+                countries: 0,
+                documents: 0,
+            });
             await expect(
                 library.document('countries/finland'),
             ).resolves.toBeNull();
@@ -369,6 +373,10 @@ describe.skipIf(!isDockerReady)('imported content in Postgres', () => {
         it('lists the archive by kind and gives one document by its id', async () => {
             await importArchive();
 
+            await expect(library.counts()).resolves.toEqual({
+                countries: 1,
+                documents: 2,
+            });
             const index = await library.index();
             expect(
                 index?.kinds.map((group) => [
