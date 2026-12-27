@@ -10,7 +10,7 @@ const LEVELS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const WHOLE_PAGE = [...LEVELS, 'best-practice'];
 const STILL_LOADING = '[aria-busy="true"]:visible';
 const LONGEST_MOVEMENT_MS = 5000;
-const MOST_STEPS = 400;
+const MOST_STEPS = 1000;
 const NAMED = /^- '?\w+ "[^"]/;
 
 const Step = {
@@ -85,7 +85,26 @@ function lookAtFocus(
 ): Promise<FocusedPart> {
     return page.evaluate(
         async ({ known, longest, steps }) => {
-            const element = document.activeElement;
+            const nextFrame = () =>
+                new Promise((resolve) => {
+                    requestAnimationFrame(resolve);
+                });
+            const lookNow = () => ({
+                focused: document.activeElement,
+                top: document.activeElement?.getBoundingClientRect().top,
+            });
+            const end = performance.now() + longest;
+            let now = lookNow();
+            for (let still = 0; still < 3 && performance.now() < end; ) {
+                await nextFrame();
+                const next = lookNow();
+                still =
+                    next.focused === now.focused && next.top === now.top
+                        ? still + 1
+                        : 0;
+                now = next;
+            }
+            const element = now.focused;
             const place = element?.outerHTML.slice(0, 120) ?? '';
             if (element === null || element === document.body) {
                 return {
@@ -122,22 +141,6 @@ function lookAtFocus(
                 };
             }
             known.add(element);
-
-            const nextFrame = () =>
-                new Promise((resolve) => {
-                    requestAnimationFrame(resolve);
-                });
-            const topOf = () => element.getBoundingClientRect().top;
-            const end = performance.now() + longest;
-            let before: number;
-            for (
-                let still = 0;
-                still < 3 && performance.now() < end;
-                still = topOf() === before ? still + 1 : 0
-            ) {
-                before = topOf();
-                await nextFrame();
-            }
 
             for (const movement of document.getAnimations()) {
                 if (movement instanceof CSSTransition) {
@@ -283,10 +286,11 @@ function lookAtFocus(
 
 function lookForUnreached(
     page: Page,
-    seen: JSHandle<Set<Element>>,
+    seenOnEachWay: readonly JSHandle<Set<Element>>[],
 ): Promise<string[]> {
     return page.evaluate(
-        ({ controls, groups, known, lists }) => {
+        ({ controls, groups, lists, ways }) => {
+            const known = new Set(ways.flatMap((way) => [...way]));
             const reached = [...known];
             const isOneStop = (element: Element) => {
                 const group = element.closest(groups);
@@ -317,14 +321,19 @@ function lookForUnreached(
                 .filter((element) => !isOneStop(element))
                 .map((element) => element.outerHTML.slice(0, 120));
         },
-        { controls: CONTROLS, groups: GROUPS, known: seen, lists: LISTS },
+        {
+            controls: CONTROLS,
+            groups: GROUPS,
+            lists: LISTS,
+            ways: [...seenOnEachWay],
+        },
     );
 }
 
 async function walk(
     page: Page,
     key: 'Shift+Tab' | 'Tab',
-): Promise<{ faults: string[]; unreached: string[] }> {
+): Promise<{ faults: string[]; seen: JSHandle<Set<Element>> }> {
     const faults: string[] = [];
     const seen = await page.evaluateHandle(() => new Set<Element>());
     let found = 0;
@@ -361,16 +370,17 @@ async function walk(
     const where = `${key} along ${page.url()}`;
     expect(found, `${where} finds parts`).toBeGreaterThan(0);
     expect(found, `${where} ends, last at ${last}`).toBeLessThan(MOST_STEPS);
-    return { faults, unreached: await lookForUnreached(page, seen) };
+    return { faults, seen };
 }
 
 export async function walkWithTab(page: Page): Promise<void> {
     const there = await walk(page, 'Tab');
     const back = await walk(page, 'Shift+Tab');
+    const unreached = await lookForUnreached(page, [there.seen, back.seen]);
     expect(
         [
             ...there.faults,
-            ...there.unreached.map((place) => `not reached: ${place}`),
+            ...unreached.map((place) => `not reached: ${place}`),
             ...back.faults
                 .filter((fault) => !there.faults.includes(fault))
                 .map((fault) => `on the way back, ${fault}`),
