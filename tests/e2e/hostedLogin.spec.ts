@@ -87,6 +87,44 @@ test('a login that expired on the server returns to the wanted page too', async 
     ).toBeVisible();
 });
 
+test('a dashboard page shows its shape before the server answers', async ({
+    page,
+}) => {
+    await page.goto('/en/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+    const link = page.locator('a[href="/en/research"]').first();
+    await expect(link).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const answer = Promise.withResolvers<undefined>();
+    await page.route(
+        (url) => url.pathname === '/en/research',
+        async (route) => {
+            await answer.promise;
+            await route.continue();
+        },
+    );
+
+    await link.click();
+
+    await expect(page.locator('main [aria-busy="true"]').first()).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/research$/u);
+    answer.resolve(undefined);
+    await expect(
+        page.locator('main a[href*="doc=countries/japan"]').first(),
+    ).toBeVisible();
+});
+
+test('a missing page of the dashboard keeps its 404', async ({ page }) => {
+    await page.goto('/en/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+
+    const response = await page.goto('/en/book/nowhere');
+
+    expect(response?.status()).toBe(404);
+});
+
 test('a private address with a dot is remembered like any other', async ({
     page,
 }) => {

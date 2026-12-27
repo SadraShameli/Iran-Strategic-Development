@@ -7,6 +7,7 @@ import { BookChecks } from '~/components/overview/BookChecks';
 import { BuildDiagnostics } from '~/components/overview/BuildDiagnostics';
 import { CHAPTERS_ANCHOR } from '~/components/overview/chapterFilter';
 import { ChapterTable } from '~/components/overview/ChapterTable';
+import { OpeningOverview } from '~/components/overview/OpeningOverview';
 import { OverviewCharts } from '~/components/overview/OverviewCharts';
 import { SectionCards } from '~/components/overview/SectionCards';
 import { NoBookYet } from '~/components/snapshot/NoBookYet';
@@ -19,13 +20,10 @@ import {
     CardHeader,
     CardTitle,
 } from '~/components/ui/card';
-import { Skeleton } from '~/components/ui/skeleton';
 import { EVERY_FEW_SECONDS, useNow } from '~/hooks/useNow';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { hasNoBook } from '~/lib/book/newBook';
 import { BuildState } from '~/lib/book/snapshot';
-
-const CARD_PLACEHOLDERS = ['pages', 'words', 'chapters', 'build'];
 
 export function OverviewView() {
     const t = useTranslations('overview.chapters');
@@ -34,7 +32,7 @@ export function OverviewView() {
 
     if (!snapshot) {
         return status === SnapshotStatus.Loading ? (
-            <OverviewSkeleton />
+            <OpeningOverview />
         ) : (
             <SnapshotEmptyState status={status} />
         );
@@ -97,27 +95,6 @@ export function OverviewView() {
                 </CardContent>
             </Card>
             <BookChecks book={snapshot} checks={snapshot.checks ?? []} />
-        </div>
-    );
-}
-
-function OverviewSkeleton() {
-    return (
-        <div
-            aria-busy
-            className="@container/main flex flex-1 flex-col gap-4 page-inset"
-        >
-            <Skeleton className="h-12.5 w-80 max-w-full" />
-            <div className="grid grid-cols-2 gap-3 @3xl/main:grid-cols-4">
-                {CARD_PLACEHOLDERS.map((key) => (
-                    <Skeleton className="h-25 rounded-xl" key={key} />
-                ))}
-            </div>
-            <div className="grid gap-4 @4xl/main:grid-cols-2">
-                <Skeleton className="h-107 rounded-xl @4xl/main:h-128" />
-                <Skeleton className="h-128 rounded-xl" />
-            </div>
-            <Skeleton className="h-96 rounded-xl" />
         </div>
     );
 }

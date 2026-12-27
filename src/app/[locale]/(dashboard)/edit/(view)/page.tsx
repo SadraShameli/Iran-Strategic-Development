@@ -5,27 +5,14 @@ import { Suspense } from 'react';
 
 import { openFileName } from '~/app/[locale]/(dashboard)/openNames';
 import { EditorView } from '~/components/editor/EditorView';
-import {
-    OpeningEditor,
-    OpeningPicker,
-} from '~/components/editor/OpeningEditor';
+import { OpeningEdit } from '~/components/editor/OpeningEdit';
 import { tabTitle } from '~/lib/site/tabTitle';
 import { requireMember } from '~/server/access/requireMember';
 
-export default async function EditPage({
-    searchParams,
-}: PageProps<'/[locale]/edit'>) {
-    const [params] = await Promise.all([searchParams, requireMember()]);
+export default async function EditPage() {
+    await requireMember();
     return (
-        <Suspense
-            fallback={
-                params.file === undefined ? (
-                    <OpeningPicker />
-                ) : (
-                    <OpeningEditor />
-                )
-            }
-        >
+        <Suspense fallback={<OpeningEdit />}>
             <EditorView />
         </Suspense>
     );
