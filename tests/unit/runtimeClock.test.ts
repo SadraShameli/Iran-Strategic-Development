@@ -44,6 +44,13 @@ it('keeps subclasses apart from plain dates', () => {
     expect(new Date(5) instanceof ZonedDate).toBe(false);
 });
 
+it('has the methods of a date itself, for a library that copies them', () => {
+    expect(Object.getOwnPropertyNames(Date.prototype).toSorted()).toEqual(
+        Object.getOwnPropertyNames(NativeDate.prototype).toSorted(),
+    );
+    expect(Date.prototype.constructor).toBe(Date);
+});
+
 it('tells the time as before', () => {
     const before = NativeDate.now();
 
