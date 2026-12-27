@@ -54,7 +54,10 @@ test('a page that scrolls is as wide as a page that does not', async ({
     const [, wide] = await placesIn(page);
 
     await page.locator('a[href="/en/book"]').first().click();
-    await expect(page.getByRole('toolbar')).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/book/u);
+    await expect(
+        page.getByRole('toolbar', { name: 'Book tools' }),
+    ).toBeVisible();
 
     const [, narrow] = await placesIn(page);
     expect(narrow).toEqual(wide);
