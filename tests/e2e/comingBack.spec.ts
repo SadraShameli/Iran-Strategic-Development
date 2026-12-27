@@ -1,7 +1,15 @@
+import type { Page } from '@playwright/test';
+
 import { expect, openBook, pageInput, test } from './support';
 
 const PAST_EVERY_DELAY_MS = 1000;
 const WORD = 'خاک';
+
+async function openPhoneSidebar(page: Page): Promise<void> {
+    await page
+        .getByRole('button', { name: 'Show or hide the sidebar' })
+        .click();
+}
 
 test('a search is as it was left after a look in the book', async ({
     page,
@@ -109,9 +117,7 @@ test('a window left open on one page does not tint the next', async ({
     await page.getByRole('button', { name: 'Account and settings' }).click();
     await page.getByRole('menuitem', { name: 'Workspace' }).click();
     await expect(page).toHaveURL(/\/en\/dashboard$/u);
-    await page
-        .getByRole('button', { name: 'Show or hide the sidebar' })
-        .click();
+    await openPhoneSidebar(page);
     await expect(page.getByRole('dialog')).toBeVisible();
 
     await page.goBack();
@@ -165,3 +171,88 @@ test('the book draws its pages again after a look elsewhere', async ({
     await page.getByRole('button', { name: 'Previous page' }).click();
     await expect(pageInput(page)).toHaveValue('2');
 });
+
+for (const [name, open, width] of [
+    ['the sidebar of a phone', openPhoneSidebar, 600],
+    [
+        'the search window',
+        (page: Page) => page.keyboard.press('ControlOrMeta+k'),
+        1280,
+    ],
+    [
+        'the outline window',
+        (page: Page) => page.keyboard.press('ControlOrMeta+j'),
+        1280,
+    ],
+] as const) {
+    test(`${name} does not lie over the page that Back shows`, async ({
+        page,
+    }) => {
+        await page.goto('/en/dashboard');
+        await page.locator('a[href="/en/research"]').first().click();
+        await page
+            .locator('main a[href*="doc=countries/japan"]')
+            .first()
+            .click();
+        await expect(page).toHaveURL(/doc=/u);
+        await page.setViewportSize({ height: 800, width });
+        const opened = page.getByRole('dialog');
+
+        for (const address of [/\/en\/research$/u, /\/en\/dashboard$/u]) {
+            await open(page);
+            await expect(opened).toBeVisible();
+            await page.goBack();
+            await expect(page).toHaveURL(address);
+            await expect(opened).toBeHidden();
+        }
+    });
+}
+
+for (const [name, open, role] of [
+    [
+        'a menu',
+        (page: Page) =>
+            page.getByRole('button', { name: 'Download or print' }).click(),
+        'menu',
+    ],
+    ['a window', (page: Page) => page.keyboard.press('?'), 'dialog'],
+] as const) {
+    test(`${name} of the book is closed when the book comes back`, async ({
+        page,
+    }) => {
+        await page.goto('/en/dashboard');
+        await page
+            .locator('[data-slot="sidebar-container"]')
+            .getByRole('link', { exact: true, name: 'Book' })
+            .click();
+        await expect(
+            page.getByTestId('book-viewer').locator('.page canvas').first(),
+        ).toBeVisible({ timeout: 45_000 });
+        await open(page);
+        await expect(page.getByRole(role)).toBeVisible();
+
+        await page.goBack();
+        await expect(page).toHaveURL(/\/en\/dashboard$/u);
+        await expect(page.getByRole(role)).toBeHidden();
+        const seen = await page.evaluateHandle((opened) => {
+            const frames: boolean[] = [];
+            const look = () => {
+                frames.push(
+                    [...document.querySelectorAll(opened)].some(
+                        (element) => element.getClientRects().length > 0,
+                    ),
+                );
+                requestAnimationFrame(look);
+            };
+            look();
+            return frames;
+        }, `[role="${role}"]`);
+        await page.goForward();
+
+        await expect(page.getByTestId('book-viewer')).toBeVisible();
+        await expect(pageInput(page)).toBeVisible();
+        expect(await seen.evaluate((frames) => frames.includes(true))).toBe(
+            false,
+        );
+    });
+}

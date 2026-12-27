@@ -6,6 +6,7 @@ import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 import * as React from 'react';
 
 import { ScrollHint } from '~/components/ui/scroll-hint';
+import { useShutOnMove } from '~/hooks/useShutOnMove';
 
 const IsModalMenu = React.createContext(true);
 
@@ -13,12 +14,14 @@ function DropdownMenu({
     modal = true,
     ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
+    const opening = useShutOnMove(props);
     return (
         <IsModalMenu value={modal}>
             <DropdownMenuPrimitive.Root
                 data-slot="dropdown-menu"
                 modal={modal}
                 {...props}
+                {...opening}
             />
         </IsModalMenu>
     );

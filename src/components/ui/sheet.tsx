@@ -8,9 +8,11 @@ import * as React from 'react';
 
 import { Button } from '~/components/ui/button';
 import { keepOpenForToasts } from '~/components/ui/keepOpenForToasts';
+import { useShutOnMove } from '~/hooks/useShutOnMove';
 
-function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-    return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
+    const opening = useShutOnMove(props);
+    return <SheetPrimitive.Root data-slot="sheet" {...props} {...opening} />;
 }
 
 function SheetTrigger({

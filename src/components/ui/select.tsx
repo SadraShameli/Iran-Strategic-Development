@@ -5,10 +5,11 @@ import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
 import { Select as SelectPrimitive } from 'radix-ui';
 import * as React from 'react';
 
-function Select({
-    ...props
-}: React.ComponentProps<typeof SelectPrimitive.Root>) {
-    return <SelectPrimitive.Root data-slot="select" {...props} />;
+import { useShutOnMove } from '~/hooks/useShutOnMove';
+
+function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
+    const opening = useShutOnMove(props);
+    return <SelectPrimitive.Root data-slot="select" {...props} {...opening} />;
 }
 
 function SelectGroup({

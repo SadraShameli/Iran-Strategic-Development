@@ -1,16 +1,23 @@
 'use client';
 
-import { type ReactNode, useEffect, useTransition } from 'react';
+import { type ReactNode, useCallback, useEffect, useTransition } from 'react';
 
 import { LongWait } from '~/components/moving/LongWait';
-import { MoveContext } from '~/lib/i18n/moving';
+import { type Move, MoveContext, tellMove } from '~/lib/i18n/moving';
 
 export function MovingProvider({
     children,
 }: Readonly<{ children: ReactNode }>) {
     const [isMoving, startMoving] = useTransition();
+    const move = useCallback<Move>(
+        (go) => {
+            tellMove();
+            startMoving(go);
+        },
+        [startMoving],
+    );
     return (
-        <MoveContext value={startMoving}>
+        <MoveContext value={move}>
             {isMoving ? <LeavingMark /> : null}
             <LongWait isWaiting={isMoving} />
             {children}

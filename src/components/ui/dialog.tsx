@@ -8,11 +8,11 @@ import * as React from 'react';
 
 import { Button } from '~/components/ui/button';
 import { keepOpenForToasts } from '~/components/ui/keepOpenForToasts';
+import { useShutOnMove } from '~/hooks/useShutOnMove';
 
-function Dialog({
-    ...props
-}: React.ComponentProps<typeof DialogPrimitive.Root>) {
-    return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
+    const opening = useShutOnMove(props);
+    return <DialogPrimitive.Root data-slot="dialog" {...props} {...opening} />;
 }
 
 function DialogTrigger({

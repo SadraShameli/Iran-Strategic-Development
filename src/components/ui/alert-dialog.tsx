@@ -5,11 +5,19 @@ import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
 import * as React from 'react';
 
 import { Button } from '~/components/ui/button';
+import { useShutOnMove } from '~/hooks/useShutOnMove';
 
-function AlertDialog({
-    ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
-    return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+function AlertDialog(
+    props: React.ComponentProps<typeof AlertDialogPrimitive.Root>,
+) {
+    const opening = useShutOnMove(props);
+    return (
+        <AlertDialogPrimitive.Root
+            data-slot="alert-dialog"
+            {...props}
+            {...opening}
+        />
+    );
 }
 
 function AlertDialogTrigger({

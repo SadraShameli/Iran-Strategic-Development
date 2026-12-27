@@ -5,11 +5,13 @@ import { Popover as PopoverPrimitive } from 'radix-ui';
 import * as React from 'react';
 
 import { ScrollHint } from '~/components/ui/scroll-hint';
+import { useShutOnMove } from '~/hooks/useShutOnMove';
 
-function Popover({
-    ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-    return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
+    const opening = useShutOnMove(props);
+    return (
+        <PopoverPrimitive.Root data-slot="popover" {...props} {...opening} />
+    );
 }
 
 function PopoverTrigger({
