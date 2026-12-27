@@ -34,6 +34,17 @@ describe('the texts as the site gets them', () => {
         expect(compiledMessagesIn(locale)).toBe(compiledMessagesIn(locale));
     });
 
+    it.each(LOCALES)('can be sent to the browser in %s', (locale) => {
+        const isPlain = (value: unknown): boolean =>
+            typeof value !== 'object' ||
+            value === null ||
+            ((Array.isArray(value) ||
+                Object.getPrototypeOf(value) === Object.prototype) &&
+                Object.values(value).every((inner) => isPlain(inner)));
+
+        expect(isPlain(compiledMessagesIn(locale))).toBe(true);
+    });
+
     it('stay plain where nothing is filled in', () => {
         expect(compiledMessagesIn(Locale.Persian).common.close).toBe(
             messagesIn(Locale.Persian).common.close,
