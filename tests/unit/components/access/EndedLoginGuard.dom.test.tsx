@@ -1,4 +1,4 @@
-import { Activity, act } from 'react';
+import { act, Activity } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type Mounted, settle } from '~tests/unit/components/dom';
 import { sampleSnapshot } from '~tests/unit/components/fixtures';

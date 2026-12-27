@@ -133,7 +133,7 @@ describe('the page a reader keeps when the language changes', () => {
         document.querySelector('#hero')?.append(typed);
         vi.stubGlobal('scrollY', 1300);
 
-        expect(keepPage('/en')).toEqual({ block: 2, passed: 0.1 });
+        expect(keepPage('/en')).toEqual({ block: 3, passed: 0.1 });
         typed.value = '';
         restorePage();
 

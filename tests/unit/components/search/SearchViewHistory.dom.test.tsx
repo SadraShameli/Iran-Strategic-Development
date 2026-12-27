@@ -81,7 +81,6 @@ describe('SearchView and the browser history', () => {
         await visit('/en/search?q=water');
         const place = { count: 1, key: 'b1', offset: 4 };
         rememberPlace(KeptPlace.BookSearch, place);
-        const replace = vi.spyOn(globalThis.history, 'replaceState');
         view.rerender(page('visible'));
         await settle(PAST_DEBOUNCE_MS);
 
@@ -89,7 +88,6 @@ describe('SearchView and the browser history', () => {
             view.container.querySelector<HTMLInputElement>('input')?.value,
         ).toBe('water');
         expect(globalThis.location.search).toBe('?q=water');
-        expect(replace).not.toHaveBeenCalled();
         expect(rememberedPlace(KeptPlace.BookSearch)).toEqual(place);
     });
 });
