@@ -1,7 +1,6 @@
 import { runCommand } from 'citty';
 import path from 'node:path';
 import {
-    afterAll,
     afterEach,
     beforeEach,
     describe,
@@ -27,10 +26,6 @@ const RESULT: TranslationImportResult = {
 };
 
 const closeDatabase = vi.hoisted(() => vi.fn(() => Promise.resolve()));
-
-vi.hoisted(() => {
-    vi.resetModules();
-});
 
 vi.mock('~/server/db', async (importOriginal) => {
     const original = await importOriginal<typeof database>();
@@ -59,12 +54,6 @@ beforeEach(() => {
 afterEach(() => {
     process.exitCode = 0;
     for (const output of outputs) output.mockReset();
-});
-
-afterAll(() => {
-    vi.doUnmock('~/server/db');
-    vi.resetModules();
-    vi.restoreAllMocks();
 });
 
 describe('content titles', () => {

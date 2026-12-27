@@ -1,13 +1,5 @@
 import type { Metadata } from 'next';
-import {
-    afterAll,
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    it,
-    vi,
-} from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { isolated } from '~/lib/i18n/bidi';
@@ -35,7 +27,6 @@ vi.mock('~/app/api/research/library', () => ({
     researchLibrary: { title: readResearchTitle },
 }));
 
-vi.resetModules();
 const { getSession, SIGNED_IN } = await import('~tests/stubs/betterAuth');
 const PAGES = {
     book: await import('~/app/[locale]/(dashboard)/book/(view)/page'),
@@ -43,10 +34,6 @@ const PAGES = {
     research: await import('~/app/[locale]/(dashboard)/research/(view)/page'),
     search: await import('~/app/[locale]/(dashboard)/search/(view)/page'),
 };
-
-afterAll(() => {
-    vi.resetModules();
-});
 
 async function titleOf(page: keyof typeof PAGES, query: Query) {
     const { title }: Metadata = await PAGES[page].generateMetadata({

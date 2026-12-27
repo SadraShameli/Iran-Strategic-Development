@@ -35,7 +35,6 @@ const config = defineConfig({
                 test: {
                     environment: 'node',
                     include: ['tests/unit/**/*.test.ts'],
-                    isolate: false,
                     name: 'unit',
                 },
             },
@@ -44,7 +43,6 @@ const config = defineConfig({
                 test: {
                     environment: 'happy-dom',
                     include: ['tests/unit/**/*.dom.test.tsx'],
-                    isolate: true,
                     name: 'dom',
                     setupFiles: ['tests/stubs/navigationSetup.ts'],
                 },
