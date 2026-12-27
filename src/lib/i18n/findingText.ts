@@ -5,18 +5,15 @@ import {
     BookFindingVariant,
     MANIFEST_CODE,
 } from '~/lib/book/checks/bookCheckCodes';
-import {
-    type Finding,
-    type FindingDetail,
-    Severity,
-} from '~/lib/book/checks/Check';
+import { type FindingDetail, Severity } from '~/lib/book/checks/Check';
 import { ManifestIssueCode } from '~/lib/book/checks/manifestIssueCodes';
 import { EditRefusalCode } from '~/lib/book/editing/editRefusals';
 
-export type ReportedFinding = Pick<
-    Finding<string>,
-    'code' | 'detail' | 'message'
->;
+export interface ReportedFinding {
+    readonly code: string;
+    readonly detail?: FindingDetail | undefined;
+    readonly message: string;
+}
 
 export interface ReportedRefusal {
     readonly detail?: FindingDetail;

@@ -44,7 +44,10 @@ export interface SnapshotResult {
 
 interface Content<T> {
     readonly blocks: SnapshotBlock[];
-    readonly entry: T & { readonly file?: string; readonly words: number };
+    readonly entry: T & {
+        readonly file?: string | undefined;
+        readonly words: number;
+    };
     readonly warnings: Diagnostic[];
 }
 

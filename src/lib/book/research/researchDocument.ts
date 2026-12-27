@@ -16,9 +16,9 @@ export interface ResearchDocument {
 interface FrontMatter {
     readonly bodyOffset: number;
     readonly bodyStartLine: number;
-    readonly kind?: DocumentKind;
-    readonly source?: string;
-    readonly title?: string;
+    readonly kind?: DocumentKind | undefined;
+    readonly source?: string | undefined;
+    readonly title?: string | undefined;
 }
 
 const FENCE = '---';

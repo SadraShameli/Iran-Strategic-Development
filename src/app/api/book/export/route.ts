@@ -72,9 +72,9 @@ async function handleGet(request: Request): Promise<Response> {
 }
 
 function selectionOf(query: {
-    readonly chapter?: string;
-    readonly note?: string;
-    readonly pages?: string;
+    readonly chapter?: string | undefined;
+    readonly note?: string | undefined;
+    readonly pages?: string | undefined;
 }): ExportSelection | null {
     const given = [query.chapter, query.note, query.pages].filter(
         (value) => value !== undefined,

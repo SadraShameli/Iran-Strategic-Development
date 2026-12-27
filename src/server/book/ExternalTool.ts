@@ -13,11 +13,11 @@ export interface ProcessResult {
 
 export interface RunOptions {
     readonly cwd?: string;
-    readonly signal?: AbortSignal;
+    readonly signal?: AbortSignal | undefined;
 }
 
 interface ProgramOptions extends RunOptions {
-    readonly timeoutMs?: number;
+    readonly timeoutMs?: number | undefined;
 }
 
 const MAX_BUFFER = 64 * 1024 * 1024;
