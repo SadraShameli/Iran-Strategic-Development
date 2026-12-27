@@ -30,9 +30,7 @@ export default function FrontPage() {
     const hasPlan = hasRequestedPlan();
     return (
         <>
-            <Suspense>
-                <PlannedCanvas plan={plan} />
-            </Suspense>
+            <StoryCanvas layers={layersOf(plan)} />
             <FrontHeader contentId={CONTENT_ID} hasPlan={hasPlan} hasStory />
             <main
                 className="relative z-1 outline-none"
@@ -75,9 +73,11 @@ export async function generateMetadata(): Promise<Metadata> {
     return { alternates: await pageAlternates('/') };
 }
 
-async function PlannedCanvas({ plan }: Planned) {
+async function layersOf(
+    plan: Promise<FrontPlan | null>,
+): Promise<number | undefined> {
     const known = await plan;
-    return <StoryCanvas layers={known?.parts.length} />;
+    return known?.parts.length;
 }
 
 async function PlannedLands({ plan }: Planned) {
