@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -9,7 +9,7 @@ import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
 
-import { HOSTED_ADDRESS } from './isolation';
+import { HOSTED_ADDRESS, repositoryRoot } from './isolation';
 import {
     DATABASE_VARIABLE,
     endEveryLogin,
@@ -303,6 +303,64 @@ test('the public pages name the address of the site, not of the build', async ({
     );
     await page.goto('/en');
     await expect(page.getByRole('main').locator('#plan')).toBeVisible();
+});
+
+test('the script policy of the server blocks nothing the site needs', async ({
+    page,
+}) => {
+    const compose = await readFile(
+        path.join(repositoryRoot, 'docker-compose.production.yml'),
+        'utf8',
+    );
+    const policy = /contentSecurityPolicy=(?<policy>.+)/u.exec(compose)?.groups
+        ?.policy;
+    expect(policy).toContain('script-src ');
+    const refused: string[] = [];
+    await page.exposeFunction('noteRefusal', (what: string) => {
+        refused.push(what);
+    });
+    await page.addInitScript(() => {
+        document.addEventListener(
+            'securitypolicyviolation',
+            ({ blockedURI, violatedDirective }) => {
+                const note: unknown = Reflect.get(globalThis, 'noteRefusal');
+                if (typeof note === 'function')
+                    note(`${violatedDirective} ${blockedURI}`);
+            },
+        );
+    });
+    await page.route(
+        (url) => url.origin === HOSTED_ADDRESS,
+        async (route) => {
+            const response = await route.fetch({ maxRedirects: 0 });
+            await route.fulfill({
+                headers: {
+                    ...response.headers(),
+                    'content-security-policy': policy ?? '',
+                },
+                response,
+            });
+        },
+    );
+
+    await page.goto('/en');
+    await expect(page.locator('canvas[data-ready]')).toBeAttached({
+        timeout: 30_000,
+    });
+    await page.goto('/en/contact');
+    await page.locator('main form button[type="submit"]').click();
+    await expect(page.locator('main [aria-invalid="true"]')).toHaveCount(3);
+    await page.goto('/en/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+    await page.goto('/en/book');
+    await expect(
+        page.getByTestId('book-viewer').locator('.page canvas').first(),
+    ).toBeVisible({ timeout: FIRST_BUILD_TIMEOUT_MS });
+    await page.goto(`/en/edit?file=${encodeURIComponent(MANIFEST_FILE)}`);
+    await expect(page.locator('.cm-content')).toBeVisible();
+
+    expect(refused).toEqual([]);
 });
 
 test('an address that does not exist answers with 404', async ({ page }) => {

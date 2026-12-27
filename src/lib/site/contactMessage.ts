@@ -5,6 +5,8 @@ import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactLimits';
 const EMAIL_LIMIT = 254;
 const ONE_LINE = /^\P{Cc}+$/u;
 
+z.config({ jitless: true });
+
 export const contactMessageSchema = z.object({
     email: z.pipe(
         z.string().check(z.trim()),

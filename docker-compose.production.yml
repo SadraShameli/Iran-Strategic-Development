@@ -81,7 +81,7 @@ services:
             - traefik.http.routers.iran-strategic-development-http.service=noop@internal
             - traefik.http.middlewares.iran-strategic-development-redirect.redirectscheme.scheme=https
             - traefik.http.middlewares.iran-strategic-development-redirect.redirectscheme.permanent=true
-            - traefik.http.middlewares.iran-strategic-development-headers.headers.contentSecurityPolicy=frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
+            - traefik.http.middlewares.iran-strategic-development-headers.headers.contentSecurityPolicy=script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; script-src-attr 'none'; worker-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
             - traefik.http.middlewares.iran-strategic-development-headers.headers.stsSeconds=86400
             - traefik.http.middlewares.iran-strategic-development-headers.headers.contentTypeNosniff=true
             - traefik.http.middlewares.iran-strategic-development-headers.headers.customFrameOptionsValue=SAMEORIGIN
