@@ -20,6 +20,10 @@ async function pageWidth(page: Page): Promise<number> {
     return box?.width ?? 0;
 }
 
+function withoutSpaces(text: string): string {
+    return text.replaceAll(/\s/gu, '');
+}
+
 test('the zoom menu applies a preset and the browser remembers it', async ({
     page,
 }) => {
@@ -250,4 +254,52 @@ test('a wide toolbar leaves only the shortcuts to the menu', async ({
     await expect(
         page.getByRole('menu', { name: 'More tools' }).getByRole('menuitem'),
     ).toHaveCount(1);
+});
+
+test('the contents of the book name the chapter each link leads to', async ({
+    book,
+    page,
+}) => {
+    const chapter = required(book.chapters[0]);
+    await openBook(page, '?page=2');
+
+    await page
+        .getByRole('link', { exact: true, name: `فصل صفر: ${chapter.title} ۳` })
+        .click();
+
+    await expect(pageInput(page)).toHaveValue(String(chapter.pages.start));
+});
+
+test('a screen reader meets the headings of the page with their text', async ({
+    book,
+    page,
+}) => {
+    const chapter = required(book.chapters[0]);
+    const { page: shown, title } = required(chapter.sections[0]);
+    await openBook(page, `?page=${String(shown)}`);
+    const browser = await page.context().newCDPSession(page);
+
+    await expect
+        .poll(async () => {
+            const { nodes } = await browser.send('Accessibility.getFullAXTree');
+            return nodes
+                .filter(({ role }) => role?.value === 'heading')
+                .map(({ name }) => withoutSpaces(String(name?.value)));
+        })
+        .toEqual(
+            expect.arrayContaining(
+                [`فصل صفر: ${chapter.title}`, title].map(withoutSpaces),
+            ),
+        );
+});
+
+test('the book opens at the asked page for a reader who wants less motion', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openBook(page, '?page=3');
+
+    await expect(visiblePage(page, 3)).toBeInViewport();
+    await expect(visiblePage(page, 2)).not.toBeInViewport();
+    await expect(pageInput(page)).toHaveValue('3');
 });

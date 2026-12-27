@@ -85,12 +85,22 @@ describe('the title in the browser tab', () => {
     );
 
     it.each([
-        ['book', { page: '45' }, 'فصل هفتم: برداشت محصول', 'Book'],
-        ['book', { chapter: '6' }, 'فصل ششم: پشت‌بام سبز شهر', 'Book'],
+        [
+            'book',
+            { page: '45' },
+            `${isolated('Chapter 7')}: ${isolated('برداشت محصول')}`,
+            'Book',
+        ],
+        [
+            'book',
+            { chapter: '6' },
+            `${isolated('Chapter 6')}: ${isolated('پشت‌بام سبز شهر')}`,
+            'Book',
+        ],
         [
             'edit',
             { file: 'content/book/part-2/vision.md' },
-            'فصل ششم: پشت‌بام سبز شهر',
+            `${isolated('Chapter 6')}: ${isolated('پشت‌بام سبز شهر')}`,
             'Editor',
         ],
         [

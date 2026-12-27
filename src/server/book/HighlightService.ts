@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -131,7 +131,7 @@ export class HighlightService {
         }
         const directory = this.store.highlightDirectory;
         await mkdir(directory, { recursive: true });
-        const draft = path.join(directory, `.${id}.${randomUUID()}.pdf`);
+        const draft = path.join(directory, `.${id}.${crypto.randomUUID()}.pdf`);
         try {
             const hits = await this.locate(project);
             if (hits.length === 0) return { hits, pdf: version };

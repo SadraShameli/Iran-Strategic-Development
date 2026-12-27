@@ -10,10 +10,6 @@ export function describeError(error: unknown): string {
         : reasons.join('; caused by ');
 }
 
-export function isQueryError(error: Error): boolean {
-    return QUERY_TEXT.test(error.message);
-}
-
 export function withoutQuery(text: string): string {
     return text.replace(QUERY_TEXT, () => HIDDEN_QUERY);
 }

@@ -47,7 +47,15 @@ async function planFromDatabase(): Promise<FrontPlan | null> {
         const title = chapter.planned
             ? chapter.title
             : titleOf(sources.get(chapter.file));
-        return title === null ? [] : [{ isWritten: !chapter.planned, title }];
+        return title === null
+            ? []
+            : [
+                  {
+                      isWritten: !chapter.planned,
+                      title,
+                      titles: chapter.titles,
+                  },
+              ];
     };
     return {
         ...counts,
@@ -61,9 +69,10 @@ async function planFromDatabase(): Promise<FrontPlan | null> {
                 partsBefore,
             }));
         }),
-        parts: parts.map(({ chapters, title }) => ({
+        parts: parts.map(({ chapters, title, titles }) => ({
             chapters: chapters.flatMap(chapterOf),
             title,
+            titles,
         })),
     };
 }

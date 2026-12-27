@@ -4,6 +4,7 @@ import { FileClockIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useCallback, useState } from 'react';
 
+import { MarkedText } from '~/components/book/MarkedText';
 import { Persian } from '~/components/book/Persian';
 import type { FileVersion, HistoryPage } from '~/components/editor/BookApi';
 import { changeText } from '~/components/editor/changeText';
@@ -46,7 +47,7 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { Spinner } from '~/components/ui/spinner';
 import { useFailureToast } from '~/hooks/useFailureToast';
 import { LoadState, type Reloadable, useLoaded } from '~/hooks/useLoaded';
-import { EVERY_MINUTE, useNow } from '~/hooks/useNow';
+import { useNow } from '~/hooks/useNow';
 import { useReturnFocus } from '~/hooks/useReturnFocus';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
@@ -145,11 +146,8 @@ export function HistorySheet({
                         {name === null ? (
                             t('history.description')
                         ) : (
-                            <bdi
-                                className="font-persian"
-                                lang={file === MANIFEST_FILE ? undefined : 'fa'}
-                            >
-                                {name}
+                            <bdi>
+                                <MarkedText text={name} />
                             </bdi>
                         )}
                     </SheetDescription>
@@ -224,7 +222,7 @@ function VersionList({
     versions: readonly FileVersion[];
 }>) {
     const t = useTranslations('editor.history');
-    const byline = useByline(useNow(EVERY_MINUTE));
+    const byline = useByline(useNow([]));
     if (page.state === LoadState.Loading) {
         return (
             <div className="flex flex-col gap-2 p-4">

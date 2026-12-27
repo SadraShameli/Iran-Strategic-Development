@@ -40,7 +40,7 @@ export function usePdfViewer({
     createEngine,
     initialSettings = defaultSettings,
 }: PdfViewerOptions = {}): PdfViewerHandle {
-    const t = useTranslations('book.thumbnails');
+    const t = useTranslations('book');
     const format = useFormat();
     const [controller, setController] = useState<null | PdfViewerController>(
         null,
@@ -52,8 +52,10 @@ export function usePdfViewer({
             const created = new PdfViewerController(
                 host,
                 createEngine?.() ??
-                    new PdfJsEngine((page) =>
-                        t('page', { page: format.number(page) }),
+                    new PdfJsEngine(
+                        (page) =>
+                            t('thumbnails.page', { page: format.number(page) }),
+                        t('viewer.pages'),
                     ),
                 initialSettings(),
             );

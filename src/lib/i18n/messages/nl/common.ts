@@ -5,7 +5,9 @@ import type { Translated } from '~/lib/i18n/messages/Translated';
 export const dutchCommonMessages: Translated<typeof commonMessages> = {
     close: 'Sluiten',
     entry: {
+        chapterNumber: 'Hoofdstuk {number}',
         note: 'Notitie',
+        partNumber: 'Deel {number}',
         planned: 'Gepland',
     },
     failure: {
@@ -14,6 +16,8 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         notLoaded: 'Dit kon niet worden geladen',
         offline:
             'De website is niet bereikbaar. Controleer uw internetverbinding en probeer het opnieuw.',
+        otherMember:
+            'Een ander lid is in deze browser ingelogd, dus er is niets gewijzigd. Het lid dat deze pagina opende, kan opnieuw inloggen en het daarna hier nog eens proberen.',
         refused:
             'De website heeft dit niet geaccepteerd. Probeer het opnieuw. Blijft het misgaan, meld het dan aan de beheerder.',
         signedOut:

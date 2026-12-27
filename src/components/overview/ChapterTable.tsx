@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl';
 import { type MouseEvent, useMemo } from 'react';
 
 import { scopeHref } from '~/components/book/bookLocation';
-import { Persian } from '~/components/book/Persian';
+import { BookText } from '~/components/book/BookText';
 import { AddEntryButton } from '~/components/editor/AddEntryButton';
 import { useEditing } from '~/components/editor/EditingProvider';
 import { EntryActions } from '~/components/editor/EntryActions';
@@ -64,7 +64,7 @@ import {
 import { editHref } from '~/lib/book/editing/editTargets';
 import { identityKeys } from '~/lib/book/editing/entryIdentity';
 import { pageInBookOrder } from '~/lib/book/editing/pageInBookOrder';
-import { entryName, entryTitle } from '~/lib/book/labels';
+import { entryName, entryTitle, searchedNames } from '~/lib/book/labels';
 import {
     type BookSnapshot,
     EntryKind,
@@ -160,9 +160,10 @@ export function ChapterTable({ now, snapshot }: ChapterTableProps) {
         isMarked: keys.get(node) === changedEntry,
         key: keys.get(node) ?? `part-${String(node.part.number)}`,
         label: (
-            <Persian className="text-xs font-medium text-muted-foreground">
-                {entryName(node.part)}
-            </Persian>
+            <BookText
+                className="text-xs font-medium text-muted-foreground"
+                text={entryName(node.part)}
+            />
         ),
     });
 
@@ -265,15 +266,13 @@ function columnsFor(
             header: t('chapter'),
             id: 'title',
             isMain: true,
-            searchText: ({ entry }) => entryName(entry),
+            searchText: ({ entry }) => searchedNames(entry).join(' '),
             sortValue: ({ entry }) => entryTitle(entry),
         },
         {
             cell: ({ part }) =>
                 part ? (
-                    <Persian className="text-muted-foreground">
-                        {part.label}
-                    </Persian>
+                    <span className="text-muted-foreground">{part.label}</span>
                 ) : (
                     <EmptyCell />
                 ),
@@ -282,7 +281,7 @@ function columnsFor(
                 label: t('part'),
                 options: [
                     ...parts.map((part) => ({
-                        label: <Persian>{part.label}</Persian>,
+                        label: part.label,
                         value: partFilterValue(part.number),
                     })),
                     { label: t('withoutPart'), value: partFilterValue(null) },
@@ -292,7 +291,8 @@ function columnsFor(
             from: TableLayout.Full,
             header: t('part'),
             id: PART_COLUMN,
-            searchText: ({ part }) => (part ? entryName(part) : ''),
+            searchText: ({ part }) =>
+                part ? searchedNames(part).join(' ') : '',
             sortValue: ({ part }) => part?.number,
             width: 'w-32',
         },
@@ -475,7 +475,7 @@ function LeafDetails({
     return (
         <>
             {part && !isGrouped && layout < TableLayout.Full ? (
-                <Persian>{part.label}</Persian>
+                <span>{part.label}</span>
             ) : null}
             {entry.planned || layout >= TableLayout.Wide ? null : (
                 <>
@@ -523,9 +523,10 @@ function LeafTitle({
             aside={
                 <>
                     {leaf.kind === EntryKind.Note && entry.title ? (
-                        <Persian className="text-xs text-subtle-foreground">
-                            {entry.label}
-                        </Persian>
+                        <BookText
+                            className="text-xs text-subtle-foreground"
+                            text={entry.label}
+                        />
                     ) : null}
                     {entry.planned ? <PlannedBadge /> : null}
                 </>
@@ -533,9 +534,10 @@ function LeafTitle({
             details={<LeafDetails place={place} row={row} />}
             href={scopeHref(leafScope(leaf))}
             title={
-                <Persian className={cn(!entry.planned && 'font-medium')}>
-                    {entryTitle(entry)}
-                </Persian>
+                <BookText
+                    className={cn(!entry.planned && 'font-medium')}
+                    text={entryTitle(entry)}
+                />
             }
         />
     );

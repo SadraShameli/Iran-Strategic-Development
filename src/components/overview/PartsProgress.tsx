@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 
-import { Persian } from '~/components/book/Persian';
+import { BookText } from '~/components/book/BookText';
 import { partChaptersHref } from '~/components/overview/chapterFilter';
 import { ChartCard } from '~/components/overview/ChartCard';
 import { ChartRow } from '~/components/overview/ChartRow';
@@ -58,11 +58,7 @@ export function PartsProgress({
                 onNavigate={goToAnchor(href)}
                 spoken={t('part', counts)}
                 title={
-                    part ? (
-                        <Persian className="ltr:text-end">{part.title}</Persian>
-                    ) : (
-                        table('withoutPart')
-                    )
+                    part ? <BookText text={part.title} /> : table('withoutPart')
                 }
             />
         );

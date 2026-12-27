@@ -11,7 +11,13 @@ export interface EditorDraft {
 
 export interface KeptDraft {
     readonly draft: EditorDraft;
+    readonly isMine: boolean;
     readonly writer: string;
+}
+
+interface StoredDraft {
+    readonly draft: EditorDraft;
+    readonly member: null | string;
 }
 
 const PREFIX = 'editor-draft:';
@@ -19,31 +25,33 @@ const WRITER_MARK = '#';
 const UNNAMED_WRITER = '';
 
 export class EditorDrafts {
-    static browser(): EditorDrafts {
+    static browser(member: null | string): EditorDrafts {
         try {
             return new EditorDrafts(
                 typeof window === 'undefined' ? null : localStorage,
+                member,
             );
         } catch {
-            return new EditorDrafts(null);
+            return new EditorDrafts(null, member);
         }
     }
 
+    readonly #member: null | string;
     readonly #storage: DraftStorage | null;
-    readonly #unstored = new Map<string, EditorDraft>();
+    readonly #unstored = new Map<string, StoredDraft>();
 
-    constructor(storage: DraftStorage | null) {
+    constructor(storage: DraftStorage | null, member: null | string = null) {
+        this.#member = member;
         this.#storage = storage;
     }
 
-    #at(key: string): EditorDraft | null {
+    #at(key: string): null | StoredDraft {
         const unstored = this.#unstored.get(key);
         if (unstored !== undefined) return unstored;
         try {
             const stored = this.#storage?.getItem(key) ?? null;
             if (stored === null) return null;
-            const parsed: unknown = JSON.parse(stored);
-            return isDraft(parsed) ? parsed : null;
+            return storedDraft(JSON.parse(stored));
         } catch {
             return null;
         }
@@ -63,6 +71,16 @@ export class EditorDrafts {
         return keys;
     }
 
+    #storedFor(file: string): (StoredDraft & { readonly writer: string })[] {
+        return [...this.#keys()].flatMap((key) => {
+            const writer = writerOf(key, file);
+            const stored = writer === null ? null : this.#at(key);
+            return writer === null || stored === null
+                ? []
+                : [{ ...stored, writer }];
+        });
+    }
+
     get hasUnstored(): boolean {
         return this.#unstored.size > 0;
     }
@@ -76,7 +94,7 @@ export class EditorDrafts {
     }
 
     forget(file: string, { draft, writer }: KeptDraft): void {
-        const now = this.#at(keyOf(file, writer));
+        const now = this.#at(keyOf(file, writer))?.draft;
         if (now?.text === draft.text && now.savedAt === draft.savedAt) {
             this.clear(file, writer);
         }
@@ -86,51 +104,68 @@ export class EditorDrafts {
         return this.#at(keyOf(file, writer)) !== null;
     }
 
-    list(file: string): KeptDraft[] {
-        const kept: KeptDraft[] = [];
-        for (const key of this.#keys()) {
-            const writer = writerOf(key, file);
-            const draft = writer === null ? null : this.#at(key);
-            if (writer !== null && draft !== null) kept.push({ draft, writer });
-        }
-        return kept.toSorted((a, b) =>
-            b.draft.savedAt.localeCompare(a.draft.savedAt),
+    hasForOther(file: string): boolean {
+        return this.#storedFor(file).some(
+            ({ member }) => member !== null && member !== this.#member,
         );
     }
 
+    list(file: string): KeptDraft[] {
+        return this.#storedFor(file)
+            .filter(({ member }) => member === null || member === this.#member)
+            .map(({ draft, member, writer }) => ({
+                draft,
+                isMine: member === this.#member,
+                writer,
+            }))
+            .toSorted((a, b) => b.draft.savedAt.localeCompare(a.draft.savedAt));
+    }
+
     read(file: string): EditorDraft | null {
-        return this.list(file)[0]?.draft ?? null;
+        return this.list(file).find(({ isMine }) => isMine)?.draft ?? null;
     }
 
     write(file: string, draft: EditorDraft, writer = UNNAMED_WRITER): boolean {
         const key = keyOf(file, writer);
+        const member = this.#member;
         try {
             if (this.#storage !== null) {
-                this.#storage.setItem(key, JSON.stringify(draft));
+                this.#storage.setItem(
+                    key,
+                    JSON.stringify({
+                        ...draft,
+                        ...(member !== null && { member }),
+                    }),
+                );
                 this.#unstored.delete(key);
                 return true;
             }
         } catch {}
-        this.#unstored.set(key, draft);
+        this.#unstored.set(key, { draft, member });
         return false;
     }
-}
-
-function isDraft(value: unknown): value is EditorDraft {
-    if (typeof value !== 'object' || value === null) return false;
-    const { baseSha, savedAt, text } = value as Partial<
-        Record<keyof EditorDraft, unknown>
-    >;
-    return (
-        typeof text === 'string' &&
-        typeof savedAt === 'string' &&
-        (baseSha === null || typeof baseSha === 'string')
-    );
 }
 
 function keyOf(file: string, writer: string): string {
     const key = PREFIX + file;
     return writer === UNNAMED_WRITER ? key : `${key}${WRITER_MARK}${writer}`;
+}
+
+function storedDraft(value: unknown): null | StoredDraft {
+    if (typeof value !== 'object' || value === null) return null;
+    const { baseSha, member, savedAt, text } = value as Partial<
+        Record<'member' | keyof EditorDraft, unknown>
+    >;
+    const isDraft =
+        typeof text === 'string' &&
+        typeof savedAt === 'string' &&
+        (baseSha === null || typeof baseSha === 'string');
+    return isDraft
+        ? {
+              draft: { baseSha, savedAt, text },
+              member: typeof member === 'string' ? member : null,
+          }
+        : null;
 }
 
 function writerOf(key: string, file: string): null | string {

@@ -21,7 +21,11 @@ const PLAN: FrontPlan = {
     parts: [
         {
             chapters: [
-                { isWritten: true, title: 'سیمای باغچه‌های شهر' },
+                {
+                    isWritten: true,
+                    title: 'سیمای باغچه‌های شهر',
+                    titles: { en: 'A portrait of the city’s gardens' },
+                },
                 { isWritten: false, title: 'فصلی بی‌ترجمه' },
             ],
             title: 'خاک و آب',
@@ -32,12 +36,6 @@ const PLAN: FrontPlan = {
         },
     ],
 };
-
-vi.mock('~/lib/i18n/messages/en/bookTitles', () => ({
-    ENGLISH_BOOK_TITLES: {
-        'سیمای باغچه‌های شهر': 'A portrait of the city’s gardens',
-    },
-}));
 
 const mounted: Mounted[] = [];
 

@@ -4,13 +4,13 @@ import { cn } from 'cn';
 import {
     ArrowLeftIcon,
     ChevronDownIcon,
-    ChevronLeftIcon,
+    ChevronRightIcon,
     CornerDownLeftIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type RefCallback, useCallback } from 'react';
 
-import { Persian } from '~/components/book/Persian';
+import { BookText } from '~/components/book/BookText';
 import { FIT_WIDTH, OutlineOption } from '~/components/dashboard/OutlineOption';
 import { Button } from '~/components/ui/button';
 import {
@@ -80,7 +80,7 @@ export function OutlineSections({
                     <ArrowLeftIcon className="rtl:rotate-180" />
                     {t('allChapters')}
                 </Button>
-                <div className="flex items-start justify-between gap-4 rtl:flex-row-reverse">
+                <div className="flex flex-row-reverse items-start justify-between gap-4">
                     <Button
                         onClick={() => {
                             onGo(entry);
@@ -90,14 +90,16 @@ export function OutlineSections({
                         <CornerDownLeftIcon />
                         {t(OPEN_LABEL[entry.kind])}
                     </Button>
-                    <Persian as="div" className="flex min-w-0 flex-col gap-1">
-                        <span className="text-xs text-muted-foreground">
-                            {entry.label}
-                        </span>
-                        <span className="text-lg/snug font-semibold">
-                            {entryTitle(entry)}
-                        </span>
-                    </Persian>
+                    <div className="flex min-w-0 flex-col gap-1">
+                        <BookText
+                            className="text-xs text-muted-foreground"
+                            text={entry.label}
+                        />
+                        <BookText
+                            className="text-lg/snug font-semibold"
+                            text={entryTitle(entry)}
+                        />
+                    </div>
                 </div>
             </div>
             {rows.length === 0 ? (
@@ -146,16 +148,15 @@ export function OutlineSections({
                                     node={node}
                                     onToggle={onToggle}
                                 />
-                                <span
+                                <BookText
                                     className={cn(
                                         'min-w-0 flex-1 text-start',
                                         depth === 0
                                             ? 'text-sm font-medium'
                                             : 'text-sm',
                                     )}
-                                >
-                                    {node.title}
-                                </span>
+                                    text={node.title}
+                                />
                             </OutlineOption>
                         ))}
                     </div>
@@ -177,7 +178,7 @@ function Disclosure({
     if (node.children.length === 0) {
         return <span aria-hidden className="size-4 shrink-0" />;
     }
-    const Icon = isOpen ? ChevronDownIcon : ChevronLeftIcon;
+    const Icon = isOpen ? ChevronDownIcon : ChevronRightIcon;
     return (
         <span
             aria-hidden
@@ -187,7 +188,7 @@ function Disclosure({
                 onToggle(node, !isOpen);
             }}
         >
-            <Icon className="size-4" />
+            <Icon className={cn('size-4', !isOpen && 'rtl:rotate-180')} />
         </span>
     );
 }

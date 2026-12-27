@@ -4,16 +4,15 @@ import {
     MANIFEST_FILE,
 } from '~/lib/book/editing/contentPath';
 import { entryOfFile } from '~/lib/book/editing/editTargets';
-import { entryTitle, persianOrdinal } from '~/lib/book/labels';
+import { entryTitle } from '~/lib/book/labels';
 import { type BookSnapshot, EntryKind } from '~/lib/book/snapshot';
 import { leftToRight } from '~/lib/i18n/bidi';
-import { Locale } from '~/lib/i18n/Locale';
 import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import type { Translator } from '~/lib/i18n/Translator';
 
 export type PlacedBook = Pick<
     BookSnapshot,
-    'blocks' | 'chapters' | 'entries' | 'notes'
+    'blocks' | 'chapters' | 'entries' | 'notes' | 'parts'
 >;
 
 export interface PlaceInBook {
@@ -24,7 +23,6 @@ export interface PlaceInBook {
 
 export interface PlaceLanguage {
     readonly format: LocaleFormat;
-    readonly locale: Locale;
     readonly t: Translator<'checks'>;
 }
 
@@ -33,7 +31,7 @@ const EXTENSION = /\.md$/u;
 export function placeName(
     file: string,
     book: PlacedBook,
-    { format, locale, t }: PlaceLanguage,
+    { t }: PlaceLanguage,
 ): string {
     if (file === MANIFEST_FILE) return t('names.manifest');
     const found = entryOfFile(book, file);
@@ -44,15 +42,9 @@ export function placeName(
                 .replace(EXTENSION, ''),
         });
     }
-    if (found.kind === EntryKind.Note) {
-        return t('place.note', { title: entryTitle(found.entry) });
-    }
-    return t('place.chapter', {
-        number:
-            locale === Locale.Persian
-                ? persianOrdinal(found.number)
-                : format.number(found.number),
-    });
+    return found.kind === EntryKind.Note
+        ? t('place.note', { title: entryTitle(found.entry) })
+        : found.entry.label;
 }
 
 export function placeOrder(file: string, book: PlacedBook): number {

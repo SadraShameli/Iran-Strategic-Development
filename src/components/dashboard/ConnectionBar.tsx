@@ -11,7 +11,7 @@ import {
     isCurrentRoute,
 } from '~/components/dashboard/navigation';
 import { useIsLasting } from '~/hooks/useIsLasting';
-import { EVERY_MINUTE, useNow } from '~/hooks/useNow';
+import { useNow } from '~/hooks/useNow';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { usePathname } from '~/lib/i18n/navigation';
 import { useFormat } from '~/lib/i18n/useFormat';
@@ -28,7 +28,7 @@ export function ConnectionBar() {
     const format = useFormat();
     const pathname = usePathname();
     const state = useSnapshot();
-    const now = useNow(EVERY_MINUTE);
+    const now = useNow([]);
     const { detail, label, tone } = describeBuild(state, now, t, format);
     const isSignedOut = tone === BuildTone.SignedOut;
     const isOffline = useIsLasting(

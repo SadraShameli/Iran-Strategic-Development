@@ -201,6 +201,7 @@
     --accent: #0000000d;
     --accent-foreground: #09090b;
     --background: #fff;
+    --bars-above: 0px;
     --border: #e4e4e7;
     --card: #fafafa;
     --card-foreground: #09090b;
@@ -289,6 +290,10 @@
 
     a:focus-visible {
         border-radius: var(--radius-sm);
+    }
+
+    :where(a[href], button, input, select, textarea, summary, [tabindex]) {
+        scroll-margin-block: calc(var(--bars-above) + 5px) 5px;
     }
 
     ::selection {
@@ -385,6 +390,6 @@ html body[data-scroll-locked] {
     *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+        transition-duration: 0s !important;
     }
 }

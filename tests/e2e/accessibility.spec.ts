@@ -2,87 +2,26 @@ import type { Page } from '@playwright/test';
 import { STALE_REFERENCE } from '~tests/stubs/sampleBook';
 
 import { Locale } from '~/lib/i18n/Locale';
-import { localizedPath } from '~/lib/i18n/localePath';
 
-import { expectAccessible, walkWithTab } from './accessibility';
-import { OPENINGS } from './openings';
+import { expectAccessible } from './accessibility';
 import {
-    editHref,
-    expect,
-    openBook,
-    test,
-    VISIBLE_STAGE,
-    VISITOR,
-} from './support';
+    type Kind,
+    OPEN_TEXT,
+    openKind,
+    PRIVATE_KINDS,
+    PUBLIC_KINDS,
+} from './kindsOfPage';
+import { OPENINGS } from './openings';
+import { editHref, expect, openBook, test, VISITOR } from './support';
 
 type Theme = 'dark' | 'light';
 
-interface Kind {
-    readonly name: string;
-    readonly path: string;
-    readonly shown: string;
-}
-
-const PUBLIC_KINDS: readonly Kind[] = [
-    { name: 'the front page', path: '/', shown: '[data-story="plan"]' },
-    { name: 'the contact page', path: '/contact', shown: 'main form' },
-    { name: 'the login', path: '/login', shown: 'input[name="password"]' },
-    { name: 'a missing page', path: '/nothing-here', shown: 'main h1' },
-];
-const PRIVATE_KINDS: readonly Kind[] = [
-    {
-        name: 'the overview',
-        path: '/dashboard',
-        shown: '#chapters tbody tr[data-planned]',
-    },
-    {
-        name: 'the book',
-        path: '/book?page=3',
-        shown: `${VISIBLE_STAGE} .page canvas`,
-    },
-    { name: 'the list of texts', path: '/edit', shown: '[cmdk-item]' },
-    {
-        name: 'the search with results',
-        path: `/search?q=${encodeURIComponent('خاک')}`,
-        shown: '[role="option"] mark',
-    },
-    {
-        name: 'the research archive',
-        path: '/research',
-        shown: 'main a[href*="doc="]',
-    },
-    {
-        name: 'a research document',
-        path: '/research?doc=countries/netherlands',
-        shown: '[data-slot="research-scroll"] p',
-    },
-    {
-        name: 'a missing page of the workspace',
-        path: '/book/nowhere',
-        shown: 'main a[href]',
-    },
-];
-const OPEN_TEXT: Kind = {
-    name: 'the editor with an open text',
-    path: `/edit?${new URLSearchParams({ file: STALE_REFERENCE.file }).toString()}`,
-    shown: '.cm-content .cm-line',
-};
 const LANGUAGES = [Locale.Persian, Locale.Dutch];
 const SCREENS = [
     { height: 844, width: 390 },
     { height: 900, width: 1440 },
 ];
 const THEMES: readonly Theme[] = ['light', 'dark'];
-
-async function openKind(
-    page: Page,
-    { path, shown }: Kind,
-    locale = Locale.Persian,
-): Promise<void> {
-    await page.goto(localizedPath(path, locale));
-    await expect(page.locator(shown).first()).toBeVisible({ timeout: 45_000 });
-    await expect(page.locator('main .appear-late')).toHaveCount(0);
-}
 
 async function showTheme(page: Page, colorScheme: Theme): Promise<void> {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
@@ -106,23 +45,10 @@ function tryKind(kind: Kind): void {
     }
 }
 
-function walkKind(kind: Kind): void {
-    test(`Tab reaches every part of ${kind.name}`, async ({ page }) => {
-        test.slow();
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await openKind(page, kind);
-
-        await walkWithTab(page);
-    });
-}
-
 test.describe('for a visitor', () => {
     test.use({ storageState: VISITOR });
 
-    for (const kind of PUBLIC_KINDS) {
-        tryKind(kind);
-        walkKind(kind);
-    }
+    for (const kind of PUBLIC_KINDS) tryKind(kind);
 
     for (const theme of THEMES) {
         test(`the menus of the header are accessible, ${theme}`, async ({
@@ -145,26 +71,7 @@ test.describe('for a visitor', () => {
     }
 });
 
-for (const kind of PRIVATE_KINDS) {
-    tryKind(kind);
-    walkKind(kind);
-}
-tryKind(OPEN_TEXT);
-
-test('Escape and then Tab leave the open text, where Tab indents', async ({
-    page,
-}) => {
-    await openKind(page, OPEN_TEXT);
-    const text = page.locator('.cm-content');
-    await text.click();
-    await expect(text).toBeFocused();
-
-    await page.keyboard.press('Escape');
-    await page.keyboard.press('Tab');
-
-    await expect(text).not.toBeFocused();
-    await expect(page.locator('*:focus')).toBeVisible();
-});
+for (const kind of [...PRIVATE_KINDS, OPEN_TEXT]) tryKind(kind);
 
 for (const theme of THEMES) {
     for (const [name, { open, window }] of OPENINGS) {

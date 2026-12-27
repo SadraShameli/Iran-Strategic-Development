@@ -6,7 +6,9 @@ import type { Translated } from '~/lib/i18n/messages/Translated';
 export const persianCommonMessages: Translated<typeof commonMessages> = {
     close: 'بستن',
     entry: {
+        chapterNumber: 'فصل {number}',
         note: 'یادداشت',
+        partNumber: 'بخش {number}',
         planned: 'در برنامه',
     },
     failure: {
@@ -15,6 +17,8 @@ export const persianCommonMessages: Translated<typeof commonMessages> = {
         notLoaded: 'بارگذاری نشد',
         offline:
             'ارتباط با وب‌سایت برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
+        otherMember:
+            'عضو دیگری در این مرورگر وارد شده است، پس چیزی تغییر نکرد. عضوی که این صفحه را باز کرده بود، می‌تواند دوباره وارد شود و بعد همین‌جا امتحان کند.',
         refused:
             'وب‌سایت این کار را نپذیرفت. دوباره تلاش کنید. اگر باز هم پیش آمد، به مدیر وب‌سایت خبر دهید.',
         signedOut:

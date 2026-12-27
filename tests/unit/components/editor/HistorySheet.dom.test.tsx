@@ -21,7 +21,6 @@ import {
     HistorySheet,
     type HistorySheetProps,
 } from '~/components/editor/HistorySheet';
-import { EVERY_MINUTE } from '~/hooks/useNow';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import { Locale } from '~/lib/i18n/Locale';
@@ -419,13 +418,13 @@ describe('HistorySheet', () => {
     });
 
     it('runs one clock for the whole list', async () => {
-        const clocks = vi.spyOn(globalThis, 'setInterval');
+        const clocks = vi.spyOn(document, 'addEventListener');
 
         await render();
 
         expect(rows()).toHaveLength(VERSIONS.length);
         expect(
-            clocks.mock.calls.filter(([, every]) => every === EVERY_MINUTE),
+            clocks.mock.calls.filter(([name]) => name === 'visibilitychange'),
         ).toHaveLength(1);
         clocks.mockRestore();
     });

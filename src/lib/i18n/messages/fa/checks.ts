@@ -80,7 +80,6 @@ export const persianChecksMessages: Translated<typeof checksMessages> = {
         singleChapterHeading: 'عنوان فصل',
     },
     place: {
-        chapter: 'فصل {number}',
         chapterTitle: `${isolated('{place}')}: ${isolated('{title}')}`,
         line: '{place}، سطر {line}',
         note: `یادداشت «${isolated('{title}')}»`,

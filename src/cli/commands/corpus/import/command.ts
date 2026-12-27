@@ -21,6 +21,7 @@ const importArgs = {
             'Drive export folders or .zip downloads; they are only read',
         required: false,
         type: 'positional',
+        valueHint: 'inputs...',
     },
     titles: {
         description:

@@ -239,7 +239,7 @@ describe('BookApi', () => {
         expect(named).toEqual(['mina', 'mina']);
     });
 
-    it('takes an answer to another member for an ended login', async () => {
+    it('refuses an answer to another member', async () => {
         const answers = ['mina', null, 'gardener'].map((member) =>
             Response.json(
                 { sha256: SHA, text: '# باغ\n' },
@@ -254,7 +254,7 @@ describe('BookApi', () => {
         await expect(api.read(FILE)).resolves.not.toBeNull();
         await expect(api.read(FILE)).resolves.not.toBeNull();
         await expect(api.read(FILE)).rejects.toMatchObject({
-            kind: FailureKind.SignedOut,
+            kind: FailureKind.OtherMember,
         });
     });
 

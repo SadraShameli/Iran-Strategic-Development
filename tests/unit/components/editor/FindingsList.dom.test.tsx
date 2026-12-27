@@ -37,6 +37,7 @@ describe('FindingsList', () => {
         const onFixLetters = vi.fn();
         view = mount(
             <FindingsList
+                book={null}
                 canFixLetters
                 id="problems"
                 onFixLetters={onFixLetters}
@@ -57,6 +58,7 @@ describe('FindingsList', () => {
     ])('writes in %s how serious a finding is', (locale, severity, name) => {
         view = mount(
             <FindingsList
+                book={null}
                 canFixLetters={false}
                 id="problems"
                 onFixLetters={vi.fn()}
@@ -72,6 +74,7 @@ describe('FindingsList', () => {
     it('explains the finding and its line in Persian', () => {
         view = mount(
             <FindingsList
+                book={null}
                 canFixLetters
                 id="problems"
                 onFixLetters={vi.fn()}
@@ -89,6 +92,7 @@ describe('FindingsList', () => {
     it('lists the finding without a fix while kept changes wait for a choice', () => {
         view = mount(
             <FindingsList
+                book={null}
                 canFixLetters={false}
                 id="problems"
                 onFixLetters={vi.fn()}

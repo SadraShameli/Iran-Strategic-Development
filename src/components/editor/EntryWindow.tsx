@@ -12,6 +12,7 @@ import {
     useState,
 } from 'react';
 
+import { MarkedText } from '~/components/book/MarkedText';
 import type { FrozenTarget } from '~/components/editor/frozenTarget';
 import { FailureMessage } from '~/components/failure/FailureMessage';
 import { Alert, AlertDescription } from '~/components/ui/alert';
@@ -70,24 +71,24 @@ export interface NodeDialogProps extends EntryDialogProps {
 
 interface EntryQuestionProps extends PlaceState, WindowProps {
     readonly children?: ReactNode;
-    readonly description: ReactNode;
+    readonly description: string;
     readonly edit: EntryEdit;
     readonly onAnswer: () => void;
     readonly submitLabel: string;
-    readonly title: ReactNode;
+    readonly title: string;
     readonly variant?: ComponentProps<typeof Button>['variant'];
 }
 
 interface EntryWindowProps extends PlaceState, WindowProps {
     readonly children: ReactNode;
-    readonly description: ReactNode;
+    readonly description: string;
     readonly edit: EntryEdit;
     readonly firstField?: RefObject<HTMLInputElement | null>;
     readonly goneAction?: ReactNode;
     readonly isTyped: boolean;
     readonly onSubmit: () => void;
     readonly submitLabel: string;
-    readonly title: ReactNode;
+    readonly title: string;
 }
 
 interface PlaceState {
@@ -137,7 +138,7 @@ export function EntryField({
                     }
                     id={`${id}-note`}
                 >
-                    {error ?? hint}
+                    <MarkedText text={error ?? hint} />
                 </p>
             ) : null}
         </div>
@@ -167,9 +168,11 @@ export function EntryQuestion({
         >
             <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>{title}</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        <MarkedText text={title} />
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {description}
+                        <MarkedText text={description} />
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 {children}
@@ -247,8 +250,12 @@ export function EntryWindow({
                     }}
                 >
                     <DialogHeader>
-                        <DialogTitle>{title}</DialogTitle>
-                        <DialogDescription>{description}</DialogDescription>
+                        <DialogTitle>
+                            <MarkedText text={title} />
+                        </DialogTitle>
+                        <DialogDescription>
+                            <MarkedText text={description} />
+                        </DialogDescription>
                     </DialogHeader>
                     {children}
                     <EntryNotice

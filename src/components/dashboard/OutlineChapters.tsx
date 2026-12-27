@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import { NotebookTextIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Persian } from '~/components/book/Persian';
+import { BookText } from '~/components/book/BookText';
 import { FIT_WIDTH, OutlineOption } from '~/components/dashboard/OutlineOption';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { entryName, entryTitle } from '~/lib/book/labels';
@@ -83,27 +83,25 @@ function EntryLine({ node }: Readonly<{ node: NavNode }>) {
                 {node.kind === NavKind.Note ? (
                     <NotebookTextIcon aria-hidden className="size-3" />
                 ) : null}
-                {node.label}
+                <BookText text={node.label} />
             </span>
-            <span
+            <BookText
                 className={cn(
                     'w-full text-start text-sm',
                     node.planned && 'text-muted-foreground',
                 )}
-            >
-                {entryTitle(node)}
-            </span>
+                text={entryTitle(node)}
+            />
         </span>
     );
 }
 
 function PartHeading({ part }: Readonly<{ part: NavNode }>) {
     return (
-        <Persian
+        <BookText
             as="div"
             className="sticky top-0 z-10 bg-popover px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground"
-        >
-            {entryName(part)}
-        </Persian>
+            text={entryName(part)}
+        />
     );
 }

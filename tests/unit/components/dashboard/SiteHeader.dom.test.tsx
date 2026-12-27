@@ -36,7 +36,7 @@ import {
     SearchPaletteProvider,
 } from '~/components/search/SearchPalette';
 import { SidebarProvider } from '~/components/ui/sidebar';
-import { leftToRight } from '~/lib/i18n/bidi';
+import { isolated, leftToRight } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import { tabTitle } from '~/lib/site/tabTitle';
@@ -252,7 +252,7 @@ describe('the dashboard shell', () => {
         address.pathname = '/edit';
         address.search = 'file=content/book/part-2/vision.md';
         view = await render();
-        expect(crumbs(view)).toEqual(['Editor', 'فصل ششم: پشت‌بام سبز شهر']);
+        expect(crumbs(view)).toEqual(['Editor', 'Chapter 6: پشت‌بام سبز شهر']);
         view.unmount();
 
         address.search = 'file=content/book/loose.md';
@@ -286,7 +286,7 @@ describe('the dashboard shell', () => {
         [
             '/edit',
             'file=content/book/part-2/vision.md',
-            'فصل ششم: پشت‌بام سبز شهر',
+            `${isolated('Chapter 6')}: ${isolated('پشت‌بام سبز شهر')}`,
         ],
         ['/search', 'q=عدالت', 'عدالت'],
         ['/search', '', null],

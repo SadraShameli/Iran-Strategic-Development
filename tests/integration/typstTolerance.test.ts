@@ -106,6 +106,22 @@ describe.skipIf((await typst.find()) === null)('typst/book.typ', () => {
         );
     });
 
+    it('never skips a heading level, also after a second # in a chapter', async () => {
+        await writeChapter('# خاک\n\n## ۱. برگ\n\n### ۱ـ۱. ریشه\n\n# باد\n');
+
+        const headings = await typst.eval(
+            'query(heading).slice(1).map(h => (h.level, h.outlined))',
+            project,
+        );
+
+        expect(headings).toEqual([
+            [1, true],
+            [2, false],
+            [3, false],
+            [2, false],
+        ]);
+    });
+
     it('keeps every page number of the contents at the edge, however long the title', async () => {
         const manifest = path.join(root, 'content', 'book', 'book.yml');
         const before = await readFile(manifest, 'utf8');

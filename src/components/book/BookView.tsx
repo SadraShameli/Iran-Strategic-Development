@@ -21,6 +21,7 @@ import {
 import { exportLinks } from '~/components/book/exportLinks';
 import { HighlightBar } from '~/components/book/HighlightBar';
 import { PagePlaceholder } from '~/components/book/PagePlaceholder';
+import { PdfHost } from '~/components/book/PdfHost';
 import { NoPdfYet, PdfFailed } from '~/components/book/PdfStates';
 import { ReaderMemory } from '~/components/book/ReaderMemory';
 import { ScopeStrip } from '~/components/book/ScopeStrip';
@@ -277,7 +278,7 @@ export function BookView() {
     return (
         <div
             className={cn(
-                'flex h-[calc(100svh-var(--header-height))] flex-col overflow-hidden bg-background md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl',
+                'flex h-[calc(100svh-var(--header-height))] flex-col overflow-hidden bg-background [--bars-above:0px] md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl',
                 fullscreen.isFullscreen &&
                     'fixed inset-0 z-50 h-svh md:h-svh md:rounded-none',
             )}
@@ -354,8 +355,7 @@ export function BookView() {
             <div className="flex min-h-0 flex-1" ref={historyRef}>
                 {isRailOpen && !isPhone ? thumbnails : null}
                 <div className="relative min-w-0 flex-1" ref={pinchRef}>
-                    <div
-                        className="absolute inset-0"
+                    <PdfHost
                         data-source={state.source ?? ''}
                         data-state={state.status}
                         data-testid="book-viewer"

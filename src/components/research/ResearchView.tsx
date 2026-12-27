@@ -114,7 +114,7 @@ export function ResearchView() {
     const isFromSearch = panel === ResearchPanel.Search && highlight !== null;
     return (
         <div
-            className="flex h-[calc(100svh-var(--header-height))] overflow-hidden bg-background md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl"
+            className="flex h-[calc(100svh-var(--header-height))] overflow-hidden bg-background [--bars-above:0px] md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl"
             ref={measure}
         >
             <ResearchBrowser

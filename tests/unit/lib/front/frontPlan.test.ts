@@ -7,8 +7,6 @@ import {
     shownPlan,
 } from '~/lib/front/frontPlan';
 import { Locale } from '~/lib/i18n/Locale';
-import { ENGLISH_BOOK_TITLES } from '~/lib/i18n/messages/en/bookTitles';
-import { DUTCH_BOOK_TITLES } from '~/lib/i18n/messages/nl/bookTitles';
 
 const PLAN: FrontPlan = {
     countries: 2,
@@ -38,52 +36,53 @@ describe('planTotals', () => {
 });
 
 describe('localizedTitle', () => {
-    it('translates a known title in every language but Persian', () => {
-        const [title = '', english] =
-            Object.entries(ENGLISH_BOOK_TITLES)[0] ?? [];
-        const [, dutch] = Object.entries(DUTCH_BOOK_TITLES)[0] ?? [];
+    const title = 'خاک برگ';
 
-        expect(localizedTitle(title, Locale.Dutch)).toEqual({
+    it('takes the translation of the author in every language but Persian', () => {
+        const chapter = {
+            title,
+            titles: { en: 'Leaf mould', nl: 'Bladaarde' },
+        };
+
+        expect(localizedTitle(chapter, Locale.Dutch)).toEqual({
             locale: Locale.Dutch,
-            text: dutch,
+            text: 'Bladaarde',
         });
-        expect(localizedTitle(title, Locale.English)).toEqual({
+        expect(localizedTitle(chapter, Locale.English)).toEqual({
             locale: Locale.English,
-            text: english,
+            text: 'Leaf mould',
         });
-        expect(localizedTitle(title, Locale.Persian)).toEqual({
+        expect(localizedTitle(chapter, Locale.Persian)).toEqual({
             locale: Locale.Persian,
             text: title,
         });
     });
 
-    it.each([Locale.Dutch, Locale.English])(
-        'keeps the Persian title when a chapter has no translation in %s yet',
-        (locale) => {
-            expect(localizedTitle('فصلی تازه', locale)).toEqual({
-                locale: Locale.Persian,
-                text: 'فصلی تازه',
-            });
-        },
-    );
-});
+    it('keeps the Persian title while a language has no translation yet', () => {
+        const chapter = { title, titles: { en: 'Leaf mould' } };
 
-it.each(['constructor', '__proto__'])(
-    'shows a chapter called %s by its own title',
-    (title) => {
-        expect(localizedTitle(title, Locale.Dutch).text).toBe(title);
-    },
-);
+        expect(localizedTitle(chapter, Locale.Dutch)).toEqual({
+            locale: Locale.Persian,
+            text: title,
+        });
+        expect(localizedTitle({ title }, Locale.English)).toEqual({
+            locale: Locale.Persian,
+            text: title,
+        });
+    });
+});
 
 describe('shownParts', () => {
     it('gives the title of every part and chapter in the language of the page', () => {
-        const [title = '', english = ''] =
-            Object.entries(ENGLISH_BOOK_TITLES)[0] ?? [];
+        const english = 'Soil and water';
+        const named = { title: 'خاک و آب', titles: { en: english } };
         const parts = [
-            { chapters: [{ isWritten: true, title: 'خاک برگ' }], title },
+            {
+                ...named,
+                chapters: [{ isWritten: true, title: 'خاک برگ' }],
+            },
         ];
-
-        const looseChapters = [{ isWritten: false, partsBefore: 1, title }];
+        const looseChapters = [{ ...named, isWritten: false, partsBefore: 1 }];
 
         expect(shownPlan({ looseChapters, parts }, Locale.English)).toEqual({
             looseChapters: [

@@ -158,16 +158,15 @@ describe('OutlineNav', () => {
         ).not.toBeNull();
     });
 
-    it.each([Locale.English, Locale.Persian])(
-        'lays the Persian outline out right to left in %s',
-        (locale) => {
-            view = render(null, undefined, locale);
+    it('leaves the direction of the list to the page and gives a Persian title its own', () => {
+        view = render(null);
+        const row = item(view, 'chapter-6');
+        const title = row?.querySelector('[data-slot="cut-text"]');
 
-            expect(
-                item(view, 'chapter-6')?.closest('ul')?.getAttribute('dir'),
-            ).toBe('rtl');
-        },
-    );
+        expect(row?.closest('[dir]')).toBeNull();
+        expect(title?.getAttribute('dir')).toBe('rtl');
+        expect(title?.getAttribute('lang')).toBe('fa');
+    });
 
     it('links chapters, including chapter zero, and notes', () => {
         const mounted = render(null);

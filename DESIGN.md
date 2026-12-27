@@ -228,7 +228,7 @@ A page chooses its columns by the room it has, not by the window, because the si
 
 On touch screens (`pointer-coarse`) buttons, fields, selects, toggles, tabs and menu rows are at least 44px high, and icon buttons also 44px wide. With a mouse the dense sizes stay. The base controls do this with a minimum size, so a caller sets only the mouse size. A tool row that becomes too wide scrolls sideways or moves tools into a "more" menu; it never shrinks them. Text cut with "…" can always be read in full: in a tooltip with a mouse, by wrapping on touch.
 
-Direction comes from the locale on `<html>`. Layout uses logical classes (`ms`, `pe`, `start`, `border-s`, `inset-s`), and directional icons and transform origins flip with it. Maps, the PDF, code, paths, year wheels and email and password fields keep their own direction, and so does the outline of the book, which always reads from right to left.
+Direction comes from the locale on `<html>`. Layout uses logical classes (`ms`, `pe`, `start`, `border-s`, `inset-s`), and directional icons and transform origins flip with it. Maps, the PDF, code, paths, year wheels and email and password fields keep their own direction. Lists of the book, such as the outline, follow the page; a Persian title or heading in them on an English or Dutch page reads from right to left and starts where the other rows start.
 
 ## Elevation & Depth
 

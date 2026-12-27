@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
     type SampleDatabase,
@@ -31,7 +29,7 @@ describe.skipIf(!isDockerReady)('accounts in a real database', () => {
     beforeAll(async () => {
         database = await startEmptyDatabase();
         vi.stubEnv('NODE_ENV', 'production');
-        vi.stubEnv('BETTER_AUTH_SECRET', randomUUID());
+        vi.stubEnv('BETTER_AUTH_SECRET', crypto.randomUUID());
         vi.stubEnv('BETTER_AUTH_URL', SITE);
         vi.stubEnv('DATABASE_URL', database.url);
         const [{ auth }, db] = await Promise.all([

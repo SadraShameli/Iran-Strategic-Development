@@ -74,6 +74,8 @@ interface TableGroups<Row> {
 
 const EDGES =
     '[&_tr>*:first-child]:ps-(--card-spacing) [&_tr>*:last-child]:pe-(--card-spacing)';
+const UNDER_THE_HEAD =
+    '[&_tbody]:[--bars-above:calc(var(--table-top,var(--header-height))+var(--toolbar-height)+2.25rem)]';
 const DIGITS_TO_THE_RIGHT = 'text-end rtl:text-start';
 const SCROLLER = '[data-slot="table-scroller"]';
 
@@ -158,6 +160,7 @@ export function DataTable<Row extends object>({
                     aria-label={label}
                     className={cn(
                         EDGES,
+                        UNDER_THE_HEAD,
                         isCompact ? 'border-t' : 'table-fixed',
                     )}
                 >

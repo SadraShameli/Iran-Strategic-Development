@@ -61,7 +61,8 @@ describe('a site without a book', () => {
         click(view.container.querySelector('button'));
         await settle();
         await submit();
-        const [title, chapter] = document.querySelectorAll('input');
+        const [title, chapter] =
+            document.querySelectorAll<HTMLInputElement>('input[lang="fa"]');
         expect(title?.getAttribute('aria-invalid')).toBe('true');
         expect(chapter?.getAttribute('aria-invalid')).toBe('true');
         expect(document.activeElement).toBe(title);
@@ -112,7 +113,8 @@ describe('a site without a book', () => {
             );
             click(view.container.querySelector('button'));
             await settle();
-            const [title, chapter] = document.querySelectorAll('input');
+            const [title, chapter] =
+                document.querySelectorAll<HTMLInputElement>('input[lang="fa"]');
             type(title ?? null, 'باغ');
             type(chapter ?? null, 'خاک');
 

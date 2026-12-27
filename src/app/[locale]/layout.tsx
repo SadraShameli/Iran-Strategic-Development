@@ -92,13 +92,13 @@ export default async function RootLayout({
                                 messages={pickTexts(messages, SITE_TEXTS)}
                             >
                                 <MovingProvider>{children}</MovingProvider>
+                                <Toaster
+                                    closeLabel={t('close')}
+                                    containerAriaLabel={t('notifications')}
+                                    dir={direction}
+                                />
                             </NextIntlClientProvider>
                         </TooltipProvider>
-                        <Toaster
-                            closeLabel={t('close')}
-                            containerAriaLabel={t('notifications')}
-                            dir={direction}
-                        />
                         <EarlyPressesAnswer />
                     </DirectionProvider>
                 </ThemeProvider>
