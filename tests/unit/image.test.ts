@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -95,6 +96,40 @@ describe.each(['docker-compose.yml', 'docker-compose.production.yml'])(
         });
     },
 );
+
+describe('the command of a deploy', () => {
+    const MARK = /--env-file (deploy-steps-\w+\.env) /u;
+    let command = '';
+
+    beforeAll(async () => {
+        const guide = await readFile(
+            path.join(process.cwd(), 'README.md'),
+            'utf8',
+        );
+        command = /^ *(compose -p .+)$/mu.exec(guide)?.[1] ?? '';
+    });
+
+    it('stops at its first step when it is an old one', async () => {
+        const steps = createHash('sha256')
+            .update(command.replace(MARK, ''))
+            .digest('hex');
+        const name = `deploy-steps-${steps.slice(0, 12)}.env`;
+        const files = await readdir(process.cwd());
+
+        expect(MARK.exec(command.split(' && ')[0] ?? '')?.[1]).toBe(name);
+        expect(files.filter((file) => file.startsWith('deploy-steps'))).toEqual(
+            [name],
+        );
+    });
+
+    it('is one that Dokploy accepts', () => {
+        const [, ...later] = command.split(' && ');
+
+        expect(command).not.toMatch(/[;|`$(){}\\]/u);
+        expect(later).toHaveLength(3);
+        for (const step of later) expect(step).toMatch(/^docker compose /u);
+    });
+});
 
 async function serviceIn(file: string, name: string) {
     const text = await readFile(path.join(process.cwd(), file), 'utf8');
