@@ -179,7 +179,7 @@ export function FilePicker() {
                                 )}
                             </CommandInput>
                             <CommandList
-                                className="max-h-none"
+                                className="max-h-none overflow-visible overscroll-auto"
                                 label={t('picker.title')}
                             >
                                 <CommandEmpty className="p-0">

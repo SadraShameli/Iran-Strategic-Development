@@ -70,7 +70,7 @@ function SheetContent({
                     onInteractOutside?.(event);
                 }}
                 className={cn(
-                    'fixed z-50 flex flex-col gap-4 bg-popover text-sm text-popover-foreground shadow-lg transition ease-in-out data-closed:animate-out data-closed:duration-200 data-open:animate-in data-open:duration-200',
+                    'fixed z-50 flex flex-col gap-4 overflow-y-auto overscroll-contain bg-popover text-sm text-popover-foreground shadow-lg transition ease-in-out data-closed:animate-out data-closed:duration-200 data-open:animate-in data-open:duration-200',
                     side === 'right' &&
                         'inset-y-0 inset-e-0 h-full w-3/4 border-s data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm rtl:data-[state=closed]:slide-out-to-left rtl:data-[state=open]:slide-in-from-left',
                     side === 'left' &&
