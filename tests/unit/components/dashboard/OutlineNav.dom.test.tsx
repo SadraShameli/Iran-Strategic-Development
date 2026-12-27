@@ -355,6 +355,43 @@ describe('OutlineNav', () => {
         expect(item(view, 'chapter-7')).not.toBeNull();
     });
 
+    it('opens the chapter again only when the reader comes back into it', () => {
+        const mounted = render(45);
+        view = mounted;
+        click(
+            mounted.container.querySelector(
+                ':scope [aria-label="Collapse all"]',
+            ),
+        );
+        mounted.rerender(shell({ activePage: 45 }));
+        expect(item(mounted, 'chapter-7')).toBeNull();
+
+        mounted.rerender(shell({ activePage: null }));
+        expect(item(mounted, 'chapter-7')).toBeNull();
+        mounted.rerender(shell({ activePage: 45 }));
+
+        expect(
+            item(mounted, 'chapter-7')?.querySelector('[data-active="true"]'),
+        ).not.toBeNull();
+    });
+
+    it('unfolds the sections again when the reader comes back into the chapter', () => {
+        const mounted = render(31);
+        view = mounted;
+        const toggle = () =>
+            item(mounted, 'chapter-6')?.querySelector(
+                '[aria-label*=" sections of"]',
+            ) ?? null;
+        click(toggle());
+        expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+
+        mounted.rerender(shell({ activePage: 45 }));
+        expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+        mounted.rerender(shell({ activePage: 31 }));
+
+        expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
+    });
+
     it('highlights a note', () => {
         view = render(11);
 

@@ -35,15 +35,19 @@ import {
 import { isOutOfWideBox } from '~/lib/scroll/wideBox';
 
 export interface ReaderScroll {
+    readonly chosen: null | number;
     readonly goTo: (goal: Goal) => void;
     readonly lineInView: () => null | number;
+    readonly marked: null | ResearchMatch;
     readonly materialize: (chunks: readonly number[]) => void;
     readonly materialized: ReadonlySet<number>;
+    readonly release: () => void;
 }
 
 type Goal =
     | { readonly isEnd: true }
     | {
+          readonly heading?: null | number;
           readonly line: number;
           readonly match?: ResearchMatch;
           readonly offset?: number;
@@ -70,14 +74,15 @@ export function lineOf(key: string | undefined): null | number {
 }
 
 export function useReaderScroll(
-    scroller: RefObject<HTMLDivElement | null>,
+    scrollerRef: RefObject<HTMLDivElement | null>,
     { heights, layout }: ReaderParts,
     firstLine: null | number,
-    onMoved: () => void,
 ): ReaderScroll {
     const pending = useRef<Goal | null>(null);
     const settling = useRef<(() => void) | null>(null);
     const hold = useRef<null | PlaceHold>(null);
+    const [chosen, setChosen] = useState<null | number>(null);
+    const [marked, setMarked] = useState<null | ResearchMatch>(null);
     const [request, setRequest] = useState(0);
     const [materialized, setMaterialized] = useState<ReadonlySet<number>>(() =>
         initialChunks(layout, firstLine),
@@ -96,6 +101,10 @@ export function useReaderScroll(
     const goTo = useCallback(
         (goal: Goal) => {
             pending.current = goal;
+            if (!('isEnd' in goal)) {
+                setChosen(goal.heading ?? null);
+                if (goal.match) setMarked(goal.match);
+            }
             materialize(
                 around(
                     layout,
@@ -109,9 +118,13 @@ export function useReaderScroll(
         [layout, materialize],
     );
 
+    const release = useCallback(() => {
+        setChosen(null);
+    }, []);
+
     const lineInView = useCallback(
-        () => lineOf(placeOf(scroller.current)?.key),
-        [scroller],
+        () => lineOf(placeOf(scrollerRef.current)?.key),
+        [scrollerRef],
     );
 
     useLayoutEffect(() => {
@@ -120,13 +133,13 @@ export function useReaderScroll(
 
     useEffect(() => {
         const goal = pending.current;
-        const box = scroller.current;
+        const box = scrollerRef.current;
         if (goal === null || !box) return;
         let forget: (() => void) | undefined;
         const stop = reach(box, goal, {
             onAligned: () => hold.current?.remember(),
             onSettled: (target) => {
-                forget = onceMoved(box, target, onMoved);
+                forget = onceMoved(box, target, release);
             },
         });
         if (stop === null) return;
@@ -136,10 +149,10 @@ export function useReaderScroll(
             stop();
             forget?.();
         };
-    }, [materialized, onMoved, request, scroller]);
+    }, [materialized, release, request, scrollerRef]);
 
     useEffect(() => {
-        const box = scroller.current;
+        const box = scrollerRef.current;
         if (!box) return;
         const holding = holdPlace(box, [box, ...box.children], () =>
             firstInView(box, linesFrom(box)),
@@ -151,10 +164,10 @@ export function useReaderScroll(
             unwatch();
             settling.current?.();
         };
-    }, [scroller]);
+    }, [scrollerRef]);
 
     useEffect(() => {
-        const box = scroller.current;
+        const box = scrollerRef.current;
         if (!box) return;
         const onKeyDown = (event: KeyboardEvent): void => {
             const isLastKey =
@@ -169,9 +182,17 @@ export function useReaderScroll(
         return () => {
             box.removeEventListener('keydown', onKeyDown);
         };
-    }, [goTo, scroller]);
+    }, [goTo, scrollerRef]);
 
-    return { goTo, lineInView, materialize, materialized };
+    return {
+        chosen,
+        goTo,
+        lineInView,
+        marked,
+        materialize,
+        materialized,
+        release,
+    };
 }
 
 function around(layout: ResearchLayout, chunk: number): number[] {

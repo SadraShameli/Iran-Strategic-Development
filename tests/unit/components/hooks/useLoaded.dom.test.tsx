@@ -37,7 +37,7 @@ describe('useLoaded', () => {
         if (view) view.rerender(element);
         else view = mount(element);
         await settle();
-        return textOf(view?.container);
+        return textOf(view.container);
     }
 
     it('asks again when a window is opened again', async () => {

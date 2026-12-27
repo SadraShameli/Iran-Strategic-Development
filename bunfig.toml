@@ -584,3 +584,9 @@ files = ["src/lib/book/cyrb53.ts"]
 
 [lint.overrides.rules]
 "unicorn/prefer-code-point" = "off"
+
+[[lint.overrides]]
+files = ["src/components/ui/sidebarCookie.ts"]
+
+[lint.overrides.rules]
+"unicorn/no-document-cookie" = "off"

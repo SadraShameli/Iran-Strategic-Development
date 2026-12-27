@@ -4,6 +4,8 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
+import type * as NavigationModule from '~/lib/i18n/navigation';
+
 import { MovingProvider } from '~/components/moving/MovingProvider';
 import { Locale } from '~/lib/i18n/Locale';
 import { useMove } from '~/lib/i18n/moving';
@@ -36,9 +38,9 @@ vi.mock('next/link', () => ({
     ),
 }));
 
-const { Link } = await vi.importActual<
-    typeof import('~/lib/i18n/navigation')
->('~/lib/i18n/navigation');
+const { Link } = await vi.importActual<typeof NavigationModule>(
+    '~/lib/i18n/navigation',
+);
 
 describe('going to another page', () => {
     let view: Mounted | undefined;
@@ -61,9 +63,9 @@ describe('going to another page', () => {
         return (
             <button
                 onClick={() => {
-                    const arrival = Promise.withResolvers<void>();
+                    const arrival = Promise.withResolvers<undefined>();
                     page.arrive = () => {
-                        arrival.resolve();
+                        arrival.resolve(undefined);
                     };
                     move(() => arrival.promise);
                 }}

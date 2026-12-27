@@ -32,12 +32,7 @@ export function Link({
             {...props}
             href={address}
             onNavigate={(event) => {
-                let isTaken = false;
-                onNavigate?.({
-                    preventDefault: () => {
-                        isTaken = true;
-                    },
-                });
+                const isTaken = goesItsOwnWay(onNavigate);
                 event.preventDefault();
                 if (isTaken) return;
                 move(() => {
@@ -68,4 +63,14 @@ export function useRouter(): Pick<Router, 'push'> {
         }),
         [locale, move, router],
     );
+}
+
+function goesItsOwnWay(onNavigate: LinkProps['onNavigate']): boolean {
+    let isTaken = false;
+    onNavigate?.({
+        preventDefault: () => {
+            isTaken = true;
+        },
+    });
+    return isTaken;
 }

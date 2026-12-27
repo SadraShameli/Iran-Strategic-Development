@@ -2,6 +2,8 @@ import { act, useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type Mounted } from '~tests/unit/components/dom';
 
+import type { ResearchMatch } from '~/lib/book/research/researchMatches';
+
 import { type ReaderScroll, useReaderScroll } from '~/hooks/useReaderScroll';
 import { layoutResearchDocument } from '~/lib/book/research/researchLayout';
 import { lineAnchor } from '~/lib/book/research/researchLocation';
@@ -19,7 +21,7 @@ const layout = layoutResearchDocument(
 );
 const parts = { heights: layout.chunks.map(() => WAITING), layout };
 const lastLine = layout.chunks.at(-1)?.line ?? null;
-const onMoved = vi.fn();
+const match: ResearchMatch = { anchor: 1, line: 1, order: 0 };
 const reader: { scroll?: ReaderScroll } = {};
 
 function heightOf(section: Element): number {
@@ -28,7 +30,7 @@ function heightOf(section: Element): number {
 
 function Probe() {
     const scroller = useRef<HTMLDivElement>(null);
-    const scroll = useReaderScroll(scroller, parts, lastLine, onMoved);
+    const scroll = useReaderScroll(scroller, parts, lastLine);
     reader.scroll = scroll;
     return (
         <div id="box" ref={scroller}>
@@ -48,6 +50,7 @@ describe('useReaderScroll', () => {
 
     beforeEach(() => {
         vi.stubGlobal('IntersectionObserver', vi.fn());
+        Element.prototype.scrollIntoView = vi.fn();
         vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
             function (this: Element) {
                 const section = this.closest('[data-chunk]');
@@ -84,5 +87,43 @@ describe('useReaderScroll', () => {
         box.dispatchEvent(new Event('scroll'));
 
         expect(box.scrollTop).toBe(start + DRAWN - WAITING);
+    });
+
+    it('marks the heading it was sent to until the reader moves', () => {
+        view = mount(<Probe />);
+        const goTo = (goal: Parameters<ReaderScroll['goTo']>[0]) => {
+            act(() => {
+                reader.scroll?.goTo(goal);
+            });
+        };
+        expect(reader.scroll?.chosen).toBeNull();
+
+        goTo({ heading: 3, line: 1 });
+        expect(reader.scroll?.chosen).toBe(3);
+        goTo({ isEnd: true });
+        expect(reader.scroll?.chosen).toBe(3);
+
+        act(() => {
+            reader.scroll?.release();
+        });
+        expect(reader.scroll?.chosen).toBeNull();
+
+        goTo({ heading: 3, line: 1 });
+        goTo({ line: 1 });
+        expect(reader.scroll?.chosen).toBeNull();
+    });
+
+    it('keeps the match it was sent to while the reader goes elsewhere', () => {
+        view = mount(<Probe />);
+        expect(reader.scroll?.marked).toBeNull();
+
+        act(() => {
+            reader.scroll?.goTo({ line: 1, match });
+        });
+        act(() => {
+            reader.scroll?.goTo({ heading: 2, line: 1 });
+        });
+
+        expect(reader.scroll?.marked).toBe(match);
     });
 });

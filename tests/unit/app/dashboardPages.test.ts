@@ -17,7 +17,7 @@ const views = pages.filter(
 
 describe('the pages behind the login', () => {
     it('have layouts of their own only to hand over texts', async () => {
-        const own = names.filter((name) => /\/layout\.tsx$/u.test(name));
+        const own = names.filter((name) => name.endsWith('/layout.tsx'));
         const sources = await Promise.all(
             own.map((name) => readFile(path.join(DASHBOARD, name), 'utf8')),
         );

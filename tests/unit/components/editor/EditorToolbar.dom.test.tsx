@@ -154,6 +154,22 @@ describe('EditorToolbar', () => {
         expect(document.activeElement).not.toBe(button('More tools'));
     });
 
+    it('gives its button the focus before it opens a window, which returns it there', async () => {
+        hideTools('search');
+        const focused: (Element | null)[] = [];
+        render({
+            onHistory: vi.fn(() => {
+                focused.push(document.activeElement);
+            }),
+        });
+        await openMenu();
+
+        click(roleNamed('menuitem', 'History'));
+        await settle();
+
+        expect(focused).toEqual([button('More tools')]);
+    });
+
     it('changes nothing while the text is locked, but still finds and compares', async () => {
         hideTools('emphasis');
         render({ canSave: false, isLocked: true });

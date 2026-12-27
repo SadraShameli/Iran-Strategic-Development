@@ -5,6 +5,7 @@ import { Fragment, type ReactNode } from 'react';
 
 import { useAfterClose } from '~/components/toolbar/useAfterClose';
 import { useHiddenTools } from '~/components/toolbar/useHiddenTools';
+import { useOpenAfterClose } from '~/components/toolbar/useOpenAfterClose';
 import { Button } from '~/components/ui/button';
 import {
     DropdownMenu,
@@ -38,12 +39,7 @@ export function ToolbarMenu({ blocks, className, label }: ToolbarMenuProps) {
     const { isHidden, onOpenChange, triggerRef } =
         useHiddenTools('[role="toolbar"]');
     const { onCloseAutoFocus, run: runAfterClose } = useAfterClose();
-    const openAfterClose = (open: () => void) => {
-        runAfterClose(() => {
-            triggerRef.current?.focus();
-            open();
-        });
-    };
+    const openAfterClose = useOpenAfterClose(triggerRef, runAfterClose);
     return (
         <DropdownMenu onOpenChange={onOpenChange}>
             <IconTooltip label={label}>

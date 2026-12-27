@@ -2,7 +2,7 @@
 
 import { FileQuestionIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useMemo } from 'react';
+import { Profiler, type ProfilerOnRenderCallback, useMemo } from 'react';
 
 import type { ReaderTarget } from '~/components/research/ResearchDocumentView';
 import type { Neighbours } from '~/lib/book/research/researchBrowse';
@@ -46,6 +46,8 @@ export interface ResearchReaderProps {
     readonly target: ReaderTarget;
 }
 
+export const FIRST_RENDER_MEASURE = 'research:first-render';
+
 const TEXT_LINES = 10;
 const CONTENTS_LINES = ['w-4/5', 'w-3/5', 'w-2/3', 'w-4/5', 'w-1/2', 'w-3/5'];
 
@@ -77,26 +79,27 @@ export function ResearchReader({
         const { kind } = loaded.value;
         const { part: DocumentView } = view;
         return (
-            <DocumentView
-                back={back}
-                document={loaded.value}
-                isTocBeside={isTocBeside}
-                key={id}
-                kindLabel={t(RESEARCH_KIND_LABELS[kind])}
-                neighbours={neighbours}
-                onNavigate={onNavigate}
-                search={
-                    highlight && expression
-                        ? {
-                              expression,
-                              onClear: onSearchClear,
-                              query: highlight.query,
-                          }
-                        : null
-                }
-                target={target}
-                words={entry?.words ?? null}
-            />
+            <Profiler id={id} key={id} onRender={measureFirstRender}>
+                <DocumentView
+                    back={back}
+                    document={loaded.value}
+                    isTocBeside={isTocBeside}
+                    kindLabel={t(RESEARCH_KIND_LABELS[kind])}
+                    neighbours={neighbours}
+                    onNavigate={onNavigate}
+                    search={
+                        highlight && expression
+                            ? {
+                                  expression,
+                                  onClear: onSearchClear,
+                                  query: highlight.query,
+                              }
+                            : null
+                    }
+                    target={target}
+                    words={entry?.words ?? null}
+                />
+            </Profiler>
         );
     }
     if (loaded.state === LoadState.Missing) {
@@ -183,3 +186,15 @@ function LoadingDocument({
         </div>
     );
 }
+
+const measureFirstRender: ProfilerOnRenderCallback = (
+    id,
+    phase,
+    _spent,
+    _whole,
+    start,
+    end,
+) => {
+    if (phase !== 'mount') return;
+    performance.measure(FIRST_RENDER_MEASURE, { detail: { id }, end, start });
+};
