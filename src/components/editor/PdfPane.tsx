@@ -2,7 +2,6 @@
 
 import { cn } from 'cn';
 import { ExternalLinkIcon } from 'lucide-react';
-import 'pdfjs-dist/web/pdf_viewer.css';
 import { useTranslations } from 'next-intl';
 import { useEffect, useEffectEvent } from 'react';
 
