@@ -76,7 +76,7 @@ describe('the seeds', () => {
         load.mockClear();
         await seed(['run'], { isLive: true });
 
-        expect(told).toContain('Add --live');
+        expect(told).toContain('meant for it run there, with --live');
         expect(load).not.toHaveBeenCalled();
     });
 
@@ -88,7 +88,7 @@ describe('the seeds', () => {
         ['behind a tunnel on this computer', { isLive: true }],
     ])('leave the live database %s alone', async (_, place) => {
         await seed(['run', '--all'], place);
-        expect(told).toContain('Add --live');
+        expect(told).toContain('meant for it run there, with --live');
         await seed(['run', 'iot', '--live'], place);
         expect(told).toContain('never on the live site: iot:place, iot:sensor');
         await seed(['run', '--all', '--live'], place);

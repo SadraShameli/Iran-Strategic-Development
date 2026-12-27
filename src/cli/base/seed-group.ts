@@ -70,7 +70,7 @@ export function seedGroup({
                         !OWN_COMPUTER.has(hostname) || (await isLive());
                     if (isOnLive && args.live !== true) {
                         throw new Error(
-                            'This is the database of the live site. Add --live if you mean that one.',
+                            'This is the database of the live site. Only seeds that are meant for it run there, with --live.',
                         );
                     }
                     const seeds = await load();
