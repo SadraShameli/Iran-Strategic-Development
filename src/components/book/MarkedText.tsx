@@ -8,13 +8,23 @@ import { Locale } from '~/lib/i18n/Locale';
 import { textParts } from '~/lib/i18n/textParts';
 
 export function MarkedText({ text }: Readonly<{ text: ReactNode }>) {
-    const locale = useLocale();
-    if (typeof text !== 'string' || locale === Locale.Persian) return text;
-    return textParts(text).map((part, index) =>
-        part.isPersian ? (
-            <Persian key={`${String(index)}-persian`}>{part.text}</Persian>
-        ) : (
-            <Fragment key={`${String(index)}-text`}>{part.text}</Fragment>
-        ),
+    const isForeignPage = useLocale() !== Locale.Persian;
+    const parts =
+        isForeignPage && typeof text === 'string' ? textParts(text) : [];
+    if (!parts.some(({ isPersian }) => isPersian)) return text;
+    return (
+        <span>
+            {parts.map((part, index) =>
+                part.isPersian ? (
+                    <Persian key={`${String(index)}-persian`}>
+                        {part.text}
+                    </Persian>
+                ) : (
+                    <Fragment key={`${String(index)}-text`}>
+                        {part.text}
+                    </Fragment>
+                ),
+            )}
+        </span>
     );
 }

@@ -164,7 +164,7 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
         translations: {
             dutch: 'Nederlands',
             english: 'Engels',
-            hint: 'De Engelse en de Nederlandse pagina’s tonen deze. Blijft er een leeg, dan tonen ze de Persische titel.',
+            hint: 'De Engelse en de Nederlandse pagina’s tonen deze. Blijft er één leeg, dan tonen ze de Persische titel.',
             label: 'Deze naam in andere talen (optioneel)',
             title: 'De titel in andere talen (optioneel)',
         },

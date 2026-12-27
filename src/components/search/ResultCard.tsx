@@ -11,6 +11,7 @@ import { Item, ItemContent, ItemHeader } from '~/components/ui/item';
 import { type BookLeaf, leafEntry } from '~/lib/book/editing/bookStructure';
 import type { SearchHit } from '~/lib/book/search/BookSearch';
 import { Link } from '~/lib/i18n/navigation';
+import { useDirection } from '~/lib/i18n/useDirection';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export function ResultCard({
@@ -29,6 +30,7 @@ export function ResultCard({
     onMouseMove: () => void;
 }>) {
     const t = useTranslations('search');
+    const direction = useDirection();
     const format = useFormat();
     return (
         <Item
@@ -46,7 +48,10 @@ export function ResultCard({
                     className="text-xs text-muted-foreground"
                     dir={snippetDirection(hit.snippet)}
                 >
-                    <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+                    <span
+                        className="flex min-w-0 flex-wrap items-center gap-x-2"
+                        dir={direction}
+                    >
                         {leaf ? (
                             <BookText
                                 className="font-medium text-foreground"
