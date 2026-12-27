@@ -423,6 +423,21 @@ test('only the Persian pages ask for the Persian letters ahead, and keep them', 
     expect(font.headers()['cache-control']).toContain('immutable');
 });
 
+for (const { address, text, type } of [
+    { address: '/robots.txt', text: 'Disallow: /nl/boek', type: 'text/plain' },
+    { address: '/sitemap.xml', text: '/nl/contact</loc>', type: 'xml' },
+]) {
+    test(`search engines get ${address} and not a page of the site`, async ({
+        request,
+    }) => {
+        const answer = await request.get(address);
+
+        expect(answer.status()).toBe(200);
+        expect(answer.headers()['content-type']).toContain(type);
+        expect(await answer.text()).toContain(text);
+    });
+}
+
 test('an address that does not exist answers with 404', async ({ page }) => {
     const response = await page.goto('/en/nowhere');
 
