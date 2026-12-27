@@ -17,6 +17,7 @@ const stdout: string[] = [];
 const stderr: string[] = [];
 
 beforeEach(() => {
+    process.exitCode = 0;
     stdout.length = 0;
     stderr.length = 0;
     vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
@@ -30,8 +31,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    process.exitCode = 0;
     vi.restoreAllMocks();
-    process.exitCode = undefined;
 });
 
 describe('tools doctor', () => {
@@ -42,14 +43,14 @@ describe('tools doctor', () => {
         expect(printed).toContain('pandoc  3.12.1 at /opt/homebrew/bin/pandoc');
         expect(printed).toContain('bsdtar  at /usr/bin/bsdtar');
         expect(stderr).toEqual([]);
-        expect(process.exitCode).toBeUndefined();
+        expect(process.exitCode).toBe(0);
     });
 
     it('only warns when zip downloads cannot be read', async () => {
         await runCommand(doctor({ ...HEALTHY, bsdtar: null }), { rawArgs: [] });
 
         expect(stdout.join('')).toContain('bsdtar  not found');
-        expect(process.exitCode).toBeUndefined();
+        expect(process.exitCode).toBe(0);
     });
 
     it('fails without Pandoc and says how to install it', async () => {

@@ -1,6 +1,6 @@
 import type { ArgDef, ArgsDef, CommandDef, Resolvable } from 'citty';
 
-import { findUnknownFlag, unknownFlagMessage } from '~/cli/unknownFlagGuard';
+import { findFlagFault } from '~/cli/base/flag-fault';
 
 const COMMAND_LINE = /bun run cli\b[^\n)`]*/gu;
 const COMMAND_PREFIX = /^bun run cli\b/u;
@@ -54,9 +54,9 @@ export async function problemsWithCommandLine(
         commandPath += ` ${name}`;
         index += 1;
     }
-    const unknownFlag = await findUnknownFlag(argvOf(tokens), root, rootName);
+    const flagFault = await findFlagFault(argvOf(tokens), root, rootName);
     return [
-        ...(unknownFlag === null ? [] : [unknownFlagMessage(unknownFlag)]),
+        ...(flagFault === null ? [] : [flagFault]),
         ...argumentProblems(
             tokens.slice(index),
             (await resolved(command.args)) ?? {},

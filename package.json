@@ -14,6 +14,7 @@
         "db:down": "docker compose down",
         "db:generate": "drizzle-kit generate",
         "db:migrate": "bun ./src/server/db/migrate.ts",
+        "db:seed": "bun run cli seed run",
         "db:studio": "drizzle-kit studio",
         "db:up": "docker compose up -d --wait database",
         "dev": "bun --env-file=.env run dev:next",
@@ -39,6 +40,7 @@
         "weight:save": "bun scripts/pageWeight.ts --save"
     },
     "dependencies": {
+        "@clack/prompts": "1.9.0",
         "@codemirror/commands": "6.11.2",
         "@codemirror/lang-markdown": "6.5.3",
         "@codemirror/language": "6.13.1",
