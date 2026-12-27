@@ -49,7 +49,7 @@ const WARM_PATHS = [
 
 interface Site {
     readonly address: string;
-    readonly command: readonly [program: string, ...string[]];
+    readonly command: readonly [program: string, ...options: string[]];
     readonly mode: 'development' | 'production';
     readonly readyPath: string;
     readonly settings: Readonly<Record<string, string>>;
