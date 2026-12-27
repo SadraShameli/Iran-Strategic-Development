@@ -140,6 +140,11 @@ describe('the page a reader keeps when the language changes', () => {
 
     it.each([
         '{"pathname":"/en"}',
+        '{"pathname":"/en","texts":{}}',
+        '{"pathname":"/en","place":null,"texts":["mine"]}',
+        '{"pathname":"/en","place":[1,2],"texts":{}}',
+        '{"pathname":"/en","place":{"block":0},"texts":{}}',
+        '["/en"]',
         '{"pathname":"/en","place":{"block":"0"},"texts":{}}',
         '{"pathname":"/en","place":null,"texts":{"name":7}}',
         'null',
