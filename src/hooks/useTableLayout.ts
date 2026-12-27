@@ -1,4 +1,5 @@
 import { useElementSize } from '~/hooks/useElementSize';
+import { inRem } from '~/lib/inRem';
 import { layoutAt, TableLayout } from '~/lib/table/tableLayout';
 
 export function useHeight(element: HTMLElement | null): number {
@@ -15,5 +16,5 @@ function heightOf(element: HTMLElement): number {
 
 function shownLayout(element: HTMLElement): TableLayout {
     const width = element.clientWidth;
-    return width === 0 ? TableLayout.Full : layoutAt(width);
+    return width === 0 ? TableLayout.Full : layoutAt(inRem(width));
 }

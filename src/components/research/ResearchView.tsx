@@ -18,7 +18,7 @@ import {
 import { MissingArchive } from '~/components/research/ResearchMessage';
 import { ResearchReader } from '~/components/research/ResearchReader';
 import { useAhead } from '~/hooks/useAhead';
-import { useElementWidth } from '~/hooks/useElementWidth';
+import { useElementWidthInRem } from '~/hooks/useElementWidth';
 import { LoadState } from '~/hooks/useLoaded';
 import { useResearchIndex } from '~/hooks/useResearchIndex';
 import {
@@ -36,8 +36,8 @@ import { localizedPath } from '~/lib/i18n/localePath';
 import { useRouter } from '~/lib/i18n/navigation';
 import { KeptPlace } from '~/lib/scroll/keptPlace';
 
-const TEXT_AND_CONTENTS_PX = 800;
-const ALL_COLUMNS_PX = 1120;
+const TEXT_AND_CONTENTS_REM = 50;
+const ALL_COLUMNS_REM = 70;
 
 export function ResearchView() {
     const t = useTranslations('research');
@@ -47,7 +47,7 @@ export function ResearchView() {
     const location = useMemo(() => parseResearchLocation(params), [params]);
     const hrefWith = useListHref();
     const index = useResearchIndex();
-    const [measure, width] = useElementWidth();
+    const [measure, width] = useElementWidthInRem();
     const [panel, setPanel] = useState(panelFor(location));
     const [query, setQuery] = useState(location.query);
     const [mode, setMode] = useState(location.mode);
@@ -155,7 +155,7 @@ export function ResearchView() {
                         entry={entry}
                         highlight={highlight}
                         id={doc}
-                        isTocBeside={(width ?? 0) >= TEXT_AND_CONTENTS_PX}
+                        isTocBeside={(width ?? 0) >= TEXT_AND_CONTENTS_REM}
                         neighbours={neighbours}
                         onNavigate={(line) => {
                             replaceAddress(
@@ -179,7 +179,7 @@ function isSameSearch(first: SettledSearch, second: SettledSearch): boolean {
 
 function listPlace(doc: null | string, width: number): ListPlace {
     if (doc === null) return ListPlace.Page;
-    return width >= ALL_COLUMNS_PX ? ListPlace.Beside : ListPlace.Hidden;
+    return width >= ALL_COLUMNS_REM ? ListPlace.Beside : ListPlace.Hidden;
 }
 
 function panelFor({ query }: ResearchLocation): ResearchPanel {
