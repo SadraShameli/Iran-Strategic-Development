@@ -6,9 +6,9 @@ import {
 } from '~/lib/book/tools';
 
 export enum CheckStatus {
+    Error = 'error',
     Ok = 'ok',
     Warning = 'warning',
-    Error = 'error',
 }
 
 export interface DoctorCheck {

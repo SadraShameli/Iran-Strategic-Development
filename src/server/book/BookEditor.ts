@@ -63,9 +63,9 @@ import {
 import { db, type Queries } from '~/server/db';
 
 export enum EditStatus {
-    Saved = 'saved',
     Conflict = 'conflict',
     Invalid = 'invalid',
+    Saved = 'saved',
 }
 
 export type EditOutcome =

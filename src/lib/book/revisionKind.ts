@@ -1,7 +1,7 @@
 export enum RevisionKind {
-    Imported = 'imported',
-    Saved = 'saved',
-    Restored = 'restored',
     Created = 'created',
+    Imported = 'imported',
     Removed = 'removed',
+    Restored = 'restored',
+    Saved = 'saved',
 }

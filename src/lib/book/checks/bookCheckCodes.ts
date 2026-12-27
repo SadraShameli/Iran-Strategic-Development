@@ -1,14 +1,14 @@
 export enum BookCheckCode {
-    ManifestFilesExist = 'manifest-files-exist',
-    OrphanChapterFile = 'orphan-chapter-file',
-    SingleChapterHeading = 'single-chapter-heading',
-    ManualChapterLabel = 'manual-chapter-label',
     ArabicLetters = 'arabic-letters',
-    LeftoverText = 'leftover-text',
-    RawHtml = 'raw-html',
-    Emoji = 'emoji',
     ChapterReference = 'chapter-reference',
+    Emoji = 'emoji',
+    LeftoverText = 'leftover-text',
     LostLink = 'lost-link',
+    ManifestFilesExist = 'manifest-files-exist',
+    ManualChapterLabel = 'manual-chapter-label',
+    OrphanChapterFile = 'orphan-chapter-file',
+    RawHtml = 'raw-html',
+    SingleChapterHeading = 'single-chapter-heading',
 }
 
 export enum BookFindingVariant {
