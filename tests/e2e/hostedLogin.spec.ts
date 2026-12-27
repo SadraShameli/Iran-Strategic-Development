@@ -25,6 +25,7 @@ const SESSION_COOKIE = 'better-auth.session_token';
 const FIRST_BUILD_TIMEOUT_MS = 60_000;
 const SNAPSHOT = '/api/book/snapshot';
 const PAGE_THAT_ASKS_NOTHING = '/en/contact';
+const REFUSED = 'Refused by the policy:';
 
 const hosted: { output?: string; server?: SiteServer } = {};
 
@@ -360,10 +361,16 @@ test('the script policy of the server blocks nothing the site needs', async ({
     expect(policy).toContain('script-src ');
     const refused: string[] = [];
     page.on('console', (message) => {
-        if (message.text().includes('Content Security Policy')) {
-            refused.push(message.text());
-        }
+        if (message.text().startsWith(REFUSED)) refused.push(message.text());
     });
+    await page.addInitScript((prefix) => {
+        document.addEventListener(
+            'securitypolicyviolation',
+            ({ blockedURI, violatedDirective }) => {
+                console.error(`${prefix} ${violatedDirective} ${blockedURI}`);
+            },
+        );
+    }, REFUSED);
     await page.route(
         (url) => url.origin === HOSTED_ADDRESS,
         async (route) => {
