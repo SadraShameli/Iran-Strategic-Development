@@ -5,7 +5,7 @@ import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 
 import { repositoryRoot } from './isolation';
 import { logIn } from './sampleSite';
-import { editHref, expect, test, VISITOR } from './support';
+import { answering, editHref, expect, test, VISITOR } from './support';
 
 const REFUSED = 'Refused by the policy:';
 
@@ -68,7 +68,7 @@ test('the script policy of the server blocks nothing the site needs', async ({
     }, REFUSED);
     await page.route(
         (url) => url.origin === site.address,
-        async (route) => {
+        answering(async (route) => {
             const response = await route.fetch({ maxRedirects: 0 });
             await route.fulfill({
                 headers: {
@@ -77,7 +77,7 @@ test('the script policy of the server blocks nothing the site needs', async ({
                 },
                 response,
             });
-        },
+        }),
     );
 
     await page.goto('/en');

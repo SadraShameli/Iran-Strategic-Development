@@ -1,4 +1,11 @@
-import { chooseLanguage, expect, holdCode, loadedAhead, test } from './support';
+import {
+    answering,
+    chooseLanguage,
+    expect,
+    holdCode,
+    loadedAhead,
+    test,
+} from './support';
 
 const VIEWPORT = { height: 900, width: 1440 };
 
@@ -104,12 +111,15 @@ for (const { button, code, field, key } of [
         page,
     }) => {
         const held = Promise.withResolvers<undefined>();
-        await page.route('**/_next/static/**/*.js', async (route) => {
-            const response = await route.fetch();
-            const text = await response.text();
-            if (text.includes(code)) await held.promise;
-            await route.fulfill({ response });
-        });
+        await page.route(
+            '**/_next/static/**/*.js',
+            answering(async (route) => {
+                const response = await route.fetch();
+                const text = await response.text();
+                if (text.includes(code)) await held.promise;
+                await route.fulfill({ response });
+            }),
+        );
         await page.goto('/en/dashboard');
         await expect(page.locator('#chapters tbody tr').first()).toBeVisible();
         const waiting = page.locator('[role="dialog"][aria-busy="true"]');

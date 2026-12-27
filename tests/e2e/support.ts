@@ -3,6 +3,7 @@ import {
     expect,
     type Locator,
     type Page,
+    type Route,
     test as base,
 } from '@playwright/test';
 import { STALE_REFERENCE } from '~tests/stubs/sampleBook';
@@ -26,6 +27,7 @@ const CONTENT = '/api/book/content';
 const STILL_FRAMES = 10;
 const READ_ONLY_POSTS = new Set(['/api/book/check']);
 const SHAPE_ONLY = '3';
+const IS_OVER = /Test ended|has been closed/u;
 
 export const SNAPSHOT = '/api/book/snapshot';
 export const VISITOR = { cookies: [], origins: [] };
@@ -34,7 +36,6 @@ export const VISIBLE_STAGE = '[data-slot="pdf-stage"][data-state="visible"]';
 export const test = base.extend<
     {
         allowBookWrites: boolean;
-        ownAnswersEnd: undefined;
         problems: string[];
         writeGuard: undefined;
     },
@@ -51,15 +52,6 @@ export const test = base.extend<
             await request.dispose();
         },
         { scope: 'worker' },
-    ],
-    ownAnswersEnd: [
-        async ({ page }, provide) => {
-            await provide(undefined);
-            if (page.isClosed()) return;
-            await page.goto('about:blank');
-            await page.unrouteAll({ behavior: 'ignoreErrors' });
-        },
-        { auto: true },
     ],
     problems: async ({ page }, provide) => {
         const problems: string[] = [];
@@ -97,6 +89,20 @@ export const test = base.extend<
         { auto: true },
     ],
 });
+
+export function answering(
+    answer: (route: Route) => Promise<void>,
+): (route: Route) => Promise<void> {
+    return async (route) => {
+        try {
+            await answer(route);
+        } catch (error) {
+            if (!(error instanceof Error && IS_OVER.test(error.message))) {
+                throw error;
+            }
+        }
+    };
+}
 
 export async function chooseLanguage(page: Page, name: string): Promise<void> {
     await page.getByRole('button', { name: 'حساب و تنظیمات' }).click();

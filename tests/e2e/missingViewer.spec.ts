@@ -5,6 +5,7 @@ import type { Locator, Page, Route } from '@playwright/test';
 
 import { E2E_DIST_DIR, repositoryRoot } from './isolation';
 import {
+    answering,
     expect,
     openBook,
     pageInput,
@@ -23,14 +24,14 @@ const NEW_VERSION = 'b'.repeat(64);
 
 const refuse: Answer = (route) => route.abort('connectionfailed');
 const breakDown: Answer = (route) => route.fulfill({ body: '', status: 500 });
-const cutShort: Answer = async (route) => {
+const cutShort: Answer = answering(async (route) => {
     const response = await route.fetch();
     const body = await response.body();
     await route.fulfill({
         body: body.subarray(0, Math.floor(body.length / 2)),
         contentType: 'application/pdf',
     });
-};
+});
 
 const PARTS: Readonly<Record<string, () => Promise<Requested>>> = {
     'the PDF': () => Promise.resolve(isPdf),
@@ -246,32 +247,38 @@ test('a new build that does not arrive leaves the earlier pages and is tried aga
 }) => {
     let isBuilt = false;
     let isBroken = true;
-    await page.route(`**${SNAPSHOT}`, async (route) => {
-        if (!isBuilt) {
-            await route.fallback();
-            return;
-        }
-        const response = await route.fetch();
-        await route.fulfill({
-            json: {
-                ...((await response.json()) as object),
-                version: NEW_VERSION,
-            },
-        });
-    });
-    await page.route(`**/api/book/pdf/${NEW_VERSION}`, async (route) => {
-        if (isBroken) {
-            await refuse(route);
-            return;
-        }
-        const url = new URL(
-            `/api/book/pdf/${String(book.version)}`,
-            route.request().url(),
-        );
-        await route.fulfill({
-            response: await route.fetch({ url: url.href }),
-        });
-    });
+    await page.route(
+        `**${SNAPSHOT}`,
+        answering(async (route) => {
+            if (!isBuilt) {
+                await route.fallback();
+                return;
+            }
+            const response = await route.fetch();
+            await route.fulfill({
+                json: {
+                    ...((await response.json()) as object),
+                    version: NEW_VERSION,
+                },
+            });
+        }),
+    );
+    await page.route(
+        `**/api/book/pdf/${NEW_VERSION}`,
+        answering(async (route) => {
+            if (isBroken) {
+                await refuse(route);
+                return;
+            }
+            const url = new URL(
+                `/api/book/pdf/${String(book.version)}`,
+                route.request().url(),
+            );
+            await route.fulfill({
+                response: await route.fetch({ url: url.href }),
+            });
+        }),
+    );
     await openBook(page, '?page=3');
     isBuilt = true;
 

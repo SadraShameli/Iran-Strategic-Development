@@ -8,7 +8,7 @@ import {
     PRIVATE_KINDS,
     PUBLIC_KINDS,
 } from './kindsOfPage';
-import { expect, test, VISITOR } from './support';
+import { answering, expect, test, VISITOR } from './support';
 
 const TABLE_ROWS = 30;
 
@@ -98,24 +98,27 @@ async function answerWithTable(page: Page, columns: number): Promise<void> {
     const head = cells.map((cell) =>
         cell === 1 ? 'سرستونی که در چند سطر می‌نشیند' : 'ستون',
     );
-    await page.route('**/api/research/document?*', async (route) => {
-        const response = await route.fetch();
-        const answered = (await response.json()) as object;
-        await route.fulfill({
-            json: {
-                ...answered,
-                body: [
-                    '# جدول',
-                    '',
-                    row(head),
-                    row(cells.map(() => '---')),
-                    ...lines,
-                    '',
-                ].join('\n'),
-            },
-            response,
-        });
-    });
+    await page.route(
+        '**/api/research/document?*',
+        answering(async (route) => {
+            const response = await route.fetch();
+            const answered = (await response.json()) as object;
+            await route.fulfill({
+                json: {
+                    ...answered,
+                    body: [
+                        '# جدول',
+                        '',
+                        row(head),
+                        row(cells.map(() => '---')),
+                        ...lines,
+                        '',
+                    ].join('\n'),
+                },
+                response,
+            });
+        }),
+    );
 }
 
 function hiddenUnder(

@@ -9,7 +9,7 @@ import { Locale } from '~/lib/i18n/Locale';
 import { localizedPath } from '~/lib/i18n/localePath';
 import { type Messages, messagesIn } from '~/lib/i18n/messages';
 
-import { expect, SNAPSHOT, test } from './support';
+import { answering, expect, SNAPSHOT, test } from './support';
 
 interface Scene {
     readonly name: string;
@@ -132,16 +132,19 @@ for (const locale of LANGUAGES) {
             book,
             page,
         }) => {
-            await page.route(`**${SNAPSHOT}`, async (route) => {
-                const response = await route.fetch();
-                const snapshot = bookSnapshotSchema.parse(
-                    await response.json(),
-                );
-                await route.fulfill({
-                    json: translatedSnapshot(snapshot),
-                    response,
-                });
-            });
+            await page.route(
+                `**${SNAPSHOT}`,
+                answering(async (route) => {
+                    const response = await route.fetch();
+                    const snapshot = bookSnapshotSchema.parse(
+                        await response.json(),
+                    );
+                    await route.fulfill({
+                        json: translatedSnapshot(snapshot),
+                        response,
+                    });
+                }),
+            );
             const quoted = book.chapters
                 .concat(book.notes.map((note) => ({ ...note, part: null })))
                 .flatMap(({ sections }) => sections.map(({ title }) => title))
