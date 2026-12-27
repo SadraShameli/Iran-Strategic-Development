@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 
 import { geist } from '~/app/fonts';
 import { Logo } from '~/components/brand/Logo';
+import { RetryButton } from '~/components/failure/RetryButton';
 import { Button } from '~/components/ui/button';
 import { type PageError, useErrorNumber } from '~/hooks/useErrorNumber';
 import { useRetry } from '~/hooks/useRetry';
@@ -27,7 +28,7 @@ export default function BrokenSite({
     retry,
 }: Readonly<{ error: PageError; retry: () => void }>) {
     const number = useErrorNumber(error);
-    const { isWaiting, tryAgain } = useRetry(retry);
+    const { isRetrying, isWaiting, tryAgain } = useRetry(retry);
     const { locale } = splitLocale(usePathname());
     const texts = TEXTS[locale];
     return (
@@ -61,9 +62,13 @@ export default function BrokenSite({
                             </p>
                         )}
                         <div className="mt-5 flex flex-wrap justify-center gap-3">
-                            <Button onClick={tryAgain} size="pill">
+                            <RetryButton
+                                isRetrying={isRetrying}
+                                onClick={tryAgain}
+                                size="pill"
+                            >
                                 {texts.retry}
-                            </Button>
+                            </RetryButton>
                             <Button asChild size="pill" variant="outline">
                                 <a href={localizedPath('/', locale)}>
                                     {texts.home}

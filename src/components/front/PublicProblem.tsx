@@ -8,6 +8,7 @@ import { Membership } from '~/components/access/MembershipCheck';
 import { useMembership } from '~/components/access/useMembership';
 import { LogoDrawing } from '~/components/brand/Logo';
 import { ErrorNumber } from '~/components/failure/ErrorNumber';
+import { RetryButton } from '~/components/failure/RetryButton';
 import { PublicHeading, PublicLead } from '~/components/front/PublicHeading';
 import { PublicPage } from '~/components/front/PublicPage';
 import { PageSurface } from '~/components/surface/PageSurface';
@@ -20,11 +21,13 @@ const CONTENT_ID = 'problem-text';
 
 export function PublicProblem({
     hint,
+    isRetrying = false,
     number = null,
     onRetry,
     title,
 }: Readonly<{
     hint: string;
+    isRetrying?: boolean;
     number?: null | string;
     onRetry?: () => void;
     title: string;
@@ -51,9 +54,13 @@ export function PublicProblem({
                 {number === null ? null : <ErrorNumber number={number} />}
                 <div className="mt-9 flex flex-wrap gap-3">
                     {onRetry ? (
-                        <Button onClick={onRetry} size="pill">
+                        <RetryButton
+                            isRetrying={isRetrying}
+                            onClick={onRetry}
+                            size="pill"
+                        >
                             {t('retry')}
-                        </Button>
+                        </RetryButton>
                     ) : null}
                     <Button
                         asChild

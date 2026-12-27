@@ -14,12 +14,13 @@ export default function BrokenWorkspacePage({
 }: Readonly<{ error: PageError; retry: () => void }>) {
     const t = useTranslations('common.problem');
     const number = useErrorNumber(error);
-    const { isWaiting, tryAgain } = useRetry(retry);
+    const { isRetrying, isWaiting, tryAgain } = useRetry(retry);
     useTabTitle(t('errorTitle'));
     return (
         <WorkspaceProblem
             hint={t(isWaiting ? 'offline' : 'errorHint')}
             icon={CircleAlertIcon}
+            isRetrying={isRetrying}
             number={number}
             onRetry={tryAgain}
             title={t('errorTitle')}

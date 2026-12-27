@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, use, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -63,6 +63,53 @@ describe('the page for a broken site', () => {
             window.dispatchEvent(new Event('online'));
         });
         expect(retry).toHaveBeenCalledTimes(1);
+        act(() => {
+            root.unmount();
+        });
+    });
+
+    it('shows that it tries again until the page is there', async () => {
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        const { promise, resolve } = Promise.withResolvers<string>();
+        function Page({ text }: Readonly<{ text: Promise<string> }>) {
+            return (
+                <html lang="en">
+                    <body>{use(text)}</body>
+                </html>
+            );
+        }
+        function Site() {
+            const [text, setText] = useState<{ late: Promise<string> }>();
+            return text ? (
+                <Page text={text.late} />
+            ) : (
+                <BrokenSite
+                    error={BROKEN}
+                    retry={() => {
+                        setText({ late: promise });
+                    }}
+                />
+            );
+        }
+        const root = createRoot(document);
+        act(() => {
+            root.render(<Site />);
+        });
+        const button = () => document.querySelector('button');
+        expect(button()?.getAttribute('aria-busy')).toBe('false');
+
+        await act(async () => {
+            button()?.click();
+            await Promise.resolve();
+        });
+        expect(button()?.getAttribute('aria-busy')).toBe('true');
+        expect(button()?.querySelector('[data-slot="spinner"]')).not.toBeNull();
+
+        await act(async () => {
+            resolve('Book');
+            await promise;
+        });
+        expect(document.body.textContent).toBe('Book');
         act(() => {
             root.unmount();
         });
