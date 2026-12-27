@@ -29,7 +29,7 @@
         "test": "vitest run",
         "test:e2e": "playwright test",
         "test:watch": "vitest",
-        "typecheck": "bun run next typegen && bun check --no-script --threads 2 && bun check --no-script --threads 2 --project scripts",
+        "typecheck": "bun run next typegen && bun check --no-script && bun check --no-script --project scripts",
         "verify": "bun run format:write && bun run lint:fix && bun run stylelint:fix && bun run --parallel typecheck knip test",
         "verify:build": "SKIP_ENV_VALIDATION=1 bun run build"
     },
