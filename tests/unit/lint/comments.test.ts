@@ -1,7 +1,6 @@
 import stylelint from 'stylelint';
 import { describe, expect, it, vi } from 'vitest';
 
-import stylelintConfig from '../../../.stylelintrc.js';
 import plugin from '../../../lint/plugin';
 
 const loc = { end: { column: 9, line: 1 }, start: { column: 0, line: 1 } };
@@ -42,7 +41,7 @@ describe('the comments that may stay in the styles', () => {
     ])('counts what is wrong with %s', async (comment, count) => {
         const { results } = await stylelint.lint({
             code: `a {\n    color: red; /* ${comment} */\n}\n`,
-            config: stylelintConfig,
+            configFile: '.stylelintrc.js',
         });
 
         expect(
