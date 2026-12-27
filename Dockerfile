@@ -5,7 +5,6 @@ FROM ${TYPST_IMAGE} AS typst
 
 FROM ${BUN_IMAGE} AS build
 WORKDIR /app
-ARG SITE_ADDRESS=http://localhost:3000
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends ca-certificates \
@@ -17,6 +16,8 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 COPY . .
 RUN grep --no-filename '^#import "@preview/' typst/*.typ \
     | typst compile --package-cache-path typst-packages --format pdf - /dev/null
+ARG SITE_ADDRESS
+RUN : "${SITE_ADDRESS:?set the public address of the site, such as https://book.example.org}"
 RUN --mount=type=cache,target=/app/.next/cache \
     BETTER_AUTH_SECRET="$(head -c 32 /dev/urandom | base64)" \
     BETTER_AUTH_URL="$SITE_ADDRESS" \
