@@ -31,6 +31,50 @@ test('a dashboard page shows its shape before the server answers', async ({
     ).toBeVisible();
 });
 
+for (const { button, code, field, key } of [
+    {
+        button: 'Search the book',
+        code: 'see-all-results',
+        field: 'Word or page number…',
+        key: 'k',
+    },
+    {
+        button: 'Outline',
+        code: 'outline-results',
+        field: 'Search chapters and sections…',
+        key: 'j',
+    },
+]) {
+    test(`the window of "${button}" opens after a press that is ahead of its code`, async ({
+        page,
+    }) => {
+        const held = Promise.withResolvers<undefined>();
+        await page.route('**/_next/static/**/*.js', async (route) => {
+            const response = await route.fetch();
+            const text = await response.text();
+            if (text.includes(code)) await held.promise;
+            await route.fulfill({ response });
+        });
+        await page.goto('/en/dashboard');
+        await expect(page.locator('#chapters tbody tr').first()).toBeVisible();
+        const waiting = page.locator('[role="dialog"][aria-busy="true"]');
+
+        await page.keyboard.press(`ControlOrMeta+${key}`);
+        await expect(waiting).toContainText('Loading');
+        await page.keyboard.press(`ControlOrMeta+${key}`);
+        await expect(waiting).toHaveCount(0);
+        const opener = page.getByRole('button', { name: button }).first();
+        await opener.click();
+        await expect(waiting).toBeVisible();
+        held.resolve(undefined);
+
+        await expect(page.getByPlaceholder(field)).toBeFocused();
+        await expect(waiting).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(opener).toBeFocused();
+    });
+}
+
 test('a missing page of the dashboard says so inside the dashboard', async ({
     page,
 }) => {

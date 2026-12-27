@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
     click,
     focus,
@@ -24,6 +24,7 @@ import { SearcherProvider } from '~/components/search/SearcherProvider';
 import {
     SearchButton,
     SearchField,
+    searchPalette,
     SearchPaletteProvider,
 } from '~/components/search/SearchPalette';
 import { SidebarProvider } from '~/components/ui/sidebar';
@@ -58,6 +59,8 @@ function OpenBook({ viewer }: Readonly<{ viewer: PdfViewerController }>) {
 
 describe('SearchPaletteProvider', () => {
     let view: Mounted | undefined;
+
+    beforeAll(() => searchPalette.load());
 
     afterEach(() => {
         view?.unmount();
