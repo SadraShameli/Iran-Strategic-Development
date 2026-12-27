@@ -27,9 +27,14 @@ const change = vi.fn<(id: string) => Promise<boolean>>();
 const remove = vi.fn<(id: string) => Promise<boolean>>();
 let told = '';
 
+const LOCAL = 'postgresql://postgres:secret@localhost:5432/site';
+const place = { isLive: false, url: LOCAL };
+
 async function email(...rawArgs: string[]): Promise<string> {
     const group = emailGroup({
         close,
+        databaseUrl: () => place.url,
+        isLive: async () => place.isLive,
         open: async () => ({ all, read, remove, sendAgain: change }),
     });
     await runCommand(group, { rawArgs });
@@ -39,6 +44,7 @@ async function email(...rawArgs: string[]): Promise<string> {
 beforeEach(() => {
     process.exitCode = 0;
     told = '';
+    Object.assign(place, { isLive: false, url: LOCAL });
     close.mockReset().mockResolvedValue();
     all.mockReset().mockResolvedValue([LISTED]);
     read.mockReset().mockResolvedValue(MAIL);
@@ -54,6 +60,7 @@ beforeEach(() => {
 
 afterEach(() => {
     process.exitCode = 0;
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
 });
 
@@ -113,6 +120,55 @@ describe('the commands for mail', () => {
         await expect(email('remove', ID, '--yes')).resolves.toContain(
             'removed',
         );
+    });
+
+    describe.each([
+        [
+            'on another computer',
+            { url: 'postgresql://postgres:secret@db.example.org/site' },
+        ],
+        [
+            'that the end of the address names',
+            { url: `${LOCAL}?host=db.example.org` },
+        ],
+        ['behind a tunnel on this computer', { isLive: true }],
+    ])('with the live database %s', (_, given) => {
+        beforeEach(() => {
+            Object.assign(place, given);
+        });
+
+        it('change nothing unless that is meant', async () => {
+            await email('retry', ID);
+            await email('remove', ID, '--yes');
+
+            expect(told).toContain('the live site. Add --live');
+            expect(told).not.toContain('secret');
+            expect(process.exitCode).toBe(1);
+            expect(read).not.toHaveBeenCalled();
+            expect(change).not.toHaveBeenCalled();
+            expect(remove).not.toHaveBeenCalled();
+            expect(close).toHaveBeenCalledTimes(2);
+
+            await email('retry', ID, '--live');
+            await email('remove', ID, '--yes', '--live');
+            expect(change).toHaveBeenCalledOnce();
+            expect(remove).toHaveBeenCalledOnce();
+        });
+
+        it('show what is there', async () => {
+            await email('list');
+            await expect(email('show', ID)).resolves.toContain('Which plant?');
+            expect(process.exitCode).toBe(0);
+        });
+
+        it('work without a hurdle on the server itself', async () => {
+            vi.stubEnv('NODE_ENV', 'production');
+
+            await expect(email('retry', ID)).resolves.toContain('sent again');
+            await expect(email('remove', ID, '--yes')).resolves.toContain(
+                'removed',
+            );
+        });
     });
 
     it('say that a mail on its way is left alone', async () => {

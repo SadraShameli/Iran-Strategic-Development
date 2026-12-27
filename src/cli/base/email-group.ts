@@ -1,6 +1,11 @@
 import { type CommandDef, defineCommand } from 'citty';
 
 import { attempt } from './attempt';
+import {
+    type DatabasePlace,
+    isLiveDatabase,
+    isOnServer,
+} from './live-database';
 import { ui } from './ui';
 
 interface ListedMail {
@@ -27,7 +32,7 @@ interface Mails {
     readonly sendAgain: (id: string) => Promise<boolean>;
 }
 
-export interface MailSource {
+export interface MailSource extends DatabasePlace {
     readonly close: () => Promise<void>;
     readonly open: () => Promise<Mails>;
 }
@@ -38,13 +43,17 @@ const ID = {
     required: true,
     type: 'positional',
 } as const;
+const LIVE = {
+    description: 'Work on the mail of the live site from another computer',
+    type: 'boolean',
+} as const;
 const NUMBER = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu;
 const YES = {
     description: 'Do it without asking',
     type: 'boolean',
 } as const;
 
-export function emailGroup({ close, open }: MailSource): CommandDef {
+export function emailGroup({ close, open, ...place }: MailSource): CommandDef {
     const withMails = (work: (mails: Mails) => Promise<void>) =>
         attempt(async () => {
             try {
@@ -52,6 +61,19 @@ export function emailGroup({ close, open }: MailSource): CommandDef {
             } finally {
                 await close();
             }
+        });
+    const changeMails = (
+        live: boolean | undefined,
+        work: (mails: Mails) => Promise<void>,
+    ) =>
+        withMails(async (mails) => {
+            const isMeant = live === true || isOnServer();
+            if (!isMeant && (await isLiveDatabase(place))) {
+                throw new Error(
+                    'This is the database of the live site. Add --live if you mean a mail there.',
+                );
+            }
+            await work(mails);
         });
     const list = defineCommand({
         meta: {
@@ -79,10 +101,10 @@ export function emailGroup({ close, open }: MailSource): CommandDef {
             }),
     });
     const retry = defineCommand({
-        args: { id: ID, yes: YES },
+        args: { id: ID, live: LIVE, yes: YES },
         meta: { description: 'Send a failed mail again', name: 'retry' },
-        run: ({ args: { id, yes } }) =>
-            withMails(async (mails) => {
+        run: ({ args: { id, live, yes } }) =>
+            changeMails(live, async (mails) => {
                 const { state } = await find(mails, id);
                 if (state === DOUBTFUL && yes !== true) {
                     throw new Error(
@@ -93,10 +115,10 @@ export function emailGroup({ close, open }: MailSource): CommandDef {
             }),
     });
     const remove = defineCommand({
-        args: { id: ID, yes: YES },
+        args: { id: ID, live: LIVE, yes: YES },
         meta: { description: 'Remove a failed mail', name: 'remove' },
-        run: ({ args: { id, yes } }) =>
-            withMails(async (mails) => {
+        run: ({ args: { id, live, yes } }) =>
+            changeMails(live, async (mails) => {
                 assertNumber(id);
                 if (yes !== true) {
                     throw new Error(

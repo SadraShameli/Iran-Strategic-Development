@@ -5,7 +5,7 @@ import type { MailRules } from './mail-rules.ts';
 import { mails, MailState, mailTally } from './mail-table.ts';
 
 const DAY_MS = 24 * 3_600_000;
-const MONTH_DAYS = 31;
+export const MONTH_DAYS = 31;
 const ALMOST = 0.8;
 
 const HELD_BACK = 'budget';
@@ -54,7 +54,8 @@ export async function kindsWithoutRoom(
     const { mostADay, mostAMonth } = budget;
     return Object.entries(kinds)
         .filter(
-            ([kind, { canWait = false }]) =>
+            ([kind, { canWait = false, mostAMonth: ceiling = mostAMonth }]) =>
+                (month.get(kind) ?? 0) >= ceiling ||
                 !hasRoom(kinds, kind, month, mostAMonth) ||
                 (canWait && !hasRoom(kinds, kind, day, mostADay)),
         )

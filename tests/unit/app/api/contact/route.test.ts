@@ -98,7 +98,6 @@ describe('POST /api/contact', () => {
         const [mail] = keepMail.mock.calls[0] ?? [];
         expect(mail).toMatchObject({ id, kind: 'contact' });
         expect(JSON.parse(mail?.body ?? '')).toMatchObject({
-            from: 'Site <site@example.org>',
             html: expect.stringContaining(MESSAGE.message) as string,
             reply_to: [MESSAGE.email],
             subject: 'پیام تازه از فرم تماس وب‌سایت',

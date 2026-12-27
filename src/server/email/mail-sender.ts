@@ -7,13 +7,14 @@ import {
     gt,
     inArray,
     type InferSelectModel,
+    isNull,
     lte,
-    ne,
     notInArray,
     or,
     sql,
 } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
+import { z } from 'zod';
 
 import {
     askLettermint,
@@ -26,6 +27,7 @@ import {
     forgetOldTally,
     kindsWithoutRoom,
     markHeldBack,
+    MONTH_DAYS,
 } from './mail-budget.ts';
 import type { MailRules } from './mail-rules.ts';
 import { mails, MailState } from './mail-table.ts';
@@ -36,15 +38,17 @@ const ATTEMPT_ENDS_MS = 60_000;
 const FIRST_WAIT_MS = 30_000;
 const LONGEST_WAIT_MS = 5 * 60_000;
 const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
 const KEY_IS_KNOWN_MS = 23 * HOUR_MS;
 const KEPT_DAYS = 28;
-const KEPT_MS = KEPT_DAYS * 24 * HOUR_MS;
 const MARK_LENGTH = 16;
 const RESULTS = {
     doubtful: 'may have been sent, nobody knows',
     late: 'comes too late and is not sent',
     refused: 'was not sent',
 } as const satisfies Record<OverState, string>;
+
+const bodySchema = z.looseObject({ from: z.string().optional() });
 
 export interface MailNews {
     readonly isSerious: boolean;
@@ -68,23 +72,44 @@ type OverState = Exclude<MailState, 'sending' | 'waiting'>;
 export async function forgetOldMail({
     db,
     now = present,
+    rules,
     tell,
 }: MailSending): Promise<void> {
     const at = now();
     await forgetOldTally(db, at);
+    const waitDays =
+        rules.budget === undefined ? KEPT_DAYS : MONTH_DAYS + KEPT_DAYS;
+    const lastKept = after(at, -KEPT_DAYS * DAY_MS);
     const forgotten = await db
         .delete(mails)
         .where(
-            and(
-                ne(mails.state, MailState.Sending),
-                lte(mails.createdAt, after(at, -KEPT_MS)),
+            or(
+                and(
+                    eq(mails.state, MailState.Waiting),
+                    lte(mails.createdAt, after(at, -waitDays * DAY_MS)),
+                ),
+                and(
+                    notInArray(mails.state, [
+                        MailState.Sending,
+                        MailState.Waiting,
+                    ]),
+                    or(
+                        lte(mails.triedAt, lastKept),
+                        and(
+                            isNull(mails.triedAt),
+                            lte(mails.createdAt, lastKept),
+                        ),
+                    ),
+                ),
             ),
         )
         .returning();
-    for (const mail of forgotten.filter(({ body }) => body !== '')) {
+    for (const mail of forgotten) {
+        if (mail.state === MailState.Late) continue;
+        const days = mail.state === MailState.Waiting ? waitDays : KEPT_DAYS;
         tell({
             isSerious: true,
-            line: `${nameOf(mail)} is removed after ${String(KEPT_DAYS)} days. It was ${mail.state}: ${String(mail.reason)}.`,
+            line: `${nameOf(mail)} is removed after ${String(days)} days. It was ${mail.state}: ${String(mail.reason)}.`,
         });
     }
 }
@@ -147,6 +172,18 @@ function after(at: Date, ms: number): Date {
     return new Date(at.getTime() + ms);
 }
 
+async function bodyFrom(
+    { db, settings: { from } }: MailSending,
+    mail: Mail,
+): Promise<string> {
+    const words = bodySchema.parse(JSON.parse(mail.body));
+    const mayHaveLeft = mail.doubtSince !== null && words.from !== undefined;
+    if (mayHaveLeft || words.from === from) return mail.body;
+    const body = JSON.stringify({ ...words, from });
+    await db.update(mails).set({ body }).where(heldBy(mail));
+    return body;
+}
+
 async function claimMail({
     db,
     now = present,
@@ -162,17 +199,21 @@ async function claimMail({
             line: `Mail (${kind}) waits: its part of the budget is used up.`,
         });
     }
+    const isTooLate = lte(mails.usefulUntil, at);
     const wasCutOff = eq(mails.state, MailState.Sending);
     const due = db
         .select({ id: mails.id })
         .from(mails)
         .where(
-            and(
-                inArray(mails.state, [MailState.Sending, MailState.Waiting]),
-                lte(mails.nextTryAt, at),
-                or(
-                    notInArray(mails.kind, [...held]),
-                    lte(mails.usefulUntil, at),
+            or(
+                and(eq(mails.state, MailState.Waiting), isTooLate),
+                and(
+                    inArray(mails.state, [
+                        MailState.Sending,
+                        MailState.Waiting,
+                    ]),
+                    lte(mails.nextTryAt, at),
+                    or(notInArray(mails.kind, [...held]), isTooLate),
                 ),
             ),
         )
@@ -291,7 +332,10 @@ async function sendOne(
         await endMail(sending, mail, stop.state, stop.reason);
         return 'over';
     }
-    const refusal = await askLettermint(settings, mail);
+    const refusal = await askLettermint(settings, {
+        body: await bodyFrom(sending, mail),
+        id: mail.id,
+    });
     if (refusal === null) {
         await db.delete(mails).where(heldBy(mail));
         await count(sending, mail);
@@ -318,7 +362,10 @@ function stopBefore(
     mark: string,
 ): null | { readonly reason: string; readonly state: OverState } {
     if (usefulUntil !== null && usefulUntil <= at) {
-        return { reason: 'too_late', state: MailState.Late };
+        return {
+            reason: 'too_late',
+            state: doubtSince === null ? MailState.Late : MailState.Doubtful,
+        };
     }
     if (doubtSince !== null && after(doubtSince, KEY_IS_KNOWN_MS) <= at) {
         return { reason: 'key_forgotten', state: MailState.Doubtful };

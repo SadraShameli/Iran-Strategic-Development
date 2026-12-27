@@ -4,7 +4,6 @@ import { CONTACT_EMAIL } from '~/lib/site/contact';
 import type { ContactMessage } from '~/lib/site/contactMessage';
 import { ContactEmail } from '~/server/contact/ContactEmail';
 import { db } from '~/server/db';
-import type { LettermintSettings } from '~/server/email/lettermint';
 import { MailQueue } from '~/server/email/mail-queue';
 import { MAIL_RULES } from '~/server/email/rules';
 
@@ -20,11 +19,9 @@ export function addContactMessage(
     {
         address,
         id,
-        settings: { from },
     }: {
         readonly address: null | string;
         readonly id?: string | undefined;
-        readonly settings: LettermintSettings;
     },
 ): Promise<boolean> {
     return queue.add(
@@ -33,7 +30,6 @@ export function addContactMessage(
             content: (
                 <ContactEmail message={message} site={env.BETTER_AUTH_URL} />
             ),
-            from,
             id,
             kind: 'contact',
             replyTo: message.email,

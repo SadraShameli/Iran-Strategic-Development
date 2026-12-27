@@ -14,7 +14,12 @@ export function mockMailDatabase(): void {
         db: {
             insert: () => ({
                 values: (mail: KeptMail) => ({
-                    onConflictDoNothing: () => keepMail(mail),
+                    onConflictDoNothing: () => ({
+                        returning: async () => {
+                            await keepMail(mail);
+                            return [];
+                        },
+                    }),
                 }),
             }),
         },

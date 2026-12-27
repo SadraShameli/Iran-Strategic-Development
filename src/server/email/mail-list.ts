@@ -18,6 +18,16 @@ export function mailList(
 ) {
     const { body, createdAt, id: number, kind, reason, state, tries } = mails;
     const failed = (id: string) => and(eq(number, id), inArray(state, OVER));
+    const read = async (id: string) => {
+        const [mail] = await db
+            .select({ body, state })
+            .from(mails)
+            .where(eq(number, id));
+        const words = readBody(mail?.body ?? '');
+        if (mail === undefined || words === null) return null;
+        const { reply_to: replyTo, subject, text, to } = words;
+        return { replyTo, state: mail.state, subject, text, to };
+    };
     return {
         all: () =>
             db
@@ -36,16 +46,7 @@ export function mailList(
                 ),
             );
         },
-        read: async (id: string) => {
-            const [mail] = await db
-                .select({ body, state })
-                .from(mails)
-                .where(eq(number, id));
-            const read = readBody(mail?.body ?? '');
-            if (mail === undefined || read === null) return null;
-            const { reply_to: replyTo, subject, text, to } = read;
-            return { replyTo, state: mail.state, subject, text, to };
-        },
+        read,
         remove: async (id: string) => {
             const removed = await db
                 .delete(mails)
@@ -54,9 +55,11 @@ export function mailList(
             return removed.length > 0;
         },
         sendAgain: async (id: string) => {
+            if ((await read(id)) === null) return false;
             const again = await db
                 .update(mails)
                 .set({
+                    createdAt: new Date(),
                     doubtSince: null,
                     id: crypto.randomUUID(),
                     nextTryAt: new Date(),

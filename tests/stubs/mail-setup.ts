@@ -75,7 +75,6 @@ export function newMail<Kind extends string>(
 ): NewMail<Kind> {
     return {
         content: createElement('p', {}, WORDS),
-        from: SETTINGS.from,
         kind,
         subject: 'Balcony',
         to: RECEIVER,
