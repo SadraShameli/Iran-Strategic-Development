@@ -14,12 +14,12 @@ import {
 import { z } from 'zod';
 import type { StubSession } from '~tests/stubs/betterAuth';
 import type { SampleDatabase } from '~tests/stubs/sampleBook';
-import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
 import {
     DATABASE_TIMEOUT_MS,
     emptyTables,
     startSiteDatabase,
-} from '~tests/unit/server/siteDatabase';
+} from '~tests/stubs/siteDatabase';
+import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
 
 import {
     alreadyWritten,
@@ -27,7 +27,12 @@ import {
     manifestChanged,
 } from '~/lib/book/editing/editRefusals';
 import { RevisionKind } from '~/lib/book/revisionKind';
-import { type BuildInfo, BuildState, EntryKind } from '~/lib/book/snapshot';
+import {
+    type BuildInfo,
+    BuildState,
+    EntryKind,
+    MEMBER_HEADER,
+} from '~/lib/book/snapshot';
 import { sha256Of } from '~/server/book/atomicFiles';
 import { BookHistory } from '~/server/book/BookHistory';
 import { ContentStore } from '~/server/book/ContentStore';
@@ -48,6 +53,7 @@ const MANIFEST_FILE = 'content/book/book.yml';
 const JSON_TYPE = { 'content-type': 'application/json' };
 const FROM_PAGE = {
     ...JSON_TYPE,
+    [MEMBER_HEADER]: 'gardener',
     host: HOST,
     origin: SITE,
     'sec-fetch-site': 'same-origin',

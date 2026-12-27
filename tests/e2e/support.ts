@@ -7,16 +7,27 @@ import {
 } from '@playwright/test';
 import { STALE_REFERENCE } from '~tests/stubs/sampleBook';
 
-import { type BookSnapshot, BuildState } from '~/lib/book/snapshot';
+import { type BookSnapshot, MEMBER_HEADER } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 
-import { E2E_ADDRESS } from './isolation';
-import { restoreSample } from './sampleSite';
+import { READING_SITE, type Site } from './isolation';
+import { restoreBook } from './sampleSite';
 
-const builtSchema = bookSnapshotSchema.pick({ build: true });
+export interface SiteOptions {
+    readonly site: Site;
+}
+
+interface StoredText {
+    readonly sha256: string;
+    readonly text: string;
+}
+
+const CONTENT = '/api/book/content';
+const STILL_FRAMES = 10;
 const READ_ONLY_POSTS = new Set(['/api/book/check']);
-const REBUILD_TIMEOUT_MS = 60_000;
 
+export const SNAPSHOT = '/api/book/snapshot';
+export const VISITOR = { cookies: [], origins: [] };
 export const VISIBLE_STAGE = '[data-slot="pdf-stage"][data-state="visible"]';
 
 export const test = base.extend<
@@ -25,15 +36,15 @@ export const test = base.extend<
         problems: string[];
         writeGuard: undefined;
     },
-    { book: BookSnapshot }
+    SiteOptions & { book: BookSnapshot }
 >({
     allowBookWrites: [false, { option: true }],
     book: [
-        async ({ playwright }, provide) => {
+        async ({ playwright, site }, provide) => {
             const request = await playwright.request.newContext({
-                baseURL: E2E_ADDRESS,
+                baseURL: site.address,
+                storageState: site.state,
             });
-            await restoreBook(request);
             await provide(await readSnapshot(request));
             await request.dispose();
         },
@@ -50,11 +61,12 @@ export const test = base.extend<
         await provide(problems);
         expect(problems, 'The browser console stays quiet').toEqual([]);
     },
+    site: [READING_SITE, { option: true, scope: 'worker' }],
     writeGuard: [
-        async ({ allowBookWrites, page, request }, provide) => {
+        async ({ allowBookWrites, page, site }, provide) => {
             if (allowBookWrites) {
                 await provide(undefined);
-                await restoreBook(request);
+                await restoreBook(site);
                 return;
             }
             const blocked: string[] = [];
@@ -74,6 +86,12 @@ export const test = base.extend<
         { auto: true },
     ],
 });
+
+export async function chooseLanguage(page: Page, name: string): Promise<void> {
+    await page.getByRole('button', { name: 'حساب و تنظیمات' }).click();
+    await page.getByRole('menuitem', { name: /^زبان/u }).click();
+    await page.getByRole('menuitemradio', { name }).click();
+}
 
 export function editHref(file: string, line?: number): string {
     const params = new URLSearchParams({ file });
@@ -95,7 +113,7 @@ export function pageInput(page: Page): Locator {
 export async function readSnapshot(
     request: APIRequestContext,
 ): Promise<BookSnapshot> {
-    const response = await request.get('/api/book/snapshot');
+    const response = await request.get(SNAPSHOT);
     expect(response.status()).toBe(200);
     return bookSnapshotSchema.parse(await response.json());
 }
@@ -103,11 +121,9 @@ export async function readSnapshot(
 export async function readStored(
     request: APIRequestContext,
     file: string,
-): Promise<{ readonly sha256: string; readonly text: string }> {
-    const response = await request.get(
-        `/api/book/content?${new URLSearchParams({ file }).toString()}`,
-    );
-    return (await response.json()) as { sha256: string; text: string };
+): Promise<StoredText> {
+    const { stored } = await readAsMember(request, file);
+    return stored;
 }
 
 export function required<Value>(value: null | undefined | Value): Value {
@@ -122,9 +138,10 @@ export async function saveText(
     file: string,
     change: (text: string) => string,
 ): Promise<void> {
-    const { sha256, text } = await readStored(request, file);
-    const saved = await request.put('/api/book/content', {
-        data: { file, sha256, text: change(text) },
+    const { memberId, stored } = await readAsMember(request, file);
+    const saved = await request.put(CONTENT, {
+        data: { file, sha256: stored.sha256, text: change(stored.text) },
+        headers: { [MEMBER_HEADER]: memberId },
     });
     expect(saved.status()).toBe(200);
 }
@@ -141,6 +158,21 @@ export async function typeInEditor(page: Page, text: string): Promise<void> {
     await page.keyboard.type(text);
 }
 
+export function untilStill(scroller: Locator): Promise<void> {
+    return scroller.evaluate(async (box, frames) => {
+        let before = '';
+        for (let still = 0; still < frames; still += 1) {
+            await new Promise((resolve) => {
+                requestAnimationFrame(resolve);
+            });
+            const { clientHeight, scrollHeight, scrollTop } = box;
+            const now = [clientHeight, scrollHeight, scrollTop].join(' ');
+            if (now !== before) still = 0;
+            before = now;
+        }
+    }, STILL_FRAMES);
+}
+
 export function visiblePage(page: Page, number: number): Locator {
     return page.locator(
         `${VISIBLE_STAGE} .page[data-page-number="${String(number)}"] canvas`,
@@ -154,17 +186,14 @@ export function writtenChapter(
     return { ...chapter, file: required(chapter.file) };
 }
 
-async function restoreBook(request: APIRequestContext): Promise<void> {
-    await restoreSample();
-    const built = await request.post('/api/book/build', {
-        data: {},
-        timeout: REBUILD_TIMEOUT_MS,
-    });
-    expect(built.status()).toBe(200);
-    const { build } = builtSchema.parse(await built.json());
-    expect(build.state, JSON.stringify(build.diagnostics)).toBe(
-        BuildState.Succeeded,
+async function readAsMember(request: APIRequestContext, file: string) {
+    const response = await request.get(
+        `${CONTENT}?${new URLSearchParams({ file }).toString()}`,
     );
+    return {
+        memberId: response.headers()[MEMBER_HEADER.toLowerCase()] ?? '',
+        stored: (await response.json()) as StoredText,
+    };
 }
 
 export { expect } from '@playwright/test';

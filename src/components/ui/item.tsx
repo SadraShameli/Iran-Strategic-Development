@@ -31,7 +31,7 @@ function ItemSeparator({
 }
 
 const itemVariants = cva(
-    'group/item flex flex-wrap items-center rounded-lg border border-transparent text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-focus [a]:transition-colors [a]:hover:bg-accent/50',
+    'group/item flex flex-wrap items-center rounded-lg border border-transparent text-sm transition-colors duration-100 focus-visible:border-ring focus-visible:outline-offset-0 [a]:transition-colors [a]:hover:bg-accent/50',
     {
         variants: {
             variant: {

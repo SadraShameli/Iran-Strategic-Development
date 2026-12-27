@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Fragment, type HTMLAttributes, useMemo, useState } from 'react';
 
 import { changeText } from '~/components/editor/changeText';
+import { scrollRegion } from '~/components/research/scrollRegion';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { useIsScreen } from '~/hooks/useIsScreen';
@@ -121,7 +122,10 @@ export function DiffView({
                     {t('same')}
                 </p>
             ) : (
-                <ScrollArea className="min-h-0 flex-1 rounded-md border">
+                <ScrollArea
+                    className="min-h-0 flex-1 rounded-md border"
+                    viewport={scrollRegion(t('label'))}
+                >
                     {layout === DiffLayout.SideBySide ? (
                         <SideBySide
                             after={after}

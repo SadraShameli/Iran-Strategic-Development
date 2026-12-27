@@ -146,11 +146,19 @@ describe('SearchResults', () => {
         expect(textOf(chapter)).toContain('pp. 12 to 13');
         expect(textOf(chapter)).toContain('Paragraph');
         expect(chapter?.querySelector('mark')?.textContent).toBe('باغچه‌ای');
-        expect(chapter?.querySelector('a')?.getAttribute('href')).toBe(
+        expect(chapter?.getAttribute('href')).toBe(
             `/book?page=12&q=${encodeURIComponent('باغچه')}`,
         );
         expect(textOf(note)).toContain('یادداشت گیاه‌شناختی');
         expect(textOf(note)).toContain('p. 11');
+    });
+
+    it('holds nothing inside a result that can be reached on its own', () => {
+        render();
+
+        for (const result of results()) {
+            expect(result.querySelector('a, button, [tabindex]')).toBeNull();
+        }
     });
 
     it('counts the matches and turns the pages', () => {
@@ -204,7 +212,9 @@ describe('SearchResults', () => {
         expect(results()[1]?.getAttribute('aria-selected')).toBe('true');
         expect(scrollIntoView).not.toHaveBeenCalled();
         press(searchBox(), 'ArrowUp');
-        expect(scrollIntoView.mock.contexts).toEqual([results()[0]]);
+        expect(scrollIntoView.mock.contexts).toEqual([
+            results()[0]?.parentElement,
+        ]);
         scrollIntoView.mockRestore();
     });
 

@@ -1,3 +1,3 @@
-import { tryWidths } from './widths';
+import { EVERY_WIDTH, tryWidths } from './widths';
 
-tryWidths(16);
+tryWidths(16, EVERY_WIDTH);

@@ -44,7 +44,11 @@ function Editor({ isDirty }: Readonly<{ isDirty: boolean }>) {
             <Link href={`${HERE}&line=9`}>line 9</Link>
             <AccountMenu
                 account={{
-                    member: { email: 'mina@example.org', name: 'Mina' },
+                    member: {
+                        email: 'mina@example.org',
+                        id: 'mina',
+                        name: 'Mina',
+                    },
                 }}
             >
                 <button type="button">menu</button>
@@ -73,6 +77,7 @@ describe('leaving the editor', () => {
         view?.unmount();
         view = undefined;
         document.body.replaceChildren();
+        document.documentElement.hidden = false;
         delete latest.guard;
         vi.resetAllMocks();
         vi.restoreAllMocks();
@@ -121,6 +126,18 @@ describe('leaving the editor', () => {
 
         expect(assign).toHaveBeenCalledWith('/');
         expect(isHeldBackByBrowser()).toBe(false);
+    });
+
+    it('loads the page again when somebody else is logged in now', async () => {
+        const reload = vi
+            .spyOn(globalThis.location, 'reload')
+            .mockReturnValue();
+        auth.endSession.mockRejectedValue(RequestError.answered(401));
+        await logOut(false);
+
+        expect(reload).toHaveBeenCalledOnce();
+        expect(assign).not.toHaveBeenCalled();
+        expect(toast.error).not.toHaveBeenCalled();
     });
 
     it.each([

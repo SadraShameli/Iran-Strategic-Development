@@ -4,12 +4,12 @@ import {
     type SampleDatabase,
     startEmptyDatabase,
 } from '~tests/stubs/sampleBook';
-import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
 import {
     DATABASE_TIMEOUT_MS,
     emptyTables,
     whileSomeoneElse,
-} from '~tests/unit/server/siteDatabase';
+} from '~tests/stubs/siteDatabase';
+import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
 
 import { compareText } from '~/lib/book/compareText';
 import { RevisionKind } from '~/lib/book/revisionKind';

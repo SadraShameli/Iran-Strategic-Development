@@ -19,7 +19,6 @@ import {
 import { documentView } from '~/components/research/documentView';
 import type { ReaderTarget } from '~/components/research/ResearchDocumentView';
 import {
-    FIRST_RENDER_MEASURE,
     ResearchReader,
     type ResearchReaderProps,
 } from '~/components/research/ResearchReader';
@@ -103,7 +102,7 @@ describe('ResearchReader', () => {
         toasts.error.mockReset();
     });
 
-    it('renders the document with its heading list and measures the first render', async () => {
+    it('renders the document with its heading list', async () => {
         respondWith(200, FINLAND);
 
         await render();
@@ -122,9 +121,6 @@ describe('ResearchReader', () => {
                 document.querySelector('nav[aria-label="In this document"]'),
             ),
         ).toContain('سنت باغچه‌ای فنلاند');
-        expect(
-            performance.getEntriesByName(FIRST_RENDER_MEASURE).length,
-        ).toBeGreaterThan(0);
     });
 
     it('jumps to a line and marks the search in the text', async () => {

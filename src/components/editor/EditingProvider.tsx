@@ -36,10 +36,8 @@ interface EditingContextValue {
 
 type RunAlone = <T>(run: () => Promise<T>) => Promise<null | T>;
 
-const sharedApi = new BookApi();
-
 const EditingContext = createContext<EditingContextValue>({
-    api: sharedApi,
+    api: new BookApi(),
     changedEntry: null,
     drafts: new EditorDrafts(null),
     isBusy: false,
@@ -52,9 +50,18 @@ const EditingContext = createContext<EditingContextValue>({
 });
 
 export function EditingProvider({
-    api = sharedApi,
+    api: givenApi,
     children,
-}: Readonly<{ api?: BookApi; children: ReactNode }>) {
+    memberId = null,
+}: Readonly<{
+    api?: BookApi;
+    children: ReactNode;
+    memberId?: null | string;
+}>) {
+    const api = useMemo(
+        () => givenApi ?? new BookApi(undefined, memberId),
+        [givenApi, memberId],
+    );
     const [drafts] = useState(() => EditorDrafts.browser());
     const [openedTitle, setOpenedTitle] = useState<null | string>(null);
     const [changedEntry, setChangedEntry] = useState<null | string>(null);

@@ -49,6 +49,7 @@ export const editorMessages = {
             '{added, plural, one {{addedLines} line added} other {{addedLines} lines added}}, {removed, plural, other {{removedLines} removed}}',
         hidden: '{count, plural, one {{lines} unchanged line} other {{lines} unchanged lines}}',
         inline: 'In one column',
+        label: 'Differences',
         layout: 'Layout',
         onlyEmpty: 'Only empty lines changed',
         removed:

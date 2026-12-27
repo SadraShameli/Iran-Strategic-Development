@@ -1,5 +1,6 @@
 import { expect, openBook, pageInput, test } from './support';
 
+const PAST_EVERY_DELAY_MS = 1000;
 const WORD = 'خاک';
 
 test('a search is as it was left after a look in the book', async ({
@@ -34,6 +35,7 @@ test('a search is as it was left after a look in the book', async ({
     await expect(page).toHaveURL(
         new RegExp(`page=${await pageInput(page).inputValue()}`, 'u'),
     );
+    await page.clock.install();
     await page.goBack();
 
     await expect(page).toHaveURL(searched);
@@ -48,7 +50,8 @@ test('a search is as it was left after a look in the book', async ({
             ),
         )
         .toBeLessThanOrEqual(2);
-    await page.waitForTimeout(1000);
+    await page.clock.runFor(PAST_EVERY_DELAY_MS);
+    await expect(hit).toHaveText(text, { useInnerText: true });
     expect(page.url()).toBe(searched);
 });
 

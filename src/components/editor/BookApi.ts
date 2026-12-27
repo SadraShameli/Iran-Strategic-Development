@@ -9,7 +9,7 @@ import type {
 import type { NewBook } from '~/lib/book/newBook';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import type { BuildInfo, Diagnostic } from '~/lib/book/snapshot';
-import { BuildState } from '~/lib/book/snapshot';
+import { BuildState, MEMBER_HEADER } from '~/lib/book/snapshot';
 import {
     type Guard,
     isCount,
@@ -128,7 +128,7 @@ const CONFLICT = 409;
 const NOT_FOUND = 404;
 const NOT_MODIFIED = 304;
 const REFUSED = 400;
-const JSON_HEADERS = { 'Content-Type': 'application/json' };
+const UNAUTHORIZED = 401;
 const SAVE_TIMEOUT_MS = 60_000;
 const LINE_BREAK = /\r\n?/gu;
 
@@ -213,9 +213,21 @@ const isStructureAnswer = shape<StructureAnswer>({
 
 export class BookApi {
     readonly #fetch: Fetcher;
+    readonly #writeHeaders: Readonly<Record<string, string>>;
 
-    constructor(fetcher?: Fetcher) {
-        this.#fetch = (input, init) => reach(input, init, fetcher);
+    constructor(fetcher?: Fetcher, memberId: null | string = null) {
+        this.#fetch = async (input, init) => {
+            const response = await reach(input, init, fetcher);
+            const answered = response.headers.get(MEMBER_HEADER);
+            if (memberId === null || (answered ?? memberId) === memberId) {
+                return response;
+            }
+            throw RequestError.answered(UNAUTHORIZED, 'another login');
+        };
+        this.#writeHeaders = {
+            'Content-Type': 'application/json',
+            ...(memberId !== null && { [MEMBER_HEADER]: memberId }),
+        };
     }
 
     async #edit(
@@ -281,7 +293,7 @@ export class BookApi {
                 : {
                       body: JSON.stringify(body),
                       cache: 'no-store',
-                      headers: JSON_HEADERS,
+                      headers: this.#writeHeaders,
                       method,
                       ...(signal && { signal }),
                   },

@@ -50,7 +50,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const MEMBER: DashboardAccount = {
-    member: { email: 'mina@example.org', name: 'مینا باغبان' },
+    member: { email: 'mina@example.org', id: 'mina', name: 'مینا باغبان' },
 };
 
 interface Shell {
@@ -320,7 +320,9 @@ describe('the dashboard shell', () => {
 
         it('shows an account without a name by its email, once', async () => {
             view = await render({
-                account: { member: { email: 'mina@example.org', name: ' ' } },
+                account: {
+                    member: { email: 'mina@example.org', id: 'mina', name: ' ' },
+                },
             });
 
             expect(

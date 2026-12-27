@@ -8,7 +8,7 @@ A public front page presents the project. Everything in the browser is available
 
 ## Requirements
 
-Install Bun, Docker for the local database, and Typst 0.15 or later for the PDF. The site runs on Bun; only the tests need Node.js 22 or later. The research import also uses Pandoc 3.12 or later; `bun run cli tools doctor` checks it.
+Install Bun, Docker for the local database, and Typst 0.15 or later for the PDF. The site and its tests run on Bun. The research import also uses Pandoc 3.12 or later; `bun run cli tools doctor` checks it.
 
 ## Run locally
 

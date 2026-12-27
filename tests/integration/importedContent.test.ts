@@ -16,16 +16,13 @@ import {
     type SampleDatabase,
     startEmptyDatabase,
 } from '~tests/stubs/sampleBook';
+import { DATABASE_TIMEOUT_MS, emptyTables } from '~tests/stubs/siteDatabase';
 import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
 import {
     FINLAND_BODY,
     researchFixture,
     writeResearchArchive,
 } from '~tests/unit/lib/book/research/researchFixtures';
-import {
-    DATABASE_TIMEOUT_MS,
-    emptyTables,
-} from '~tests/unit/server/siteDatabase';
 
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import { FileChange } from '~/lib/book/corpus/researchArchive';

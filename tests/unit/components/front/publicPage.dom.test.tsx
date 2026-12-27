@@ -22,7 +22,7 @@ import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 
 vi.mock('~/lib/access/loginRequests', () => ({
-    hasSession: () => Promise.resolve(false),
+    readMemberId: () => Promise.resolve(null),
 }));
 
 const PLAN: ShownPlan = {

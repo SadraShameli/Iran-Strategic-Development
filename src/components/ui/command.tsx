@@ -72,7 +72,7 @@ function CommandInput({
         <div
             data-slot="command-input-wrapper"
             className={cn(
-                'm-2 flex h-8 shrink-0 items-center gap-2 rounded-lg border border-input px-2.5 transition-colors has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-focus pointer-coarse:min-h-11',
+                'm-2 flex h-8 shrink-0 items-center gap-2 rounded-lg border border-input px-2.5 transition-colors has-focus-visible:border-ring has-focus-visible:outline-3 pointer-coarse:min-h-11',
                 wrapperClassName,
             )}
         >
