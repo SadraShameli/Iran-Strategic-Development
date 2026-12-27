@@ -2,6 +2,7 @@ import { isCancel, multiselect } from '@clack/prompts';
 import { type CommandDef, defineCommand } from 'citty';
 
 import { attempt } from './attempt';
+import { type DatabasePlace, isLiveDatabase } from './live-database';
 import { startSpinner } from './spinner';
 import { ui } from './ui';
 
@@ -11,25 +12,12 @@ export interface Seed {
     readonly run: () => Promise<void>;
 }
 
-export interface SeedSource {
+export interface SeedSource extends DatabasePlace {
     readonly close: () => Promise<void>;
-    readonly databaseUrl: () => string;
-    readonly isLive: () => Promise<boolean>;
     readonly load: () => Promise<readonly Seed[]>;
 }
 
-const OWN_COMPUTER: ReadonlySet<string> = new Set([
-    '[::1]',
-    '127.0.0.1',
-    'localhost',
-]);
-
-export function seedGroup({
-    close,
-    databaseUrl,
-    isLive,
-    load,
-}: SeedSource): CommandDef {
+export function seedGroup({ close, load, ...place }: SeedSource): CommandDef {
     const list = defineCommand({
         meta: { description: 'Show every seed', name: 'list' },
         run: () =>
@@ -64,10 +52,8 @@ export function seedGroup({
         },
         run: ({ args }) =>
             attempt(async () => {
-                const host = hostOf(new URL(databaseUrl()));
                 try {
-                    const isOnLive =
-                        !OWN_COMPUTER.has(host) || (await isLive());
+                    const isOnLive = await isLiveDatabase(place);
                     if (isOnLive && args.live !== true) {
                         throw new Error(
                             'This is the database of the live site. Only seeds that are meant for it run there, with --live.',
@@ -134,10 +120,6 @@ async function choose(
     return isCancel(picked)
         ? []
         : seeds.filter(({ name }) => picked.includes(name));
-}
-
-function hostOf({ hostname, searchParams }: URL): string {
-    return searchParams.get('host') ?? hostname;
 }
 
 function namesOf(seeds: readonly Seed[]): string {

@@ -7,7 +7,13 @@ import {
     expect,
     it,
 } from 'vitest';
-import { DAY_MS, MailDesk, newMail, queueFor } from '~tests/stubs/mail-setup';
+import {
+    DAY_MS,
+    MAIL_IS_LOST,
+    MailDesk,
+    newMail,
+    queueFor,
+} from '~tests/stubs/mail-setup';
 import {
     type SampleDatabase,
     startEmptyDatabase,
@@ -65,6 +71,10 @@ describe.skipIf(!isDockerReady)('the budget for mail', () => {
                 newMail<Kind>(kind, { subject: kind }),
             );
         }
+    }
+
+    function kept() {
+        return database.queries.select().from(mails);
     }
 
     function sentOf(kind: Kind): number {
@@ -153,6 +163,80 @@ describe.skipIf(!isDockerReady)('the budget for mail', () => {
                 tries: 0,
             })),
         );
+    });
+
+    it('keeps a mail that waits for room until there must have been some', async () => {
+        await used('order', 5);
+        await used('login', 5);
+        await add('order');
+        await sendDueMail(desk.sending);
+
+        desk.pass(30 * DAY_MS);
+        await sendDueMail(desk.sending);
+        await forgetOldMail(desk.sending);
+        expect(desk.subjects).toEqual([]);
+
+        desk.pass(DAY_MS);
+        await sendDueMail(desk.sending);
+        expect(desk.subjects).toEqual(['order']);
+    });
+
+    it('leaves time to read a mail that waited long and was refused then', async () => {
+        await used('order', 10);
+        await add('order');
+        desk.pass(40 * DAY_MS);
+        desk.fake.answerWith(MAIL_IS_LOST);
+        await sendDueMail(desk.sending);
+        await forgetOldMail(desk.sending);
+        await expect(kept()).resolves.toMatchObject([
+            { state: MailState.Refused },
+        ]);
+
+        desk.pass(28 * DAY_MS);
+        await forgetOldMail(desk.sending);
+        await expect(kept()).resolves.toEqual([]);
+    });
+
+    it('does not keep a mail for ever that never gets room', async () => {
+        await add('order');
+        desk.pass(58 * DAY_MS);
+        await forgetOldMail(desk.sending);
+        await expect(kept()).resolves.toHaveLength(1);
+
+        desk.pass(DAY_MS);
+        await forgetOldMail(desk.sending);
+        await expect(kept()).resolves.toEqual([]);
+        expect(desk.serious).toEqual([
+            expect.stringContaining('is removed after 59 days'),
+        ]);
+    });
+
+    it('counts a link that may have arrived before it was over', async () => {
+        desk.fake.answerWith({ isBroken: true, isTaken: true });
+        await add('login');
+        await sendDueMail(desk.sending);
+        desk.pass(DAY_MS / 24);
+        await sendDueMail(desk.sending);
+
+        await expect(
+            database.queries.select().from(mailTally),
+        ).resolves.toMatchObject([{ kind: 'login', sent: 1 }]);
+    });
+
+    it('stops a kind at its own ceiling, however much room there is', async () => {
+        const own = desk.with({
+            ...RULES,
+            kinds: { order: DOOR, login: { ...DOOR, mostAMonth: 2 } },
+        });
+        await add('login', 3);
+        await add('order', 3);
+        await sendDueMail(own.sending);
+
+        expect(sentOf('login')).toBe(2);
+        expect(sentOf('order')).toBe(3);
+        expect(own.serious).toEqual([
+            'Mail (login) waits: its part of the budget is used up.',
+        ]);
     });
 
     it('drops what has lost its meaning by then', async () => {

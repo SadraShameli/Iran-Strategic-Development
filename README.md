@@ -123,7 +123,9 @@ bun server/email.js retry <number>
 bun server/email.js remove <number> --yes
 ```
 
-A mail that may have arrived is sent again only with `--yes`; look for it at Lettermint first. What nobody sends or removes is deleted after 28 days.
+A mail that may have arrived is sent again only with `--yes`; look for it at Lettermint first. What nobody sends or removes is deleted after 28 days; a mail that waits for room in the month is kept for up to 59.
+
+From a checkout, `retry` and `remove` ask for `--live` before they touch the mail of the live site.
 
 **New research** comes from a Google Drive export with `bun run cli corpus import <folder or .zip>`. It needs Pandoc, which the image does not have, so run it from a checkout. The database is not on the internet; reach it through SSH. This prints its address on the server:
 

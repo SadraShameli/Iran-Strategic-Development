@@ -1,6 +1,7 @@
 interface MailKind {
     readonly canWait?: boolean;
     readonly mostADay: number;
+    readonly mostAMonth?: number;
     readonly mostToOneAnHour: number;
     readonly share?: number;
     readonly usefulForMs?: number;

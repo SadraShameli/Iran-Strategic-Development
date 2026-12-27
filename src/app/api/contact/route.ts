@@ -40,15 +40,13 @@ export async function POST(request: Request): Promise<Response> {
     }
     const { id, website, ...message } = parsed.data;
     if (website !== '') return received();
-    const settings = mailSettings();
-    if (settings === null) {
+    if (mailSettings() === null) {
         return refusal(UNAVAILABLE, 'Sending messages is not set up.');
     }
     try {
         const isAdded = await addContactMessage(message, {
             address: clientAddress(headers),
             id,
-            settings,
         });
         return isAdded
             ? received()
