@@ -1,7 +1,16 @@
 import { act, type ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { ChapterTable } from '~/components/overview/ChapterTable';
 import { useSnapshot } from '~/hooks/useSnapshot';
@@ -105,6 +114,8 @@ function rowKeys(view: Mounted): string[] {
 }
 
 describe('ChapterTable', () => {
+    beforeAll(() => structureDialog.load());
+
     let view: Mounted | undefined;
 
     beforeEach(() => {

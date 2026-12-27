@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { OutlineNav } from '~/components/dashboard/OutlineNav';
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { FilePicker } from '~/components/editor/FilePicker';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { NoBookYet } from '~/components/snapshot/NoBookYet';
 import { manifestChanged } from '~/lib/book/editing/editRefusals';
@@ -31,6 +32,8 @@ async function submit(): Promise<void> {
 }
 
 describe('a site without a book', () => {
+    beforeAll(() => structureDialog.load());
+
     let view: Mounted | undefined;
 
     afterEach(() => {
