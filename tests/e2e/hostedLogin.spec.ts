@@ -359,18 +359,10 @@ test('the script policy of the server blocks nothing the site needs', async ({
         ?.policy;
     expect(policy).toContain('script-src ');
     const refused: string[] = [];
-    await page.exposeFunction('noteRefusal', (what: string) => {
-        refused.push(what);
-    });
-    await page.addInitScript(() => {
-        document.addEventListener(
-            'securitypolicyviolation',
-            ({ blockedURI, violatedDirective }) => {
-                const note: unknown = Reflect.get(globalThis, 'noteRefusal');
-                if (typeof note === 'function')
-                    note(`${violatedDirective} ${blockedURI}`);
-            },
-        );
+    page.on('console', (message) => {
+        if (message.text().includes('Content Security Policy')) {
+            refused.push(message.text());
+        }
     });
     await page.route(
         (url) => url.origin === HOSTED_ADDRESS,

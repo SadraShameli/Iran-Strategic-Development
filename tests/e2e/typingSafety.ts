@@ -478,9 +478,9 @@ async function placeIn(
     random: Random,
 ): Promise<{ x: number; y: number }> {
     const box = await view.evaluate(({ contentDOM }) => {
-        const lines = contentDOM.querySelectorAll('.cm-line');
+        const lines = [...contentDOM.querySelectorAll('.cm-line')];
         const { left, top, width } = contentDOM.getBoundingClientRect();
-        const { bottom } = lines[lines.length - 1]?.getBoundingClientRect() ?? {
+        const { bottom } = lines.at(-1)?.getBoundingClientRect() ?? {
             bottom: top,
         };
         return { bottom: Math.min(bottom, innerHeight), left, top, width };
