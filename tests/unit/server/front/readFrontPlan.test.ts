@@ -136,22 +136,54 @@ describe('readFrontPlan', () => {
         vi.setSystemTime(NOW + MINUTE);
         manuscript.mockResolvedValue(manuscriptOf(null));
 
-        await expect(readFrontPlan()).resolves.toBeNull();
+        await expect(
+            Promise.all([readFrontPlan(), readFrontPlan()]),
+        ).resolves.toEqual([PLAN, PLAN]);
+        await vi.waitFor(async () => {
+            await expect(readFrontPlan()).resolves.toBeNull();
+        });
         expect(manuscript).toHaveBeenCalledTimes(2);
     });
+
+    it.each([
+        ['a plan', manuscriptOf(MANIFEST, CHAPTERS), PLAN],
+        ['no book', manuscriptOf(null), null],
+    ])(
+        'gives an old answer of %s at once, however slow the database is',
+        async (_, stored, plan) => {
+            manuscript.mockResolvedValueOnce(stored);
+            await readFrontPlan();
+            vi.setSystemTime(NOW + MINUTE);
+            manuscript.mockReturnValue(new Promise(() => null));
+            const started = performance.now();
+
+            await expect(readFrontPlan()).resolves.toEqual(plan);
+
+            expect(performance.now() - started).toBeLessThan(PATIENCE_MS / 2);
+            expect(manuscript).toHaveBeenCalledTimes(2);
+        },
+    );
 
     it('keeps the last plan when the database or book.yml fails, and tries again', async () => {
         await readFrontPlan();
         vi.setSystemTime(NOW + MINUTE);
         manuscript.mockRejectedValueOnce(new Error('connection refused'));
         await expect(readFrontPlan()).resolves.toEqual(PLAN);
+        await vi.waitFor(() => {
+            expect(console.error).toHaveBeenCalledOnce();
+        });
         manuscript.mockResolvedValueOnce(manuscriptOf('title: [\n'));
         await expect(readFrontPlan()).resolves.toEqual(PLAN);
-        expect(console.error).toHaveBeenCalledTimes(2);
+        await vi.waitFor(() => {
+            expect(console.error).toHaveBeenCalledTimes(2);
+        });
 
-        manuscript.mockResolvedValueOnce(manuscriptOf(null));
+        manuscript.mockResolvedValue(manuscriptOf(null));
 
-        await expect(readFrontPlan()).resolves.toBeNull();
+        await expect(readFrontPlan()).resolves.toEqual(PLAN);
+        await vi.waitFor(async () => {
+            await expect(readFrontPlan()).resolves.toBeNull();
+        });
     });
 
     it('opens the front page without a plan when the database never answered', async () => {
