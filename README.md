@@ -23,6 +23,8 @@ bun run dev
 
 The site starts without a book. Start a new one in the dashboard, or load an existing one with `bun run cli content import <folder>`. This loads a folder with `book/` (`book.yml` and the chapters), `research/` (`INDEX.md` and the documents), or both. It never replaces a book or research documents that are already in the database unless you add `--yes`; `--dry-run` shows what would change.
 
+The author can give every chapter, part and note an English and a Dutch title on the site. To fill in many at once, write a YAML list such as `"خاک و آب": { en: Soil and water, nl: Grond en water }` and run `bun run cli content titles <file>`. It says which titles match by their exact Persian name and which do not, never replaces a translation that is there, and writes only with `--yes`. On the server it is `bun server/content.js titles <file>`, with the file copied into the container as in step 8 of the deployment.
+
 The dashboard at `http://localhost:3100/dashboard` needs no login under `bun run dev`, which only your own computer can reach. A second checkout takes other ports, and a database of its own, from its `.env`: `PORT`, `DATABASE_PORT`, `DATABASE_VOLUME` and `COMPOSE_PROJECT_NAME`. The PDFs are written to a folder in the system's temporary directory; set `BOOK_OUTPUT_DIRECTORY` to choose another one, and `SOURCE_DATE_EPOCH` for a reproducible PDF timestamp.
 
 ## Host on Dokploy
@@ -126,7 +128,7 @@ A backup holds no rights, so run the `migrate` step of the deploy command afterw
 
 - `src/app/` and `src/components/` contain the website, `src/server/book/` the services behind it, and `src/lib/book/` the rules without any input or output.
 - `src/server/db/schema.ts` describes the database, and `drizzle/` holds its migrations.
-- `src/cli/` contains the administrator's commands: `accounts`, `content import`, `corpus import` and `tools doctor`.
+- `src/cli/` contains the administrator's commands: `accounts`, `content import`, `content titles`, `corpus import` and `tools doctor`.
 - `scripts/compileSite.ts` turns the built site into one program and embeds only the files the server reads. `scripts/program/prepare-runtime.ts` runs first in it.
 - `typst/` and `fonts/` contain the Persian typesetting. The same letters for the browser are in `public/fonts/`.
 
