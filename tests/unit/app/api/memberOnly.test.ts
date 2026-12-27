@@ -19,7 +19,6 @@ const API = path.join(process.cwd(), 'src', 'app', 'api');
 const OPEN = new Set(['auth/[...all]/route.ts', 'contact/route.ts']);
 const METHODS = new Set(['DELETE', 'GET', 'HEAD', 'PATCH', 'POST', 'PUT']);
 const UNAUTHORIZED = 401;
-const IMPORT_TIMEOUT_MS = 60_000;
 const URL_ON_SITE = 'https://book.example/api';
 
 type Handler = (request: Request, context: unknown) => Promise<Response>;
@@ -105,26 +104,22 @@ describe('every private API route', () => {
         vi.unstubAllEnvs();
     });
 
-    it(
-        'refuses a visitor who is not signed in',
-        async () => {
-            getSession.mockResolvedValue(null);
-            const handlers = await privateHandlers();
-            expect(handlers.length).toBeGreaterThan(15);
-            const answers = await Promise.all(
-                handlers.map(async ({ handler, name }) => {
-                    const response = await handler(new Request(URL_ON_SITE), {
-                        params: Promise.resolve({ version: 'a'.repeat(64) }),
-                    });
-                    return `${name}: ${String(response.status)}`;
-                }),
-            );
-            expect(answers).toEqual(
-                handlers.map(({ name }) => `${name}: ${String(UNAUTHORIZED)}`),
-            );
-        },
-        IMPORT_TIMEOUT_MS,
-    );
+    it('refuses a visitor who is not signed in', async () => {
+        getSession.mockResolvedValue(null);
+        const handlers = await privateHandlers();
+        expect(handlers.length).toBeGreaterThan(15);
+        const answers = await Promise.all(
+            handlers.map(async ({ handler, name }) => {
+                const response = await handler(new Request(URL_ON_SITE), {
+                    params: Promise.resolve({ version: 'a'.repeat(64) }),
+                });
+                return `${name}: ${String(response.status)}`;
+            }),
+        );
+        expect(answers).toEqual(
+            handlers.map(({ name }) => `${name}: ${String(UNAUTHORIZED)}`),
+        );
+    });
 
     it('is every route, except the login and the contact form', async () => {
         const files = await readdir(API, { recursive: true });
