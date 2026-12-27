@@ -55,6 +55,11 @@ it.each([
     ],
     ['another kind', 'kinds', () => new TypeError('refused')],
     ['no error', 'kinds', () => 'refused'],
+    [
+        'an error without texts',
+        'kinds',
+        () => Object.assign(new TypeError('x'), { message: null, stack: null }),
+    ],
 ])('keeps %s apart', (_, place, fault) => {
     breaks('kinds');
     breaks(place, fault());
@@ -64,7 +69,7 @@ it.each([
 
 it('takes the same fault with other words for the same one', () => {
     for (const name of ['mina', 'omid']) {
-        breaks('words', new Error(`no reader ${name}`));
+        breaks('words', new Error(`no reader\n    at ${name} (a.js:1:1)`));
     }
 
     expect(tell).toHaveBeenCalledOnce();

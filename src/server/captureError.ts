@@ -16,6 +16,14 @@ export enum FaultPlace {
     Research = 'research',
 }
 
+export async function asNobody<Result>(
+    work: () => Promise<Result> | Result,
+): Promise<Result> {
+    if (!process.env.NEXT_PUBLIC_SENTRY_DSN) return work();
+    const { forNobody } = await import('~/lib/observability/server-sentry');
+    return forNobody(work);
+}
+
 export function captureError(
     error: unknown,
     place: FaultPlace,

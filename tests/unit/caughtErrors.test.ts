@@ -6,8 +6,10 @@ import { POST as sendContactMessage } from '~/app/api/contact/route';
 import { unexpected } from '~/app/api/research/library';
 import { BookBuilder } from '~/server/book/BookBuilder';
 import { buildInBackground, requestBuild } from '~/server/book/bookBuilds';
+import { ContentStore } from '~/server/book/ContentStore';
 import { startMail } from '~/server/email/mail';
 import type { keepSending as KeepSending } from '~/server/email/mail-sender';
+import { readFrontPlan } from '~/server/front/readFrontPlan';
 
 import { readSourceModules } from './sourceModules';
 
@@ -16,13 +18,17 @@ const REQUEST = new Request('https://book.example.test/api', {
 });
 const SITE = 'https://book.example.test';
 
-const { broken, keepSending, reportCaught } = vi.hoisted(() => ({
+const { broken, forNobody, keepSending, reportCaught } = vi.hoisted(() => ({
     broken: new Error('the disk is full'),
+    forNobody: vi.fn((work: () => unknown) => work()),
     keepSending: vi.fn<typeof KeepSending>(),
     reportCaught: vi.fn<(error: unknown, place: string) => void>(),
 }));
 
-vi.mock('~/lib/observability/server-sentry', () => ({ reportCaught }));
+vi.mock('~/lib/observability/server-sentry', () => ({
+    forNobody,
+    reportCaught,
+}));
 vi.mock('~/server/contact/addContactMessage', () => ({
     addContactMessage: () => Promise.reject(broken),
 }));
@@ -53,6 +59,7 @@ beforeEach(() => {
     vi.stubGlobal('bookBuildQueue', undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    forNobody.mockClear();
     keepSending.mockReset().mockResolvedValue();
     reportCaught.mockReset();
 });
@@ -99,6 +106,20 @@ describe('an error that our own code answers', () => {
             );
         });
         await expect(requestBuild()).rejects.toBe(broken);
+        expect(forNobody).toHaveBeenCalledTimes(3);
+    });
+
+    it('still reaches Sentry: the plan that all visitors share, as nobody', async () => {
+        vi.spyOn(ContentStore.prototype, 'titles').mockRejectedValue(broken);
+        await readFrontPlan();
+
+        await vi.waitFor(() => {
+            expect(reportCaught).toHaveBeenCalledExactlyOnceWith(
+                broken,
+                'front',
+            );
+        });
+        expect(forNobody).toHaveBeenCalledOnce();
     });
 
     it('still reaches Sentry: mail that needs somebody, and no other news', async () => {

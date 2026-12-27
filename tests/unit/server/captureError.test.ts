@@ -1,8 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { captureError, FaultPlace, nameMember } from '~/server/captureError';
+import {
+    asNobody,
+    captureError,
+    FaultPlace,
+    nameMember,
+} from '~/server/captureError';
 
 const reports = vi.hoisted(() => ({
+    forNobody: vi.fn((work: () => unknown) => work()),
     nameVisitor: vi.fn(),
     reportCaught: vi.fn(),
 }));
@@ -34,6 +40,17 @@ it('writes a caught error in the log and reports it with its place', async () =>
         FaultPlace.Book,
     );
     expect(reports.nameVisitor).toHaveBeenCalledExactlyOnceWith('mina');
+});
+
+it.each([
+    ['https://a@errors.example.test/1', 1],
+    ['', 0],
+])('does shared work with reports to %j', async (dsn, times) => {
+    vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', dsn);
+
+    expect(await asNobody(() => 'built')).toBe('built');
+    await expect(asNobody(() => Promise.reject(error))).rejects.toBe(error);
+    expect(reports.forNobody).toHaveBeenCalledTimes(2 * times);
 });
 
 it('keeps the password of an address out of the log', () => {

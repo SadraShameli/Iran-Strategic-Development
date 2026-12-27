@@ -35,5 +35,4 @@ export {
     captureException,
     captureRouterTransitionStart,
     getClient,
-    setUser,
 } from '@sentry/nextjs';

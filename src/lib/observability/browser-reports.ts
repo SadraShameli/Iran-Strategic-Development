@@ -23,20 +23,11 @@ const page: {
     address: null | string;
     loading: null | Promise<BrowserSentry>;
     onReady: OnReady | undefined;
-    sentry: BrowserSentry | null;
-    visitor: null | { id: string };
 } = {
     address: null,
     loading: null,
     onReady: undefined,
-    sentry: null,
-    visitor: null,
 };
-
-export function nameVisitor(id: null | string): void {
-    page.visitor = id === null ? null : { id };
-    page.sentry?.setUser(page.visitor);
-}
 
 export async function reportRouterTransition(
     ...transition: Parameters<BrowserSentry['captureRouterTransitionStart']>
@@ -81,8 +72,6 @@ function keep(error: KeptError): void {
 
 async function openSentry(): Promise<BrowserSentry> {
     const sentry = await import('./browser-sentry.ts');
-    sentry.setUser(page.visitor);
-    page.sentry = sentry;
     listening.abort();
     const client = sentry.getClient();
     if (client) {

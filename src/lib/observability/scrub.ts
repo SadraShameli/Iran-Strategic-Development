@@ -16,6 +16,12 @@ type Failure = NonNullable<
 type Person = NonNullable<ErrorReport['user']>;
 type Trace = NonNullable<NonNullable<ErrorReport['contexts']>['trace']>;
 
+interface ErrorAround extends Error {
+    readonly error?: unknown;
+    readonly errors?: unknown;
+    readonly suppressed?: unknown;
+}
+
 type ReportOptions = Pick<
     BunOptions,
     | 'beforeBreadcrumb'
@@ -37,6 +43,11 @@ interface Cleaning {
     readonly hasWords: boolean;
 }
 
+interface ErrorTexts {
+    readonly message: string;
+    readonly stack: string;
+}
+
 interface ReportParts extends Cleaning {
     readonly dsn: string;
     readonly integrations?: readonly Integration[];
@@ -55,7 +66,15 @@ const VERSION = /^v\d$/;
 const PRIVATE_PART = /[\d@%]/;
 const PAGE_PATTERN = /\/[[:]/;
 const PLAIN_CODE = /^[A-Z\d_]{2,50}$/;
-const SHORTENED_NAME = /^[\w$]{1,3}$/;
+const PLAIN_NAME = /^[\w$]{4,60}$/;
+const BARE_FIRST_LINE = /^[\w$.]*(?:\n|$)/;
+const WRITES_AT = /^\s*at /m.test(new Error('stack').stack ?? '');
+const PLACE = WRITES_AT ? /^\s*at .+:\d+:\d+\)?$/ : /^(?:\S*@)?\S+:\d+:\d+$/;
+const CODE_FILE =
+    /^(?:native|node:[\w/]+|\/\$bunfs\/[\w./-]+|[\w./@:~$()[\]%+-]+\.[cm]?[jt]sx?)$/;
+const CODE_NAME =
+    /^(?:(?:async|get|new|set|static) )*[\w$.<>#?/*[\]-]+(?: \[as [\w$.<>#]+\])?$/;
+const NO_NAME = '?';
 
 const COLLECT_NOTHING = {
     cookies: false,
@@ -88,6 +107,7 @@ const KEPT_TAGS = [
     'code',
     'door',
     'program',
+    'replayId',
     'request',
     'tag',
     'times',
@@ -138,6 +158,26 @@ const TRACE_WITHOUT_ADDRESS: Integration = {
     },
 };
 
+const ONLY_PLACES_IN_CODE: Integration = {
+    name: 'OnlyPlacesInCode',
+    preprocessEvent: (report, hint, client) => {
+        const { stackParser } = client.getOptions();
+        const places = new Set(
+            [hint?.originalException, hint?.syntheticException]
+                .flatMap((thrown) => placesOf(thrown))
+                .flatMap((line) => stackParser(line))
+                .map((frame) => JSON.stringify(frame)),
+        );
+        for (const { stacktrace } of report.exception?.values ?? []) {
+            if (stacktrace?.frames) {
+                stacktrace.frames = stacktrace.frames.filter((frame) =>
+                    places.has(JSON.stringify(frame)),
+                );
+            }
+        }
+    },
+};
+
 export function reportOptions({
     addressHeader = FORWARDED,
     dsn,
@@ -167,6 +207,7 @@ export function reportOptions({
         initialScope: { attributes: { program }, tags: { program } },
         integrations: (defaults) => [
             ...defaults.filter(({ name }) => !leftOut.has(name)),
+            ONLY_PLACES_IN_CODE,
             TRACE_WITHOUT_ADDRESS,
             ...integrations,
         ],
@@ -211,14 +252,14 @@ export function cleanReport(
         user: cleanPerson(report, addressHeader),
         ...(meta?.images && {
             debug_meta: {
-                images: meta.images.map((image) =>
-                    image.type === 'sourcemap'
-                        ? {
-                              ...image,
-                              code_file: withoutSearch(image.code_file),
-                          }
-                        : image,
-                ),
+                images: meta.images.flatMap((image) => {
+                    if (image.type !== 'sourcemap') {
+                        return [];
+                    }
+                    const { code_file, debug_id, type } = image;
+                    const file = codeFile(code_file);
+                    return file ? [{ code_file: file, debug_id, type }] : [];
+                }),
             },
         }),
         ...(exception?.values && {
@@ -282,16 +323,29 @@ export function cleanAddress(address: string): string {
 }
 
 export function codeOf(thrown: unknown): string | undefined {
-    return chainOf(thrown)
+    return errorsIn(thrown)
         .toReversed()
         .map((error) => ('code' in error ? String(error.code) : ''))
         .find((code) => PLAIN_CODE.test(code));
 }
 
 export function holdsData(thrown: unknown): boolean {
-    return chainOf(thrown).some((error) =>
+    return errorsIn(thrown).some((error) =>
         DATA_FIELDS.some((field) => field in error),
     );
+}
+
+export function placesOf(thrown: unknown): string[] {
+    const errors = errorsIn(thrown).map(textsOf);
+    const said = new Set(
+        errors
+            .flatMap(({ message }) => message.split('\n'))
+            .map((line) => line.trim()),
+    );
+    return errors
+        .filter(hasOwnWords)
+        .flatMap(({ stack }) => stack.split('\n'))
+        .filter((line) => PLACE.test(line) && !said.has(line.trim()));
 }
 
 export function visitorAddress(forwarded?: null | string): null | string {
@@ -313,14 +367,37 @@ export function cleanText(text: string): string {
     return hideInText(withoutLinks).slice(0, LONGEST_TEXT);
 }
 
-function chainOf(thrown: unknown): Error[] {
-    const chain: Error[] = [];
-    let error = thrown;
-    while (error instanceof Error && !chain.includes(error)) {
-        chain.push(error);
-        error = error.cause;
+function errorsIn(thrown: unknown, known = new Set<unknown>()): Error[] {
+    if (!(thrown instanceof Error) || known.has(thrown)) {
+        return [];
     }
-    return chain;
+    known.add(thrown);
+    const { cause, error, errors, suppressed }: ErrorAround = thrown;
+    const several: readonly unknown[] = Array.isArray(errors) ? errors : [];
+    return [
+        thrown,
+        ...[cause, error, suppressed, ...several].flatMap((other) =>
+            errorsIn(other, known),
+        ),
+    ];
+}
+
+function textsOf({
+    message,
+    stack,
+}: {
+    readonly message?: unknown;
+    readonly stack?: unknown;
+}): ErrorTexts {
+    return { message: String(message), stack: String(stack) };
+}
+
+function hasOwnWords({ message, stack }: ErrorTexts): boolean {
+    return (
+        !WRITES_AT ||
+        BARE_FIRST_LINE.test(stack) ||
+        (message !== '' && stack.includes(message))
+    );
 }
 
 function hideInText(text: string): string {
@@ -398,21 +475,32 @@ function only<Report extends object, Name extends keyof Report>(
     return kept;
 }
 
-function cleanFrame(frame: StackFrame): StackFrame {
-    const { abs_path, filename } = frame;
-    return {
-        ...only(frame, [
-            'colno',
-            'debug_id',
-            'function',
-            'in_app',
-            'lineno',
-            'module',
-            'platform',
-        ]),
-        ...(abs_path && { abs_path: withoutSearch(abs_path) }),
-        ...(filename && { filename: withoutSearch(filename) }),
-    };
+function codeFile(file = ''): string | undefined {
+    const clean = withoutSearch(file);
+    return CODE_FILE.test(clean) ? clean : undefined;
+}
+
+function cleanFrame(frame: StackFrame): StackFrame[] {
+    const { abs_path, filename, function: name = NO_NAME } = frame;
+    const file = codeFile(filename);
+    if (file === undefined) {
+        return [];
+    }
+    const path = codeFile(abs_path);
+    return [
+        {
+            ...only(frame, [
+                'colno',
+                'debug_id',
+                'in_app',
+                'lineno',
+                'platform',
+            ]),
+            ...(path && { abs_path: path }),
+            filename: file,
+            function: CODE_NAME.test(name) ? name : NO_NAME,
+        },
+    ];
 }
 
 function cleanFailure(
@@ -430,11 +518,9 @@ function cleanFailure(
             ]),
         }),
         ...(stacktrace?.frames && {
-            stacktrace: { frames: stacktrace.frames.map(cleanFrame) },
+            stacktrace: { frames: stacktrace.frames.flatMap(cleanFrame) },
         }),
-        ...(type && {
-            type: SHORTENED_NAME.test(type) ? 'Error' : cleanText(type),
-        }),
+        ...(type && { type: PLAIN_NAME.test(type) ? type : 'Error' }),
         ...(hasWords && value && { value: cleanText(value) }),
     };
 }

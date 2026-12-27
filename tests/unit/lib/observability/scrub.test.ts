@@ -150,7 +150,45 @@ describe('a report', () => {
 
         expect(typeOf('jn')).toBe('Error');
         expect(typeOf('$a')).toBe('Error');
+        expect(typeOf(PRIVATE.name)).toBe('Error');
         expect(typeOf('ZodError')).toBe('ZodError');
+    });
+
+    it('shows only places in the code', () => {
+        const place = {
+            filename: 'https://book.example.test/_next/static/chunks/a1.js',
+            function: 'Object.draw [as open]',
+            lineno: 1,
+        };
+        const frames = [
+            place,
+            { ...place, function: PRIVATE.name },
+            { ...place, module: PRIVATE.name },
+            { ...place, abs_path: `/${PRIVATE.name}` },
+            { filename: 'acct', function: 'open' },
+            { filename: '<data:text/javascript>', function: 'open' },
+            { filename: `/${PRIVATE.persian}.js`, function: 'open' },
+            {
+                filename: 'https://book.example.test/order/noor?q=1',
+                function: '?',
+            },
+        ];
+        const report = reportWith({
+            exception: { values: [{ stacktrace: { frames } }] },
+        });
+
+        expect(
+            cleanReport(report, { hasWords: true }).exception?.values?.[0]
+                ?.stacktrace?.frames,
+        ).toEqual([place, { ...place, function: '?' }, place, place]);
+    });
+
+    it('keeps the mark of a recording, which goes along only then', () => {
+        const report = reportWith({ tags: { replayId: 'a1b2' } });
+
+        expect(cleanReport(report, { hasWords: false }).tags).toEqual({
+            replayId: 'a1b2',
+        });
     });
 
     it('knows a person by the account and the address, and by nothing else', () => {
@@ -210,6 +248,10 @@ describe('an error of a database or a check of input', () => {
         [
             'a refused input',
             Object.assign(new Error('[]'), { issues: [{ input: 'noor' }] }),
+        ],
+        [
+            'one of several',
+            new AggregateError([new Error('one'), refused], 'Failed'),
         ],
     ])('leaves without its words: %s', (_, error) => {
         expect(holdsData(error)).toBe(true);

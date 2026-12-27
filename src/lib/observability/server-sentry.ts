@@ -5,7 +5,10 @@ import {
     httpIntegration,
     init,
     rewriteFramesIntegration,
+    Scope,
     serveTunnelIntegration,
+    startNewTrace,
+    withIsolationScope,
     withScope,
 } from '@sentry/nextjs';
 import type { Instrumentation } from 'next';
@@ -36,6 +39,10 @@ export function nameVisitor(id: string): void {
     if (sdkProcessingMetadata.normalizedRequest) {
         scope.setUser({ id });
     }
+}
+
+export function forNobody<Result>(work: () => Result): Result {
+    return withIsolationScope(new Scope(), () => startNewTrace(work));
 }
 
 export function reportCaught(error: unknown, tag: string): void {

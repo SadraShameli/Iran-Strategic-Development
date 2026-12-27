@@ -6,7 +6,6 @@ const sdk = vi.hoisted(() => ({
     captureRouterTransitionStart: vi.fn(),
     getClient: vi.fn(),
     init: vi.fn(),
-    setUser: vi.fn(),
 }));
 
 vi.mock('@sentry/nextjs', () => sdk);
@@ -101,17 +100,6 @@ it('sends what it kept once Sentry can load after all', async () => {
     });
 });
 
-it('knows who is logged in, before and after Sentry has loaded', async () => {
-    const { nameVisitor, startBrowserReports } = await reports();
-    nameVisitor('mina');
-    const started = startBrowserReports();
-    window.dispatchEvent(new Event('load'));
-    await started;
-    nameVisitor(null);
-
-    expect(sdk.setUser.mock.calls).toEqual([[{ id: 'mina' }], [null]]);
-});
-
 it('hands over its client once, with the address the visitor is going to', async () => {
     const client = {};
     sdk.getClient.mockReturnValue(client);
@@ -128,9 +116,7 @@ it('hands over its client once, with the address the visitor is going to', async
 
 it('loads nothing without an address to report to', async () => {
     vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', '');
-    const { nameVisitor, reportRouterTransition, startBrowserReports } =
-        await reports();
-    nameVisitor('mina');
+    const { reportRouterTransition, startBrowserReports } = await reports();
     await startBrowserReports();
     breaks(new Error('nobody hears this'));
     await reportRouterTransition('/book', 'push');

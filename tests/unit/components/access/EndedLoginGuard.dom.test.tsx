@@ -11,10 +11,8 @@ import { releaseSiteLeave, takeSiteLeave } from '~/lib/access/siteLeave';
 import { MEMBER_HEADER } from '~/lib/book/snapshot';
 
 const reload = vi.hoisted(() => vi.fn());
-const nameVisitor = vi.hoisted(() => vi.fn());
 const place = vi.hoisted(() => ({ pathname: '/research' }));
 
-vi.mock('~/lib/observability/browser-reports', () => ({ nameVisitor }));
 vi.mock('~/lib/request/reloadPage', () => ({ reloadPage: reload }));
 vi.mock('next/navigation', () => ({
     usePathname: () => place.pathname,
@@ -53,7 +51,6 @@ describe('a private page whose login has ended', () => {
         view?.unmount();
         view = undefined;
         client.stop();
-        nameVisitor.mockReset();
         reload.mockReset();
         releaseSiteLeave();
         document.documentElement.hidden = false;
@@ -108,28 +105,6 @@ describe('a private page whose login has ended', () => {
         expectLeft();
         await poll();
         expect(reload).toHaveBeenCalledTimes(1);
-    });
-
-    it('names its member in reports only while the login lasts', async () => {
-        await open();
-        expect(nameVisitor.mock.calls).toEqual([[MEMBER]]);
-
-        answer = refused;
-        await poll();
-        expect(nameVisitor).toHaveBeenLastCalledWith(null);
-    });
-
-    it('names nobody once somebody else is logged in, or it is closed', async () => {
-        await open();
-        answer = answerFor('omid');
-        await poll();
-        expect(nameVisitor).toHaveBeenLastCalledWith(null);
-        expect(nameVisitor).not.toHaveBeenCalledWith('omid');
-
-        nameVisitor.mockReset();
-        view?.unmount();
-        view = undefined;
-        expect(nameVisitor.mock.calls).toEqual([[null]]);
     });
 
     it('stays without a connection, because offline is not logged out', async () => {

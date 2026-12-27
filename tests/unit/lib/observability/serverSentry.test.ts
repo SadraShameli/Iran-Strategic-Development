@@ -9,6 +9,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { ReportReceiver, type SentItem } from '~tests/stubs/ReportReceiver';
 
 import {
+    forNobody,
     nameVisitor,
     reportCaught,
     reportRequestError,
@@ -163,6 +164,86 @@ it('sends nothing of what stood in the request or beside the error', async () =>
     for (const secret of [...Object.values(SECRETS), FORGED]) {
         expect(sent).not.toContain(secret);
     }
+});
+
+const WORDS = `Failed query: insert into "note"
+params: planted note, seen at ${SECRETS.name} (acct:12:3)
+    at ${SECRETS.name} (48251.37:1:1)
+    at Noor (${import.meta.filename}:7:7)
+planted@https://noor.example.test/planted.js:3:3`;
+
+function changedLater(): Error {
+    const error = new Error(WORDS);
+    expect(error.stack).toContain('acct:12:3');
+    error.message = 'Failed';
+    return error;
+}
+
+function withCopiedLines(): Error {
+    const error = new Error('Failed', { cause: new Error(WORDS) });
+    const copied = WORDS.split('\n').filter((line) => /^\s*at /u.test(line));
+    error.stack = [error.stack, ...copied].join('\n');
+    return error;
+}
+
+it.each([
+    ['in the error itself', () => new Error(WORDS)],
+    ['in its cause', () => new Error('Failed', { cause: new Error(WORDS) })],
+    [
+        'in one of several errors',
+        () => new AggregateError([new Error('one'), new Error(WORDS)], 'all'),
+    ],
+    ['copied to the end of the stack', withCopiedLines],
+])('takes no words for a place in the code: %s', async (where, make) => {
+    const before = receiver.errors.length;
+    reportCaught(make(), where);
+    const [error] = await newErrors(before, 1);
+    const text = JSON.stringify(error);
+
+    expect(text).toContain('serverSentry.test.ts');
+    expect(text).not.toMatch(/Noor|acct|planted|48251/iu);
+});
+
+it('takes no words for a place when the message was changed or is no error', async () => {
+    const before = receiver.errors.length;
+    reportCaught(changedLater(), 'changed');
+    reportCaught(WORDS, 'a text');
+    const text = JSON.stringify(await newErrors(before, 2));
+
+    expect(text).toContain('"tag":"changed"');
+    expect(text).toContain('"tag":"a text"');
+    expect(text).not.toMatch(/acct|planted|48251|van Voorbeeld/iu);
+});
+
+it('names nobody for work that outlives the visit that began it', async () => {
+    const before = receiver.errors.length;
+    const shared = createServer((_, response) => {
+        nameVisitor('mina');
+        forNobody(() => {
+            setTimeout(() => {
+                reportCaught(new Error('the connection broke'), 'shared work');
+            }, 20);
+        });
+        reportCaught(new Error('the visit broke'), 'the visit');
+        response.end();
+    }).listen(0, '127.0.0.1');
+    await once(shared, 'listening');
+    const { port } = shared.address() as AddressInfo;
+    await fetch(`http://127.0.0.1:${String(port)}`, {
+        headers: { 'x-forwarded-for': '192.0.2.1' },
+    });
+    await delay(50);
+    const errors = await newErrors(before, 2);
+    shared.closeAllConnections();
+    shared.close();
+
+    const userOf = (tag: string) =>
+        errors.find(({ tags }) => JSON.stringify(tags).includes(tag))?.user;
+    expect(userOf('the visit')).toEqual({
+        id: 'mina',
+        ip_address: '192.0.2.1',
+    });
+    expect(userOf('shared work')).toEqual({});
 });
 
 it('names nobody outside of a request', async () => {

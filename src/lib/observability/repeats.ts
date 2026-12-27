@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import { codeOf } from './scrub.ts';
+import { codeOf, placesOf } from './scrub.ts';
 
 type Tell = (times: number) => void;
 
@@ -10,7 +10,6 @@ interface Fault {
 }
 
 const QUIET_MS = 10 * 60 * 1000;
-const STACK_LINE = /^\s*at .+$/gm;
 
 const faults = new Map<string, Fault>();
 
@@ -35,8 +34,7 @@ function kindOf(error: unknown, place: string): string {
     if (!(error instanceof Error)) {
         return `${place} ${typeof error}`;
     }
-    const frames = error.stack?.match(STACK_LINE) ?? [];
-    return [place, error.name, codeOf(error), ...frames].join('\n');
+    return [place, error.name, codeOf(error), ...placesOf(error)].join('\n');
 }
 
 function tellNow(kind: string, fault: Fault): void {
