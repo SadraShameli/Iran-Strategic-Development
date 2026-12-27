@@ -146,12 +146,14 @@ function helpWith(typed: string, flags: ReadonlyMap<string, Flag>): string {
     const known = [...new Set([...flags.values()].map(({ name }) => name))];
     if (known.length === 0) return 'It takes no flags.';
     const wanted = kebabOf(typed.replace(NEGATION, ''));
-    const close = known.find(
-        (name) => name.length > CLOSE && editsBetween(wanted, name) <= CLOSE,
-    );
+    const [close] = known
+        .filter((name) => name.length > CLOSE)
+        .map((name) => ({ edits: editsBetween(wanted, name), name }))
+        .filter(({ edits }) => edits <= CLOSE)
+        .toSorted((one, other) => one.edits - other.edits);
     return close === undefined
         ? `Its flags: ${known.map((name) => `--${name}`).join(', ')}.`
-        : `Did you mean --${close}?`;
+        : `Did you mean --${close.name}?`;
 }
 
 function kebabOf(name: string): string {

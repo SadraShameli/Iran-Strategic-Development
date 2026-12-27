@@ -64,16 +64,21 @@ export function seedGroup({
         },
         run: ({ args }) =>
             attempt(async () => {
-                const seeds = await load();
+                const { hostname } = new URL(databaseUrl());
                 try {
+                    const isOnLive =
+                        !OWN_COMPUTER.has(hostname) || (await isLive());
+                    if (isOnLive && args.live !== true) {
+                        throw new Error(
+                            'This is the database of the live site. Add --live if you mean that one.',
+                        );
+                    }
+                    const seeds = await load();
                     const chosen = await choose(
                         args._.length > 0 ? seedsNamed(seeds, args._) : seeds,
                         args.all === true || args._.length > 0,
                     );
-                    const { hostname } = new URL(databaseUrl());
-                    if (!OWN_COMPUTER.has(hostname) || (await isLive())) {
-                        assertLive(chosen, args.live === true);
-                    }
+                    if (isOnLive) refuseSamples(chosen);
                     for (const seed of chosen) await runSeed(seed);
                     ui.success(
                         `Finished: ${namesOf(chosen) || 'nothing was chosen'}`,
@@ -108,12 +113,7 @@ export function seedsNamed(
     );
 }
 
-function assertLive(chosen: readonly Seed[], isMeant: boolean): void {
-    if (!isMeant) {
-        throw new Error(
-            'This is the database of the live site. Add --live if you mean that one.',
-        );
-    }
+function refuseSamples(chosen: readonly Seed[]): void {
     const samples = chosen.filter(({ isForLive }) => isForLive !== true);
     if (samples.length > 0) {
         throw new Error(

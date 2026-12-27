@@ -5,6 +5,7 @@ import { findFlagFault } from '~/cli/base/flag-fault';
 
 const load = defineCommand({
     args: {
+        amount: { description: 'How much', type: 'string' },
         count: { alias: 'c', description: 'How many', type: 'string' },
         dryRun: { description: 'Write nothing', type: 'boolean' },
         folder: { description: 'Where from', type: 'positional' },
@@ -66,13 +67,22 @@ describe('a flag that a command does not know', () => {
 
     it('is named with its command and the flags there are, never its value', async () => {
         await expect(faultIn('texts load x --secret=abc')).resolves.toBe(
-            'Unknown flag --secret for "cli texts load". Its flags: --count, --dry-run, --kind.',
+            'Unknown flag --secret for "cli texts load". Its flags: --amount, --count, --dry-run, --kind.',
         );
         await expect(faultIn('texts load x --no-dri-run')).resolves.toBe(
             'Unknown flag --no-dri-run for "cli texts load". Did you mean --dry-run?',
         );
         await expect(faultIn('texts plain -x')).resolves.toBe(
             'Unknown flag -x for "cli texts plain". It takes no flags.',
+        );
+    });
+
+    it('is answered with the closest flag, not with the first near one', async () => {
+        await expect(faultIn('texts load x --amoun 3')).resolves.toContain(
+            'Did you mean --amount?',
+        );
+        await expect(faultIn('texts load x --ccount 3')).resolves.toContain(
+            'Did you mean --count?',
         );
     });
 

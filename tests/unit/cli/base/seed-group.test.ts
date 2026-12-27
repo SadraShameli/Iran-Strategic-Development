@@ -8,6 +8,7 @@ const ran: string[] = [];
 const close = vi.fn(async () => {
     ran.push('closed');
 });
+const load = vi.fn(async () => SEEDS);
 const SEEDS = ['iot:place', 'iot:sensor', 'plans'].map((name) => ({
     isForLive: name === 'plans',
     name,
@@ -24,7 +25,7 @@ function seed(
         close,
         databaseUrl: () => url,
         isLive: async () => isLive,
-        load: async () => SEEDS,
+        load,
     });
     return runCommand(group, { rawArgs });
 }
@@ -69,6 +70,14 @@ describe('the seeds', () => {
         expect(told).toContain('No seed is called io.');
         expect(told).toContain('iot:place, iot:sensor, plans');
         expect(process.exitCode).toBe(1);
+    });
+
+    it('asks where the database is before it loads a seed', async () => {
+        load.mockClear();
+        await seed(['run'], { isLive: true });
+
+        expect(told).toContain('Add --live');
+        expect(load).not.toHaveBeenCalled();
     });
 
     it.each([
