@@ -6,10 +6,7 @@
         "src/cli/accounts.ts",
         "src/cli/content.ts",
         "src/components/ui/**/*.tsx",
-        "src/server/api/root.ts",
-        "src/server/better-auth/**/*.ts",
         "src/server/db/migrate.ts",
-        "src/trpc/**/*.{ts,tsx}",
         "tests/stubs/**/*.ts"
     ],
     "ignoreDependencies": [

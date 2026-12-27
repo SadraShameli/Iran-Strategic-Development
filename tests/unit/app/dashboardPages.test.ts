@@ -43,7 +43,7 @@ describe('the pages behind the login', () => {
     });
 
     it.each(views)(
-        '%s shows its shape while it loads, and leaves a missing address its 404',
+        '%s shows its shape while it loads in a folder of its own, so a missing address does not',
         (page) => {
             const folder = path.dirname(page);
 

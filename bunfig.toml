@@ -1204,8 +1204,8 @@ files = [
                 regex = "^\\.\\.(?:/|$)",
             },
             {
-                message = "Browser code reaches the server through the API only: no database, auth, tRPC server or env imports.",
-                regex = "^~/(?:env|server/db|server/better-auth|trpc/server)(?:[/.]|$)",
+                message = "Browser code reaches the server through the API only: no database, auth or env imports.",
+                regex = "^~/(?:env|server/db|server/better-auth)(?:[/.]|$)",
             },
         ],
     },

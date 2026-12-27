@@ -88,7 +88,6 @@ describe('proxy matcher', () => {
     });
 
     it.each([
-        '/api/trpc/book.list',
         '/api/auth/session',
         '/api/contact',
         '/api/bookmarks',
