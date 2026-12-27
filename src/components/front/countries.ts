@@ -1,4 +1,4 @@
-import type { Place } from '~/components/front/scene/geography';
+import type { Place } from '~/components/front/scene/places';
 
 export type Country = keyof CountryPlaces;
 

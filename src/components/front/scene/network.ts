@@ -1,9 +1,5 @@
-import {
-    mapGrid,
-    onMap,
-    type Point,
-    TEHRAN,
-} from '~/components/front/scene/geography';
+import { mapGrid, onMap, type Point } from '~/components/front/scene/geography';
+import { TEHRAN } from '~/components/front/scene/places';
 import { seededRandom } from '~/components/front/scene/random';
 
 export interface Network {

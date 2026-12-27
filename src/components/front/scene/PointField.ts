@@ -20,12 +20,9 @@ import {
 } from 'three';
 
 import { approach, clamp, mix, smooth } from '~/components/front/scene/easing';
-import {
-    IRAN_CENTRE,
-    onGlobe,
-    type Place,
-} from '~/components/front/scene/geography';
+import { onGlobe } from '~/components/front/scene/geography';
 import { createNetwork } from '~/components/front/scene/network';
+import { IRAN_CENTRE, type Place } from '~/components/front/scene/places';
 import {
     blendedPose,
     LOOKS,

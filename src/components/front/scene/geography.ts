@@ -1,9 +1,6 @@
-import geography from './geography.json';
+import { IRAN_CENTRE, type Place } from '~/components/front/scene/places';
 
-export interface Place {
-    readonly latitude: number;
-    readonly longitude: number;
-}
+import geography from './geography.json';
 
 export type Point = readonly [x: number, y: number];
 
@@ -15,9 +12,6 @@ const CELLS_PER_DEGREE = 2;
 const BITS_PER_BYTE = 8;
 const DEGREE = Math.PI / 180;
 const MAP_HALF_SPAN = 9.7;
-
-export const IRAN_CENTRE: Place = { latitude: 32.4, longitude: 53.7 };
-export const TEHRAN: Place = { latitude: 35.7, longitude: 51.4 };
 
 const PARALLEL_SCALE = Math.cos(IRAN_CENTRE.latitude * DEGREE);
 const OUTLINE: readonly Point[] = geography.iran.map(([x = 0, y = 0]) => [
