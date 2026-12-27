@@ -71,7 +71,6 @@ describe('the service on the server', () => {
         expect(service.match(/postgresql:\/\/postgres:/gu)).toHaveLength(1);
         expect(service).toContain('postgresql://site:');
     });
-
 });
 
 describe.each(['docker-compose.yml', 'docker-compose.production.yml'])(

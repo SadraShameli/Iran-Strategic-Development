@@ -64,7 +64,9 @@ test('the arrow keys show every chapter of the outline below the name of its par
 }) => {
     await page.setViewportSize({ height: 420, width: 1280 });
     await page.goto('/dashboard');
-    await expect(page.locator('#chapters [data-planned]').first()).toBeVisible();
+    await expect(
+        page.locator('#chapters [data-planned]').first(),
+    ).toBeVisible();
     await page.keyboard.press('ControlOrMeta+j');
     const chapters = page.locator('#outline-chapters');
     const active = chapters.locator('[aria-selected="true"]');
