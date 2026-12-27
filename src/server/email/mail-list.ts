@@ -2,7 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
-import { mails, MailState } from './mail-table';
+import { mails, MailState } from './mail-table.ts';
 
 const OVER = [MailState.Doubtful, MailState.Refused];
 

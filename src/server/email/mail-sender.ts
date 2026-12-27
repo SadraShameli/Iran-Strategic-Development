@@ -20,15 +20,15 @@ import {
     Fault,
     type LettermintSettings,
     type Refusal,
-} from './lettermint';
+} from './lettermint.ts';
 import {
     countMail,
     forgetOldTally,
     kindsWithoutRoom,
     markHeldBack,
-} from './mail-budget';
-import type { MailRules } from './mail-rules';
-import { mails, MailState } from './mail-table';
+} from './mail-budget.ts';
+import type { MailRules } from './mail-rules.ts';
+import { mails, MailState } from './mail-table.ts';
 
 const LOOK_EVERY_MS = 5000;
 const AFTER_A_PROBLEM_MS = 60_000;

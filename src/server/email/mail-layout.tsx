@@ -10,8 +10,8 @@ import {
     Tailwind,
 } from 'react-email';
 
-import type { MailTheme } from './mail-theme';
-import { Foot, type FrameDetails, theme, Top } from './theme';
+import type { MailTheme } from './mail-theme.ts';
+import { Foot, type FrameDetails, theme, Top } from './theme.tsx';
 
 export interface MailFrame {
     readonly details: FrameDetails;
@@ -53,6 +53,10 @@ export function MailLayout({
                     <meta
                         content="width=device-width, initial-scale=1"
                         name="viewport"
+                    />
+                    <meta
+                        content="telephone=no, date=no, address=no, email=no"
+                        name="format-detection"
                     />
                     <meta content="light dark" name="color-scheme" />
                     <meta content="light dark" name="supported-color-schemes" />

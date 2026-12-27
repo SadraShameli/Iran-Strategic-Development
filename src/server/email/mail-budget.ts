@@ -1,8 +1,8 @@
 import { and, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 
-import type { MailRules } from './mail-rules';
-import { mails, MailState, mailTally } from './mail-table';
+import type { MailRules } from './mail-rules.ts';
+import { mails, MailState, mailTally } from './mail-table.ts';
 
 const DAY_MS = 24 * 3_600_000;
 const MONTH_DAYS = 31;

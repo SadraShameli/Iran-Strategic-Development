@@ -27,6 +27,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
             'Deze tekst is te lang. Maak de tekst korter en probeer het opnieuw.',
     },
     format: {
+        dateTime: '{date}, {time}',
         hoursAgo: '{count, plural, other {{value} uur geleden}}',
         justNow: 'zojuist',
         minutesAgo: '{value} min. geleden',
