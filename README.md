@@ -26,7 +26,11 @@ bun run dev
 
 The author can give every chapter, part and note an English and a Dutch title on the site. To fill in many at once, write a YAML list such as `"خاک و آب": { en: Soil and water, nl: Grond en water }` and run `bun run cli content titles <file>`. It says which titles match by their exact Persian name and which do not, never replaces a translation that is there, and writes only with `--yes`. On the server it is `bun server/content.js titles <file>`, with the file copied into the container as in step 8 of the deployment.
 
-The dashboard at `http://localhost:3100/dashboard` needs no login under `bun run dev`, which only your own computer can reach. A second checkout takes other ports, and a database of its own, from its `.env`: `PORT`, `DATABASE_PORT`, `DATABASE_VOLUME` and `COMPOSE_PROJECT_NAME`. The PDFs are written to a folder in the system's temporary directory; set `BOOK_OUTPUT_DIRECTORY` to choose another one, and `SOURCE_DATE_EPOCH` for a reproducible PDF timestamp.
+The dashboard at `http://localhost:3100/dashboard` needs no login under `bun run dev`, which only your own computer can reach. A second checkout takes other ports, and a database of its own, from its `.env`: `PORT`, `DATABASE_PORT`, `DATABASE_VOLUME` and `COMPOSE_PROJECT_NAME`.
+
+**Mail** never leaves your own computer: outside production the site sends only to an address on the computer itself. `bun run email:inbox` takes the mail of the contact form and shows it at `http://127.0.0.1:3102`; while it is not running, the mail waits and is sent later. `bun run email:preview` shows every mail with sample texts at `http://localhost:3101`, in light and dark, and changes along while you edit it.
+
+The PDFs are written to a folder in the system's temporary directory; set `BOOK_OUTPUT_DIRECTORY` to choose another one, and `SOURCE_DATE_EPOCH` for a reproducible PDF timestamp.
 
 ## Host on Dokploy
 
@@ -63,7 +67,7 @@ The image holds the site as one program, which `bun run build` compiles to machi
     | `POSTGRES_PASSWORD`      | The output of `openssl rand -hex 24`, for the owner of the database; the database keeps the first one            |
     | `SITE_DATABASE_PASSWORD` | The output of `openssl rand -hex 32`, for the site, which may only read and write rows; `migrate` sets it anew   |
 
-    The contact form needs two more values, both optional: `RESEND_API_KEY`, a sending key from [Resend](https://resend.com/api-keys), and `CONTACT_FROM`, the sender on a domain verified there, such as `Website <contact@example.org>`. Messages go to the address in `src/lib/site/contact.ts`, and a reply goes to the visitor. Without these values the page still works and asks visitors to write to that address themselves.
+    The contact form needs two more values, both optional: `EMAIL_FROM`, the sender on a domain that is verified at [Lettermint](https://app.lettermint.co), such as `Website <contact@example.org>`, and `LETTERMINT_PROJECT_TOKEN`, the key of the project there. See **Mail** below. Messages go to the address in `src/lib/site/contact.ts`, and a reply goes to the visitor. Without these values the page still works and asks visitors to write to that address themselves.
 
 6. Deploy. The images are built, the database starts, `migrate` updates its tables, and only then the site starts.
 7. Open the terminal of the `web` container and create the first account. It asks for the password, at least 12 characters, without showing it:
@@ -92,6 +96,24 @@ The image holds the site as one program, which `bun run build` compiles to machi
 A log-in lasts 30 days. After 10 tries in 15 minutes an address has to wait.
 
 **Update:** every merge to `release` goes live by itself. GitHub calls the webhook of the service, so turn on **Auto Deploy** in Dokploy and add the address it shows to the repository, for push events with content type `application/json`. There are no versions, tags or releases. Texts change on the site and need no deploy. The site is briefly offline while its container is replaced. When the build or `migrate` fails, the old site keeps running, so a migration only adds: what is no longer used goes in a later release. There is no way back to an older version; a fault is repaired with the next one.
+
+**Mail:** once by hand at Lettermint, before the two values above are set:
+
+1. Make a team and a project, and answer the questions under **Getting started**. Until Lettermint has approved the team, it sends only to members of the team.
+2. Add the domain of the sender under **Domains**, and add the records it shows to the DNS: two CNAME records for DKIM, the CNAME `lm-bounces` for the return path, which also takes care of SPF, and a DMARC record if the domain has none. Wait until each one is verified.
+3. Turn off open and click tracking in the project, and make a key under **API tokens**.
+4. Fill in **Bounce and complaint forwarding** in the settings of the project with an address that somebody reads. The site knows only that Lettermint took a mail; what did not arrive is told there.
+
+A message is a row in the database before it is sent, is tried again after a failure or a restart, and leaves the database as soon as Lettermint has taken it. The free plan sends 300 mails a month, for the whole team together; the form takes at most 90 a day. When a mail could not be sent, the log of `web` says so without its text, and these commands in the terminal of the `web` container show it:
+
+```sh
+bun server/email.js list
+bun server/email.js show <number>
+bun server/email.js retry <number>
+bun server/email.js remove <number> --yes
+```
+
+A mail that may have arrived is sent again only with `--yes`; look for it at Lettermint first. What nobody sends or removes is deleted after 28 days.
 
 **New research** comes from a Google Drive export with `bun run cli corpus import <folder or .zip>`. It needs Pandoc, which the image does not have, so run it from a checkout. The database is not on the internet; reach it through SSH. This prints its address on the server:
 
@@ -129,7 +151,8 @@ A backup holds no rights, so run the `migrate` step of the deploy command afterw
 
 - `src/app/` and `src/components/` contain the website, `src/server/book/` the services behind it, and `src/lib/book/` the rules without any input or output.
 - `src/server/db/schema.ts` describes the database, and `drizzle/` holds its migrations.
-- `src/cli/` contains the administrator's commands: `accounts`, `content import`, `content titles`, `corpus import` and `tools doctor`.
+- `src/server/email/` sends the mail. `theme.tsx` holds its colours, letters and logo and `rules.ts` its limits; the other files are the same in every project of the maintainer, except `mail.ts`.
+- `src/cli/` contains the administrator's commands: `accounts`, `content import`, `content titles`, `corpus import`, `email` and `tools doctor`.
 - `scripts/compileSite.ts` turns the built site into one program and embeds only the files the server reads. `scripts/program/prepare-runtime.ts` runs first in it.
 - `typst/` and `fonts/` contain the Persian typesetting. The same letters for the browser are in `public/fonts/`.
 

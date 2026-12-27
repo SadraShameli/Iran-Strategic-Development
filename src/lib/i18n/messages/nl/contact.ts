@@ -38,7 +38,7 @@ export const dutchContactMessages: Translated<typeof contactMessages> = {
     lead: 'Stuur ons uw vraag, kritiek of voorstel over het plan om het Iraanse onderwijsstelsel te hervormen.',
     sent: {
         again: 'Nog een bericht schrijven',
-        heading: 'Uw bericht is verzonden',
+        heading: 'Uw bericht is ontvangen',
         text: 'Dank voor uw bericht. We sturen ons antwoord naar dit adres:',
     },
     title: 'Contact',
