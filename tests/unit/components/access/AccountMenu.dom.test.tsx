@@ -13,6 +13,7 @@ import {
 import { AccountMenu } from '~/components/access/AccountMenu';
 import type { DashboardAccount } from '~/components/access/dashboardAccount';
 import { FrontFooter } from '~/components/front/FrontFooter';
+import { MovingProvider } from '~/components/moving/MovingProvider';
 import { Locale } from '~/lib/i18n/Locale';
 import { RequestError } from '~/lib/request/requestFailure';
 import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
@@ -78,9 +79,11 @@ describe('AccountMenu', () => {
         pathname = '/',
     ): Promise<void> {
         view = mount(
-            <AccountMenu account={account}>
-                <button type="button">menu</button>
-            </AccountMenu>,
+            <MovingProvider>
+                <AccountMenu account={account}>
+                    <button type="button">menu</button>
+                </AccountMenu>
+            </MovingProvider>,
             locale,
         );
         vi.stubGlobal('location', {
@@ -263,6 +266,59 @@ describe('AccountMenu', () => {
 
             expect(auth.endSession).toHaveBeenCalledExactlyOnceWith('mina');
             expect(assign).toHaveBeenCalledWith(home);
+        });
+    });
+
+    describe('a press that leaves the page', () => {
+        const isLeaving = () =>
+            document.documentElement.dataset.leaving !== undefined;
+        const comeBack = () => {
+            act(() => {
+                globalThis.dispatchEvent(
+                    Object.assign(new Event('pageshow'), { persisted: true }),
+                );
+            });
+            return settle();
+        };
+
+        it('shows at once that logging out is on its way, until the next page is there', async () => {
+            const answer = Promise.withResolvers<undefined>();
+            auth.endSession.mockReturnValue(answer.promise);
+            await open(MEMBER);
+
+            click(roleNamed('menuitem', 'Log out'));
+            expect(isLeaving()).toBe(true);
+            expect(assign).not.toHaveBeenCalled();
+            answer.resolve(undefined);
+            await settle();
+            expect(assign).toHaveBeenCalledTimes(1);
+            expect(isLeaving()).toBe(true);
+            await comeBack();
+
+            expect(isLeaving()).toBe(false);
+        });
+
+        it('takes the sign away when logging out did not work', async () => {
+            auth.endSession.mockRejectedValue(REFUSED);
+            await open(MEMBER);
+
+            click(roleNamed('menuitem', 'Log out'));
+            await settle();
+
+            expect(assign).not.toHaveBeenCalled();
+            expect(isLeaving()).toBe(false);
+        });
+
+        it('shows at once that another language is on its way', async () => {
+            await open(undefined, Locale.Persian);
+
+            chooseLanguage('English');
+            await settle();
+            expect(assign).toHaveBeenCalledTimes(1);
+            expect(isLeaving()).toBe(true);
+            await comeBack();
+
+            expect(isLeaving()).toBe(false);
         });
     });
 

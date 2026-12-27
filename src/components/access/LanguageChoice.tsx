@@ -12,6 +12,7 @@ import {
     DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
 import { directionOf, isLocale, localeName, LOCALES } from '~/lib/i18n/Locale';
+import { useMove } from '~/lib/i18n/moving';
 import { switchLanguage } from '~/lib/i18n/switchLanguage';
 
 const OPTIONS = LOCALES.map((locale) => ({
@@ -45,11 +46,12 @@ export function LanguageMenu({ className }: Readonly<{ className?: string }>) {
 
 function useLanguages() {
     const locale = useLocale();
+    const move = useMove();
     const t = useTranslations('common');
     return {
         label: t('language'),
         onChoose: (next: string) => {
-            if (isLocale(next)) switchLanguage(locale, next);
+            if (isLocale(next)) move(() => switchLanguage(locale, next));
         },
         options: OPTIONS,
         value: locale,

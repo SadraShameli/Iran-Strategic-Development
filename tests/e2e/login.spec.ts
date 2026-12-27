@@ -114,6 +114,28 @@ test('an ended login keeps an unsaved text on the page', async ({
     await expect(page.locator('.cm-content')).toContainText('not saved yet');
 });
 
+test('logging out shows at once that it is on its way', async ({ page }) => {
+    await page.goto('/en/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+    const answer = Promise.withResolvers<undefined>();
+    await page.route('**/api/auth/sign-out', async (route) => {
+        await answer.promise;
+        await route.continue();
+    });
+
+    await page.getByRole('button', { name: 'Account and settings' }).click();
+    await page.getByRole('menuitem', { name: 'Log out' }).click();
+
+    await expect(page.locator('html')).toHaveAttribute('data-leaving', '');
+    await expect(
+        page.getByRole('status').filter({ hasText: 'The page is opening' }),
+    ).toHaveCount(1);
+    answer.resolve(undefined);
+    await expect(page).toHaveURL(/\/en$/u);
+    await expect(page.locator('html')).not.toHaveAttribute('data-leaving');
+});
+
 test('a private address with a dot is remembered like any other', async ({
     page,
 }) => {

@@ -298,6 +298,32 @@ test('leaving with unsaved text asks first and keeps a draft', async ({
     await expect(page.getByText('Not saved yet')).toBeVisible();
 });
 
+test('another language waits for the browser to ask, and the page goes on after a no', async ({
+    book,
+    page,
+}) => {
+    await page.goto(editHref(writtenChapter(book).file));
+    await typeInEditor(page, '\nپیش‌نویس');
+    const asked: string[] = [];
+    page.on('dialog', (dialog) => {
+        asked.push(dialog.type());
+        void dialog.dismiss();
+    });
+
+    await page.getByRole('button', { name: 'Account and settings' }).click();
+    await page.getByRole('menuitem', { name: 'Language' }).click();
+    await page.getByRole('menuitemradio', { name: 'Nederlands' }).click();
+
+    await expect.poll(() => asked).toEqual(['beforeunload']);
+    await expect(page.locator('html')).not.toHaveAttribute('data-leaving');
+    await page.getByRole('link', { exact: true, name: 'Overview' }).click();
+    await page
+        .getByRole('alertdialog', { name: 'Leave without saving?' })
+        .getByRole('button', { name: 'Leave' })
+        .click();
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+});
+
 test('coming back to a text starts it again and keeps what is typed then', async ({
     book,
     page,

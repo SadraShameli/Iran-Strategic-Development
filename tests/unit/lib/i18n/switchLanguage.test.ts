@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { keepPage } from '~/lib/i18n/keptPage';
 import { Locale } from '~/lib/i18n/Locale';
 import { languageUrl, switchLanguage } from '~/lib/i18n/switchLanguage';
+import { leaveFor } from '~/lib/request/leaveFor';
 
 vi.mock('~/lib/i18n/keptPage', () => ({ keepPage: vi.fn() }));
+vi.mock('~/lib/request/leaveFor', () => ({ leaveFor: vi.fn() }));
 
 describe('switching the language', () => {
     afterEach(() => {
@@ -16,20 +18,18 @@ describe('switching the language', () => {
         [null, '/nl/contact?q=1#plan'],
     ])(
         'drops the old section link once the place is kept (%o)',
-        (place, address) => {
-            const assign = vi.fn();
+        async (place, address) => {
             vi.stubGlobal('location', {
-                assign,
                 hash: '#plan',
                 pathname: '/contact',
                 search: '?q=1',
             });
             vi.mocked(keepPage).mockReturnValue(place);
 
-            switchLanguage(Locale.Persian, Locale.Dutch);
+            await switchLanguage(Locale.Persian, Locale.Dutch);
 
             expect(keepPage).toHaveBeenLastCalledWith('/nl/contact');
-            expect(assign).toHaveBeenCalledWith(address);
+            expect(leaveFor).toHaveBeenLastCalledWith(address);
         },
     );
 

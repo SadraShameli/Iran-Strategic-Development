@@ -55,6 +55,30 @@ test('a message in the making survives a change of language', async ({
     await expect(field('message')).toHaveValue('');
 });
 
+test('another language shows at once that it is on its way', async ({
+    page,
+}) => {
+    await page.goto('/contact');
+    const marked = Promise.withResolvers<string>();
+    await page.exposeFunction('tellTest', marked.resolve);
+    await page.evaluate(() => {
+        new MutationObserver(() => {
+            const tell = Reflect.get(globalThis, 'tellTest') as (
+                address: string,
+            ) => void;
+            tell(location.pathname);
+        }).observe(document.documentElement, {
+            attributeFilter: ['data-leaving'],
+        });
+    });
+
+    await chooseLanguage(page, 'Nederlands');
+
+    await expect(marked.promise).resolves.toBe('/contact');
+    await expect(page).toHaveURL(/\/nl\/contact$/u);
+    await expect(page.locator('html')).not.toHaveAttribute('data-leaving');
+});
+
 test('Dutch is one menu away too and reads from left to right', async ({
     page,
     problems,

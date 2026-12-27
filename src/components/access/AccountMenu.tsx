@@ -35,6 +35,7 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { toast } from '~/components/ui/toast';
 import { askBeforeLeaving, LeaveOutcome } from '~/hooks/leaveQuestion';
 import { HOME_PATH, LOGIN_PATH } from '~/lib/access/privateRoutes';
+import { useMove } from '~/lib/i18n/moving';
 import { Link, usePathname } from '~/lib/i18n/navigation';
 import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
 
@@ -54,13 +55,19 @@ export function AccountMenu({
     const t = useTranslations('access');
     const asked = useMembership(account === undefined);
     const pathname = usePathname();
-    const leave = async () => {
-        const outcome = await signOut(
-            account ? (account.member?.id ?? null) : askedMemberId(),
-        );
-        if (outcome === LeaveOutcome.Stayed) toast.error(t('signOutFailed'));
-        return outcome;
-    };
+    const move = useMove();
+    const leave = () =>
+        new Promise<LeaveOutcome>((resolve) => {
+            move(async () => {
+                const outcome = await signOut(
+                    account ? (account.member?.id ?? null) : askedMemberId(),
+                );
+                if (outcome === LeaveOutcome.Stayed) {
+                    toast.error(t('signOutFailed'));
+                }
+                resolve(outcome);
+            });
+        });
     const isMember = account
         ? account.member !== null
         : asked === Membership.Member;
