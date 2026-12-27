@@ -28,7 +28,7 @@ describe('useFullscreen', () => {
     afterEach(() => {
         view?.unmount();
         view = undefined;
-        latest.handle = undefined;
+        delete latest.handle;
         for (const name of [
             'exitFullscreen',
             'fullscreenElement',

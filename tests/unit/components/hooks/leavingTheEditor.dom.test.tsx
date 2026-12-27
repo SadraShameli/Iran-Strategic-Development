@@ -73,7 +73,7 @@ describe('leaving the editor', () => {
         view?.unmount();
         view = undefined;
         document.body.replaceChildren();
-        latest.guard = undefined;
+        delete latest.guard;
         vi.resetAllMocks();
         vi.restoreAllMocks();
     });
