@@ -129,7 +129,10 @@ export function OutlineNav({ activePage, snapshot }: OutlineNavProps) {
 
     const { key: activeKey } = activity;
     const [followed, setFollowed] = useState({ activeKey, activePart });
-    if (followed.activeKey !== activeKey || followed.activePart !== activePart) {
+    if (
+        followed.activeKey !== activeKey ||
+        followed.activePart !== activePart
+    ) {
         setFollowed({ activeKey, activePart });
         if (followed.activePart !== activePart) {
             setOpenParts((open) => withActive(open, activePart));

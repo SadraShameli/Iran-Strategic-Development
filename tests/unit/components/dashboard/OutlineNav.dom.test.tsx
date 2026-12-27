@@ -373,11 +373,23 @@ describe('OutlineNav', () => {
         expect(
             item(mounted, 'chapter-7')?.querySelector('[data-active="true"]'),
         ).not.toBeNull();
-        expect(
-            item(mounted, 'chapter-7')?.querySelector(
-                '[aria-label^="Expand sections of"]',
-            ),
-        ).toBeNull();
+    });
+
+    it('unfolds the sections again when the reader comes back into the chapter', () => {
+        const mounted = render(31);
+        view = mounted;
+        const toggle = () =>
+            item(mounted, 'chapter-6')?.querySelector(
+                '[aria-label*=" sections of"]',
+            ) ?? null;
+        click(toggle());
+        expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+
+        mounted.rerender(shell({ activePage: 45 }));
+        expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+        mounted.rerender(shell({ activePage: 31 }));
+
+        expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
     });
 
     it('highlights a note', () => {
