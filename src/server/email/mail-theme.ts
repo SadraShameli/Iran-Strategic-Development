@@ -1,6 +1,8 @@
 import type { ComponentProps } from 'react';
 import type { Tailwind } from 'react-email';
 
+import type { FrameDetails } from './theme';
+
 type TailwindProperties = ComponentProps<typeof Tailwind>;
 
 export interface MailTheme {
@@ -21,5 +23,6 @@ export interface MailTheme {
             string
         >
     >;
+    readonly style?: (details: FrameDetails) => string;
     readonly tailwind: NonNullable<TailwindProperties['config']>;
 }

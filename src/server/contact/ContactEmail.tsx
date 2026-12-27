@@ -3,7 +3,7 @@ import { Heading, Hr, Link, Text } from 'react-email';
 import { Locale } from '~/lib/i18n/Locale';
 import { persianContactMessages } from '~/lib/i18n/messages/fa/contact';
 import type { ContactMessage } from '~/lib/site/contactMessage';
-import { MailLayout } from '~/server/email/layout';
+import { MailLayout } from '~/server/email/mail-layout';
 import { Written } from '~/server/email/written';
 
 const HEADING = 'پیام تازه';

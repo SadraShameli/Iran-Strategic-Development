@@ -19,7 +19,7 @@
         "db:up": "docker compose up -d --wait database",
         "dev": "bun --env-file=.env run dev:next",
         "dev:next": "next dev --hostname localhost --port ${PORT:-3100}",
-        "email:inbox": "bun tests/stubs/email-inbox.ts",
+        "email:inbox": "bun tests/stubs/email-inbox.ts 3102",
         "email:preview": "bun tests/stubs/email-preview.ts --dir tests/previews --port 3101",
         "fix": "bun run lint:fix && bun run stylelint:fix && bun fmt",
         "format": "bun fmt",

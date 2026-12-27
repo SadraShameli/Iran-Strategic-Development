@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm';
 import postgres from 'postgres';
+import { createElement } from 'react';
 import {
     afterAll,
     afterEach,
@@ -262,7 +264,7 @@ describe.skipIf(!isDockerReady)('the outbox', () => {
         },
     );
 
-    it('tells of the same wrong setup only once, however long it lasts', async () => {
+    it('tells of a wrong setup once, and sends within five minutes of its repair', async () => {
         desk.fake.answerWith(
             ...Array.from({ length: 40 }, () => ({
                 isTaken: false,
@@ -271,11 +273,14 @@ describe.skipIf(!isDockerReady)('the outbox', () => {
         );
         await add('question');
         for (let hour = 0; hour < 40; hour += 1) {
-            await sendDueMail(desk.sending);
             desk.pass(HOUR_MS);
+            await sendDueMail(desk.sending);
         }
+        expect(desk.news).toHaveLength(1);
         expect(desk.serious).toHaveLength(1);
+        expect(desk.fake.delivered).toEqual([]);
 
+        desk.pass(5 * MINUTE_MS);
         await sendDueMail(desk.sending);
         expect(desk.fake.delivered).toHaveLength(1);
     });
@@ -451,6 +456,27 @@ describe.skipIf(!isDockerReady)('the outbox', () => {
             ]);
             await expect(list.remove(again.id)).resolves.toBe(true);
             await expect(list.all()).resolves.toEqual([]);
+        });
+
+        it('forgets every mail to somebody who is gone, whatever others wrote', async () => {
+            const list = mailList(database.queries);
+            await add('question');
+            await add('login');
+            await add('question', {
+                content: createElement('p', {}, 'Zero \0 "to":["x"]'),
+                to: 'other@example.org',
+            });
+            await database.queries
+                .update(mails)
+                .set({ body: '', state: MailState.Late })
+                .where(eq(mails.kind, 'login'));
+
+            await list.forgetReceiver(RECEIVER);
+
+            await expect(rows()).resolves.toMatchObject([
+                { kind: 'login' },
+                { body: expect.stringContaining('other@') as string },
+            ]);
         });
 
         it('leaves alone what is still on its way', async () => {

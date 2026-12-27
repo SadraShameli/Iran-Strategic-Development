@@ -34,6 +34,7 @@ const LOOK_EVERY_MS = 5000;
 const AFTER_A_PROBLEM_MS = 60_000;
 const ATTEMPT_ENDS_MS = 60_000;
 const FIRST_WAIT_MS = 30_000;
+const LONGEST_WAIT_MS = 5 * 60_000;
 const HOUR_MS = 3_600_000;
 const KEY_IS_KNOWN_MS = 23 * HOUR_MS;
 const KEPT_DAYS = 28;
@@ -283,7 +284,10 @@ async function tryLater(
     mail: Mail,
     { fault, reason, waitMs }: Refusal,
 ): Promise<void> {
-    const ownWaitMs = Math.min(FIRST_WAIT_MS * 2 ** (mail.tries - 1), HOUR_MS);
+    const ownWaitMs = Math.min(
+        FIRST_WAIT_MS * 2 ** (mail.tries - 1),
+        LONGEST_WAIT_MS,
+    );
     const nextTryAt = after(now(), Math.max(ownWaitMs, waitMs));
     await db
         .update(mails)
@@ -296,12 +300,13 @@ async function tryLater(
             }),
         })
         .where(heldBy(mail));
+    if (mail.reason === reason) return;
     const isOurs = fault === Fault.Setup;
     const advice = isOurs
         ? ' Lettermint refuses our own setup: check the key, the sender, the domain and the mails left this month.'
         : '';
     tell({
-        isSerious: isOurs && mail.reason !== reason,
-        line: `${nameOf(mail)} waits until ${nextTryAt.toISOString()}: ${reason}.${advice}`,
+        isSerious: isOurs,
+        line: `${nameOf(mail)} waits and is tried again: ${reason}.${advice}`,
     });
 }

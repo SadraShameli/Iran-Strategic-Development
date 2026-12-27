@@ -1,8 +1,8 @@
 import { Text } from 'react-email';
 
-import { MailButton } from '~/server/email/button';
-import { MailCode } from '~/server/email/code';
-import { MailLayout } from '~/server/email/layout';
+import { MailButton } from '~/server/email/mail-button';
+import { MailCode } from '~/server/email/mail-code';
+import { MailLayout } from '~/server/email/mail-layout';
 
 export default function Preview() {
     return (

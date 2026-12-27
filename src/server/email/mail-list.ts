@@ -24,18 +24,26 @@ export function mailList(
                 .select({ createdAt, id: number, kind, reason, state, tries })
                 .from(mails)
                 .orderBy(createdAt),
+        forgetReceiver: async (address: string) => {
+            const kept = await db.select({ body, id: number }).from(mails);
+            const theirs = kept.filter((mail) =>
+                readBody(mail.body)?.to.includes(address),
+            );
+            await db.delete(mails).where(
+                inArray(
+                    number,
+                    theirs.map(({ id }) => id),
+                ),
+            );
+        },
         read: async (id: string) => {
             const [mail] = await db
                 .select({ body, state })
                 .from(mails)
                 .where(eq(number, id));
-            if (mail === undefined || mail.body === '') return null;
-            const {
-                reply_to: replyTo,
-                subject,
-                text,
-                to,
-            } = bodySchema.parse(JSON.parse(mail.body));
+            const read = readBody(mail?.body ?? '');
+            if (mail === undefined || read === null) return null;
+            const { reply_to: replyTo, subject, text, to } = read;
             return { replyTo, state: mail.state, subject, text, to };
         },
         remove: async (id: string) => {
@@ -60,4 +68,8 @@ export function mailList(
             return again.length > 0;
         },
     };
+}
+
+function readBody(body: string) {
+    return body === '' ? null : bodySchema.parse(JSON.parse(body));
 }

@@ -10,6 +10,7 @@ import {
     Tailwind,
 } from 'react-email';
 
+import type { MailTheme } from './mail-theme';
 import { Foot, type FrameDetails, theme, Top } from './theme';
 
 export interface MailFrame {
@@ -26,7 +27,8 @@ const PAINTED = [
     ['border', 'border-color'],
     ['text', 'color'],
 ] as const;
-const PAINT = Object.entries(theme.colors)
+const { colors, looks, style, tailwind }: MailTheme = theme;
+const PAINT = Object.entries(colors)
     .flatMap(([name, { day, night }]) =>
         PAINTED.map(
             ([start, property]) =>
@@ -34,15 +36,15 @@ const PAINT = Object.entries(theme.colors)
         ),
     )
     .join('\n');
-const CONFIG = { ...theme.tailwind, presets: [pixelBasedPreset] };
+const CONFIG = { ...tailwind, presets: [pixelBasedPreset] };
 
 export function MailLayout({
     children,
     preview,
     ...frame
 }: MailFrame & { readonly children: ReactNode; readonly preview: string }) {
-    const { direction, language, title } = frame;
-    const { looks } = theme;
+    const { details, direction, language, title } = frame;
+    const css = `${DAY_AND_NIGHT}${style?.(details) ?? ''}`;
     return (
         <Html dir={direction} lang={language}>
             <Tailwind config={CONFIG} utility={PAINT}>
@@ -54,7 +56,7 @@ export function MailLayout({
                     />
                     <meta content="light dark" name="color-scheme" />
                     <meta content="light dark" name="supported-color-schemes" />
-                    <style>{DAY_AND_NIGHT}</style>
+                    <style dangerouslySetInnerHTML={{ __html: css }} />
                 </Head>
                 <Body className={looks.body} dir={direction} lang={language}>
                     <Preview useTitleTag={false}>{preview}</Preview>

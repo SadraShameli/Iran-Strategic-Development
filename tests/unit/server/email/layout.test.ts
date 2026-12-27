@@ -4,9 +4,9 @@ import path from 'node:path';
 import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { MailButton } from '~/server/email/button';
-import { MailCode } from '~/server/email/code';
-import { MailLayout } from '~/server/email/layout';
+import { MailButton } from '~/server/email/mail-button';
+import { MailCode } from '~/server/email/mail-code';
+import { MailLayout } from '~/server/email/mail-layout';
 import { renderMail } from '~/server/email/render-mail';
 import { Written } from '~/server/email/written';
 
@@ -112,7 +112,7 @@ describe('the shared files', () => {
             shared.map((name) => readFile(path.join(FOLDER, name), 'utf8')),
         );
 
-        expect(shared).toContain('layout.tsx');
+        expect(shared).toContain('mail-layout.tsx');
         for (const [place, source] of sources.entries()) {
             expect(source, shared[place]).not.toMatch(COLOR);
             expect(source, shared[place]).not.toMatch(LOOK);
