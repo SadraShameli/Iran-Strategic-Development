@@ -104,7 +104,7 @@ describe('BsdtarTool', () => {
     });
 
     it.runIf(process.platform === 'darwin')(
-        'uses the bsdtar that ships with macOS and never suggests a Homebrew keg',
+        'uses the bsdtar that ships with macOS and never suggests a Homebrew keg (needs macOS)',
         async () => {
             const bsdtar = new BsdtarTool('');
 

@@ -40,7 +40,7 @@ import { mails, MailState, mailTally } from '~/server/email/mail-table';
 const HOOK_TIMEOUT_MS = 180_000;
 const isDockerReady = await ThrowawayPostgres.isAvailable();
 
-describe.skipIf(!isDockerReady)('the outbox', () => {
+describe.skipIf(!isDockerReady)('the outbox (needs Docker)', () => {
     let database: SampleDatabase;
     let desk: MailDesk;
     let queue = queueFor(RULES);

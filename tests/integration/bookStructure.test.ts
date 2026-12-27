@@ -33,7 +33,7 @@ function titles({ chapters }: BookSnapshot): string[] {
 }
 
 describe.skipIf(!(await canBuildBooks()))(
-    'the structure of the sample book',
+    'the structure of the sample book (needs Docker and Typst)',
     () => {
         let project: BookProject;
         let editor: BookEditor;

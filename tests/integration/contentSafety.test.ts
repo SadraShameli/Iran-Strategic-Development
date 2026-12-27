@@ -40,7 +40,7 @@ function research(text: string): Record<string, string> {
 }
 
 describe.skipIf(!(await ThrowawayPostgres.isAvailable()))(
-    'texts that must not get lost',
+    'texts that must not get lost (needs Docker)',
     () => {
         let database: SampleDatabase;
         let store: ContentStore;

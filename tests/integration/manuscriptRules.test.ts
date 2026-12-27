@@ -66,17 +66,20 @@ afterAll(async () => {
     await rm(workspace, { force: true, recursive: true });
 });
 
-describe.skipIf(!hasPandoc)('manuscript rules on a Word document', () => {
-    it('join chapter headings, fold Arabic letters and drop the pasted conversation', async () => {
-        const docx = path.join(workspace, 'draft.docx');
-        await writeDocx(docx, DRAFT);
+describe.skipIf(!hasPandoc)(
+    'manuscript rules on a Word document (needs Pandoc)',
+    () => {
+        it('join chapter headings, fold Arabic letters and drop the pasted conversation', async () => {
+            const docx = path.join(workspace, 'draft.docx');
+            await writeDocx(docx, DRAFT);
 
-        const { body, removed } = cleanDocument(
-            await pandoc.toMarkdown(docx),
-            DocumentKind.Manuscript,
-        );
+            const { body, removed } = cleanDocument(
+                await pandoc.toMarkdown(docx),
+                DocumentKind.Manuscript,
+            );
 
-        expect(body).toBe(CLEANED);
-        expect(removed).toBe(3);
-    });
-});
+            expect(body).toBe(CLEANED);
+            expect(removed).toBe(3);
+        });
+    },
+);

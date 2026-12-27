@@ -45,7 +45,7 @@ const [isDockerReady, pandoc, bsdtar] = await Promise.all([
 ]);
 
 describe.skipIf(!isDockerReady || pandoc === null || bsdtar === null)(
-    'importing a folder of Word documents',
+    'importing a folder of Word documents (needs Docker, Pandoc and bsdtar)',
     () => {
         let database: SampleDatabase;
         let importer: ResearchImporter;

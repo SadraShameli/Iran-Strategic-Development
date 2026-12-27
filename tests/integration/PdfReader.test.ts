@@ -37,7 +37,7 @@ afterAll(async () => {
     await rm(root, { force: true, recursive: true });
 });
 
-describe.skipIf(!hasTypst)('PdfReader', () => {
+describe.skipIf(!hasTypst)('PdfReader (needs Typst)', () => {
     it('reads the page count, the page labels and the flattened bookmarks', async () => {
         const facts = await new PdfReader().read(path.join(root, 'doc.pdf'));
 

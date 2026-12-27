@@ -44,7 +44,7 @@ function manifest(): string {
 const EXTRA = '# فصل پایانی\n\nمتن.\n\n## بند\n\nمتن دیگر.\n';
 
 describe.skipIf(!(await canBuildBooks()))(
-    'a book with more than 150 chapters',
+    'a book with more than 150 chapters (needs Docker and Typst)',
     () => {
         let project: BookProject;
         let snapshot: BookSnapshot;

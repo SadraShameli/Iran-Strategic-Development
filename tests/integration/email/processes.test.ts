@@ -31,7 +31,7 @@ const HOOK_TIMEOUT_MS = 180_000;
 const PROGRAM = path.join(REPOSITORY, 'tests', 'stubs', 'send-mail.ts');
 const isDockerReady = await ThrowawayPostgres.isAvailable();
 
-describe.skipIf(!isDockerReady)('two programs that send', () => {
+describe.skipIf(!isDockerReady)('two programs that send (needs Docker)', () => {
     let database: SampleDatabase;
     let desk: MailDesk;
 

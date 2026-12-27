@@ -40,7 +40,7 @@ type Kind = keyof typeof RULES.kinds;
 
 const isDockerReady = await ThrowawayPostgres.isAvailable();
 
-describe.skipIf(!isDockerReady)('the budget for mail', () => {
+describe.skipIf(!isDockerReady)('the budget for mail (needs Docker)', () => {
     let database: SampleDatabase;
     let desk: MailDesk;
 

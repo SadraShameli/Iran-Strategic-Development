@@ -28,7 +28,7 @@ afterAll(async () => {
     await rm(workspace, { force: true, recursive: true });
 });
 
-describe.skipIf(!hasPandoc)('pandoc tables', () => {
+describe.skipIf(!hasPandoc)('pandoc tables (needs Pandoc)', () => {
     it('keeps a table whose cells hold several paragraphs or a list as a Markdown table', async () => {
         const docx = path.join(workspace, 'table.docx');
         await writeDocx(docx, GRID_TABLE);
