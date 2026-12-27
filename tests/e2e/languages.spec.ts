@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 import { chooseLanguage, expect, test, VISITOR } from './support';
 
 test.use({
@@ -113,89 +115,109 @@ test('the steps of every cycle fit on a narrow phone', async ({ page }) => {
     }
 });
 
-test('every country fits between the header and the buttons', async ({
-    page,
-}) => {
-    for (const viewport of [
-        { height: 640, width: 320 },
-        { height: 768, width: 1024 },
-        { height: 768, width: 1366 },
-    ]) {
-        await page.setViewportSize(viewport);
-        for (const path of ['/', '/en', '/nl']) {
-            await page.goto(path);
-            const room = await page
-                .locator('[data-story="lands"] > div')
-                .evaluate((stage) => {
-                    const edge = (selector: string) =>
-                        [...stage.querySelectorAll(selector)].map((element) =>
-                            element.getBoundingClientRect(),
-                        );
-                    const screen = stage.getBoundingClientRect();
-                    const [heading] = edge('h2');
-                    const button = edge('button').find(
-                        ({ height }) => height > 0,
-                    );
-                    const [list] = edge('ul');
-                    const items = edge('.front-country');
-                    const cards = edge('.front-country > div');
-                    const tallest = Math.max(
-                        ...cards.map(
-                            ({ bottom }, index) =>
-                                bottom - (items[index]?.top ?? 0),
-                        ),
-                    );
-                    const cutWords = [
-                        ...stage.querySelectorAll(':scope .front-country p'),
-                    ]
-                        .filter((text) => text.scrollWidth > text.clientWidth)
-                        .map((text) => text.textContent);
-                    return {
-                        aboveButtons:
-                            (button?.top ?? 0) - (list?.top ?? 0) - tallest,
-                        belowButtons: screen.bottom - (button?.bottom ?? 0),
-                        belowHeader: (heading?.top ?? 0) - screen.top - 64,
-                        cutWords,
-                    };
-                });
-            const where = `${path} at ${String(viewport.width)} px`;
-            expect(room.cutWords, where).toEqual([]);
-            expect(room.aboveButtons, where).toBeGreaterThanOrEqual(0);
-            expect(room.belowButtons, where).toBeGreaterThanOrEqual(0);
-            expect(room.belowHeader, where).toBeGreaterThanOrEqual(0);
-        }
-    }
-});
-
-test('the seven verbs are whole where the list has the room', async ({
-    page,
-}) => {
+async function expectRoomForCountries(page: Page): Promise<void> {
     for (const path of ['/', '/en', '/nl']) {
         await page.goto(path);
-        for (const viewport of [
-            { height: 844, width: 390 },
-            { height: 915, width: 412 },
-            { height: 932, width: 430 },
-            { height: 1024, width: 768 },
-        ]) {
-            await page.setViewportSize(viewport);
-            const room = await page
-                .locator('.front-window')
-                .evaluate((frame) => {
-                    const box = frame.getBoundingClientRect();
-                    const verbs = [
-                        ...frame.querySelectorAll(':scope .front-verb > span'),
-                    ].map((verb) => verb.getBoundingClientRect());
-                    return {
-                        above: (verbs[0]?.top ?? 0) - box.top,
-                        below: box.bottom - (verbs.at(-1)?.bottom ?? 0),
-                    };
-                });
-            const where = `${path} at ${String(viewport.width)} px`;
-            expect(room.above, where).toBeGreaterThanOrEqual(0);
-            expect(room.below, where).toBeGreaterThanOrEqual(0);
-        }
+        const room = await page
+            .locator('[data-story="lands"] > div')
+            .evaluate((stage) => {
+                const edge = (selector: string) =>
+                    [...stage.querySelectorAll(selector)].map((element) =>
+                        element.getBoundingClientRect(),
+                    );
+                const screen = stage.getBoundingClientRect();
+                const [heading] = edge('h2');
+                const button = edge('button').find(({ height }) => height > 0);
+                const [list] = edge('ul');
+                const items = edge('.front-country');
+                const cards = edge('.front-country > div');
+                const tallest = Math.max(
+                    ...cards.map(
+                        ({ bottom }, index) =>
+                            bottom - (items[index]?.top ?? 0),
+                    ),
+                );
+                const cutWords = [
+                    ...stage.querySelectorAll(':scope .front-country p'),
+                ]
+                    .filter((text) => text.scrollWidth > text.clientWidth)
+                    .map((text) => text.textContent);
+                return {
+                    aboveButtons:
+                        (button?.top ?? 0) - (list?.top ?? 0) - tallest,
+                    belowButtons: screen.bottom - (button?.bottom ?? 0),
+                    belowHeader: (heading?.top ?? 0) - screen.top - 64,
+                    cutWords,
+                };
+            });
+        const where = `${path} at ${String(page.viewportSize()?.width)} px`;
+        expect(room.cutWords, where).toEqual([]);
+        expect(room.aboveButtons, where).toBeGreaterThanOrEqual(0);
+        expect(room.belowButtons, where).toBeGreaterThanOrEqual(0);
+        expect(room.belowHeader, where).toBeGreaterThanOrEqual(0);
     }
+}
+
+for (const viewport of [
+    { height: 768, width: 1024 },
+    { height: 768, width: 1366 },
+]) {
+    test.describe(`on a computer of ${String(viewport.width)} pixels`, () => {
+        test.use({ viewport });
+
+        test('every country fits between the header and the buttons', async ({
+            page,
+        }) => {
+            await expectRoomForCountries(page);
+        });
+    });
+}
+
+test.describe('on a phone', () => {
+    test.use({
+        hasTouch: true,
+        isMobile: true,
+        viewport: { height: 640, width: 320 },
+    });
+
+    test('every country fits between the header and the buttons', async ({
+        page,
+    }) => {
+        await expectRoomForCountries(page);
+    });
+
+    test('the seven verbs are whole where the list has the room', async ({
+        page,
+    }) => {
+        for (const path of ['/', '/en', '/nl']) {
+            await page.goto(path);
+            for (const viewport of [
+                { height: 844, width: 390 },
+                { height: 915, width: 412 },
+                { height: 932, width: 430 },
+                { height: 1024, width: 768 },
+            ]) {
+                await page.setViewportSize(viewport);
+                const room = await page
+                    .locator('.front-window')
+                    .evaluate((frame) => {
+                        const box = frame.getBoundingClientRect();
+                        const verbs = [
+                            ...frame.querySelectorAll(
+                                ':scope .front-verb > span',
+                            ),
+                        ].map((verb) => verb.getBoundingClientRect());
+                        return {
+                            above: (verbs[0]?.top ?? 0) - box.top,
+                            below: box.bottom - (verbs.at(-1)?.bottom ?? 0),
+                        };
+                    });
+                const where = `${path} at ${String(viewport.width)} px`;
+                expect(room.above, where).toBeGreaterThanOrEqual(0);
+                expect(room.below, where).toBeGreaterThanOrEqual(0);
+            }
+        }
+    });
 });
 
 test('the story stands still for readers who ask for less motion', async ({

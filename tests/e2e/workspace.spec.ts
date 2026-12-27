@@ -37,7 +37,10 @@ test('a missing page of the dashboard says so inside the dashboard', async ({
     await page.goto('/en/book/nowhere');
 
     await expect(
-        page.getByRole('main').getByText('This page does not exist'),
+        page.getByRole('main').getByRole('heading', {
+            level: 2,
+            name: 'This page does not exist',
+        }),
     ).toBeVisible();
     await expect(page.locator('[data-slot="sidebar-container"]')).toBeVisible();
 });
@@ -85,10 +88,10 @@ test('the dashboard mirrors in Persian and keeps the page when the language chan
     const sidebar = page.locator('[data-slot="sidebar-container"]');
     await expect(sidebar).toBeVisible();
     const mirrored = await sidebar.boundingBox();
-    expect(mirrored && mirrored.x + mirrored.width).toBeCloseTo(
-        VIEWPORT.width,
-        0,
+    const room = await page.evaluate(
+        () => document.documentElement.getBoundingClientRect().right,
     );
+    expect(mirrored && mirrored.x + mirrored.width).toBeCloseTo(room, 0);
 
     await chooseLanguage(page, 'English');
 

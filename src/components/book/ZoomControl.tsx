@@ -77,6 +77,7 @@ export function ZoomControl({
 }: ZoomControlProps) {
     const t = useTranslations('book');
     const format = useFormat();
+    const level = zoomLabel(zoom, scale, t, format);
     const { isHidden, onOpenChange, triggerRef } = useHiddenTools(
         '[data-slot="button-group"]',
     );
@@ -95,7 +96,7 @@ export function ZoomControl({
                 <IconTooltip label={t('zoom.level')}>
                     <DropdownMenuTrigger asChild>
                         <Button
-                            aria-label={t('zoom.level')}
+                            aria-label={`${t('zoom.level')}: ${level}`}
                             className={cn(
                                 'min-w-7 px-1.5 font-normal tabular-nums has-[>svg]:px-1.5 pointer-coarse:min-w-11',
                                 place.level,
@@ -112,7 +113,7 @@ export function ZoomControl({
                                     place.name,
                                 )}
                             >
-                                {zoomLabel(zoom, scale, t, format)}
+                                {level}
                             </span>
                             <ChevronDownIcon
                                 className={cn(

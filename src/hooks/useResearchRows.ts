@@ -24,7 +24,7 @@ export function useResearchRows(
     activeIndex: number,
 ) {
     const scroller = useRef<HTMLDivElement>(null);
-    const pendingFocus = useRef(false);
+    const pendingFocus = useRef<null | number>(null);
     const movedByReader = useRef(false);
     const [focused, setFocused] = useState<null | number>(null);
     const tabStop = clampRow(focused ?? activeIndex, count);
@@ -93,12 +93,12 @@ export function useResearchRows(
     }, []);
 
     useEffect(() => {
-        if (!pendingFocus.current) return;
+        if (pendingFocus.current !== tabStop) return;
         const row = scroller.current?.querySelector<HTMLElement>(
             `[data-row="${CSS.escape(String(tabStop))}"]`,
         );
         if (!row) return;
-        pendingFocus.current = false;
+        pendingFocus.current = null;
         row.focus({ preventScroll: true });
     });
 
@@ -111,7 +111,7 @@ export function useResearchRows(
         const next = nextRowIndex(event.key, tabStop, count, page);
         if (next === null) return;
         event.preventDefault();
-        pendingFocus.current = true;
+        pendingFocus.current = next;
         setFocused(next);
         rows.scrollToIndex(next, { align: 'auto' });
     };

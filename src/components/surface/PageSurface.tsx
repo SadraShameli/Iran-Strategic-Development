@@ -2,10 +2,7 @@
 
 import { useLayoutEffect } from 'react';
 
-export enum Surface {
-    Front = 'front',
-    Workspace = 'workspace',
-}
+import type { Surface } from '~/components/surface/Surface';
 
 export function PageSurface({ surface }: Readonly<{ surface: Surface }>) {
     useLayoutEffect(() => {

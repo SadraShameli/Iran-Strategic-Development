@@ -216,6 +216,7 @@ function extensionsFor(
                 isChapter ? 'codeMirror.chapterText' : 'picker.manifest',
             ),
             lang: 'fa',
+            tabindex: '0',
         }),
         editability.of([]),
         composition,
