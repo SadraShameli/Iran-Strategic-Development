@@ -1,3 +1,5 @@
+import { isNumber, isText, orNull, recordOf, shape } from '~/lib/guards';
+
 const STORAGE_KEY = 'kept-page';
 const BLOCKS = 'main > *, main > section > *, main ~ *';
 const STILL = 2;
@@ -12,6 +14,12 @@ interface KeptPage {
     readonly place: null | Place;
     readonly texts: Readonly<Record<string, string>>;
 }
+
+const isKeptPage = shape<KeptPage>({
+    pathname: isText,
+    place: orNull(shape<Place>({ block: isNumber, passed: isNumber })),
+    texts: recordOf(isText),
+});
 
 export function keepPage(pathname: string): null | Place {
     const place = currentPlace();
@@ -56,28 +64,6 @@ function goTo({ block, passed }: Place): void {
         behavior: 'instant',
         top: box.top + scrollY + box.height * passed,
     });
-}
-
-function isKeptPage(value: unknown): value is KeptPage {
-    return (
-        isRecord(value) &&
-        typeof value.pathname === 'string' &&
-        (value.place === null || isPlace(value.place)) &&
-        isRecord(value.texts) &&
-        Object.values(value.texts).every((text) => typeof text === 'string')
-    );
-}
-
-function isPlace(value: unknown): value is Place {
-    return (
-        isRecord(value) &&
-        typeof value.block === 'number' &&
-        typeof value.passed === 'number'
-    );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function keptFields(): (HTMLInputElement | HTMLTextAreaElement)[] {

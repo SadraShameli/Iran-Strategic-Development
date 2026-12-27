@@ -76,11 +76,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function PlannedCanvas({ plan }: Planned) {
-    return <StoryCanvas layers={(await plan)?.parts.length} />;
+    const known = await plan;
+    return <StoryCanvas layers={known?.parts.length} />;
 }
 
 async function PlannedLands({ plan }: Planned) {
-    return <StudiedLands studied={(await plan)?.countries ?? 0} />;
+    const known = await plan;
+    return <StudiedLands studied={known?.countries ?? 0} />;
 }
 
 async function PlanSection({ plan }: Planned) {

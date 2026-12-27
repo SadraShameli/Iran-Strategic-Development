@@ -422,7 +422,7 @@ typeAware = true
 "unicorn-js/catch-error-name" = ["error", { name = "error", ignore = [] }]
 "unicorn-js/class-reference-in-static-methods" = ["error", { preferThis = true, preferSuper = true }]
 "unicorn-js/consistent-assert" = "error"
-"unicorn-js/consistent-boolean-name" = "error"
+"unicorn-js/consistent-boolean-name" = ["error", { ignore = ["^instant$"] }]
 "unicorn-js/consistent-class-member-order" = [
     "error",
     {

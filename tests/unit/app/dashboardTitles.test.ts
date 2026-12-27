@@ -38,7 +38,7 @@ vi.mock('~/app/api/research/library', () => ({
 }));
 
 vi.resetModules();
-const { getSession, SIGNED_IN } = await import('../../stubs/betterAuth');
+const { getSession, SIGNED_IN } = await import('~tests/stubs/betterAuth');
 const PAGES = {
     book: await import('~/app/[locale]/(dashboard)/book/(view)/page'),
     edit: await import('~/app/[locale]/(dashboard)/edit/(view)/page'),

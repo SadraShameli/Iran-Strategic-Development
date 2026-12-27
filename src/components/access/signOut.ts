@@ -1,11 +1,10 @@
 import { LeaveOutcome } from '~/hooks/leaveQuestion';
 import { getHomeUrl } from '~/lib/access/homeUrl';
+import { endSession } from '~/lib/access/loginRequests';
 
 export async function signOut(): Promise<LeaveOutcome> {
     try {
-        const { authClient } = await import('~/lib/access/authClient');
-        const { error } = await authClient.signOut();
-        if (error) return LeaveOutcome.Stayed;
+        await endSession();
     } catch {
         return LeaveOutcome.Stayed;
     }

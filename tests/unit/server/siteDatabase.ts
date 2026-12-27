@@ -1,17 +1,16 @@
 import { sql } from 'drizzle-orm';
 import { expect, vi } from 'vitest';
+import {
+    type SampleDatabase,
+    type SampleQueries,
+    startEmptyDatabase,
+} from '~tests/stubs/sampleBook';
 
 import {
     bookFiles,
     bookRevisions,
     researchDocuments,
 } from '~/server/db/schema';
-
-import {
-    type SampleDatabase,
-    type SampleQueries,
-    startEmptyDatabase,
-} from '../../stubs/sampleBook';
 
 type Transaction = Parameters<Parameters<SampleQueries['transaction']>[0]>[0];
 

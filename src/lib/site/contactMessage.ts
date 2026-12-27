@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-export const NAME_LIMIT = 100;
-export const MESSAGE_LIMIT = 5000;
+import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactLimits';
 
 const EMAIL_LIMIT = 254;
 const ONE_LINE = /^\P{Cc}+$/u;

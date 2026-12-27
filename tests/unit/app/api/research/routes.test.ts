@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getSession } from '~tests/stubs/betterAuth';
 
 import { GET as getDocument } from '~/app/api/research/document/route';
 import { GET as getIndex } from '~/app/api/research/index/route';
@@ -6,8 +7,6 @@ import { researchLibrary } from '~/app/api/research/library';
 import { GET as getSearch } from '~/app/api/research/search/route';
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
-
-import { getSession } from '../../../../stubs/betterAuth';
 
 const BASE = 'https://book.example.org/api/research';
 const DOCUMENT = {

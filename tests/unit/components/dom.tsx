@@ -1,11 +1,10 @@
 import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { vi } from 'vitest';
+import { withMessages } from '~tests/stubs/withMessages';
 
 import { TooltipProvider } from '~/components/ui/tooltip';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { withMessages } from '../../stubs/withMessages';
 
 export interface Mounted {
     readonly container: HTMLDivElement;

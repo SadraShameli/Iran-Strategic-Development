@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { Outline } from '~/lib/book/outline';
 import { isPageScope, PageScope, scopedPages } from '~/lib/book/pageScope';
-
-import { sampleSnapshot } from '../../components/fixtures';
 
 const snapshot = sampleSnapshot();
 const outline = Outline.fromSnapshot(snapshot);

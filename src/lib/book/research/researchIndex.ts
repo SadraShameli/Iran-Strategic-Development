@@ -20,6 +20,12 @@ export interface ResearchIndexEntry {
     readonly words: number;
 }
 
+export interface ResearchKindGroup {
+    readonly documents: readonly ResearchIndexEntry[];
+    readonly kind: DocumentKind;
+    readonly label: string;
+}
+
 export interface ResearchPart {
     readonly end: number;
     readonly start: number;
@@ -32,12 +38,6 @@ interface EntryDraft extends Omit<ResearchIndexEntry, 'parts'> {
 
 interface GroupDraft {
     readonly documents: EntryDraft[];
-    readonly kind: DocumentKind;
-    readonly label: string;
-}
-
-interface ResearchKindGroup {
-    readonly documents: readonly ResearchIndexEntry[];
     readonly kind: DocumentKind;
     readonly label: string;
 }

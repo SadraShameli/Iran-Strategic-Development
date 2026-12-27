@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { goTo } from '~tests/stubs/addressBar';
 
 import type { DataColumn } from '~/components/table/dataColumn';
 
@@ -6,7 +7,6 @@ import { DataTable } from '~/components/table/DataTable';
 import { Locale } from '~/lib/i18n/Locale';
 import { TableLayout } from '~/lib/table/tableLayout';
 
-import { goTo } from '../../../stubs/addressBar';
 import {
     click,
     mount,
@@ -18,7 +18,7 @@ import {
     type,
 } from '../dom';
 
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 interface Plant {
     readonly name: string;

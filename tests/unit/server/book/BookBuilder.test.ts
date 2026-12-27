@@ -23,7 +23,8 @@ import {
 import type { Manuscript } from '~/server/book/Manuscript';
 
 import { Severity } from '~/lib/book/checks/Check';
-import { bookSnapshotSchema, BuildState } from '~/lib/book/snapshot';
+import { BuildState } from '~/lib/book/snapshot';
+import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 import { sha256Of } from '~/server/book/atomicFiles';
 import { BookBuilder } from '~/server/book/BookBuilder';
 import { BookWorkspace } from '~/server/book/BookWorkspace';

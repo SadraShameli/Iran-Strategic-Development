@@ -1,7 +1,7 @@
 import {
     type BookSnapshot,
-    bookSnapshotSchema,
     BUILDING_HEADER,
+    isCurrentSnapshot,
     ORDER_HEADER,
 } from '~/lib/book/snapshot';
 
@@ -114,12 +114,12 @@ export class SnapshotClient {
             await response.body?.cancel();
             return { isBuilding, status: SnapshotStatus.Ready, storedOrder };
         }
-        const parsed = bookSnapshotSchema.safeParse(await response.json());
-        if (!parsed.success) return UNREACHABLE;
+        const snapshot: unknown = await response.json();
+        if (!isCurrentSnapshot(snapshot)) return UNREACHABLE;
         return {
             etag,
             isBuilding,
-            snapshot: parsed.data,
+            snapshot,
             status: SnapshotStatus.Ready,
             storedOrder,
         };

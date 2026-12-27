@@ -11,6 +11,16 @@ import {
     it,
     vi,
 } from 'vitest';
+import {
+    type SampleDatabase,
+    startEmptyDatabase,
+} from '~tests/stubs/sampleBook';
+import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
+import {
+    FINLAND_BODY,
+    researchFixture,
+    writeResearchArchive,
+} from '~tests/unit/lib/book/research/researchFixtures';
 
 import type { ResearchSearchRequest } from '~/lib/book/research/researchSearch';
 
@@ -28,16 +38,6 @@ import { ResearchLibrary } from '~/server/book/ResearchLibrary';
 import { ResearchTexts } from '~/server/book/ResearchTexts';
 import { bookFiles, researchDocuments } from '~/server/db/schema';
 
-import {
-    type SampleDatabase,
-    startEmptyDatabase,
-} from '../../../stubs/sampleBook';
-import { ThrowawayPostgres } from '../../../stubs/ThrowawayPostgres';
-import {
-    FINLAND_BODY,
-    researchFixture,
-    writeResearchArchive,
-} from '../../lib/book/research/researchFixtures';
 import { DATABASE_TIMEOUT_MS, emptyTables } from '../siteDatabase';
 
 const BYTE_ORDER_MARK = '\u{FEFF}';
