@@ -8,11 +8,5 @@
         "src/components/ui/**/*.tsx",
         "src/server/db/migrate.ts",
         "tests/stubs/**/*.ts"
-    ],
-    "ignoreDependencies": [
-        "@next/eslint-plugin-next",
-        "eslint-plugin-drizzle",
-        "eslint-plugin-perfectionist",
-        "eslint-plugin-unicorn"
     ]
 }
