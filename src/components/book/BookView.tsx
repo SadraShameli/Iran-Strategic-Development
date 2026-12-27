@@ -40,7 +40,6 @@ import {
 import { usePublishViewerController } from '~/components/book/ViewerProvider';
 import { ViewerStrip } from '~/components/book/ViewerStrip';
 import { ViewerToolbar } from '~/components/book/ViewerToolbar';
-import { LongWait } from '~/components/moving/LongWait';
 import { NoBookYet } from '~/components/snapshot/NoBookYet';
 import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { SnapshotEmptyState } from '~/components/snapshot/SnapshotEmptyState';
@@ -365,13 +364,7 @@ export function BookView() {
                     {(state.status === ViewerStatus.Idle ||
                         state.status === ViewerStatus.Loading) &&
                     (!snapshot || version) ? (
-                        <>
-                            <LongWait isWaiting />
-                            <PagePlaceholder
-                                mode={state.mode}
-                                zoom={state.zoom}
-                            />
-                        </>
+                        <PagePlaceholder mode={state.mode} zoom={state.zoom} />
                     ) : null}
                     {snapshot && !version ? <NoPdfYet /> : null}
                     {state.status === ViewerStatus.Failed ? (

@@ -1,6 +1,8 @@
 import { cn } from 'cn';
 import * as React from 'react';
 
+import { OpeningShape } from '~/components/moving/LongWait';
+
 const ROW_WIDTHS = ['72%', '58%', '80%', '64%', '76%'];
 const LINE_WIDTHS = [
     'w-full',
@@ -17,7 +19,10 @@ function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
     return (
         <div
             data-slot="skeleton"
-            className={cn('animate-pulse rounded-md border bg-card', className)}
+            className={cn(
+                'animate-pulse rounded-md border bg-card opacity-100 transition-opacity delay-100 duration-150 ease-out starting:opacity-0',
+                className,
+            )}
             {...props}
         />
     );
@@ -33,7 +38,7 @@ function SkeletonRows({
     renderRow?: (bar: React.ReactElement) => React.ReactNode;
 }) {
     return (
-        <div aria-busy className={cn('flex flex-col', className)}>
+        <OpeningShape className={cn('flex flex-col', className)}>
             {ROW_WIDTHS.map((width) => (
                 <React.Fragment key={width}>
                     {renderRow(
@@ -44,7 +49,7 @@ function SkeletonRows({
                     )}
                 </React.Fragment>
             ))}
-        </div>
+        </OpeningShape>
     );
 }
 

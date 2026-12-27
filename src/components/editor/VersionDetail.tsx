@@ -16,6 +16,7 @@ import {
 } from '~/components/editor/fileVersion';
 import { FailedLoad } from '~/components/failure/FailedLoad';
 import { FailureMessage } from '~/components/failure/FailureMessage';
+import { OpeningShape } from '~/components/moving/LongWait';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -145,7 +146,9 @@ export function VersionDetail({
                 </p>
             )}
             {texts.state === LoadState.Loading ? (
-                <Skeleton className="h-40 w-full" />
+                <OpeningShape>
+                    <Skeleton className="h-40 w-full" />
+                </OpeningShape>
             ) : null}
             {texts.state === LoadState.Failed ? (
                 <FailedLoad failure={texts.failure} onRetry={texts.reload} />

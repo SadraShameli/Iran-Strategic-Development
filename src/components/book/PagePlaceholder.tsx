@@ -1,5 +1,6 @@
 import { ViewMode, type Zoom } from '~/components/book/viewer/types';
 import { pageWidth } from '~/components/book/viewer/zoom';
+import { OpeningShape } from '~/components/moving/LongWait';
 import { Skeleton } from '~/components/ui/skeleton';
 
 export interface PagePlaceholderProps {
@@ -10,10 +11,7 @@ export interface PagePlaceholderProps {
 export function PagePlaceholder({ mode, zoom }: PagePlaceholderProps) {
     const sides = mode === ViewMode.Spread ? ['next', 'previous'] : ['page'];
     return (
-        <div
-            aria-busy
-            className="@container-size absolute inset-0 flex items-start justify-center overflow-hidden bg-muted/50 dark:bg-background"
-        >
+        <OpeningShape className="@container-size absolute inset-0 flex items-start justify-center overflow-hidden bg-muted/50 dark:bg-background">
             {sides.map((side) => (
                 <Skeleton
                     className="mt-5 aspect-170/240 shrink-0 rounded-none bg-background dark:bg-card"
@@ -21,6 +19,6 @@ export function PagePlaceholder({ mode, zoom }: PagePlaceholderProps) {
                     style={{ width: pageWidth(zoom, sides.length) }}
                 />
             ))}
-        </div>
+        </OpeningShape>
     );
 }

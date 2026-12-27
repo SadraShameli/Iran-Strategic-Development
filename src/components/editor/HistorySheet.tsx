@@ -21,6 +21,7 @@ import {
     VersionDetail,
 } from '~/components/editor/VersionDetail';
 import { FailedLoad } from '~/components/failure/FailedLoad';
+import { OpeningShape } from '~/components/moving/LongWait';
 import { Button } from '~/components/ui/button';
 import {
     Empty,
@@ -225,11 +226,11 @@ function VersionList({
     const byline = useByline(useNow([]));
     if (page.state === LoadState.Loading) {
         return (
-            <div className="flex flex-col gap-2 p-4">
+            <OpeningShape className="flex flex-col gap-2 p-4">
                 <Skeleton className="h-20 w-full" />
                 <Skeleton className="h-20 w-full" />
                 <Skeleton className="h-20 w-full" />
-            </div>
+            </OpeningShape>
         );
     }
     if (page.state === LoadState.Failed) {
