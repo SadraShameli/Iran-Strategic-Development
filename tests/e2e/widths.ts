@@ -79,7 +79,9 @@ function textsOverEachOther(page: Page): Promise<string[]> {
             if (
                 !owner ||
                 !text.textContent?.trim() ||
-                owner.closest('svg, [aria-hidden=true], script, style') ||
+                owner.closest(
+                    'svg, [aria-hidden=true], [role=img], script, style',
+                ) ||
                 !owner.checkVisibility({
                     opacityProperty: true,
                     visibilityProperty: true,
