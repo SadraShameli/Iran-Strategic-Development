@@ -148,7 +148,6 @@ for (const locale of LANGUAGES) {
                 .concat(isolated(SEARCHED));
 
             const found = await openScene(page, scene, locale);
-            await page.unrouteAll({ behavior: 'ignoreErrors' });
 
             expect(
                 found.filter(

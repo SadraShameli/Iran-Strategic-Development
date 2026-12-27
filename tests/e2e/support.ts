@@ -34,6 +34,7 @@ export const VISIBLE_STAGE = '[data-slot="pdf-stage"][data-state="visible"]';
 export const test = base.extend<
     {
         allowBookWrites: boolean;
+        ownAnswersEnd: undefined;
         problems: string[];
         writeGuard: undefined;
     },
@@ -50,6 +51,15 @@ export const test = base.extend<
             await request.dispose();
         },
         { scope: 'worker' },
+    ],
+    ownAnswersEnd: [
+        async ({ page }, provide) => {
+            await provide(undefined);
+            if (page.isClosed()) return;
+            await page.goto('about:blank');
+            await page.unrouteAll({ behavior: 'ignoreErrors' });
+        },
+        { auto: true },
     ],
     problems: async ({ page }, provide) => {
         const problems: string[] = [];
