@@ -138,6 +138,17 @@ test('an address that does not exist answers with 404', async ({ page }) => {
     expect(response?.status()).toBe(404);
 });
 
+for (const address of ['/nl/book', '/nl/login']) {
+    test(`the address ${address} of two languages does not exist`, async ({
+        page,
+    }) => {
+        const response = await page.goto(address);
+
+        expect(response?.status()).toBe(404);
+        expect(new URL(page.url()).pathname).toBe(address);
+    });
+}
+
 test('the drawing of the front page is there again after a visit elsewhere', async ({
     page,
     problems,

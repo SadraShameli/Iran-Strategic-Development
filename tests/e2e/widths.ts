@@ -4,6 +4,7 @@ import { expect, test, VISITOR } from './support';
 
 const HEIGHT = 900;
 const WIDTHS = [640, 768, 900, 1024, 1100, 1280];
+export const EVERY_WIDTH = [320, 390, ...WIDTHS, 1440];
 const PUBLIC_PAGES = ['/nl', '/nl/contact', '/nl/inloggen'];
 const PRIVATE_PAGES = [
     '/nl/overzicht',
@@ -14,14 +15,17 @@ const PRIVATE_PAGES = [
 ];
 const softly = expect.configure({ soft: true });
 
-export function tryWidths(letters: number): void {
+export function tryWidths(
+    letters: number,
+    widths: readonly number[] = WIDTHS,
+): void {
     test.use({ viewport: { height: HEIGHT, width: 1280 } });
 
     test.describe('for a visitor', () => {
         test.use({ storageState: VISITOR });
-        for (const path of PUBLIC_PAGES) tryPage(path, letters);
+        for (const path of PUBLIC_PAGES) tryPage(path, letters, widths);
     });
-    for (const path of PRIVATE_PAGES) tryPage(path, letters);
+    for (const path of PRIVATE_PAGES) tryPage(path, letters, widths);
 }
 
 function pushedOut(page: Page): Promise<number> {
@@ -126,7 +130,11 @@ function textsOverEachOther(page: Page): Promise<string[]> {
     });
 }
 
-function tryPage(path: string, letters: number): void {
+function tryPage(
+    path: string,
+    letters: number,
+    widths: readonly number[],
+): void {
     test(`${path} has room for its columns with letters of ${String(letters)} pixels`, async ({
         page,
     }) => {
@@ -139,7 +147,7 @@ function tryPage(path: string, letters: number): void {
             'font-size',
             `${String(letters)}px`,
         );
-        for (const width of WIDTHS) {
+        for (const width of widths) {
             await page.setViewportSize({ height: HEIGHT, width });
             const where = `${path} at ${String(width)}`;
             await softly
