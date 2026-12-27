@@ -25,6 +25,8 @@ import { SidebarInset, SidebarProvider } from '~/components/ui/sidebar';
 import { Access } from '~/server/access/member';
 import { requireMember } from '~/server/access/requireMember';
 
+export const instant = false;
+
 const SIDEBAR_STATE_COOKIE = 'sidebar_state';
 
 export default async function DashboardLayout({

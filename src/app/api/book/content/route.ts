@@ -18,8 +18,6 @@ import { buildInBackground } from '~/server/book/bookBuilds';
 import { BookHistory } from '~/server/book/BookHistory';
 import { ContentStore, SaveStatus } from '~/server/book/ContentStore';
 
-export const dynamic = 'force-dynamic';
-
 const readSchema = z.strictObject({ file: fileSchema.optional() });
 const writeSchema = z.strictObject({
     file: fileSchema,

@@ -16,12 +16,10 @@ import { Link } from '~/lib/i18n/navigation';
 const CONTENT_ID = 'problem-text';
 
 export function PublicProblem({
-    hasPlan,
     hint,
     onRetry,
     title,
 }: Readonly<{
-    hasPlan?: boolean;
     hint: string;
     onRetry?: () => void;
     title: string;
@@ -37,7 +35,6 @@ export function PublicProblem({
                 }
                 asideClassName="hidden lg:block"
                 contentId={CONTENT_ID}
-                hasPlan={hasPlan}
             >
                 <PublicHeading>
                     <span className="text-foreground">{title}</span>

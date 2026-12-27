@@ -11,8 +11,6 @@ import {
 } from '~/server/book/HighlightService';
 import { describeError } from '~/server/describeError';
 
-export const dynamic = 'force-dynamic';
-
 const NO_STORE = 'no-store';
 const TOO_MANY_MATCHES = 422;
 

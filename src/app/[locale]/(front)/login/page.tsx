@@ -3,7 +3,6 @@ import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { connection } from 'next/server';
 
 import { LoginForm } from '~/components/access/LoginForm';
 import { MARKS } from '~/components/front/marks';
@@ -13,6 +12,8 @@ import { StoryCanvas } from '~/components/front/StoryCanvas';
 import { NEXT_PARAM, safeNextPath } from '~/lib/access/privateRoutes';
 import { Access, entryFor } from '~/server/access/member';
 import { readFrontPlan } from '~/server/front/readFrontPlan';
+
+export const instant = false;
 
 const CONTENT_ID = 'login';
 
@@ -24,7 +25,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LoginPage({
     searchParams,
 }: PageProps<'/[locale]/login'>) {
-    await connection();
     const [query, locale, t, closing, plan, requestHeaders] = await Promise.all(
         [
             searchParams,

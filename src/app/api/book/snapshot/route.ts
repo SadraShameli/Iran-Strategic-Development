@@ -5,8 +5,6 @@ import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
 import { buildWhenOutdated, isBookBuilding } from '~/server/book/bookBuilds';
 import { ContentStore } from '~/server/book/ContentStore';
 
-export const dynamic = 'force-dynamic';
-
 const NO_STORE = 'no-store';
 
 export const GET = memberOnly(handleGet);

@@ -6,8 +6,6 @@ import {
 import { memberOnly } from '~/app/api/memberOnly';
 import { requestBuild } from '~/server/book/bookBuilds';
 
-export const dynamic = 'force-dynamic';
-
 export const POST = memberOnly(handlePost);
 
 async function handlePost(request: Request): Promise<Response> {

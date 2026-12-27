@@ -1,5 +1,7 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 import { useTranslations } from 'next-intl';
 
 import { COUNTRIES } from '~/components/front/countries';
@@ -11,9 +13,8 @@ import { useStoryValue } from '~/components/front/StoryProvider';
 import { WholeWords } from '~/components/front/WholeWords';
 import { useFormat } from '~/lib/i18n/useFormat';
 
-export function Lands({ studied = 0 }: Readonly<{ studied?: number }>) {
+export function Lands({ children }: Readonly<{ children?: ReactNode }>) {
     const t = useTranslations('front.lands');
-    const format = useFormat();
     const place = useStoryValue((snapshot) => snapshot.place);
     return (
         <div className="h-[760vh]" data-story="lands">
@@ -31,14 +32,7 @@ export function Lands({ studied = 0 }: Readonly<{ studied?: number }>) {
                     <p className="front-lands-lead mt-3 max-w-140 text-lg/loose text-balance text-muted-foreground max-lg:hidden short:hidden">
                         {t('lead')}
                     </p>
-                    {studied > COUNTRIES.length ? (
-                        <p className="front-lands-choice mt-1 text-sm text-balance text-muted-foreground lg:mt-2">
-                            {t('selection', {
-                                shown: format.number(COUNTRIES.length),
-                                studied: format.number(studied),
-                            })}
-                        </p>
-                    ) : null}
+                    {children}
                     <ul className="mt-2 grid lg:mt-6 short:mt-1">
                         {COUNTRIES.map((country, index) => (
                             <li
@@ -74,6 +68,20 @@ export function Lands({ studied = 0 }: Readonly<{ studied?: number }>) {
                 </div>
             </div>
         </div>
+    );
+}
+
+export function StudiedLands({ studied }: Readonly<{ studied: number }>) {
+    const t = useTranslations('front.lands');
+    const format = useFormat();
+    if (studied <= COUNTRIES.length) return null;
+    return (
+        <p className="front-lands-choice mt-1 text-sm text-balance text-muted-foreground lg:mt-2">
+            {t('selection', {
+                shown: format.number(COUNTRIES.length),
+                studied: format.number(studied),
+            })}
+        </p>
     );
 }
 

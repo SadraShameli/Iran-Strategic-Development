@@ -6,8 +6,6 @@ import {
     unexpected,
 } from '~/app/api/research/library';
 
-export const dynamic = 'force-dynamic';
-
 export const GET = memberOnly(handleGet);
 
 async function handleGet(request: Request): Promise<Response> {

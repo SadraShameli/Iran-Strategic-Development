@@ -5,7 +5,7 @@ import { Claim } from '~/components/front/Claim';
 import { CountUp } from '~/components/front/CountUp';
 import { Cycles } from '~/components/front/Cycles';
 import { Horizons } from '~/components/front/Horizons';
-import { Lands } from '~/components/front/Lands';
+import { StudiedLands } from '~/components/front/Lands';
 import { Numbers } from '~/components/front/Numbers';
 import { PlanParts } from '~/components/front/PlanParts';
 import { claimBeats } from '~/components/front/scene/timeline';
@@ -281,13 +281,13 @@ describe('the ten countries', () => {
         [Locale.Dutch, '10 van de 13 landen'],
         [Locale.Persian, '۱۰ کشور از ۱۳ کشور'],
     ])('are a choice out of all studies in %s', (locale, text) => {
-        expect(show(<Lands studied={13} />, locale).textContent).toContain(
+        expect(show(<StudiedLands studied={13} />, locale).textContent).toContain(
             text,
         );
     });
 
     it('say nothing about a choice when there are no more studies', () => {
-        const page = show(<Lands studied={2} />, Locale.English);
+        const page = show(<StudiedLands studied={2} />, Locale.English);
         expect(page.textContent).not.toContain('countries studied');
     });
 });

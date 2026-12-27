@@ -4,8 +4,6 @@ import { fileStream } from '~/app/api/book/fileStream';
 import { bookStore, errorResponse, isEtagMatch } from '~/app/api/book/http';
 import { memberOnly } from '~/app/api/memberOnly';
 
-export const dynamic = 'force-dynamic';
-
 const RECHECKED = 'private, no-cache';
 
 export const GET = memberOnly(handleGet);
