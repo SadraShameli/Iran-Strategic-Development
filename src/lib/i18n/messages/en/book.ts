@@ -105,6 +105,7 @@ export const bookMessages = {
             'Fix the errors listed on the overview page and the first PDF appears here.',
         notUpdated:
             'The PDF could not be updated. You still see the earlier pages.',
+        pages: 'Pages of the book',
         retry: 'Try again',
     },
     zoom: {
