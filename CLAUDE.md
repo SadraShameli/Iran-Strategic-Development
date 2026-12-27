@@ -44,6 +44,7 @@ The checks in `src/lib/book/checks` enforce these, and the editor shows their fi
 - `bun run weight`: after a production build, by hand and before a release, never on a commit: is every page within its limit in `weight-budgets.json`? `bun run weight:save` sets the limits to what the build has now; look at the difference first.
 - `bun run check` only looks, `bun run fix` repairs, `bun run verify` does both. The scripts, the lint rules, the formatting, the strict TypeScript settings and `scripts/program` are the same in all sites of the maintainer: change them everywhere or not at all.
 - `bun run cli tools doctor`: check the programs the research import needs.
+- `bun run test`: the unit tests and the tests with a DOM, without a database, a network or a build. `bun run test:watch` does the same while you write. `bun run test:integration`: what needs Postgres in Docker, Typst or Pandoc. `bun run test:e2e`: builds the site into `.next-e2e` and runs the browser tests on that program; `bunx playwright test <file>` uses the last build again.
 
 ## Code
 
@@ -67,4 +68,7 @@ The checks in `src/lib/book/checks` enforce these, and the editor shows their fi
 - A link to a `#place` on a dashboard page navigates with `useAnchorNavigation`, which also scrolls when the address stays the same.
 - UI: shadcn/ui components everywhere (`src/components/ui`, add missing ones with `shadcn add`); no native controls or ad-hoc styled elements.
 - Async, parallel I/O (`node:fs/promises`, `Promise.all`); no `*Sync` calls outside tests.
+- The test setup is the same in all sites of the maintainer, and `tests/e2e/accessibility.ts` is the same file letter for letter. `testScripts.test.ts` proves that one script reaches every test file. No retries, no fixed waits, no `skip` without a condition.
+- The browser tests start the compiled program twice, each with a database of its own: `READING_SITE` for the specs that only look, side by side, and `CHANGING_SITE` for the specs with `allowBookWrites`, one after another, because they save in the same book. The address is fixed in the public pages of a build, so `buildSite.ts` builds for the address of `READING_SITE`; the port follows from the folder of the checkout. The setup logs one member in and keeps that login for every spec. A spec of the login or of a public page starts with `VISITOR`, and a test that ends a login logs in itself, because the others share theirs.
+- Every part that Tab reaches shows an outline: `:focus-visible` in `globals.css` draws it, and a component only changes its `outline-offset`. The open text of the editor keeps Tab for itself; Escape and then Tab leave it.
 - Write the test first. Nothing runs on a commit: no git hooks, no husky, no checks, and never add one. `bun run verify` and the browser tests run only when the maintainer allows it.
