@@ -1,10 +1,11 @@
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { EntryActions } from '~/components/editor/EntryActions';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { Button } from '~/components/ui/button';
 import { useSnapshot } from '~/hooks/useSnapshot';
@@ -111,6 +112,8 @@ function withoutVision(snapshot: BookSnapshot): BookSnapshot {
 }
 
 describe('StructureDialogs', () => {
+    beforeAll(() => structureDialog.load());
+
     let view: Mounted | undefined;
     let client: SnapshotClient | undefined;
 

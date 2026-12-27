@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { goTo } from '~tests/stubs/addressBar';
 
 import {
     ListPlace,
@@ -7,7 +8,6 @@ import {
 } from '~/components/research/ResearchDocuments';
 import { Locale } from '~/lib/i18n/Locale';
 
-import { goTo } from '../../../stubs/addressBar';
 import {
     click,
     mount,
@@ -20,7 +20,7 @@ import {
 } from '../dom';
 import { sampleIndex } from './researchSample';
 
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 function rows(page: HTMLElement): HTMLElement[] {
     return [...page.querySelectorAll<HTMLElement>(':scope tbody tr[data-row]')];

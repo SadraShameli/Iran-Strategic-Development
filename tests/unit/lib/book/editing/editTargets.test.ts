@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import {
     editHref,
@@ -8,8 +9,6 @@ import {
     parseEditRequest,
 } from '~/lib/book/editing/editTargets';
 import { EntryKind } from '~/lib/book/snapshot';
-
-import { sampleSnapshot } from '../../../components/fixtures';
 
 const snapshot = sampleSnapshot();
 const VISION = 'content/book/part-2/vision.md';

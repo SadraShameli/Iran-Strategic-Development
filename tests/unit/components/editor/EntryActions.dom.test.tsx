@@ -1,8 +1,9 @@
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { EntryActions } from '~/components/editor/EntryActions';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { Button } from '~/components/ui/button';
 import { type BookNode, bookStructure } from '~/lib/book/editing/bookStructure';
@@ -69,6 +70,8 @@ async function settle(): Promise<void> {
 }
 
 describe('EntryActions', () => {
+    beforeAll(() => structureDialog.load());
+
     let view: Mounted | undefined;
 
     afterEach(() => {

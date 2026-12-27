@@ -10,6 +10,7 @@ import {
     it,
     vi,
 } from 'vitest';
+import { sampleSnapshot, VERSION_A } from '~tests/unit/components/fixtures';
 
 import { GET as getPdf } from '~/app/api/book/pdf/[version]/route';
 import {
@@ -19,8 +20,6 @@ import {
 import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
 import { BookBuilder } from '~/server/book/BookBuilder';
 import { ContentStore } from '~/server/book/ContentStore';
-
-import { sampleSnapshot, VERSION_A } from '../../../components/fixtures';
 
 const SNAPSHOT_URL = 'http://localhost/api/book/snapshot';
 const PDF_BYTES = '%PDF-1.7 fake book';
@@ -142,6 +141,32 @@ describe('book API routes', () => {
             expect(after.status).toBe(200);
             expect(after.headers.get('etag')).not.toBe(before);
         });
+    });
+
+    describe('the snapshot of an older version of the site', () => {
+        it.each([getSnapshot, headSnapshot])(
+            'is a fault of the server, so that a page keeps the book it shows',
+            async (ask) => {
+                await writeSnapshot({ ...sampleSnapshot(), schemaVersion: 1 });
+
+                const response = await ask(request(SNAPSHOT_URL));
+
+                expect(response.status).toBe(503);
+                expect(response.headers.get('etag')).toBeNull();
+                expect(response.headers.get('cache-control')).toBe('no-store');
+            },
+        );
+
+        it.each(['', '{', '[]', '{"schemaVersion":2}'])(
+            'and a broken file "%s" never reach the page',
+            async (text) => {
+                await writeFile(path.join(root, 'book.snapshot.json'), text);
+
+                const response = await getSnapshot(request(SNAPSHOT_URL));
+
+                expect(response.status).toBe(503);
+            },
+        );
     });
 
     describe('GET /api/book/snapshot and a book that changed', () => {

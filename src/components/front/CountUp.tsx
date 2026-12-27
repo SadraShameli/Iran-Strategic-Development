@@ -24,12 +24,12 @@ export function CountUp({ value }: Readonly<{ value: number }>) {
         let isWaiting = false;
         const observer = new IntersectionObserver(
             (entries) => {
-                const isSeen = entries.some((entry) => entry.isIntersecting);
-                if (!isSeen) {
+                const share = entries.at(-1)?.intersectionRatio ?? 0;
+                if (share === 0) {
                     isWaiting = true;
                     setShown(0);
-                    return;
                 }
+                if (share < VISIBLE_SHARE) return;
                 observer.disconnect();
                 if (!isWaiting) return;
                 const start = performance.now();
@@ -40,7 +40,7 @@ export function CountUp({ value }: Readonly<{ value: number }>) {
                 };
                 animation = requestAnimationFrame(count);
             },
-            { threshold: VISIBLE_SHARE },
+            { threshold: [0, VISIBLE_SHARE] },
         );
         observer.observe(element);
         return () => {

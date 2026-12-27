@@ -10,9 +10,7 @@ import { click, mount, type Mounted, textOf, type } from '../dom';
 
 const signIn = vi.hoisted(() => vi.fn());
 
-vi.mock('~/lib/access/authClient', () => ({
-    authClient: { signIn: { email: signIn } },
-}));
+vi.mock('~/lib/access/loginRequests', () => ({ signIn }));
 
 const shown: Mounted[] = [];
 const assign = vi.fn();
@@ -99,7 +97,7 @@ describe('the login form', () => {
         expect(isMarked('email')).toBe(false);
         expect(isMarked('password')).toBe(true);
 
-        signIn.mockResolvedValue({ error: { status: 401 } });
+        signIn.mockResolvedValue({ ok: false, status: 401 });
         type(field('password'), 'wrong');
         await submit();
         expect([isMarked('email'), isMarked('password')]).toEqual([true, true]);
@@ -113,7 +111,7 @@ describe('the login form', () => {
     });
 
     it.each([429, 500])('blames no field for status %i', async (status) => {
-        signIn.mockResolvedValue({ error: { status } });
+        signIn.mockResolvedValue({ ok: false, status });
         type(field('email'), 'reader@example.org');
         type(field('password'), 'right');
         await submit();
@@ -133,7 +131,7 @@ describe('the login form', () => {
         expect(field('password').type).toBe('password');
 
         click(named(t('showPassword')));
-        signIn.mockResolvedValue({ error: { status: 401 } });
+        signIn.mockResolvedValue({ ok: false, status: 401 });
         type(field('email'), 'reader@example.org');
         type(field('password'), 'wrong');
         await submit();
@@ -166,14 +164,14 @@ describe('the login form', () => {
     });
 
     it('opens the page the reader came for', async () => {
-        signIn.mockResolvedValue({ error: null });
+        signIn.mockResolvedValue({ ok: true, status: 200 });
         field('email').value = ' reader@example.org ';
         field('password').value = ' spaces stay ';
         await submit();
-        expect(signIn).toHaveBeenCalledWith({
-            email: 'reader@example.org',
-            password: ' spaces stay ',
-        });
+        expect(signIn).toHaveBeenCalledWith(
+            'reader@example.org',
+            ' spaces stay ',
+        );
         expect(assign).toHaveBeenCalledWith('/book?page=3');
     });
 
@@ -182,7 +180,7 @@ describe('the login form', () => {
         [429, 'تلاش‌ها بیش از حد بود. ۱۵ دقیقه صبر کنید و دوباره تلاش کنید.'],
         [500, 'ورود انجام نشد. کمی بعد دوباره تلاش کنید.'],
     ])('explains status %i', async (status, text) => {
-        signIn.mockResolvedValue({ error: { status } });
+        signIn.mockResolvedValue({ ok: false, status });
         field('email').value = 'reader@example.org';
         field('password').value = 'wrong';
         await submit();

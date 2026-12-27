@@ -1,7 +1,7 @@
 import { EditorView } from '@codemirror/view';
 import { act, type ReactElement } from 'react';
 import { Toaster } from 'sonner';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { AddEntryButton } from '~/components/editor/AddEntryButton';
 import { CodeEditor } from '~/components/editor/CodeEditor';
@@ -20,6 +20,7 @@ import { EditorToolbar } from '~/components/editor/EditorToolbar';
 import { EntryActions } from '~/components/editor/EntryActions';
 import { FilePicker } from '~/components/editor/FilePicker';
 import { HistorySheet } from '~/components/editor/HistorySheet';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { Button } from '~/components/ui/button';
 import { Severity } from '~/lib/book/checks/Check';
@@ -112,6 +113,8 @@ async function settle(): Promise<void> {
 }
 
 describe('the editor in Persian', () => {
+    beforeAll(() => structureDialog.load());
+
     let view: Mounted | undefined;
 
     afterEach(() => {

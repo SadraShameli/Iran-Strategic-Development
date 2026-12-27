@@ -7,7 +7,7 @@ import type { MatchMode } from '~/lib/book/search/PersianPattern';
 
 import { useDebouncedValue } from '~/hooks/useDebouncedValue';
 import { type Reloadable, useLoaded } from '~/hooks/useLoaded';
-import { parseSearchResponse } from '~/lib/book/research/researchSchemas';
+import { parseSearchResponse } from '~/lib/book/research/researchAnswers';
 import { readJson } from '~/lib/request/readJson';
 
 export type ResearchSearchState = Reloadable<ResearchSearchResult> & {

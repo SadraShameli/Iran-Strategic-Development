@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { goTo } from '~tests/stubs/addressBar';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
@@ -11,13 +12,12 @@ import { type BookSnapshot } from '~/lib/book/snapshot';
 import { leftToRight } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 
-import { goTo } from '../../../stubs/addressBar';
 import { mount, type Mounted, textOf } from '../dom';
 import { failedSnapshot, newInstallation, sampleSnapshot } from '../fixtures';
 import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 vi.mock('next/navigation', async () => ({
-    ...(await import('../../../stubs/addressBar')),
+    ...(await import('~tests/stubs/addressBar')),
     usePathname: () => '/dashboard',
 }));
 

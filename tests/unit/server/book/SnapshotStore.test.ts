@@ -9,7 +9,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { Severity } from '~/lib/book/checks/Check';
 import { compareText } from '~/lib/book/compareText';
@@ -18,6 +18,7 @@ import {
     BuildState,
     emptySnapshot,
 } from '~/lib/book/snapshot';
+import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 import { SnapshotStore } from '~/server/book/SnapshotStore';
 
 const roots: string[] = [];
@@ -139,6 +140,26 @@ describe('SnapshotStore.readRaw', () => {
             build: FAILED,
             version: 'c'.repeat(64),
         });
+    });
+});
+
+describe('SnapshotStore.isReadable', () => {
+    it('checks a file once, however often it is served', async () => {
+        const check = vi.spyOn(bookSnapshotSchema, 'safeParse');
+        const { store: snapshots } = await store();
+        await snapshots.write(goodSnapshot());
+
+        for (let request = 0; request < 3; request += 1) {
+            const raw = await snapshots.readRaw();
+            expect(raw !== null && snapshots.isReadable(raw)).toBe(true);
+        }
+        expect(check).toHaveBeenCalledTimes(1);
+
+        await snapshots.writeBuild(FAILED, { title: 'کتاب' });
+        const failed = await snapshots.readRaw();
+        expect(failed !== null && snapshots.isReadable(failed)).toBe(true);
+        expect(check).toHaveBeenCalledTimes(2);
+        check.mockRestore();
     });
 });
 

@@ -18,8 +18,8 @@ const address = vi.hoisted(() => ({ pathname: '/' }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => address.pathname }));
 const session = vi.hoisted(() => ({ data: null as null | object }));
-vi.mock('~/lib/access/authClient', () => ({
-    authClient: { getSession: () => Promise.resolve(session) },
+vi.mock('~/lib/access/loginRequests', () => ({
+    hasSession: () => Promise.resolve(session.data !== null),
 }));
 
 const LAST_WORD_TIED = /\u{A0}\S+$/u;

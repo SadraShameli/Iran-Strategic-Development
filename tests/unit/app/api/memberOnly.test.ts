@@ -9,10 +9,9 @@ import {
     it,
     vi,
 } from 'vitest';
+import { getSession, SIGNED_IN } from '~tests/stubs/betterAuth';
 
 import { memberOnly, memberOnlyAs } from '~/app/api/memberOnly';
-
-import { getSession, SIGNED_IN } from '../../../stubs/betterAuth';
 
 const API = path.join(process.cwd(), 'src', 'app', 'api');
 const OPEN = new Set(['auth/[...all]/route.ts', 'contact/route.ts']);

@@ -27,6 +27,7 @@ import {
 import { BuildState } from '~/lib/book/snapshot';
 import { refusalText } from '~/lib/i18n/findingText';
 import { useRouter } from '~/lib/i18n/navigation';
+import { reloadPage } from '~/lib/request/reloadPage';
 
 export enum EditProblemKind {
     Failed = 'failed',
@@ -77,10 +78,6 @@ const REBUILD_FIRST = 'edits.rebuildFirst' satisfies MessageKey<'editor'>;
 const UPDATE_FAILED = 'edits.updateFailed' satisfies MessageKey<'editor'>;
 
 const TIME_TO_UNDO_MS = 20_000;
-
-export function reloadPage(): void {
-    globalThis.location.reload();
-}
 
 export function useBookEdits(): BookEdits {
     const { api, drafts, isBusy, openText, runAlone, setChangedEntry } =

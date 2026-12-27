@@ -1,3 +1,5 @@
+import type { StubSession } from '~tests/stubs/betterAuth';
+
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -11,6 +13,13 @@ import {
     vi,
 } from 'vitest';
 import { z } from 'zod';
+import { type SampleDatabase } from '~tests/stubs/sampleBook';
+import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
+import {
+    DATABASE_TIMEOUT_MS,
+    emptyTables,
+    startSiteDatabase,
+} from '~tests/unit/server/siteDatabase';
 
 import {
     alreadyWritten,
@@ -22,16 +31,6 @@ import { type BuildInfo, BuildState, EntryKind } from '~/lib/book/snapshot';
 import { sha256Of } from '~/server/book/atomicFiles';
 import { BookHistory } from '~/server/book/BookHistory';
 import { ContentStore } from '~/server/book/ContentStore';
-
-import type { StubSession } from '../../../../stubs/betterAuth';
-
-import { type SampleDatabase } from '../../../../stubs/sampleBook';
-import { ThrowawayPostgres } from '../../../../stubs/ThrowawayPostgres';
-import {
-    DATABASE_TIMEOUT_MS,
-    emptyTables,
-    startSiteDatabase,
-} from '../../../server/siteDatabase';
 
 const SITE = 'https://book.example.org';
 const NEVER_BUILT = path.join(tmpdir(), 'editing-routes-never-build');
@@ -126,7 +125,7 @@ describe.skipIf(!isDockerReady)('the editing routes on the hosted site', () => {
         vi.stubEnv('BETTER_AUTH_SECRET', 'x'.repeat(32));
         vi.stubEnv('BETTER_AUTH_URL', SITE);
         const [{ getSession }, { BuildQueue }] = await Promise.all([
-            import('../../../../stubs/betterAuth'),
+            import('~tests/stubs/betterAuth'),
             import('~/server/book/BuildQueue'),
         ]);
         getSession.mockResolvedValue(MEMBER);

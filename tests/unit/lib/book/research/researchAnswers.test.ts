@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { DocumentKind } from '~/lib/book/corpus/enums';
-import { parseResearchDocument } from '~/lib/book/research/researchDocument';
-import { parseResearchIndex } from '~/lib/book/research/researchIndex';
 import {
     parseDocumentResponse,
     parseIndexResponse,
     parseSearchResponse,
-} from '~/lib/book/research/researchSchemas';
+} from '~/lib/book/research/researchAnswers';
+import { parseResearchDocument } from '~/lib/book/research/researchDocument';
+import { parseResearchIndex } from '~/lib/book/research/researchIndex';
 import { ResearchScan } from '~/lib/book/research/researchSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 
