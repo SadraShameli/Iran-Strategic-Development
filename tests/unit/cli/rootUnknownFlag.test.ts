@@ -20,7 +20,7 @@ describe('the commands of the site', () => {
         'accounts password --email a@example.org',
         'accounts remove --email a@example.org',
         'content import ./content --dry-run --yes',
-        'corpus import ./export --dry-run --yes',
+        'corpus import ./export ./second --dry-run --yes',
         'seed run --all',
         'seed list',
         'tools doctor',
@@ -30,6 +30,8 @@ describe('the commands of the site', () => {
 
     it.each([
         ['corpus import ./export --dryRnu', '"cli corpus import"'],
+        ['corpus import ./export --yes=no', '--yes is a switch'],
+        ['seed run -v', '"cli seed run"'],
         ['tools doctor --fix', '"cli tools doctor"'],
         ['corpus --dry-run import', '"cli corpus <command>"'],
         ['--bogus corpus import', '"cli <command>"'],

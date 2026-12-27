@@ -9,16 +9,21 @@ const close = vi.fn(async () => {
     ran.push('closed');
 });
 const SEEDS = ['iot:place', 'iot:sensor', 'plans'].map((name) => ({
+    isForLive: name === 'plans',
     name,
     run: async () => {
         ran.push(name);
     },
 }));
 
-function seed(rawArgs: string[], url = LOCAL): Promise<unknown> {
+function seed(
+    rawArgs: string[],
+    { isLive = false, url = LOCAL } = {},
+): Promise<unknown> {
     const group = seedGroup({
         close,
         databaseUrl: () => url,
+        isLive: async () => isLive,
         load: async () => SEEDS,
     });
     return runCommand(group, { rawArgs });
@@ -60,21 +65,29 @@ describe('the seeds', () => {
     it('names what is there when a name is wrong', async () => {
         await seed(['run', 'io']);
 
-        expect(ran).toEqual([]);
+        expect(ran).toEqual(['closed']);
         expect(told).toContain('No seed is called io.');
         expect(told).toContain('iot:place, iot:sensor, plans');
         expect(process.exitCode).toBe(1);
     });
 
-    it('never fill a database on another computer by themselves', async () => {
-        const far = 'postgresql://postgres:secret@db.example.org/site';
-        await seed(['run', '--all'], far);
+    it.each([
+        [
+            'on another computer',
+            { url: 'postgresql://postgres:secret@db.example.org/site' },
+        ],
+        ['behind a tunnel on this computer', { isLive: true }],
+    ])('leave the live database %s alone', async (_, place) => {
+        await seed(['run', '--all'], place);
+        expect(told).toContain('Add --live');
+        await seed(['run', 'iot', '--live'], place);
+        expect(told).toContain('never on the live site: iot:place, iot:sensor');
+        await seed(['run', '--all', '--live'], place);
 
-        expect(ran).toEqual([]);
-        expect(told).toContain('db.example.org');
+        expect(ran.filter((name) => name !== 'closed')).toEqual([]);
         expect(told).not.toContain('secret');
 
-        await seed(['run', '--all', '--remote'], far);
+        await seed(['run', 'plans', '--live'], place);
         expect(ran).toContain('plans');
     });
 });

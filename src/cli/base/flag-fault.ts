@@ -2,14 +2,21 @@ import { parseArgs } from 'node:util';
 
 import type { ArgDef, ArgsDef, CommandDef, Resolvable } from 'citty';
 
-interface Option {
-    readonly short?: string;
-    readonly type: 'boolean' | 'string';
+interface Flag {
+    readonly choices: readonly string[] | undefined;
+    readonly isSwitch: boolean;
+    readonly name: string;
 }
+
+type Token = NonNullable<ReturnType<typeof parseArgs>['tokens']>[number];
+type OptionToken = Extract<Token, { kind: 'option' }>;
 
 const HELP_FLAGS: ReadonlySet<string> = new Set(['--help', '-h']);
 const VERSION_FLAGS: ReadonlySet<string> = new Set(['--version', '-v']);
 const NEGATION = /^no-/u;
+const LOOKS_LIKE_FLAG = /^-(?:-|[a-z])/iu;
+const ANY_NUMBER = '...';
+const CLOSE = 2;
 
 export async function findFlagFault(
     rawArgs: readonly string[],
@@ -17,14 +24,14 @@ export async function findFlagFault(
     path: string,
 ): Promise<null | string> {
     const [name = '', ...rest] = rawArgs;
-    const isVersion = rest.length === 0 && VERSION_FLAGS.has(name);
-    if (isVersion || rawArgs.some((word) => HELP_FLAGS.has(word))) return null;
+    if (rawArgs.some((word) => HELP_FLAGS.has(word))) return null;
     const commands = await resolved(subCommands);
     if (commands === undefined) {
-        return unknownFlagIn(rawArgs, (await resolved(args)) ?? {}, path);
+        return faultIn(rawArgs, (await resolved(args)) ?? {}, path);
     }
+    if (rest.length === 0 && VERSION_FLAGS.has(name)) return null;
     if (name.startsWith('-')) {
-        return `${name} stands before the command. Flags come last, after "${path} <command>".`;
+        return `${withoutValue(name)} stands before the command. Flags come last, after "${path} <command>".`;
     }
     const command = Object.hasOwn(commands, name)
         ? await resolved(commands[name])
@@ -40,20 +47,116 @@ function camelOf(name: string): string {
     );
 }
 
+function editsBetween(one: string, other: string): number {
+    let row = Array.from({ length: other.length + 1 }, (_, place) => place);
+    for (let index = 1; index <= one.length; index += 1) {
+        const next = [index];
+        for (let place = 1; place <= other.length; place += 1) {
+            const isSame = one.at(index - 1) === other.at(place - 1);
+            next.push(
+                Math.min(
+                    (row[place] ?? 0) + 1,
+                    (next[place - 1] ?? 0) + 1,
+                    (row[place - 1] ?? 0) + (isSame ? 0 : 1),
+                ),
+            );
+        }
+        row = next;
+    }
+    return row.at(-1) ?? 0;
+}
+
+function faultIn(
+    rawArgs: readonly string[],
+    argsDef: ArgsDef,
+    path: string,
+): null | string {
+    const defined = Object.entries(argsDef);
+    const flags = new Map(
+        defined.flatMap(([name, def]) =>
+            def.type === 'positional'
+                ? []
+                : namesOf(name, def).map((one) => [one, flagOf(name, def)]),
+        ),
+    );
+    const { tokens } = parseArgs({
+        allowPositionals: true,
+        args: [...rawArgs],
+        options: Object.fromEntries(
+            [...flags].map(([name, { isSwitch }]) => [
+                name,
+                {
+                    type: isSwitch ? 'boolean' : 'string',
+                    ...(name.length === 1 && { short: name }),
+                },
+            ]),
+        ),
+        strict: false,
+        tokens: true,
+    });
+    for (const token of tokens) {
+        const fault =
+            token.kind === 'option' ? faultOf(token, flags, path) : null;
+        if (fault !== null) return fault;
+    }
+    const places = defined.flatMap(([, def]) =>
+        def.type === 'positional' ? [def.valueHint ?? ''] : [],
+    );
+    const words = tokens.filter(({ kind }) => kind === 'positional').length;
+    return words > places.length && !places.at(-1)?.endsWith(ANY_NUMBER)
+        ? `"${path}" takes ${places.length === 0 ? 'no' : `only ${String(places.length)}`} loose words. Is the name of a flag missing?`
+        : null;
+}
+
+function faultOf(
+    { inlineValue, name, rawName, value }: OptionToken,
+    flags: ReadonlyMap<string, Flag>,
+    path: string,
+): null | string {
+    const flag = flags.get(name) ?? flags.get(name.replace(NEGATION, ''));
+    if (flag === undefined) {
+        return `Unknown flag ${rawName} for "${path}". ${helpWith(name, flags)}`;
+    }
+    if (flag.isSwitch) {
+        return value === undefined
+            ? null
+            : `${rawName} is a switch and takes no value. Leave it out for no.`;
+    }
+    if (value === undefined || (!inlineValue && LOOKS_LIKE_FLAG.test(value))) {
+        return `${rawName} needs a value.`;
+    }
+    return flag.choices === undefined || flag.choices.includes(value)
+        ? null
+        : `${rawName} takes one of these: ${flag.choices.join(', ')}.`;
+}
+
+function flagOf(name: string, def: ArgDef): Flag {
+    return {
+        choices: def.type === 'enum' ? def.options : undefined,
+        isSwitch: def.type === 'boolean',
+        name: kebabOf(name),
+    };
+}
+
+function helpWith(typed: string, flags: ReadonlyMap<string, Flag>): string {
+    const known = [...new Set([...flags.values()].map(({ name }) => name))];
+    if (known.length === 0) return 'It takes no flags.';
+    const wanted = kebabOf(typed.replace(NEGATION, ''));
+    const close = known.find(
+        (name) => name.length > CLOSE && editsBetween(wanted, name) <= CLOSE,
+    );
+    return close === undefined
+        ? `Its flags: ${known.map((name) => `--${name}`).join(', ')}.`
+        : `Did you mean --${close}?`;
+}
+
 function kebabOf(name: string): string {
     return name.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
 }
 
-function optionsOf(name: string, def: ArgDef): [string, Option][] {
+function namesOf(name: string, def: ArgDef): string[] {
     const aliases = 'alias' in def ? [def.alias ?? []].flat() : [];
-    const short = aliases.find((alias) => alias.length === 1);
-    const type = def.type === 'boolean' ? 'boolean' : 'string';
-    const long = aliases.filter((alias) => alias.length > 1);
-    const names = new Set([name, kebabOf(name), camelOf(name), ...long]);
-    return [...names].map((one) => [
-        one,
-        one === name && short !== undefined ? { short, type } : { type },
-    ]);
+    return [...new Set([name, kebabOf(name), camelOf(name), ...aliases])];
 }
 
 async function resolved<T>(
@@ -64,32 +167,6 @@ async function resolved<T>(
         : value;
 }
 
-function unknownFlagIn(
-    rawArgs: readonly string[],
-    argsDef: ArgsDef,
-    path: string,
-): null | string {
-    const flags = Object.entries(argsDef).filter(
-        ([, { type }]) => type !== 'positional',
-    );
-    const options = Object.fromEntries(
-        flags.flatMap(([name, def]) => optionsOf(name, def)),
-    );
-    const { tokens } = parseArgs({
-        allowPositionals: true,
-        args: [...rawArgs],
-        options,
-        strict: false,
-        tokens: true,
-    });
-    const unknown = tokens
-        .filter((token) => token.kind === 'option')
-        .find(
-            ({ name }) =>
-                !Object.hasOwn(options, name) &&
-                !Object.hasOwn(options, name.replace(NEGATION, '')),
-        );
-    if (unknown === undefined) return null;
-    const known = flags.map(([name]) => `--${kebabOf(name)}`).join(', ');
-    return `Unknown flag ${unknown.rawName} for "${path}". ${known === '' ? 'It takes no flags.' : `Its flags: ${known}.`}`;
+function withoutValue(word: string): string {
+    return word.split('=', 1)[0] ?? word;
 }

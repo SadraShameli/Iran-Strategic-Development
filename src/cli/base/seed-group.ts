@@ -6,6 +6,7 @@ import { startSpinner } from './spinner';
 import { ui } from './ui';
 
 export interface Seed {
+    readonly isForLive?: boolean;
     readonly name: string;
     readonly run: () => Promise<void>;
 }
@@ -13,6 +14,7 @@ export interface Seed {
 export interface SeedSource {
     readonly close: () => Promise<void>;
     readonly databaseUrl: () => string;
+    readonly isLive: () => Promise<boolean>;
     readonly load: () => Promise<readonly Seed[]>;
 }
 
@@ -25,13 +27,16 @@ const OWN_COMPUTER: ReadonlySet<string> = new Set([
 export function seedGroup({
     close,
     databaseUrl,
+    isLive,
     load,
 }: SeedSource): CommandDef {
     const list = defineCommand({
         meta: { description: 'Show every seed', name: 'list' },
         run: () =>
             attempt(async () => {
-                for (const { name } of await load()) ui.note(name);
+                for (const { isForLive, name } of await load()) {
+                    ui.note(isForLive === true ? `${name} (also live)` : name);
+                }
             }),
     });
     const run = defineCommand({
@@ -40,37 +45,42 @@ export function seedGroup({
                 description: 'Run every seed without asking',
                 type: 'boolean',
             },
-            remote: {
-                description: 'Also when the database is not on this computer',
+            live: {
+                description:
+                    'Work on the database of the live site, only with seeds that are meant for it',
                 type: 'boolean',
+            },
+            names: {
+                description:
+                    'Seeds or groups, such as "iot" or "iot:sensor"; without a name you choose from the list',
+                required: false,
+                type: 'positional',
+                valueHint: 'names...',
             },
         },
         meta: {
-            description:
-                'Fill the database with sample data. Name seeds or groups, such as "iot" or "iot:sensor", or choose from the list',
+            description: 'Fill the database with sample data',
             name: 'run',
         },
         run: ({ args }) =>
             attempt(async () => {
-                const { hostname } = new URL(databaseUrl());
-                if (!OWN_COMPUTER.has(hostname) && args.remote !== true) {
-                    throw new Error(
-                        `The database is on ${hostname}, not on this computer. Add --remote if you mean that one.`,
-                    );
-                }
                 const seeds = await load();
-                const chosen =
-                    args._.length > 0
-                        ? seedsNamed(seeds, args._)
-                        : await choose(seeds, args.all === true);
                 try {
+                    const chosen = await choose(
+                        args._.length > 0 ? seedsNamed(seeds, args._) : seeds,
+                        args.all === true || args._.length > 0,
+                    );
+                    const { hostname } = new URL(databaseUrl());
+                    if (!OWN_COMPUTER.has(hostname) || (await isLive())) {
+                        assertLive(chosen, args.live === true);
+                    }
                     for (const seed of chosen) await runSeed(seed);
+                    ui.success(
+                        `Finished: ${namesOf(chosen) || 'nothing was chosen'}`,
+                    );
                 } finally {
                     await close();
                 }
-                ui.success(
-                    `Finished: ${chosen.map(({ name }) => name).join(', ') || 'nothing was chosen'}`,
-                );
             }),
     });
     return defineCommand({
@@ -90,12 +100,26 @@ export function seedsNamed(
     );
     if (missing.length > 0) {
         throw new Error(
-            `No seed is called ${missing.join(', ')}. There are: ${seeds.map(({ name }) => name).join(', ')}.`,
+            `No seed is called ${missing.join(', ')}. There are: ${namesOf(seeds)}.`,
         );
     }
     return seeds.filter(({ name }) =>
         wanted.some((word) => isNamed(name, word)),
     );
+}
+
+function assertLive(chosen: readonly Seed[], isMeant: boolean): void {
+    if (!isMeant) {
+        throw new Error(
+            'This is the database of the live site. Add --live if you mean that one.',
+        );
+    }
+    const samples = chosen.filter(({ isForLive }) => isForLive !== true);
+    if (samples.length > 0) {
+        throw new Error(
+            `Only for development, never on the live site: ${namesOf(samples)}.`,
+        );
+    }
 }
 
 async function choose(
@@ -110,6 +134,10 @@ async function choose(
     return isCancel(picked)
         ? []
         : seeds.filter(({ name }) => picked.includes(name));
+}
+
+function namesOf(seeds: readonly Seed[]): string {
+    return seeds.map(({ name }) => name).join(', ');
 }
 
 async function runSeed({ name, run }: Seed): Promise<void> {
