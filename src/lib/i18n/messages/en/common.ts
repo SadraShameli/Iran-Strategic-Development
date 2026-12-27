@@ -12,6 +12,8 @@ export const commonMessages = {
         notLoaded: 'This could not be loaded',
         offline:
             'The website could not be reached. Check your internet connection and try again.',
+        otherMember:
+            'Another member has logged in with this browser, so nothing was changed. The member who opened this page can log in again, then try again here.',
         refused:
             'The website did not accept this. Try again. If it keeps happening, tell the administrator.',
         signedOut: 'Your login has ended. Log in again, then try again here.',

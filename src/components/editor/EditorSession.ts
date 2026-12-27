@@ -50,8 +50,10 @@ export interface SessionState {
     readonly error: null | RequestFailure;
     readonly isChecked: boolean;
     readonly isDirty: boolean;
+    readonly isDraftMine: boolean;
     readonly isDraftStale: boolean;
     readonly isKept: boolean;
+    readonly isKeptForOther: boolean;
     readonly isLocked: boolean;
     readonly isSignedOut: boolean;
     readonly otherDrafts: number;
@@ -62,16 +64,17 @@ export interface SessionState {
 
 type DraftOffer = Pick<
     SessionState,
-    'draft' | 'isDraftStale' | 'isLocked' | 'otherDrafts'
+    'draft' | 'isDraftMine' | 'isDraftStale' | 'isLocked' | 'otherDrafts'
 >;
 
 type DraftStore = Pick<
     EditorDrafts,
-    'clear' | 'forget' | 'has' | 'list' | 'read' | 'write'
+    'clear' | 'forget' | 'has' | 'hasForOther' | 'list' | 'read' | 'write'
 >;
 
 const NO_OFFER: DraftOffer = {
     draft: null,
+    isDraftMine: true,
     isDraftStale: false,
     isLocked: false,
     otherDrafts: 0,
@@ -85,6 +88,7 @@ const INITIAL_STATE: SessionState = {
     isChecked: false,
     isDirty: false,
     isKept: true,
+    isKeptForOther: false,
     isSignedOut: false,
     problems: [],
     save: SaveState.Idle,
@@ -97,6 +101,7 @@ export class EditorSession {
     readonly #file: string;
     #isAbandoned = false;
     #latest = '';
+    readonly #left = new Set<string>();
     readonly #listeners = new Set<() => void>();
     readonly #now: () => Date;
     #offered: KeptDraft | null = null;
@@ -147,10 +152,12 @@ export class EditorSession {
     }
 
     #answered(): void {
-        if (!this.#state.isSignedOut) return;
+        const { error, isSignedOut, save } = this.#state;
         const isRefused =
-            this.#state.save === SaveState.Failed &&
-            this.#state.error?.kind === FailureKind.SignedOut;
+            save === SaveState.Failed &&
+            (error?.kind === FailureKind.SignedOut ||
+                error?.kind === FailureKind.OtherMember);
+        if (!isSignedOut && !isRefused) return;
         this.#update({
             isSignedOut: false,
             ...(isRefused && { error: null, save: SaveState.Idle }),
@@ -179,12 +186,15 @@ export class EditorSession {
     }
 
     #offer(base: null | StoredFile): DraftOffer {
-        const kept = this.#drafts.list(this.#file);
+        const kept = this.#drafts
+            .list(this.#file)
+            .filter(({ writer }) => !this.#left.has(writer));
         const [newest] = kept;
         this.#offered = newest ?? null;
         if (newest === undefined) return NO_OFFER;
         return {
             draft: newest.draft,
+            isDraftMine: newest.isMine,
             isDraftStale: base !== null && newest.draft.baseSha !== base.sha256,
             isLocked: true,
             otherDrafts: kept.length - 1,
@@ -327,6 +337,10 @@ export class EditorSession {
     }
 
     draftsChanged(): void {
+        const isKeptForOther = this.#drafts.hasForOther(this.#file);
+        if (isKeptForOther !== this.#state.isKeptForOther) {
+            this.#update({ isKeptForOther });
+        }
         if (this.#offered !== null) {
             this.#update(this.#offer(this.#state.base));
         } else if (!this.#drafts.has(this.#file, this.#writer)) {
@@ -339,6 +353,12 @@ export class EditorSession {
         return conflict === null
             ? this.save(text)
             : this.#start(text, conflict.current?.sha256 ?? null);
+    }
+
+    leaveDraft(): void {
+        if (this.#offered === null) return;
+        this.#left.add(this.#offered.writer);
+        this.#update(this.#offer(this.#state.base));
     }
 
     async open(): Promise<null | string> {
@@ -357,6 +377,7 @@ export class EditorSession {
                 ...this.#offer(file),
                 base: file,
                 isDirty: false,
+                isKeptForOther: this.#drafts.hasForOther(this.#file),
                 status:
                     file === null ? SessionStatus.Missing : SessionStatus.Ready,
             });

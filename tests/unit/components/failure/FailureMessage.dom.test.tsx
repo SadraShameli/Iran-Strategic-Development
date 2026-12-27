@@ -41,17 +41,13 @@ describe('FailureMessage', () => {
         },
     );
 
-    it('has nothing to add when there is no connection', () => {
-        view = mount(
-            <FailureMessage
-                failure={{
-                    detail: 'Failed to fetch',
-                    kind: FailureKind.Offline,
-                }}
-            />,
-        );
+    it.each([
+        [FailureKind.Offline, 'internet connection'],
+        [FailureKind.OtherMember, 'Another member has logged in'],
+    ])('has nothing to add to %s', (kind, text) => {
+        view = mount(<FailureMessage failure={{ detail: 'why', kind }} />);
 
-        expect(textOf(view.container)).toContain('internet connection');
+        expect(textOf(view.container)).toContain(text);
         expect(view.container.querySelector('button')).toBeNull();
     });
 });

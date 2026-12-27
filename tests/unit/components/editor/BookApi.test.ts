@@ -11,7 +11,7 @@ import {
     StructureOp,
 } from '~/lib/book/editing/structureEdits';
 import { RevisionKind } from '~/lib/book/revisionKind';
-import { BuildState, EntryKind } from '~/lib/book/snapshot';
+import { BuildState, EntryKind, MEMBER_HEADER } from '~/lib/book/snapshot';
 import { FailureKind } from '~/lib/request/requestFailure';
 
 interface Sent {
@@ -380,6 +380,29 @@ describe('BookApi', () => {
 
         await expect(api.files()).rejects.toMatchObject({ kind });
     });
+
+    it.each([null, 'mina'])(
+        'says with every request that %s opened the page',
+        async (member) => {
+            const sent: Headers[] = [];
+            const api = new BookApi((_url, init) => {
+                sent.push(new Headers(init?.headers));
+                return Promise.resolve(json({ sha256: SHA, text: '# سبزی' }));
+            }, member);
+
+            await api.read(FILE, { sha256: SHA, text: '# سبزی' });
+            await api.save(FILE, '# سبزی', SHA);
+            await api.restore(FILE, '1', SHA);
+
+            expect(sent.map((headers) => headers.get(MEMBER_HEADER))).toEqual([
+                member,
+                member,
+                member,
+            ]);
+            expect(sent[0]?.get('if-none-match')).toBe(`"${SHA}"`);
+            expect(sent[1]?.get('content-type')).toBe('application/json');
+        },
+    );
 
     it('tells an unreachable server from a cancelled request', async () => {
         const unreachable = new BookApi(() =>

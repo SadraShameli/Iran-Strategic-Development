@@ -18,6 +18,7 @@ import { MEMBER_HEADER } from '~/lib/book/snapshot';
 const API = path.join(process.cwd(), 'src', 'app', 'api');
 const OPEN = new Set(['auth/[...all]/route.ts', 'contact/route.ts']);
 const METHODS = new Set(['DELETE', 'GET', 'HEAD', 'PATCH', 'POST', 'PUT']);
+const OTHER_MEMBER = 412;
 const UNAUTHORIZED = 401;
 const IMPORT_TIMEOUT_MS = 60_000;
 const URL_ON_SITE = 'https://book.example/api';
@@ -86,6 +87,51 @@ describe('memberOnlyAs', () => {
         expect(response.status).toBe(UNAUTHORIZED);
         expect(response.headers.get('cache-control')).toBe('no-store');
         expect(handler).not.toHaveBeenCalled();
+    });
+});
+
+describe('a page that was opened by one member', () => {
+    const write = vi.fn(() => new Response('saved'));
+
+    async function send(opener?: string): Promise<Response> {
+        return memberOnlyAs(write)(
+            new Request(URL_ON_SITE, {
+                headers:
+                    opener === undefined ? {} : { [MEMBER_HEADER]: opener },
+            }),
+        );
+    }
+
+    beforeEach(() => {
+        vi.stubEnv('NODE_ENV', 'production');
+        write.mockClear();
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('writes nothing in the name of another', async () => {
+        const response = await send('mina');
+
+        expect(response.status).toBe(OTHER_MEMBER);
+        expect(response.headers.get('cache-control')).toBe('no-store');
+        expect(write).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['in the name of that member', SIGNED_IN.user.id],
+        ['when it does not say who opened it', undefined],
+    ])('writes %s', async (_, opener) => {
+        const response = await send(opener);
+
+        expect(await response.text()).toBe('saved');
+    });
+
+    it('writes in the local preview, which has no members', async () => {
+        vi.stubEnv('NODE_ENV', 'development');
+
+        expect(await (await send('mina')).text()).toBe('saved');
     });
 });
 

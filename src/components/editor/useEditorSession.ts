@@ -24,15 +24,18 @@ import {
 } from '~/components/editor/EditorSession';
 import { toast } from '~/components/ui/toast';
 import { useDebouncedValue } from '~/hooks/useDebouncedValue';
-import { useSnapshotClient } from '~/hooks/useSnapshot';
+import { useSnapshot, useSnapshotClient } from '~/hooks/useSnapshot';
+import { isOtherMember } from '~/lib/access/isOtherMember';
 
 export interface EditorSessionHandle {
     readonly changed: (doc: Text) => void;
     readonly conflict: Conflict | null;
     readonly discardDraft: () => void;
     readonly initialText: null | string;
+    readonly isForOther: boolean;
     readonly keepMine: () => void;
     readonly leaveBehind: () => void;
+    readonly leaveDraft: () => void;
     readonly openAgain: () => Promise<void>;
     readonly putConflictAside: () => void;
     readonly reloadAfterRestore: () => Promise<void>;
@@ -50,8 +53,10 @@ export function useEditorSession(
     file: string,
     view: EditorView | null,
 ): EditorSessionHandle {
-    const { api, drafts, publishOpenText } = useEditing();
+    const { api, drafts, memberId, publishOpenText } = useEditing();
     const snapshots = useSnapshotClient();
+    const { member } = useSnapshot();
+    const isForOther = isOtherMember(memberId, member);
     const t = useTranslations('editor');
     const session = useMemo(
         () => new EditorSession(file, api, drafts),
@@ -105,8 +110,8 @@ export function useEditorSession(
     }, [session]);
 
     useEffect(() => {
-        if (view) setEditable(view, !state.isLocked);
-    }, [state.isLocked, view]);
+        if (view) setEditable(view, !state.isLocked && !isForOther);
+    }, [isForOther, state.isLocked, view]);
 
     useEffect(() => {
         if (!isReady || checkedText === null) return;
@@ -194,6 +199,7 @@ export function useEditorSession(
             session.discardDraft();
         },
         initialText,
+        isForOther,
         keepMine: () => {
             if (view) {
                 void showUpdate(session.keepMine(view.state.doc.toString()));
@@ -202,6 +208,9 @@ export function useEditorSession(
         leaveBehind: () => {
             if (state.isKept) session.rememberDraft();
             else session.abandonDraft();
+        },
+        leaveDraft: () => {
+            session.leaveDraft();
         },
         openAgain,
         putConflictAside: () => {

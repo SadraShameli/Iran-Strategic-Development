@@ -73,12 +73,19 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
             submit: 'Weggooien',
             title: 'De bewaarde wijzigingen weggooien?',
         },
+        forOther:
+            'Een ander lid heeft in deze browser niet-opgeslagen wijzigingen in deze tekst. Ze blijven voor dat lid bewaard en worden hier niet getoond.',
+        leave: 'Laten staan',
         missing:
             'Bewaard: {when}. Als u ze terugzet en opslaat, wordt de tekst opnieuw aangemaakt.',
         others: '{count, plural, one {Er is ook nog één ouder concept van deze tekst bewaard.} other {Er zijn ook nog {drafts} oudere concepten van deze tekst bewaard.}} U ziet het volgende concept als u dit concept weggooit of de tekst opnieuw opent.',
         restore: 'Terugzetten',
         stale: 'De tekst is opnieuw opgeslagen nadat deze wijzigingen zijn bewaard. Als u ze terugzet, wordt u bij het opslaan eerst gevraagd de twee versies te vergelijken.',
         title: 'Niet-opgeslagen wijzigingen zijn in deze browser bewaard',
+        unsigned:
+            'Het is niet bekend wie deze wijzigingen heeft geschreven. Zet ze alleen terug als ze van u zijn. Laat ze anders staan voor het lid dat ze schreef.',
+        unsignedTitle:
+            'Niet-opgeslagen wijzigingen zonder naam zijn in deze browser bewaard',
     },
     edits: {
         added: `“${isolated('{title}')}” is aan het boek toegevoegd.`,
@@ -172,6 +179,8 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
             'Deze browser kan geen concept van uw wijzigingen bewaren, omdat de opslagruimte vol of geblokkeerd is. Sla op voordat u deze pagina sluit.',
         notSaved:
             'De tekst is niet opgeslagen, maar wat u schreef, staat nog op deze pagina.',
+        otherMember:
+            'Een ander lid is in deze browser ingelogd, dus op deze pagina kan nu niets worden opgeslagen. De tekst hier is van het lid dat de pagina opende. Dat lid kan in een ander tabblad opnieuw inloggen en daarna hier opslaan.',
         signedOut:
             'U bent niet meer ingelogd, dus er kan nu niets worden opgeslagen. Uw tekst staat nog op deze pagina. Log opnieuw in en sla hier op.',
         untouched: 'Er is niets veranderd aan uw opgeslagen tekst.',

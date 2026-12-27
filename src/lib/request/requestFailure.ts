@@ -3,6 +3,7 @@ import type { MessageKey, Translator } from '~/lib/i18n/Translator';
 export enum FailureKind {
     Broken = 'broken',
     Offline = 'offline',
+    OtherMember = 'other-member',
     Refused = 'refused',
     SignedOut = 'signed-out',
     TooLong = 'too-long',
@@ -18,16 +19,23 @@ export interface RequestFailure {
 const FAILURE_TEXT = {
     [FailureKind.Broken]: 'broken',
     [FailureKind.Offline]: 'offline',
+    [FailureKind.OtherMember]: 'otherMember',
     [FailureKind.Refused]: 'refused',
     [FailureKind.SignedOut]: 'signedOut',
     [FailureKind.TooLong]: 'tooLong',
 } as const satisfies Record<FailureKind, MessageKey<'common.failure'>>;
 
+const EXPLAINED: ReadonlySet<FailureKind> = new Set([
+    FailureKind.Offline,
+    FailureKind.OtherMember,
+    FailureKind.SignedOut,
+]);
 const FIRST_REFUSAL = 400;
 const FIRST_SERVER_ERROR = 500;
 const KIND_BY_STATUS: ReadonlyMap<number, FailureKind> = new Map([
     [401, FailureKind.SignedOut],
     [408, FailureKind.Broken],
+    [412, FailureKind.OtherMember],
     [413, FailureKind.TooLong],
     [429, FailureKind.Broken],
 ]);
@@ -62,6 +70,10 @@ export function failureText(
     t: Translator<'common.failure'>,
 ): string {
     return t(FAILURE_TEXT[kind]);
+}
+
+export function hasDetails({ kind }: Pick<RequestFailure, 'kind'>): boolean {
+    return !EXPLAINED.has(kind);
 }
 
 export async function reach(

@@ -9,7 +9,7 @@ import type {
 import type { NewBook } from '~/lib/book/newBook';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import type { BuildInfo, Diagnostic } from '~/lib/book/snapshot';
-import { BuildState } from '~/lib/book/snapshot';
+import { BuildState, MEMBER_HEADER } from '~/lib/book/snapshot';
 import {
     type Guard,
     isCount,
@@ -214,8 +214,12 @@ const isStructureAnswer = shape<StructureAnswer>({
 export class BookApi {
     readonly #fetch: Fetcher;
 
-    constructor(fetcher?: Fetcher) {
-        this.#fetch = (input, init) => reach(input, init, fetcher);
+    constructor(fetcher?: Fetcher, member: null | string = null) {
+        this.#fetch = (input, init) => {
+            const headers = new Headers(init?.headers);
+            if (member !== null) headers.set(MEMBER_HEADER, member);
+            return reach(input, { ...init, headers }, fetcher);
+        };
     }
 
     async #edit(

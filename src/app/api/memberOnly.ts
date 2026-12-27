@@ -8,6 +8,8 @@ import {
     entryFor,
 } from '~/server/access/member';
 
+const NO_STORE = { 'Cache-Control': 'no-store' };
+const PRECONDITION_FAILED = 412;
 const UNAUTHORIZED = 401;
 
 type Handler<Rest extends unknown[]> = (
@@ -37,7 +39,13 @@ async function admitted(
     if (entry.access === Access.Refused) {
         return Response.json(
             { error: 'Sign in to read the book.' },
-            { headers: { 'Cache-Control': 'no-store' }, status: UNAUTHORIZED },
+            { headers: NO_STORE, status: UNAUTHORIZED },
+        );
+    }
+    if (isForOther(request, entry)) {
+        return Response.json(
+            { error: 'Another member has logged in since this page opened.' },
+            { headers: NO_STORE, status: PRECONDITION_FAILED },
         );
     }
     const response = await answer(entry);
@@ -45,4 +53,13 @@ async function admitted(
         response.headers.set(MEMBER_HEADER, entry.member.id);
     }
     return response;
+}
+
+function isForOther({ headers }: Request, entry: AdmittedEntry): boolean {
+    const opener = headers.get(MEMBER_HEADER);
+    return (
+        entry.access === Access.Member &&
+        opener !== null &&
+        opener !== entry.member.id
+    );
 }

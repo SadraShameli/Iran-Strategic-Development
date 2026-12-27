@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent } from 'react';
 import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { hasUnsavedWork } from '~/hooks/unsavedWork';
 import { useSnapshot, useSnapshotClient } from '~/hooks/useSnapshot';
+import { isOtherMember } from '~/lib/access/isOtherMember';
 import { releaseSiteLeave, takeSiteLeave } from '~/lib/access/siteLeave';
 import { usePathname } from '~/lib/i18n/navigation';
 import { reloadPage } from '~/lib/request/reloadPage';
@@ -15,9 +16,8 @@ export function EndedLoginGuard({
     const client = useSnapshotClient();
     const { member, status } = useSnapshot();
     const pathname = usePathname();
-    const isSomebodyElse =
-        memberId !== null && member !== null && member !== memberId;
-    const isEnded = status === SnapshotStatus.SignedOut || isSomebodyElse;
+    const isEnded =
+        status === SnapshotStatus.SignedOut || isOtherMember(memberId, member);
 
     useEffect(() => {
         if (isEnded) hidePrivatePage();

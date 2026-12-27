@@ -16,6 +16,7 @@ describe('a failed request', () => {
         [401, FailureKind.SignedOut],
         [403, FailureKind.Refused],
         [404, FailureKind.Refused],
+        [412, FailureKind.OtherMember],
         [413, FailureKind.TooLong],
         [429, FailureKind.Broken],
         [500, FailureKind.Broken],

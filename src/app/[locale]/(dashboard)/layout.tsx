@@ -50,7 +50,7 @@ export default async function DashboardLayout({
     return (
         <NextIntlClientProvider messages={pickTexts(messages, FRAME_TEXTS)}>
             <PageSurface surface={Surface.Workspace} />
-            <EditingProvider>
+            <EditingProvider memberId={member?.id ?? null}>
                 <SnapshotProvider>
                     <EndedLoginGuard memberId={member?.id ?? null} />
                     <StructureDialogsProvider>

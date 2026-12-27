@@ -26,6 +26,7 @@ interface EditingContextValue {
     readonly changedEntry: null | string;
     readonly drafts: EditorDrafts;
     readonly isBusy: boolean;
+    readonly memberId: null | string;
     readonly openedTitle: null | string;
     readonly openText: Readonly<RefObject<null | OpenText>>;
     readonly publishOpenText: (text: null | OpenText) => void;
@@ -36,13 +37,12 @@ interface EditingContextValue {
 
 type RunAlone = <T>(run: () => Promise<T>) => Promise<null | T>;
 
-const sharedApi = new BookApi();
-
 const EditingContext = createContext<EditingContextValue>({
-    api: sharedApi,
+    api: new BookApi(),
     changedEntry: null,
     drafts: new EditorDrafts(null),
     isBusy: false,
+    memberId: null,
     openedTitle: null,
     openText: { current: null },
     publishOpenText: ignore,
@@ -52,10 +52,18 @@ const EditingContext = createContext<EditingContextValue>({
 });
 
 export function EditingProvider({
-    api = sharedApi,
+    api: givenApi,
     children,
-}: Readonly<{ api?: BookApi; children: ReactNode }>) {
-    const [drafts] = useState(() => EditorDrafts.browser());
+    memberId: openedBy = null,
+}: Readonly<{
+    api?: BookApi;
+    children: ReactNode;
+    memberId?: null | string;
+}>) {
+    const [memberId] = useState(openedBy);
+    const [ownApi] = useState(() => new BookApi(undefined, memberId));
+    const api = givenApi ?? ownApi;
+    const [drafts] = useState(() => EditorDrafts.browser(memberId));
     const [openedTitle, setOpenedTitle] = useState<null | string>(null);
     const [changedEntry, setChangedEntry] = useState<null | string>(null);
     const openText = useRef<null | OpenText>(null);
@@ -94,6 +102,7 @@ export function EditingProvider({
             changedEntry,
             drafts,
             isBusy,
+            memberId,
             openedTitle,
             openText,
             publishOpenText,
@@ -106,6 +115,7 @@ export function EditingProvider({
             changedEntry,
             drafts,
             isBusy,
+            memberId,
             openedTitle,
             publishOpenText,
             runAlone,
