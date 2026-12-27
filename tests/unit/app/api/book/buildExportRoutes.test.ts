@@ -21,10 +21,6 @@ const services = vi.hoisted(() => ({
     request: vi.fn(),
 }));
 
-vi.hoisted(() => {
-    vi.resetModules();
-});
-
 vi.mock('~/server/book/bookBuilds', () => ({
     buildInBackground: vi.fn(),
     requestBuild: services.request,
@@ -72,9 +68,6 @@ afterEach(() => {
 });
 
 afterAll(async () => {
-    vi.doUnmock('~/server/book/bookBuilds');
-    vi.doUnmock('~/server/book/Exporter');
-    vi.resetModules();
     await rm(root, { force: true, recursive: true });
 });
 

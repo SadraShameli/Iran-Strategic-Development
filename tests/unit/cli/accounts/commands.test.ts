@@ -1,13 +1,5 @@
 import { runCommand } from 'citty';
-import {
-    afterAll,
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    it,
-    vi,
-} from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import group from '~/cli/commands/accounts/group';
 import { readNewPassword } from '~/cli/readNewPassword';
@@ -23,10 +15,6 @@ const accounts = {
     list: vi.fn<AccountBook['list']>(() => Promise.resolve([])),
     remove: vi.fn<AccountBook['remove']>(() => Promise.resolve()),
 };
-
-vi.hoisted(() => {
-    vi.resetModules();
-});
 
 vi.mock('~/cli/commands/accounts/withAccounts', () => ({
     withAccounts: (work: (book: typeof accounts) => Promise<unknown>) =>
@@ -54,12 +42,6 @@ afterEach(() => {
     process.exitCode = 0;
     vi.restoreAllMocks();
     vi.clearAllMocks();
-});
-
-afterAll(() => {
-    vi.doUnmock('~/cli/commands/accounts/withAccounts');
-    vi.doUnmock('~/cli/readNewPassword');
-    vi.resetModules();
 });
 
 describe('accounts', () => {

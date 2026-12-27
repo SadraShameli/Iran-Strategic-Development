@@ -1,12 +1,4 @@
-import {
-    afterAll,
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    it,
-    vi,
-} from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { REQUESTED_ADDRESS_HEADER } from '~/lib/access/privateRoutes';
 import { Locale } from '~/lib/i18n/Locale';
@@ -23,15 +15,10 @@ vi.mock('next-intl/server', () => ({
     getLocale: () => Promise.resolve(request.locale),
 }));
 
-vi.resetModules();
 const [{ requireMember }, { getSession, SIGNED_IN }] = await Promise.all([
     import('~/server/access/requireMember'),
     import('~tests/stubs/betterAuth'),
 ]);
-
-afterAll(() => {
-    vi.resetModules();
-});
 
 async function loginAddress(): Promise<string> {
     try {

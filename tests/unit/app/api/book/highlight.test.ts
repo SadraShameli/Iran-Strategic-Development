@@ -1,12 +1,4 @@
-import {
-    afterAll,
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    it,
-    vi,
-} from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET } from '~/app/api/book/highlight/route';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
@@ -17,10 +9,6 @@ const service = vi.hoisted(() => ({
     highlight: vi.fn(),
     open: vi.fn(),
 }));
-
-vi.hoisted(() => {
-    vi.resetModules();
-});
 
 vi.mock('~/server/book/HighlightService', async (importOriginal) => {
     const original = await importOriginal<typeof HighlightModule>();
@@ -35,11 +23,6 @@ function request(params: Record<string, string>): Request {
         `http://localhost/api/book/highlight?${new URLSearchParams(params).toString()}`,
     );
 }
-
-afterAll(() => {
-    vi.doUnmock('~/server/book/HighlightService');
-    vi.resetModules();
-});
 
 describe('GET /api/book/highlight', () => {
     const previousRoot = process.env.BOOK_ROOT;
