@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { config } from 'zod';
 
 const NativeDate = Date;
 const load = createRequire(import.meta.url);
@@ -10,7 +11,7 @@ const CLOCK_WATCH = load.resolve(
 
 beforeEach(async () => {
     vi.resetModules();
-    vi.stubGlobal('__zod_globalConfig', {});
+    config({ jitless: false });
     vi.stubGlobal('Date', NativeDate);
     await import('../../scripts/program/prepare-runtime');
     Reflect.deleteProperty(load.cache, CLOCK_WATCH);
@@ -56,5 +57,5 @@ it('tells the time as before', () => {
 });
 
 it('keeps Zod from writing code that the program can only interpret', () => {
-    expect(globalThis).toHaveProperty('__zod_globalConfig.jitless', true);
+    expect(config().jitless).toBe(true);
 });

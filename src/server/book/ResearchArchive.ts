@@ -89,12 +89,12 @@ export function assertResearchChangesAllowed(
     );
 }
 
-export function assertResearchDeletionsAllowed(
+function assertResearchDeletionsAllowed(
     plan: ImportPlan,
-    canDelete: boolean,
+    canReplace: boolean,
 ): void {
     const deletions = idsOf(plan, FileChange.Delete);
-    if (canDelete || deletions.length === 0) return;
+    if (canReplace || deletions.length === 0) return;
     throw new Error(
         `This import would delete ${countOf(deletions.length, 'research document')} that the source no longer has (${shown(deletions)}). Check them with --dry-run, then run again with --yes.`,
     );

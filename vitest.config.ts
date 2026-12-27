@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
+const BOOK_BUILD_TIMEOUT_MS = 120_000;
 const UNREACHABLE_DATABASE = 'postgresql://nobody@127.0.0.1:1/nowhere';
 
 const config = defineConfig({
@@ -21,9 +22,11 @@ const config = defineConfig({
         ],
     },
     test: {
+        allowOnly: false,
         env: {
             BETTER_AUTH_URL: 'http://localhost:3000',
             DATABASE_URL: UNREACHABLE_DATABASE,
+            TZ: 'UTC',
         },
         exclude: ['**/node_modules/**', '**/.next/**'],
         projects: [
@@ -52,11 +55,14 @@ const config = defineConfig({
                     environment: 'node',
                     include: ['tests/integration/**/*.test.ts'],
                     name: 'integration',
-                    testTimeout: 120_000,
+                    testTimeout: BOOK_BUILD_TIMEOUT_MS,
                 },
             },
         ],
+        reporters: ['minimal'],
         server: { deps: { inline: ['next-intl'] } },
+        slowTestThreshold: 300,
+        testTimeout: 10_000,
     },
 });
 

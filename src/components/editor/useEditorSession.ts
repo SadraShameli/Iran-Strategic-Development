@@ -24,8 +24,8 @@ import {
 } from '~/components/editor/EditorSession';
 import { toast } from '~/components/ui/toast';
 import { useDebouncedValue } from '~/hooks/useDebouncedValue';
-import { useSnapshot, useSnapshotClient } from '~/hooks/useSnapshot';
-import { isOtherMember } from '~/lib/access/isOtherMember';
+import { useIsForOther } from '~/hooks/useIsForOther';
+import { useSnapshotClient } from '~/hooks/useSnapshot';
 
 export interface EditorSessionHandle {
     readonly changed: (doc: Text) => void;
@@ -55,8 +55,7 @@ export function useEditorSession(
 ): EditorSessionHandle {
     const { api, drafts, memberId, publishOpenText } = useEditing();
     const snapshots = useSnapshotClient();
-    const { member } = useSnapshot();
-    const isForOther = isOtherMember(memberId, member);
+    const isForOther = useIsForOther(memberId);
     const t = useTranslations('editor');
     const session = useMemo(
         () => new EditorSession(file, api, drafts),

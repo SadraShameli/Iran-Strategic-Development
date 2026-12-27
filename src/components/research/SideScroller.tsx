@@ -72,7 +72,7 @@ export function SideScroller({
         <div className={className} style={style} {...anchor}>
             <div className="relative" dir={direction}>
                 <div
-                    className="rounded-[inherit] outline-none focus-visible:ring-3 focus-visible:ring-focus data-wide:max-h-[min(40rem,80cqh)] data-wide:overflow-auto"
+                    className="rounded-[inherit] focus-visible:outline-offset-0 data-wide:max-h-[min(40rem,80cqh)] data-wide:overflow-auto"
                     data-slot="side-scroller"
                     data-wide={isWide || undefined}
                     ref={watch}

@@ -6,7 +6,6 @@
         "src/cli/accounts.ts",
         "src/cli/content.ts",
         "src/components/ui/**/*.tsx",
-        "src/server/db/migrate.ts",
         "tests/stubs/**/*.ts"
     ]
 }

@@ -82,13 +82,13 @@ describe.skipIf(!isDockerReady || pandoc === null || bsdtar === null)(
 
         const importFolder = (
             options: {
-                canDelete?: boolean;
+                canReplace?: boolean;
                 isDryRun?: boolean;
                 titles?: string;
             } = {},
         ): Promise<ImportResult> =>
             importer.run({
-                canDelete: false,
+                canReplace: false,
                 inputs: [folder],
                 isDryRun: false,
                 ...options,
@@ -156,7 +156,7 @@ describe.skipIf(!isDockerReady || pandoc === null || bsdtar === null)(
                 library().document('countries/netherlands'),
             ).resolves.not.toBeNull();
 
-            await importFolder({ canDelete: true });
+            await importFolder({ canReplace: true });
             await expect(
                 library().document('countries/netherlands'),
             ).resolves.toBeNull();
@@ -187,7 +187,7 @@ describe.skipIf(!isDockerReady || pandoc === null || bsdtar === null)(
             ]);
             const plain = path.join(folder, 'خوشه باغبان‌ها.docx');
             const withoutTitles = await importer.run({
-                canDelete: false,
+                canReplace: false,
                 inputs: [archive],
                 isDryRun: true,
             });

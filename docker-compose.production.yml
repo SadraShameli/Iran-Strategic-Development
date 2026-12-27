@@ -25,15 +25,19 @@ x-app: &app
     environment: &app-environment
         BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set a random secret of at least 32 characters}
         BETTER_AUTH_URL: https://${BOOK_HOST:?set the public host name, such as book.example.org}
-        DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?set a password of letters, digits, - and _ only}@iran-strategic-development-database:5432/iran_strategic_development
+        DATABASE_URL: postgresql://site:${SITE_DATABASE_PASSWORD:?set a password of letters and digits only}@iran-strategic-development-database:5432/iran_strategic_development
 
 services:
     migrate:
         <<: *app
         command: ['bun', 'server/migrate.js']
+        environment:
+            <<: *app-environment
+            DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?set a password of letters, digits, - and _ only}@iran-strategic-development-database:5432/iran_strategic_development
+            SITE_DATABASE_PASSWORD: ${SITE_DATABASE_PASSWORD:?set a password of letters and digits only}
         restart: 'no'
         tmpfs:
-            - /tmp
+            - /tmp:size=16m
         depends_on:
             database:
                 condition: service_healthy
@@ -46,19 +50,19 @@ services:
                 limits:
                     cpus: '0.5'
                     memory: 256M
+                    pids: 256
 
     web:
         <<: *app
         environment:
             <<: *app-environment
             CONTACT_FROM: ${CONTACT_FROM:-}
+            KEEP_ALIVE_TIMEOUT: '95000'
             RESEND_API_KEY: ${RESEND_API_KEY:-}
         tmpfs:
             - /tmp:size=160m
         volumes:
             - book_output:/data
-        expose:
-            - '3000'
         depends_on:
             migrate:
                 condition: service_completed_successfully
@@ -86,7 +90,9 @@ services:
             - traefik.http.middlewares.iran-strategic-development-pack.compress.minresponsebodybytes=1
             - traefik.http.middlewares.iran-strategic-development-plain.headers.customrequestheaders.Accept-Encoding=identity
             - traefik.http.middlewares.iran-strategic-development-headers.headers.contentSecurityPolicy=script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; script-src-attr 'none'; worker-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
-            - traefik.http.middlewares.iran-strategic-development-headers.headers.stsSeconds=86400
+            - traefik.http.middlewares.iran-strategic-development-headers.headers.stsSeconds=63072000
+            - traefik.http.middlewares.iran-strategic-development-headers.headers.stsIncludeSubdomains=true
+            - traefik.http.middlewares.iran-strategic-development-headers.headers.stsPreload=true
             - traefik.http.middlewares.iran-strategic-development-headers.headers.contentTypeNosniff=true
             - traefik.http.middlewares.iran-strategic-development-headers.headers.customFrameOptionsValue=SAMEORIGIN
             - traefik.http.middlewares.iran-strategic-development-headers.headers.referrerPolicy=strict-origin-when-cross-origin
@@ -95,15 +101,26 @@ services:
                 limits:
                     cpus: '2.0'
                     memory: 3584M
+                    pids: 256
 
     database:
         <<: *service-defaults
-        image: postgres:19.0-alpine
+        image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
+        command:
+            - postgres
+            - -c
+            - log_error_verbosity=terse
+            - -c
+            - log_min_error_statement=panic
+            - -c
+            - log_parameter_max_length=0
+            - -c
+            - log_parameter_max_length_on_error=0
         environment:
             POSTGRES_DB: iran_strategic_development
             POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set a password of letters, digits, - and _ only}
         volumes:
-            - postgres19_data:/var/lib/postgresql
+            - database:/var/lib/postgresql
         cap_drop:
             - ALL
         cap_add:
@@ -136,6 +153,7 @@ services:
                 limits:
                     cpus: '0.5'
                     memory: 256M
+                    pids: 256
 
 networks:
     backend:
@@ -146,4 +164,6 @@ networks:
 
 volumes:
     book_output:
-    postgres19_data:
+    database:
+        external: true
+        name: iran-strategic-development-postgres19

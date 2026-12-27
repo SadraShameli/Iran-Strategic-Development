@@ -331,6 +331,7 @@ describe('the editor in Persian', () => {
         expect(state?.facet(EditorView.contentAttributes)).toContainEqual({
             'aria-label': 'متن فصل',
             lang: 'fa',
+            tabindex: '0',
         });
         expect(
             container

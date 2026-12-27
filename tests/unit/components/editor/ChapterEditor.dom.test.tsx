@@ -408,13 +408,15 @@ describe('ChapterEditor', () => {
                     '[data-slot="alert-dialog-action"]',
                 ),
             );
-            await settle(10);
+            await vi.waitFor(async () => {
+                await settle();
+                expect(document.activeElement).toBe(editor().contentDOM);
+            });
 
             expect(
                 sent.find(({ url }) => url.endsWith('/restore'))?.body,
             ).toEqual({ file: FILE, revision: '1', sha256: null });
             expect(editor().state.doc.toString()).toBe(SAVED);
-            expect(document.activeElement).toBe(editor().contentDOM);
             expect(askForBook).toHaveBeenCalledOnce();
         });
 

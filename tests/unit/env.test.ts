@@ -8,10 +8,9 @@ const run = promisify(execFile);
 
 const ENV_MODULE = path.join(import.meta.dirname, '../../src/env.js');
 const PRINT_SETTINGS = `const { env } = await import(${JSON.stringify(ENV_MODULE)}); console.log(JSON.stringify(env));`;
-const LOCAL = 'http://localhost:3000';
+const LOCAL = 'http://localhost:3100';
 const SITE = 'https://book.example.org';
 const PLAIN_HTTP = SITE.replace('https:', 'http:');
-const PROCESS_TIMEOUT_MS = 30_000;
 const REFUSAL = 'Invalid environment variables';
 
 async function addressWith(settings: Record<string, string>): Promise<unknown> {
@@ -37,7 +36,7 @@ async function settingsWith(
     return JSON.parse(stdout) as Record<string, unknown>;
 }
 
-describe('the settings in production', { timeout: PROCESS_TIMEOUT_MS }, () => {
+describe('the settings in production', () => {
     it.each([SITE, LOCAL])('accept the address %s', async (address) => {
         await expect(addressWith({ BETTER_AUTH_URL: address })).resolves.toBe(
             address,
@@ -90,22 +89,12 @@ describe('the settings in production', { timeout: PROCESS_TIMEOUT_MS }, () => {
     });
 });
 
-it(
-    'needs no secret in development',
-    { timeout: PROCESS_TIMEOUT_MS },
-    async () => {
-        await expect(
-            settingsWith({ BETTER_AUTH_SECRET: '', NODE_ENV: 'development' }),
-        ).resolves.not.toHaveProperty('BETTER_AUTH_SECRET');
-    },
-);
+it('needs no secret in development', async () => {
+    await expect(
+        settingsWith({ BETTER_AUTH_SECRET: '', NODE_ENV: 'development' }),
+    ).resolves.not.toHaveProperty('BETTER_AUTH_SECRET');
+});
 
-it(
-    'falls back to this computer in development',
-    { timeout: PROCESS_TIMEOUT_MS },
-    async () => {
-        await expect(addressWith({ NODE_ENV: 'development' })).resolves.toBe(
-            LOCAL,
-        );
-    },
-);
+it('falls back to this computer in development', async () => {
+    await expect(addressWith({ NODE_ENV: 'development' })).resolves.toBe(LOCAL);
+});

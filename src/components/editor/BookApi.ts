@@ -25,6 +25,7 @@ import {
     shape,
 } from '~/lib/guards';
 import {
+    FailureKind,
     type Fetcher,
     reach,
     RequestError,
@@ -128,7 +129,6 @@ const CONFLICT = 409;
 const NOT_FOUND = 404;
 const NOT_MODIFIED = 304;
 const REFUSED = 400;
-const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const SAVE_TIMEOUT_MS = 60_000;
 const LINE_BREAK = /\r\n?/gu;
 
@@ -213,12 +213,20 @@ const isStructureAnswer = shape<StructureAnswer>({
 
 export class BookApi {
     readonly #fetch: Fetcher;
+    readonly #writeHeaders: Readonly<Record<string, string>>;
 
-    constructor(fetcher?: Fetcher, member: null | string = null) {
-        this.#fetch = (input, init) => {
-            const headers = new Headers(init?.headers);
-            if (member !== null) headers.set(MEMBER_HEADER, member);
-            return reach(input, { ...init, headers }, fetcher);
+    constructor(fetcher?: Fetcher, memberId: null | string = null) {
+        this.#fetch = async (input, init) => {
+            const response = await reach(input, init, fetcher);
+            const answered = response.headers.get(MEMBER_HEADER);
+            if (memberId === null || (answered ?? memberId) === memberId) {
+                return response;
+            }
+            throw new RequestError('another login', FailureKind.OtherMember);
+        };
+        this.#writeHeaders = {
+            'Content-Type': 'application/json',
+            ...(memberId !== null && { [MEMBER_HEADER]: memberId }),
         };
     }
 
@@ -285,7 +293,7 @@ export class BookApi {
                 : {
                       body: JSON.stringify(body),
                       cache: 'no-store',
-                      headers: JSON_HEADERS,
+                      headers: this.#writeHeaders,
                       method,
                       ...(signal && { signal }),
                   },

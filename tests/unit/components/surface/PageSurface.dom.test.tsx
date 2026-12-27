@@ -5,7 +5,8 @@ import { Activity } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mount, type Mounted } from '~tests/unit/components/dom';
 
-import { PageSurface, Surface } from '~/components/surface/PageSurface';
+import { PageSurface } from '~/components/surface/PageSurface';
+import { Surface } from '~/components/surface/Surface';
 
 const STYLES = 'src/styles';
 
@@ -52,8 +53,8 @@ describe('the page the whole document is styled for', () => {
         expect(rules).toHaveLength(2);
         for (const rule of rules) {
             expect(rule.match(/\[data-state='open'\]/gu)).toHaveLength(
-                rule.match(/:not\(\[style\*='display: none'\]\)/gu)?.length ??
-                    0,
+                rule.match(/:not\(\s*\[style\*='display: none'\]\s*\)/gu)
+                    ?.length ?? 0,
             );
         }
     });

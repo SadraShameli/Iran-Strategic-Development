@@ -18,6 +18,7 @@ import { MENU_PANEL, MENU_ROW } from '~/components/access/menuLook';
 import { signOut } from '~/components/access/signOut';
 import { ThemeChoice } from '~/components/access/ThemeChoice';
 import {
+    askedMemberId,
     askMembershipAgain,
     useMembership,
 } from '~/components/access/useMembership';
@@ -54,7 +55,9 @@ export function AccountMenu({
     const asked = useMembership(account === undefined);
     const pathname = usePathname();
     const leave = async () => {
-        const outcome = await signOut();
+        const outcome = await signOut(
+            account ? (account.member?.id ?? null) : askedMemberId(),
+        );
         if (outcome === LeaveOutcome.Stayed) toast.error(t('signOutFailed'));
         return outcome;
     };

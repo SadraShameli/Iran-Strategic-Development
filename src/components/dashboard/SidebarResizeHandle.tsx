@@ -116,7 +116,7 @@ export function SidebarResizeHandle() {
                 aria-valuemax={MAX_SIDEBAR_WIDTH}
                 aria-valuemin={MIN_SIDEBAR_WIDTH}
                 aria-valuenow={shown ?? stored}
-                className="group/handle absolute inset-y-0 inset-e-0 z-20 hidden w-1.5 cursor-col-resize touch-none items-center justify-center outline-none select-none group-data-[collapsible=icon]:hidden md:flex pointer-coarse:-inset-e-3 pointer-coarse:w-7"
+                className="group/handle absolute inset-y-0 inset-e-0 z-20 hidden w-1.5 cursor-col-resize touch-none items-center justify-center select-none group-data-[collapsible=icon]:hidden focus-visible:-outline-offset-3 md:flex pointer-coarse:-inset-e-3 pointer-coarse:w-7"
                 onDoubleClick={onDoubleClick}
                 onKeyDown={onKeyDown}
                 onLostPointerCapture={onLostPointerCapture}
@@ -129,7 +129,7 @@ export function SidebarResizeHandle() {
             >
                 <span
                     aria-hidden
-                    className="absolute inset-y-0 w-px transition-colors group-hover/handle:bg-input group-focus-visible/handle:bg-ring group-data-[resizing=true]/sidebar-wrapper:bg-ring after:absolute after:inset-x-[-1.5px] after:inset-y-0 after:transition-colors group-focus-visible/handle:after:bg-focus group-data-[resizing=true]/sidebar-wrapper:after:bg-focus"
+                    className="absolute inset-y-0 w-px transition-colors group-hover/handle:bg-input group-data-[resizing=true]/sidebar-wrapper:bg-ring after:absolute after:inset-x-[-1.5px] after:inset-y-0 after:transition-colors group-data-[resizing=true]/sidebar-wrapper:after:bg-focus"
                 />
                 <span
                     aria-hidden

@@ -15,11 +15,11 @@ import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 
 const address = vi.hoisted(() => ({ pathname: '/nope' }));
-const session = vi.hoisted(() => ({ data: null as null | object }));
+const session = vi.hoisted(() => ({ memberId: null as null | string }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => address.pathname }));
 vi.mock('~/lib/access/loginRequests', () => ({
-    hasSession: () => Promise.resolve(session.data !== null),
+    readMemberId: () => Promise.resolve(session.memberId),
 }));
 
 describe('pages for what went wrong', () => {
@@ -33,7 +33,7 @@ describe('pages for what went wrong', () => {
         view?.unmount();
         view = undefined;
         address.pathname = '/nope';
-        session.data = null;
+        session.memberId = null;
     });
 
     function ways(): (null | string)[] {
@@ -55,7 +55,7 @@ describe('pages for what went wrong', () => {
     });
 
     it('offer the workspace to a member', async () => {
-        session.data = { user: {} };
+        session.memberId = 'mina';
         view = mount(<PublicProblem hint="hint" title="title" />);
         await settle();
 

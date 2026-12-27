@@ -226,6 +226,38 @@ describe('BookApi', () => {
         ]);
     });
 
+    it('names the member of the page with every write', async () => {
+        const named: (null | string)[] = [];
+        const api = new BookApi((_input, init) => {
+            named.push(new Headers(init?.headers).get(MEMBER_HEADER));
+            return Promise.resolve(json({ sha256: NEXT_SHA }));
+        }, 'mina');
+
+        await api.save(FILE, 'متن', SHA);
+        await api.restore(FILE, '1', SHA);
+
+        expect(named).toEqual(['mina', 'mina']);
+    });
+
+    it('refuses an answer to another member', async () => {
+        const answers = ['mina', null, 'gardener'].map((member) =>
+            Response.json(
+                { sha256: SHA, text: '# باغ\n' },
+                { headers: member === null ? {} : { [MEMBER_HEADER]: member } },
+            ),
+        );
+        const api = new BookApi(
+            () => Promise.resolve(answers.shift() ?? Response.error()),
+            'mina',
+        );
+
+        await expect(api.read(FILE)).resolves.not.toBeNull();
+        await expect(api.read(FILE)).resolves.not.toBeNull();
+        await expect(api.read(FILE)).rejects.toMatchObject({
+            kind: FailureKind.OtherMember,
+        });
+    });
+
     it('sends every change as JSON, the only kind the server accepts', async () => {
         const types: (null | string)[] = [];
         const api = new BookApi(async (_input, init) => {
@@ -380,29 +412,6 @@ describe('BookApi', () => {
 
         await expect(api.files()).rejects.toMatchObject({ kind });
     });
-
-    it.each([null, 'mina'])(
-        'says with every request that %s opened the page',
-        async (member) => {
-            const sent: Headers[] = [];
-            const api = new BookApi((_url, init) => {
-                sent.push(new Headers(init?.headers));
-                return Promise.resolve(json({ sha256: SHA, text: '# سبزی' }));
-            }, member);
-
-            await api.read(FILE, { sha256: SHA, text: '# سبزی' });
-            await api.save(FILE, '# سبزی', SHA);
-            await api.restore(FILE, '1', SHA);
-
-            expect(sent.map((headers) => headers.get(MEMBER_HEADER))).toEqual([
-                member,
-                member,
-                member,
-            ]);
-            expect(sent[0]?.get('if-none-match')).toBe(`"${SHA}"`);
-            expect(sent[1]?.get('content-type')).toBe('application/json');
-        },
-    );
 
     it('tells an unreachable server from a cancelled request', async () => {
         const unreachable = new BookApi(() =>

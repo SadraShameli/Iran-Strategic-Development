@@ -1,9 +1,13 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
+import { OPENINGS } from './openings';
 import { expect, test } from './support';
 
 test.use({
-    launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
+    launchOptions: {
+        args: ['--disable-smooth-scrolling'],
+        ignoreDefaultArgs: ['--hide-scrollbars'],
+    },
     viewport: { height: 700, width: 1280 },
 });
 
@@ -25,6 +29,34 @@ function barOf(page: Page) {
         isShown: getComputedStyle(document.body).overflowY === 'visible',
         room: innerWidth - document.documentElement.clientWidth,
     }));
+}
+
+function isMoving(element: Locator): Promise<boolean> {
+    return element.evaluate((shown) =>
+        shown.getAnimations().some(({ playState }) => playState === 'running'),
+    );
+}
+
+async function turnWheel(page: Page): Promise<void> {
+    const turned = page.evaluate(
+        () =>
+            new Promise<void>((resolve) => {
+                const afterDrawing = () => {
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            resolve();
+                        });
+                    });
+                };
+                addEventListener('wheel', afterDrawing, {
+                    capture: true,
+                    once: true,
+                    passive: true,
+                });
+            }),
+    );
+    await page.mouse.wheel(0, 600);
+    await turned;
 }
 
 for (const address of ['/dashboard', '/en/dashboard']) {
@@ -53,89 +85,6 @@ for (const address of ['/dashboard', '/en/dashboard']) {
     });
 }
 
-interface Opening {
-    readonly holdsPage: boolean;
-    readonly open: (page: Page) => Promise<void>;
-    readonly window: string;
-}
-
-const OPENINGS: readonly (readonly [string, Opening])[] = [
-    [
-        'a list of choices',
-        {
-            holdsPage: true,
-            open: (page) =>
-                page.locator('main [role="combobox"]').first().click(),
-            window: '[data-slot="select-content"]',
-        },
-    ],
-    [
-        'a menu',
-        {
-            holdsPage: false,
-            open: (page) =>
-                page.locator('[data-sidebar="footer"] button').first().click(),
-            window: '[data-slot="dropdown-menu-content"]',
-        },
-    ],
-    [
-        'a note at a button',
-        {
-            holdsPage: false,
-            open: (page) => page.locator('header button[data-tone]').click(),
-            window: '[data-slot="popover-content"]',
-        },
-    ],
-    [
-        'the search window',
-        {
-            holdsPage: true,
-            open: (page) => page.keyboard.press('ControlOrMeta+k'),
-            window: '[data-slot="dialog-content"]',
-        },
-    ],
-    [
-        'a window with nothing to scroll',
-        {
-            holdsPage: true,
-            open: (page) =>
-                page.getByRole('button', { exact: true, name: 'Add' }).click(),
-            window: '[data-slot="dialog-content"]',
-        },
-    ],
-    [
-        'a question',
-        {
-            holdsPage: true,
-            open: async (page) => {
-                const row = page.locator('[data-outline-key^="chapter-"]');
-                await row.first().hover();
-                await row
-                    .first()
-                    .getByRole('button', { name: /^More actions for/u })
-                    .click();
-                await page
-                    .getByRole('menuitem', { name: 'Take out of the book…' })
-                    .click();
-            },
-            window: '[data-slot="alert-dialog-content"]',
-        },
-    ],
-    [
-        'the sidebar of a phone',
-        {
-            holdsPage: true,
-            open: async (page) => {
-                await page.setViewportSize({ height: 700, width: 600 });
-                await page
-                    .getByRole('button', { name: 'Show or hide the sidebar' })
-                    .click();
-            },
-            window: '[data-slot="sheet-content"], [data-mobile="true"]',
-        },
-    ],
-];
-
 for (const [name, { holdsPage, open, window }] of OPENINGS) {
     test(`the page behind ${name} stays where it is`, async ({ page }) => {
         await page.goto('/en/dashboard');
@@ -145,7 +94,7 @@ for (const [name, { holdsPage, open, window }] of OPENINGS) {
         await open(page);
         const opened = page.locator(window).last();
         await expect(opened).toBeVisible();
-        await page.waitForTimeout(300);
+        await expect.poll(() => isMoving(opened)).toBe(false);
         const bar = await barOf(page);
         expect(bar.isShown).toBe(true);
         expect(bar.room).toBeGreaterThan(0);
@@ -160,12 +109,11 @@ for (const [name, { holdsPage, open, window }] of OPENINGS) {
         const box = await opened.boundingBox();
         if (!box) throw new Error(`${name} is not shown`);
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-        await page.mouse.wheel(0, 600);
+        await turnWheel(page);
         if (holdsPage) {
             await page.mouse.move(590, 690);
-            await page.mouse.wheel(0, 600);
+            await turnWheel(page);
         }
-        await page.waitForTimeout(300);
 
         expect(await page.evaluate(() => scrollY)).toBe(0);
     });

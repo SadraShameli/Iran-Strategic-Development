@@ -65,7 +65,6 @@ export function AppSidebar({
                             tooltip={site('name')}
                         >
                             <Link
-                                aria-label={site('name')}
                                 href={DashboardRoute.Overview}
                                 onClick={closeDrawer}
                             >

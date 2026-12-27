@@ -1,17 +1,36 @@
+import { MEMBER_HEADER } from '~/lib/book/snapshot';
+import { isText, orNull, shape } from '~/lib/guards';
 import { reach, RequestError } from '~/lib/request/requestFailure';
 
-const LOGIN_API = '/api/auth';
-
-export async function endSession(): Promise<void> {
-    expectOk(await post('sign-out', {}));
+interface Session {
+    readonly user: { readonly id: string };
 }
 
-export async function hasSession(): Promise<boolean> {
+const LOGIN_API = '/api/auth';
+const isSession = orNull(
+    shape<Session>({ user: shape<Session['user']>({ id: isText }) }),
+);
+
+export async function endSession(memberId: null | string): Promise<void> {
+    expectOk(
+        await post(
+            'sign-out',
+            {},
+            memberId === null ? {} : { [MEMBER_HEADER]: memberId },
+        ),
+    );
+}
+
+export async function readMemberId(): Promise<null | string> {
     const response = await reach(`${LOGIN_API}/get-session`, {
         cache: 'no-store',
     });
     expectOk(response);
-    return (await response.json()) !== null;
+    const session: unknown = await response.json();
+    if (!isSession(session)) {
+        throw RequestError.answered(response.status, 'unexpected answer');
+    }
+    return session?.user.id ?? null;
 }
 
 export function signIn(email: string, password: string): Promise<Response> {
@@ -22,10 +41,14 @@ function expectOk({ ok, status }: Response): void {
     if (!ok) throw RequestError.answered(status);
 }
 
-function post(path: string, body: object): Promise<Response> {
+function post(
+    path: string,
+    body: object,
+    headers: Readonly<Record<string, string>> = {},
+): Promise<Response> {
     return reach(`${LOGIN_API}/${path}`, {
         body: JSON.stringify(body),
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...headers },
         method: 'POST',
     });
 }

@@ -60,8 +60,10 @@ export function EditingProvider({
     children: ReactNode;
     memberId?: null | string;
 }>) {
-    const [ownApi] = useState(() => new BookApi(undefined, memberId));
-    const api = givenApi ?? ownApi;
+    const api = useMemo(
+        () => givenApi ?? new BookApi(undefined, memberId),
+        [givenApi, memberId],
+    );
     const [drafts] = useState(() => EditorDrafts.browser(memberId));
     const [openedTitle, setOpenedTitle] = useState<null | string>(null);
     const [changedEntry, setChangedEntry] = useState<null | string>(null);

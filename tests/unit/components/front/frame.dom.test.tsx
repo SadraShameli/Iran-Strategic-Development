@@ -24,9 +24,9 @@ import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
 const address = vi.hoisted(() => ({ pathname: '/' }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => address.pathname }));
-const session = vi.hoisted(() => ({ data: null as null | object }));
+const session = vi.hoisted(() => ({ memberId: null as null | string }));
 vi.mock('~/lib/access/loginRequests', () => ({
-    hasSession: () => Promise.resolve(session.data !== null),
+    readMemberId: () => Promise.resolve(session.memberId),
 }));
 
 const LAST_WORD_TIED = /\u{A0}\S+$/u;
@@ -50,7 +50,7 @@ describe('the frame of the public pages', () => {
         view = undefined;
         story.current = null;
         address.pathname = '/';
-        session.data = null;
+        session.memberId = null;
         document.body.replaceChildren();
     });
 
@@ -365,7 +365,7 @@ describe('the frame of the public pages', () => {
         });
 
         it('offers the workspace to a member', async () => {
-            session.data = { user: {} };
+            session.memberId = 'mina';
             view = mount(<FrontFooter />);
             await settle();
 

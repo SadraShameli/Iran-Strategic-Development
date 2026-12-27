@@ -403,9 +403,7 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
                 words={isBookOrder ? null : words}
             />
             <ConflictDialog
-                conflict={
-                    isHistoryOpen || isForOther ? null : session.conflict
-                }
+                conflict={isHistoryOpen || isForOther ? null : session.conflict}
                 failure={state.error}
                 isBookOrder={isBookOrder}
                 isBusy={state.save === SaveState.Saving}

@@ -25,6 +25,7 @@ export const env = createEnv({
         DATABASE_URL: process.env.DATABASE_URL,
         NODE_ENV: process.env.NODE_ENV,
         RESEND_API_KEY: process.env.RESEND_API_KEY,
+        SITE_DATABASE_PASSWORD: process.env.SITE_DATABASE_PASSWORD,
     },
     server: {
         BETTER_AUTH_SECRET:
@@ -34,13 +35,20 @@ export const env = createEnv({
         BETTER_AUTH_URL:
             process.env.NODE_ENV === 'production'
                 ? publicAddress
-                : z.url().default('http://localhost:3000'),
+                : z.url().default('http://localhost:3100'),
         CONTACT_FROM: z.string().optional(),
         DATABASE_URL: z.url(),
         NODE_ENV: z
             .enum(['development', 'test', 'production'])
             .default('development'),
         RESEND_API_KEY: z.string().optional(),
+        SITE_DATABASE_PASSWORD: z
+            .string()
+            .regex(
+                /^[\da-z]{32,}$/iu,
+                'Use letters and digits only, 32 or more',
+            )
+            .optional(),
     },
     skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 });

@@ -35,7 +35,6 @@ const FIRST_SERVER_ERROR = 500;
 const KIND_BY_STATUS: ReadonlyMap<number, FailureKind> = new Map([
     [401, FailureKind.SignedOut],
     [408, FailureKind.Broken],
-    [412, FailureKind.OtherMember],
     [413, FailureKind.TooLong],
     [429, FailureKind.Broken],
 ]);

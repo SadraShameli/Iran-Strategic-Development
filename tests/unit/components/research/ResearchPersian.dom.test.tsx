@@ -1,6 +1,12 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import { CopyCitationButton } from '~/components/research/CopyCitationButton';
 import { ListPlace } from '~/components/research/ResearchDocuments';
@@ -140,16 +146,15 @@ describe('the research library in Persian', () => {
                 />,
                 locale,
             );
-            await act(async () => {
-                await Promise.resolve();
+            await vi.waitFor(async () => {
+                await settle();
+                expect(
+                    document
+                        .querySelector('h4')
+                        ?.closest('[dir]')
+                        ?.getAttribute('dir'),
+                ).toBe('rtl');
             });
-
-            expect(
-                document
-                    .querySelector('h4')
-                    ?.closest('[dir]')
-                    ?.getAttribute('dir'),
-            ).toBe('rtl');
         },
     );
 });

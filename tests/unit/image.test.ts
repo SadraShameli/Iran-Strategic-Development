@@ -30,3 +30,36 @@ describe('the image of the site', () => {
         );
     });
 });
+
+describe('the service on the server', () => {
+    let service = '';
+
+    beforeAll(async () => {
+        service = await readFile(
+            path.join(process.cwd(), 'docker-compose.production.yml'),
+            'utf8',
+        );
+    });
+
+    it('keeps the book in a volume that no deploy can remove', () => {
+        expect(service).toMatch(
+            /^ {4}database:\n {8}external: true\n {8}name: iran-strategic-development-postgres19$/mu,
+        );
+    });
+
+    it('lets only the migration in as the owner of the database', () => {
+        expect(service.match(/postgresql:\/\/postgres:/gu)).toHaveLength(1);
+        expect(service).toContain('postgresql://site:');
+    });
+
+    it('writes nothing a person typed into the log of the database', () => {
+        for (const setting of [
+            'log_min_error_statement=panic',
+            'log_error_verbosity=terse',
+            'log_parameter_max_length=0',
+            'log_parameter_max_length_on_error=0',
+        ]) {
+            expect(service).toContain(`- ${setting}`);
+        }
+    });
+});

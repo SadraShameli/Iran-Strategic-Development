@@ -3,7 +3,8 @@ import '~/styles/front.css';
 import type { ReactNode } from 'react';
 
 import { StoryProvider } from '~/components/front/StoryProvider';
-import { PageSurface, Surface } from '~/components/surface/PageSurface';
+import { PageSurface } from '~/components/surface/PageSurface';
+import { Surface } from '~/components/surface/Surface';
 
 export default function FrontLayout({
     children,

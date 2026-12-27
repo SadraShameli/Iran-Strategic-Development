@@ -53,6 +53,7 @@ export const dutchEditorMessages: Translated<typeof editorMessages> = {
             '{added, plural, one {{addedLines} regel toegevoegd} other {{addedLines} regels toegevoegd}}, {removed, plural, other {{removedLines} verwijderd}}',
         hidden: '{count, plural, one {{lines} ongewijzigde regel} other {{lines} ongewijzigde regels}}',
         inline: 'In één kolom',
+        label: 'Verschillen',
         layout: 'Weergave',
         onlyEmpty: 'Alleen lege regels gewijzigd',
         removed:

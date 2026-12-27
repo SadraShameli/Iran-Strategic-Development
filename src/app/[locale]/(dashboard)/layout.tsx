@@ -22,7 +22,8 @@ import {
     SearchPaletteProvider,
 } from '~/components/search/SearchPalette';
 import { SnapshotProvider } from '~/components/snapshot/SnapshotProvider';
-import { PageSurface, Surface } from '~/components/surface/PageSurface';
+import { PageSurface } from '~/components/surface/PageSurface';
+import { Surface } from '~/components/surface/Surface';
 import { SidebarInset, SidebarProvider } from '~/components/ui/sidebar';
 import { FRAME_TEXTS, pickTexts } from '~/lib/i18n/textGroups';
 import { Access } from '~/server/access/member';
@@ -50,10 +51,7 @@ export default async function DashboardLayout({
     return (
         <NextIntlClientProvider messages={pickTexts(messages, FRAME_TEXTS)}>
             <PageSurface surface={Surface.Workspace} />
-            <EditingProvider
-                key={member?.id}
-                memberId={member?.id ?? null}
-            >
+            <EditingProvider key={member?.id} memberId={member?.id ?? null}>
                 <SnapshotProvider>
                     <EndedLoginGuard memberId={member?.id ?? null} />
                     <StructureDialogsProvider>

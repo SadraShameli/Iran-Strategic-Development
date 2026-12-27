@@ -18,9 +18,7 @@ import { MEMBER_HEADER } from '~/lib/book/snapshot';
 const API = path.join(process.cwd(), 'src', 'app', 'api');
 const OPEN = new Set(['auth/[...all]/route.ts', 'contact/route.ts']);
 const METHODS = new Set(['DELETE', 'GET', 'HEAD', 'PATCH', 'POST', 'PUT']);
-const OTHER_MEMBER = 412;
 const UNAUTHORIZED = 401;
-const IMPORT_TIMEOUT_MS = 60_000;
 const URL_ON_SITE = 'https://book.example/api';
 
 type Handler = (request: Request, context: unknown) => Promise<Response>;
@@ -57,8 +55,14 @@ describe('memberOnlyAs', () => {
 
     async function authorFor(mode: string): Promise<string> {
         vi.stubEnv('NODE_ENV', mode);
-        const response = await nameAuthor(new Request(URL_ON_SITE));
+        const response = await nameAuthor(requestOf('reader'));
         return response.text();
+    }
+
+    function requestOf(memberId: null | string): Request {
+        return new Request(URL_ON_SITE, {
+            headers: memberId === null ? {} : { [MEMBER_HEADER]: memberId },
+        });
     }
 
     afterEach(() => {
@@ -77,6 +81,28 @@ describe('memberOnlyAs', () => {
         );
     });
 
+    it.each([
+        ['of somebody else', 'gardener'],
+        ['that names nobody', null],
+    ])('writes nothing from a page %s', async (_, memberId) => {
+        vi.stubEnv('NODE_ENV', 'production');
+        const handler = vi.fn(() => new Response('saved'));
+
+        const response = await memberOnlyAs(handler)(requestOf(memberId));
+
+        expect(response.status).toBe(UNAUTHORIZED);
+        expect(response.headers.get('cache-control')).toBe('no-store');
+        expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('needs no name of a member on this computer in development', async () => {
+        vi.stubEnv('NODE_ENV', 'development');
+
+        const response = await nameAuthor(requestOf(null));
+
+        await expect(response.text()).resolves.toBe('local');
+    });
+
     it('never calls the handler for a visitor who is not signed in', async () => {
         vi.stubEnv('NODE_ENV', 'production');
         getSession.mockResolvedValue(null);
@@ -87,51 +113,6 @@ describe('memberOnlyAs', () => {
         expect(response.status).toBe(UNAUTHORIZED);
         expect(response.headers.get('cache-control')).toBe('no-store');
         expect(handler).not.toHaveBeenCalled();
-    });
-});
-
-describe('a page that was opened by one member', () => {
-    const write = vi.fn(() => new Response('saved'));
-
-    async function send(opener?: string): Promise<Response> {
-        return memberOnlyAs(write)(
-            new Request(URL_ON_SITE, {
-                headers:
-                    opener === undefined ? {} : { [MEMBER_HEADER]: opener },
-            }),
-        );
-    }
-
-    beforeEach(() => {
-        vi.stubEnv('NODE_ENV', 'production');
-        write.mockClear();
-    });
-
-    afterEach(() => {
-        vi.unstubAllEnvs();
-    });
-
-    it('writes nothing in the name of another', async () => {
-        const response = await send('mina');
-
-        expect(response.status).toBe(OTHER_MEMBER);
-        expect(response.headers.get('cache-control')).toBe('no-store');
-        expect(write).not.toHaveBeenCalled();
-    });
-
-    it.each([
-        ['in the name of that member', SIGNED_IN.user.id],
-        ['when it does not say who opened it', undefined],
-    ])('writes %s', async (_, opener) => {
-        const response = await send(opener);
-
-        expect(await response.text()).toBe('saved');
-    });
-
-    it('writes in the local preview, which has no members', async () => {
-        vi.stubEnv('NODE_ENV', 'development');
-
-        expect(await (await send('mina')).text()).toBe('saved');
     });
 });
 
@@ -151,26 +132,22 @@ describe('every private API route', () => {
         vi.unstubAllEnvs();
     });
 
-    it(
-        'refuses a visitor who is not signed in',
-        async () => {
-            getSession.mockResolvedValue(null);
-            const handlers = await privateHandlers();
-            expect(handlers.length).toBeGreaterThan(15);
-            const answers = await Promise.all(
-                handlers.map(async ({ handler, name }) => {
-                    const response = await handler(new Request(URL_ON_SITE), {
-                        params: Promise.resolve({ version: 'a'.repeat(64) }),
-                    });
-                    return `${name}: ${String(response.status)}`;
-                }),
-            );
-            expect(answers).toEqual(
-                handlers.map(({ name }) => `${name}: ${String(UNAUTHORIZED)}`),
-            );
-        },
-        IMPORT_TIMEOUT_MS,
-    );
+    it('refuses a visitor who is not signed in', async () => {
+        getSession.mockResolvedValue(null);
+        const handlers = await privateHandlers();
+        expect(handlers.length).toBeGreaterThan(15);
+        const answers = await Promise.all(
+            handlers.map(async ({ handler, name }) => {
+                const response = await handler(new Request(URL_ON_SITE), {
+                    params: Promise.resolve({ version: 'a'.repeat(64) }),
+                });
+                return `${name}: ${String(response.status)}`;
+            }),
+        );
+        expect(answers).toEqual(
+            handlers.map(({ name }) => `${name}: ${String(UNAUTHORIZED)}`),
+        );
+    });
 
     it('is every route, except the login and the contact form', async () => {
         const files = await readdir(API, { recursive: true });

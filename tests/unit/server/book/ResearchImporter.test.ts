@@ -128,7 +128,7 @@ function request(
     options: Partial<Omit<ImportRequest, 'inputs'>> = {},
 ): ImportRequest {
     return {
-        canDelete: false,
+        canReplace: false,
         inputs,
         isDryRun: false,
         ...options,
@@ -237,7 +237,7 @@ describe('ResearchImporter', () => {
         const archive = new MemoryArchive(STALE);
 
         await expect(
-            importer({ archive }).run(request([empty], { canDelete: true })),
+            importer({ archive }).run(request([empty], { canReplace: true })),
         ).rejects.toThrow(/No \.docx files found/u);
         expect(archive.writes).toBe(0);
     });
@@ -285,7 +285,7 @@ describe('ResearchImporter', () => {
         );
         expect(archive.writes).toBe(0);
 
-        await importer({ archive }).run(request([input], { canDelete: true }));
+        await importer({ archive }).run(request([input], { canReplace: true }));
         expect(archive.records.keys().toArray()).toEqual(['rc/p16-rc01']);
     });
 

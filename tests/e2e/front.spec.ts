@@ -1,13 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { MEMBER } from './sampleSite';
-import { expect, readSnapshot, test } from './support';
+import { expect, test, VISITOR } from './support';
 
 const LIGHT = 230;
 const DARK = 40;
 const CONTACT_API = '**/api/contact';
 
-test.use({ viewport: { height: 900, width: 1440 } });
+test.use({ storageState: VISITOR, viewport: { height: 900, width: 1440 } });
 
 async function backdropBrightness(page: Page): Promise<null | number> {
     return page.locator('canvas.front-canvas').evaluate(
@@ -207,10 +207,9 @@ for (const [name, viewport] of [
 }
 
 test('the front page counts the plan of the book in the database', async ({
+    book,
     page,
-    request,
 }) => {
-    const book = await readSnapshot(request);
     await page.goto('/en');
     const written = book.chapters.filter(({ planned }) => !planned);
     const numbers = page.locator('[data-slot="card"]');

@@ -50,7 +50,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const MEMBER: DashboardAccount = {
-    member: { email: 'mina@example.org', name: 'مینا باغبان' },
+    member: { email: 'mina@example.org', id: 'mina', name: 'مینا باغبان' },
 };
 
 interface Shell {
@@ -204,7 +204,7 @@ describe('the dashboard shell', () => {
             const site = textIn(locale, 'common.site');
             view = await render({ locale });
             const brand = view.container.querySelector(
-                `:scope [data-sidebar="header"] a[aria-label="${CSS.escape(site('name'))}"]`,
+                ':scope [data-sidebar="header"] a',
             );
 
             expect(brand?.getAttribute('href')).toBe('/dashboard');
@@ -320,7 +320,13 @@ describe('the dashboard shell', () => {
 
         it('shows an account without a name by its email, once', async () => {
             view = await render({
-                account: { member: { email: 'mina@example.org', name: ' ' } },
+                account: {
+                    member: {
+                        email: 'mina@example.org',
+                        id: 'mina',
+                        name: ' ',
+                    },
+                },
             });
 
             expect(
@@ -341,10 +347,12 @@ describe('the dashboard shell', () => {
 
             expect(sidebar(view)?.dataset.collapsible).toBe('icon');
             expect(
-                view.container.querySelector(
-                    ':scope [data-sidebar="header"] button[aria-label="Search the book"]',
+                textOf(
+                    view.container.querySelector(
+                        ':scope [data-sidebar="header"] button',
+                    ),
                 ),
-            ).not.toBeNull();
+            ).toContain('Search the book');
             const overview = view.container.querySelector<HTMLElement>(
                 ':scope [data-slot="sidebar-pages"] [aria-current="page"]',
             );

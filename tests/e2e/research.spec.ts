@@ -4,11 +4,11 @@ import { LONG_RESEARCH_IDS } from '~tests/stubs/sampleBook';
 import { readingLine } from '~/lib/scroll/readingLine';
 
 import { SAMPLE_DOCUMENTS } from './sampleArchive';
-import { expect, test } from './support';
+import { expect, test, untilStill } from './support';
 
 const [LARGEST] = LONG_RESEARCH_IDS;
-const FIRST_RENDER = 'research:first-render';
-const RENDER_BUDGET_MS = 1000;
+const FIRST_HEADING = 'first-heading-drawn';
+const DRAWING_BUDGET_MS = 1000;
 const CITED_SECTIONS = [
     { line: 17, section: '۲. باران و زهکشی' },
     { line: 25, section: '۳. دوچرخه‌ای پر از گل' },
@@ -19,23 +19,6 @@ function documentTitle(page: Page) {
         .getByRole('region', { name: 'Document' })
         .getByRole('heading', { level: 2 })
         .first();
-}
-
-async function firstRenderMs(page: Page): Promise<number> {
-    await expect
-        .poll(() =>
-            page.evaluate(
-                (name) => globalThis.performance.getEntriesByName(name).length,
-                FIRST_RENDER,
-            ),
-        )
-        .toBeGreaterThan(0);
-    return page.evaluate(
-        (name) =>
-            globalThis.performance.getEntriesByName(name).at(-1)?.duration ??
-            -1,
-        FIRST_RENDER,
-    );
 }
 
 async function headingsNow(page: Page) {
@@ -66,6 +49,43 @@ async function headingsNow(page: Page) {
     return { marked, read: read?.text };
 }
 
+async function markFirstHeading(page: Page): Promise<void> {
+    await page.addInitScript((mark) => {
+        const isShown = () =>
+            document.querySelector(
+                '[data-slot="research-scroll"] :is(h3, h4)',
+            ) !== null;
+        new MutationObserver((_, observer) => {
+            if (!isShown()) return;
+            observer.disconnect();
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    performance.mark(mark);
+                });
+            });
+        }).observe(document, { childList: true, subtree: true });
+    }, FIRST_HEADING);
+}
+
+async function msFromAnswerToHeading(page: Page): Promise<number> {
+    const marks = () =>
+        page.evaluate(
+            (mark) => performance.getEntriesByName(mark).length,
+            FIRST_HEADING,
+        );
+    await expect.poll(marks, { timeout: 30_000 }).toBe(1);
+    return page.evaluate((mark) => {
+        const [heading] = performance.getEntriesByName(mark);
+        const answer = performance
+            .getEntriesByType('resource')
+            .find(({ name }) => name.includes('/api/research/document?'));
+        if (!(answer instanceof PerformanceResourceTiming) || !heading) {
+            throw new Error('The text did not come from the server.');
+        }
+        return heading.startTime - answer.responseEnd;
+    }, FIRST_HEADING);
+}
+
 function reader(page: Page) {
     return page.locator('[data-slot="research-scroll"]');
 }
@@ -92,22 +112,20 @@ test.describe('research browser', () => {
         await expect(reader(page).locator('p').first()).toBeVisible();
     });
 
-    test('renders the largest document within the budget and keeps far sections lazy', async ({
+    test('draws the largest document within the budget and keeps far sections lazy', async ({
         page,
     }) => {
+        await markFirstHeading(page);
         await page.goto(`/en/research?doc=${LARGEST}`);
-        await expect(reader(page).locator('h3, h4').first()).toBeVisible({
-            timeout: 30_000,
-        });
 
-        const duration = await firstRenderMs(page);
+        const duration = await msFromAnswerToHeading(page);
         test.info().annotations.push({
             description: `${duration.toFixed(1)} ms`,
-            type: `first render of ${LARGEST}`,
+            type: `from the answer to the first heading of ${LARGEST}`,
         });
 
         expect(duration).toBeGreaterThan(0);
-        expect(duration).toBeLessThan(RENDER_BUDGET_MS);
+        expect(duration).toBeLessThan(DRAWING_BUDGET_MS);
         await expect(
             reader(page).locator('section[aria-busy="true"]').first(),
         ).toBeAttached();
@@ -240,7 +258,7 @@ test.describe('research browser', () => {
         await page.goto(`/en/research?doc=${LARGEST}&line=${String(middle)}`);
         const target = reader(page).locator('[data-opened]').first();
         await expect(target).toBeVisible({ timeout: 30_000 });
-        await page.waitForTimeout(1000);
+        await untilStill(reader(page));
 
         await expect(target).toBeInViewport();
     });

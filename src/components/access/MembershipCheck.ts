@@ -1,4 +1,4 @@
-import { hasSession } from '~/lib/access/loginRequests';
+import { readMemberId } from '~/lib/access/loginRequests';
 
 export enum Membership {
     Member = 'member',
@@ -6,25 +6,31 @@ export enum Membership {
     Visitor = 'visitor',
 }
 
+interface Answer {
+    readonly memberId: null | string;
+    readonly membership: Membership;
+}
+
+const UNKNOWN: Answer = { memberId: null, membership: Membership.Unknown };
 const FIRST_PAUSE_MS = 2000;
 const LONGEST_PAUSE_MS = 60_000;
 
 export class MembershipCheck {
-    #answer = Membership.Unknown;
+    #answer = UNKNOWN;
     #isAsking = false;
     readonly #listeners = new Set<() => void>();
     #pause = FIRST_PAUSE_MS;
     #timer: ReturnType<typeof setTimeout> | undefined;
 
     readonly ask = async (): Promise<void> => {
-        const isKnown = this.#answer !== Membership.Unknown;
+        const isKnown = this.#answer !== UNKNOWN;
         if (isKnown || this.#isAsking || this.#listeners.size === 0) return;
         clearTimeout(this.#timer);
         this.#isAsking = true;
         const answer = await askMembership();
         this.#isAsking = false;
         if (this.#listeners.size === 0) return;
-        if (answer === Membership.Unknown) {
+        if (answer === UNKNOWN) {
             this.#askLater();
             return;
         }
@@ -50,19 +56,28 @@ export class MembershipCheck {
 
     #forget(): void {
         clearTimeout(this.#timer);
-        this.#answer = Membership.Unknown;
+        this.#answer = UNKNOWN;
         this.#pause = FIRST_PAUSE_MS;
     }
 
     get current(): Membership {
-        return this.#answer;
+        return this.#answer.membership;
+    }
+
+    get memberId(): null | string {
+        return this.#answer.memberId;
     }
 }
 
-async function askMembership(): Promise<Membership> {
+async function askMembership(): Promise<Answer> {
     try {
-        return (await hasSession()) ? Membership.Member : Membership.Visitor;
+        const memberId = await readMemberId();
+        return {
+            memberId,
+            membership:
+                memberId === null ? Membership.Visitor : Membership.Member,
+        };
     } catch {
-        return Membership.Unknown;
+        return UNKNOWN;
     }
 }

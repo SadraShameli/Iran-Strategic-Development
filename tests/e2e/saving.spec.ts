@@ -4,6 +4,7 @@ import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { type BookSnapshot, BuildState } from '~/lib/book/snapshot';
 import { isolated } from '~/lib/i18n/bidi';
 
+import { MEMBER } from './sampleSite';
 import {
     editHref,
     expect,
@@ -214,7 +215,7 @@ test('the history compares an earlier version and brings it back', async ({
         .getByRole('list', { name: 'Versions' })
         .getByRole('listitem');
     await expect(versions.first()).toContainText('Saved');
-    await expect(versions.first()).toContainText('writer unknown');
+    await expect(versions.first()).toContainText(MEMBER.name);
     await expect(versions.last()).toContainText('Original text');
     await versions.last().getByRole('button').click();
 
