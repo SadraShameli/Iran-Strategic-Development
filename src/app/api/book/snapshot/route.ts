@@ -8,7 +8,7 @@ import { ContentStore } from '~/server/book/ContentStore';
 
 export const dynamic = 'force-dynamic';
 
-const NO_STORE = 'no-store';
+const KEPT_BUT_RECHECKED = 'private, no-cache';
 
 export const GET = memberOnly(handleGet);
 export const HEAD = memberOnly(handleHead);
@@ -29,9 +29,7 @@ async function respond(request: Request, hasBody: boolean): Promise<Response> {
             new ContentStore().shaOf(MANIFEST_FILE),
         ]);
         response.headers.set(BUILDING_HEADER, String(isBookBuilding()));
-        if (storedOrder !== null) {
-            response.headers.set(ORDER_HEADER, storedOrder);
-        }
+        response.headers.set(ORDER_HEADER, storedOrder ?? '');
         return response;
     } catch (error) {
         return failure(error);
@@ -51,7 +49,7 @@ async function snapshotResponse(
             { hasBody },
         );
     }
-    const headers = { 'Cache-Control': NO_STORE, ETag: raw.etag };
+    const headers = { 'Cache-Control': KEPT_BUT_RECHECKED, ETag: raw.etag };
     if (isEtagMatch(request, raw.etag)) {
         return new Response(null, { headers, status: 304 });
     }

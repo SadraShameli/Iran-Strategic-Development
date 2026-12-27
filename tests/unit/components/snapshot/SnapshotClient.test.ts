@@ -12,6 +12,7 @@ import { sampleSnapshot, VERSION_B } from '../fixtures';
 
 const URL = '/api/book/snapshot';
 const INTERVAL = 1000;
+const ETAG = '"v1"';
 
 class FakeVisibility implements VisibilitySource {
     #isHidden = false;
@@ -32,10 +33,6 @@ class FakeVisibility implements VisibilitySource {
     }
 }
 
-function headerOf(call: Parameters<typeof fetch>, name: string): null | string {
-    return new Headers(call[1]?.headers).get(name);
-}
-
 function json(body: unknown, etag: string): Response {
     return Response.json(body, {
         headers: { 'content-type': 'application/json', etag },
@@ -43,27 +40,22 @@ function json(body: unknown, etag: string): Response {
     });
 }
 
-function orderAnswer(
-    server: { readonly shown: string; readonly stored: string },
-    init: RequestInit | undefined,
-): Response {
-    const etag = `"${server.shown}"`;
-    const headers = { etag, [ORDER_HEADER]: server.stored };
-    return new Headers(init?.headers).get('if-none-match') === etag
-        ? new Response(null, { headers, status: 304 })
-        : Response.json(sampleSnapshot({ manifestSha: server.shown }), {
-              headers,
-          });
+function orderAnswer(server: {
+    readonly shown: string;
+    readonly stored: string;
+}): Response {
+    return Response.json(sampleSnapshot({ manifestSha: server.shown }), {
+        headers: { etag: `"${server.shown}"`, [ORDER_HEADER]: server.stored },
+    });
 }
 
 function status(code: number): Response {
     return new Response(null, { status: code });
 }
 
-function unchanged(isBuilding: boolean): Response {
-    return new Response(null, {
-        headers: { [BUILDING_HEADER]: String(isBuilding) },
-        status: 304,
+function unchanged(headers: Record<string, string> = {}): Response {
+    return new Response('a stored copy that nobody reads', {
+        headers: { etag: ETAG, ...headers },
     });
 }
 
@@ -107,7 +99,7 @@ describe('SnapshotClient', () => {
 
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(fetchMock.mock.calls[0]?.[0]).toBe(URL);
-        expect(fetchMock.mock.calls[0]?.[1]?.cache).toBe('no-store');
+        expect(fetchMock.mock.calls[0]?.[1]?.cache).toBe('no-cache');
         expect(client.getState()).toEqual({
             etag: '"v1"',
             isBuilding: false,
@@ -117,10 +109,11 @@ describe('SnapshotClient', () => {
         });
     });
 
-    it('revalidates with If-None-Match and keeps the same state on 304', async () => {
+    it('leaves asking for changes to the browser, and an unchanged book unread', async () => {
+        const second = unchanged();
         fetchMock
-            .mockResolvedValueOnce(json(sampleSnapshot(), '"v1"'))
-            .mockResolvedValueOnce(status(304));
+            .mockResolvedValueOnce(json(sampleSnapshot(), ETAG))
+            .mockResolvedValueOnce(second);
         const listener = vi.fn();
         client.subscribe(listener);
 
@@ -130,10 +123,24 @@ describe('SnapshotClient', () => {
         await vi.advanceTimersByTimeAsync(INTERVAL);
 
         expect(fetchMock).toHaveBeenCalledTimes(2);
-        const second = fetchMock.mock.calls[1];
-        expect(second && headerOf(second, 'if-none-match')).toBe('"v1"');
+        const asked = new Headers(fetchMock.mock.calls[1]?.[1]?.headers);
+        expect(asked.has('if-none-match')).toBe(false);
         expect(client.getState()).toBe(ready);
         expect(listener).toHaveBeenCalledTimes(1);
+        await expect(second.text()).rejects.toThrow();
+    });
+
+    it('reads every answer without an ETag', async () => {
+        fetchMock
+            .mockResolvedValueOnce(Response.json(sampleSnapshot()))
+            .mockResolvedValueOnce(
+                Response.json(sampleSnapshot({ version: VERSION_B })),
+            );
+
+        client.start();
+        await vi.advanceTimersByTimeAsync(INTERVAL);
+
+        expect(client.getState().snapshot?.version).toBe(VERSION_B);
     });
 
     it('replaces the snapshot when the ETag changes and notifies subscribers', async () => {
@@ -154,9 +161,9 @@ describe('SnapshotClient', () => {
 
     it('hears from an unchanged answer that a build runs, and that it ended', async () => {
         fetchMock
-            .mockResolvedValueOnce(json(sampleSnapshot(), '"v1"'))
-            .mockResolvedValueOnce(unchanged(true))
-            .mockResolvedValueOnce(unchanged(false));
+            .mockResolvedValueOnce(json(sampleSnapshot(), ETAG))
+            .mockResolvedValueOnce(unchanged({ [BUILDING_HEADER]: 'true' }))
+            .mockResolvedValueOnce(unchanged({ [BUILDING_HEADER]: 'false' }));
 
         client.start();
         await vi.advanceTimersByTimeAsync(INTERVAL);
@@ -325,8 +332,8 @@ describe('SnapshotClient', () => {
         beforeEach(async () => {
             server.shown = FIRST;
             server.stored = FIRST;
-            fetchMock.mockImplementation((_url, init) =>
-                Promise.resolve(orderAnswer(server, init)),
+            fetchMock.mockImplementation(() =>
+                Promise.resolve(orderAnswer(server)),
             );
             client.start();
             await vi.advanceTimersByTimeAsync(0);
@@ -405,23 +412,17 @@ describe('SnapshotClient', () => {
             await vi.advanceTimersByTimeAsync(INTERVAL);
 
             await save(SECOND);
-            late.resolve(
-                new Response(null, {
-                    headers: { [ORDER_HEADER]: FIRST },
-                    status: 304,
-                }),
-            );
+            late.resolve(orderAnswer({ shown: FIRST, stored: FIRST }));
             await vi.advanceTimersByTimeAsync(0);
 
             expect(orderToEdit(client.getState())).toBeNull();
         });
 
         it('cannot be changed when the order itself is gone', async () => {
-            fetchMock.mockImplementation(() =>
-                Promise.resolve(new Response(null, { status: 304 })),
-            );
+            server.stored = '';
             await vi.advanceTimersByTimeAsync(INTERVAL);
 
+            expect(client.getState().storedOrder).toBeNull();
             expect(orderToEdit(client.getState())).toBeNull();
         });
     });
