@@ -27,7 +27,7 @@ const config = {
     },
     partialPrefetching: true,
     poweredByHeader: false,
-    reactCompiler: true,
+    reactCompiler: process.env.NODE_ENV === 'production',
     rewrites: () => Promise.resolve({ afterFiles: FILES }),
     ...(process.env.NEXT_STANDALONE === '1' && { output: 'standalone' }),
 };
