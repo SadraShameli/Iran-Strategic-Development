@@ -16,11 +16,8 @@ import {
     type SampleDatabase,
     startEmptyDatabase,
 } from '~tests/stubs/sampleBook';
+import { DATABASE_TIMEOUT_MS, emptyTables } from '~tests/stubs/siteDatabase';
 import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
-import {
-    DATABASE_TIMEOUT_MS,
-    emptyTables,
-} from '~tests/unit/server/siteDatabase';
 
 import { RevisionKind } from '~/lib/book/revisionKind';
 import { BookHistory } from '~/server/book/BookHistory';

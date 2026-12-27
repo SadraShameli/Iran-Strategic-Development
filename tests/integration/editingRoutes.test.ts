@@ -14,12 +14,12 @@ import {
 import { z } from 'zod';
 import type { StubSession } from '~tests/stubs/betterAuth';
 import type { SampleDatabase } from '~tests/stubs/sampleBook';
-import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
 import {
     DATABASE_TIMEOUT_MS,
     emptyTables,
     startSiteDatabase,
-} from '~tests/unit/server/siteDatabase';
+} from '~tests/stubs/siteDatabase';
+import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
 
 import {
     alreadyWritten,
