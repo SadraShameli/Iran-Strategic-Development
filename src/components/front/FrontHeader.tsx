@@ -195,7 +195,7 @@ function SectionLink({
             {children}
         </a>
     ) : (
-        <Link {...anchor} href={{ hash: id, pathname: '/' }}>
+        <Link {...anchor} href={`/#${id}`}>
             {children}
         </Link>
     );

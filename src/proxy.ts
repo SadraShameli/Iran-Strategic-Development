@@ -7,10 +7,11 @@ import {
     REQUESTED_ADDRESS_HEADER,
 } from '~/lib/access/privateRoutes';
 import { isRefusedRead, READ_REFUSAL } from '~/lib/book/localAccess';
-import { DEFAULT_LOCALE } from '~/lib/i18n/Locale';
 import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
 
 const FORBIDDEN = 403;
+const MOVED_FOR_GOOD = 308;
+const SENT_ELSEWHERE = 307;
 const API_PREFIX = '/api/';
 const MISSING_PATH = '/missing';
 
@@ -21,7 +22,9 @@ export const config = {
         '/((?!api/|_next/|.*[.].*).*)',
         '/((?!api/|_next/).*%.*)',
         '/(book|dashboard|edit|research|search)/:path*',
+        '/(boek|overzicht|bewerken|onderzoek|zoeken)/:path*',
         '/(en|fa|nl)/(book|dashboard|edit|research|search)/:path*',
+        '/(en|fa|nl)/(boek|overzicht|bewerken|onderzoek|zoeken)/:path*',
     ],
 } satisfies ProxyConfig;
 
@@ -40,13 +43,16 @@ export function proxy(request: NextRequest): Response {
         return redirectTo(request, loginRedirect(`${address}${search}`));
     }
     if (address !== pathname) {
-        return redirectTo(request, `${address}${search}`);
+        return redirectTo(request, `${address}${search}`, MOVED_FOR_GOOD);
     }
     const headers = new Headers(request.headers);
     headers.set(REQUESTED_ADDRESS_HEADER, `${address}${search}`);
-    return locale === DEFAULT_LOCALE
-        ? NextResponse.rewrite(persianPage(request), { request: { headers } })
-        : NextResponse.next({ request: { headers } });
+    const shown = page === '/' ? `/${locale}` : `/${locale}${page}`;
+    return shown === pathname
+        ? NextResponse.next({ request: { headers } })
+        : NextResponse.rewrite(new URL(`${shown}${search}`, request.url), {
+              request: { headers },
+          });
 }
 
 function isReadable(pathname: string): boolean {
@@ -73,12 +79,10 @@ function localRead(request: NextRequest): Response {
         : NextResponse.next();
 }
 
-function persianPage(request: NextRequest): URL {
-    const page = new URL(request.url);
-    page.pathname = `/${DEFAULT_LOCALE}${page.pathname}`;
-    return page;
-}
-
-function redirectTo(request: NextRequest, target: string): Response {
-    return NextResponse.redirect(new URL(target, request.url));
+function redirectTo(
+    request: NextRequest,
+    target: string,
+    status = SENT_ELSEWHERE,
+): Response {
+    return NextResponse.redirect(new URL(target, request.url), status);
 }

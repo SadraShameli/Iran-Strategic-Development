@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { LOGIN_PATH } from '~/lib/access/privateRoutes';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
@@ -82,7 +83,9 @@ async function askInPage(url: string) {
 async function expectLoginFor(page: Page, address: string): Promise<void> {
     await expect(page.locator('input[name="password"]')).toBeVisible();
     const { pathname, searchParams } = new URL(page.url());
-    expect(pathname).toBe(`/${splitLocale(address).locale}/login`);
+    expect(pathname).toBe(
+        localizedPath(LOGIN_PATH, splitLocale(address).locale),
+    );
     expect(searchParams.get('next')).toBe(address);
 }
 
@@ -111,14 +114,14 @@ test('a login that expired on the server returns to the wanted page too', async 
     context,
     page,
 }) => {
-    await page.goto('/nl/login');
+    await page.goto('/nl/inloggen');
     await logIn(page);
-    await expect(page).toHaveURL(/\/nl\/dashboard$/u);
+    await expect(page).toHaveURL(/\/nl\/overzicht$/u);
     await endEveryLogin();
     const cookies = await context.cookies();
     expect(cookies.map(({ name }) => name)).toContain(SESSION_COOKIE);
 
-    const wanted = '/nl/research?doc=countries%2Fjapan';
+    const wanted = '/nl/onderzoek?doc=countries%2Fjapan';
     await page.goto(wanted);
     await expectLoginFor(page, wanted);
     await logIn(page);

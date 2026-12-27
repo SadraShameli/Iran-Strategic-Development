@@ -112,12 +112,12 @@ test('no page scrolls sideways on a phone', async ({ page }) => {
         '/en/research',
         '/nl',
         '/nl/contact',
-        '/nl/login',
-        '/nl/dashboard',
-        '/nl/book',
-        '/nl/edit',
-        '/nl/research',
-        '/nl/search',
+        '/nl/inloggen',
+        '/nl/overzicht',
+        '/nl/boek',
+        '/nl/bewerken',
+        '/nl/onderzoek',
+        '/nl/zoeken',
     ]) {
         await page.goto(path);
         const overflow = await page.evaluate(
@@ -237,7 +237,7 @@ test('the pages of the PDF are named in the language of the page', async ({
 }) => {
     for (const [path, name] of [
         ['/book?page=3', 'صفحه ۳'],
-        ['/nl/book?page=3', 'Pagina 3'],
+        ['/nl/boek?page=3', 'Pagina 3'],
     ] as const) {
         await page.goto(path);
         await expect(

@@ -336,7 +336,7 @@ test.describe('research browser', () => {
         page,
     }) => {
         await page.setViewportSize({ height: 700, width: 320 });
-        await page.goto('/nl/research');
+        await page.goto('/nl/onderzoek');
         const frame = await page.getByRole('tablist').boundingBox();
         for (const name of ['Documenten', 'Zoeken in de teksten']) {
             const tab = await page.getByRole('tab', { name }).boundingBox();

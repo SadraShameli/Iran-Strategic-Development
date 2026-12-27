@@ -1,7 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
-import { REQUESTED_ADDRESS_HEADER } from '~/lib/access/privateRoutes';
+import {
+    isPrivatePath,
+    REQUESTED_ADDRESS_HEADER,
+} from '~/lib/access/privateRoutes';
+import { DUTCH_WORDS } from '~/lib/i18n/addressWords';
 
 vi.stubGlobal('AsyncLocalStorage', AsyncLocalStorage);
 
@@ -74,6 +78,8 @@ describe('proxy matcher', () => {
         '/dashboard/foo.html',
         '/en/book/foo.html',
         '/nl/research/old.site/page',
+        '/nl/onderzoek/old.site/page',
+        '/boek/foo.html',
         '/%E0%A4%A',
         '/en/foo%zz.html',
     ])('runs for %s', (url) => {
@@ -151,7 +157,7 @@ describe('proxy in development', () => {
 });
 
 describe('proxy languages', () => {
-    it.each(['/', '/login', '/en', '/en/login', '/nl', '/nl/login'])(
+    it.each(['/', '/login', '/en', '/en/login', '/nl', '/nl/inloggen'])(
         'leaves %s alone whatever the browser asks for',
         (path) => {
             vi.stubEnv('NODE_ENV', 'development');
@@ -178,7 +184,7 @@ describe('proxy languages', () => {
     });
 
     it.each([
-        ['/', '/fa/'],
+        ['/', '/fa'],
         ['/book?page=3', '/fa/book?page=3'],
         ['/research?doc=rc%2Fp18', '/fa/research?doc=rc%2Fp18'],
         ['/entries', '/fa/entries'],
@@ -187,12 +193,45 @@ describe('proxy languages', () => {
         ['/%D8%A7', '/fa/%D8%A7'],
         ['/en', null],
         ['/en/book?page=3', null],
-        ['/nl/book', null],
+        ['/nl/contact', null],
+        ['/nl/boek?page=3', '/nl/book?page=3'],
+        ['/nl/inloggen', '/nl/login'],
         ['/api/book/snapshot', null],
     ])('shows the Persian page with its search for %s', (path, page) => {
         vi.stubEnv('NODE_ENV', 'development');
 
         expect(shownPage(call(path, { host: 'localhost:3000' }))).toBe(page);
+    });
+});
+
+describe('one language in every address', () => {
+    it.each([
+        ['/nl/book?page=3', '/nl/boek?page=3'],
+        ['/nl/login', '/nl/inloggen'],
+        ['/en/onderzoek?doc=rc/p18', '/en/research?doc=rc/p18'],
+        ['/zoeken?q=x', '/search?q=x'],
+        ['/nl/edit/old.html', '/nl/bewerken/old.html'],
+    ])('sends %s to %s once and for good', (path, target) => {
+        vi.stubEnv('NODE_ENV', 'development');
+        const response = call(path, { host: 'localhost:3000' });
+
+        expect(response.status).toBe(308);
+        expect(response.headers.get('location')).toBe(
+            `http://localhost:3000${target}`,
+        );
+        expect(arrival(target, { host: 'localhost:3000' })).toBe(target);
+    });
+
+    it('sees the private pages under their Dutch words too, also with a dot', () => {
+        for (const [shared, dutch] of DUTCH_WORDS) {
+            if (!isPrivatePath(`/${shared}`)) continue;
+            for (const url of [`/${dutch}/a.html`, `/nl/${dutch}/a.html`]) {
+                expect(
+                    testing.unstable_doesMiddlewareMatch({ config, url }),
+                    url,
+                ).toBe(true);
+            }
+        }
     });
 });
 
@@ -229,7 +268,7 @@ describe('addresses with a broken percent code', () => {
     it.each([
         ['/%E0%A4%A', '/missing'],
         ['/en/%', '/en/missing'],
-        ['/nl/foo%zz.html', '/nl/missing'],
+        ['/nl/foo%zz.html', '/nl/niet-gevonden'],
         ['/dashboard/%E0%A4%A', '/missing'],
     ])('lead to the missing page of the site: %s', (path, page) => {
         vi.stubEnv('NODE_ENV', 'production');
@@ -257,12 +296,12 @@ describe('every address', () => {
         ['/EN/book', '/en/book', '/en/login?next=%2Fen%2Fbook'],
         [
             '/nl/search?q=%E0',
-            '/nl/search?q=%E0',
-            '/nl/login?next=%2Fnl%2Fsearch%3Fq%3D%25E0',
+            '/nl/zoeken?q=%E0',
+            '/nl/inloggen?next=%2Fnl%2Fzoeken%3Fq%3D%25E0',
         ],
         ['/en/en/book', '/en/en/book', '/en/en/book'],
         ['/%62ook', '/%62ook', '/%62ook'],
-        ['/NL/login', '/nl/login', '/nl/login'],
+        ['/NL/login', '/nl/inloggen', '/nl/inloggen'],
         ['/login?next=/login', '/login?next=/login', '/login?next=/login'],
         ['/FA/missing', '/missing', '/missing'],
         ['/dashboard/%E0%A4%A', '/missing', '/missing'],
@@ -283,7 +322,7 @@ describe('proxy in production', () => {
         ['/book?page=3', '/login?next=%2Fbook%3Fpage%3D3'],
         ['/dashboard', '/login?next=%2Fdashboard'],
         ['/en/research', '/en/login?next=%2Fen%2Fresearch'],
-        ['/nl/research', '/nl/login?next=%2Fnl%2Fresearch'],
+        ['/nl/research', '/nl/inloggen?next=%2Fnl%2Fonderzoek'],
         ['/fa/book', '/login?next=%2Fbook'],
         ['/dashboard/foo.html', '/login?next=%2Fdashboard%2Ffoo.html'],
         [
