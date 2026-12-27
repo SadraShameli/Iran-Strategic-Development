@@ -54,6 +54,10 @@ export function MailLayout({
                         content="width=device-width, initial-scale=1"
                         name="viewport"
                     />
+                    <meta
+                        content="telephone=no, date=no, address=no, email=no"
+                        name="format-detection"
+                    />
                     <meta content="light dark" name="color-scheme" />
                     <meta content="light dark" name="supported-color-schemes" />
                     <style dangerouslySetInnerHTML={{ __html: css }} />

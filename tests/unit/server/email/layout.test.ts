@@ -91,11 +91,25 @@ describe('the shared layout', () => {
         expect(html).toContain('content="light dark" name="color-scheme"');
     });
 
+    it('lets no mail app make links of numbers, dates and addresses', () => {
+        expect(html).toContain(
+            'content="telephone=no, date=no, address=no, email=no" name="format-detection"',
+        );
+    });
+
     it('has a plain text with the same words and the address of the button', () => {
         expect(text).toContain('First <b>line</b>\n\nThird line');
         expect(text).toContain('Open https://book.example.org/open');
         expect(text).toMatch(/Your code\s+123456\s+Ten minutes/u);
         expect(text).not.toMatch(/<table|@media|A short look/u);
+    });
+
+    it('takes the rules of a project for its plain text', async () => {
+        const mail = await renderMail(createElement('b', null, 'Short'), [
+            { format: 'skip', selector: 'b' },
+        ]);
+
+        expect(mail.text).toBe('');
     });
 
     it('never lets what a person wrote become part of the page', () => {
