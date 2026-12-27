@@ -26,6 +26,7 @@ export function keepPresses({
     let isScriptLost = false;
     let endsAt = 0;
     let nextTry: ReturnType<typeof setTimeout> | undefined;
+    let unheard: Element | null = null;
     const fetchedAgain = new Set<string>();
 
     const missingPart = () =>
@@ -52,7 +53,7 @@ export function keepPresses({
             hasArrived = true;
         };
         control.addEventListener(HARMLESS, arrive, { capture: true });
-        control.dispatchEvent(new PointerEvent(HARMLESS, { bubbles: true }));
+        control.dispatchEvent(new PointerEvent(HARMLESS));
         control.removeEventListener(HARMLESS, arrive, { capture: true });
         return hasArrived;
     };
@@ -115,6 +116,15 @@ export function keepPresses({
         );
     };
 
+    const isListening = (control: Element) =>
+        isReady && (performance.now() > endsAt || isAnswering(control));
+
+    const noteUnheard = ({ isTrusted, target }: PointerEvent) => {
+        if (!isTrusted || !(target instanceof Element)) return;
+        const control = controlOf(target);
+        unheard = control && !isListening(control) ? control : null;
+    };
+
     const keep = (event: MouseEvent) => {
         const { target } = event;
         if (
@@ -131,7 +141,12 @@ export function keepPresses({
         }
         const control = controlOf(target);
         if (!control) return;
-        if (isReady && (performance.now() > endsAt || isAnswering(control))) {
+        const wasHeard = control !== unheard;
+        unheard = null;
+        if (wasHeard && isListening(control)) {
+            if (isOpener(control)) {
+                kept = kept.filter((earlier) => !isOpener(earlier));
+            }
             return;
         }
         event.preventDefault();
@@ -210,6 +225,7 @@ export function keepPresses({
 
     document.addEventListener(readyEvent, start);
     document.addEventListener(readyEvent, explainShape);
+    addEventListener('pointerdown', noteUnheard, { capture: true });
     addEventListener('click', keep, { capture: true });
     addEventListener('click', answerMissingPart);
     addEventListener(

@@ -112,14 +112,14 @@ describe('presses before the page has its code', () => {
     });
 
     describe('on a part that gets its code later than the page', () => {
-        let isAnswering = false;
+        let answers = (_: EventTarget | null) => false;
 
         beforeEach(() => {
-            isAnswering = false;
+            answers = () => false;
             document.addEventListener(
                 'pointercancel',
                 (event) => {
-                    if (!isAnswering) event.stopPropagation();
+                    if (!answers(event.target)) event.stopPropagation();
                 },
                 { capture: true },
             );
@@ -132,7 +132,7 @@ describe('presses before the page has its code', () => {
             vi.advanceTimersByTime(2000);
             expect(done).not.toHaveBeenCalled();
 
-            isAnswering = true;
+            answers = () => true;
             vi.advanceTimersByTime(100);
             expect(done).toHaveBeenCalledExactlyOnceWith('search');
         });
@@ -144,13 +144,47 @@ describe('presses before the page has its code', () => {
             vi.advanceTimersByTime(2000);
             expect(done).not.toHaveBeenCalled();
 
-            isAnswering = true;
+            answers = () => true;
             vi.advanceTimersByTime(100);
             expect(done).toHaveBeenCalledExactlyOnceWith('search');
 
             done.mockReset();
             press(search);
             expect(done).toHaveBeenCalledExactlyOnceWith('search');
+        });
+
+        it('are done in whole when the part got its code while the button was down', () => {
+            start();
+            const menu = part('<button id="menu">Menu</button>');
+            const down = new PointerEvent('pointerdown', { bubbles: true });
+            Object.defineProperty(down, 'isTrusted', { value: true });
+            menu.dispatchEvent(down);
+            const opened = vi.fn();
+            menu.addEventListener('pointerdown', opened);
+            answers = () => true;
+
+            press(menu);
+            vi.advanceTimersByTime(100);
+
+            expect(opened).toHaveBeenCalledTimes(1);
+            expect(done).toHaveBeenCalledExactlyOnceWith('menu');
+        });
+
+        it('open nothing over what opened at once meanwhile', () => {
+            const late = part(
+                '<button aria-haspopup="menu" id="part">Part</button>',
+            );
+            const theme = part('<button id="theme">Theme</button>');
+            answers = (target) => target !== late && target !== theme;
+            start();
+            press(late);
+            press(theme);
+
+            press(part('<button aria-haspopup="menu" id="menu">Menu</button>'));
+            answers = () => true;
+            vi.advanceTimersByTime(100);
+
+            expect(done.mock.calls.flat()).toEqual(['menu', 'theme']);
         });
 
         it('say after 20 seconds that this part is missing', () => {
