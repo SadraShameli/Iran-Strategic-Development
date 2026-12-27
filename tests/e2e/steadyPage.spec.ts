@@ -38,25 +38,24 @@ function isMoving(element: Locator): Promise<boolean> {
 }
 
 async function turnWheel(page: Page): Promise<void> {
-    const turned = page.evaluate(
-        () =>
-            new Promise<void>((resolve) => {
-                const afterDrawing = () => {
+    const wheel = await page.evaluateHandle(() => ({
+        turned: new Promise<void>((resolve) => {
+            const afterDrawing = () => {
+                requestAnimationFrame(() => {
                     requestAnimationFrame(() => {
-                        requestAnimationFrame(() => {
-                            resolve();
-                        });
+                        resolve();
                     });
-                };
-                addEventListener('wheel', afterDrawing, {
-                    capture: true,
-                    once: true,
-                    passive: true,
                 });
-            }),
-    );
+            };
+            addEventListener('wheel', afterDrawing, {
+                capture: true,
+                once: true,
+                passive: true,
+            });
+        }),
+    }));
     await page.mouse.wheel(0, 600);
-    await turned;
+    await wheel.evaluate(({ turned }) => turned);
 }
 
 for (const address of ['/dashboard', '/en/dashboard']) {
