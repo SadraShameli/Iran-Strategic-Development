@@ -444,6 +444,7 @@ function insertAt(destination: Destination, node: unknown): void {
 }
 
 function moveNotes(from: Node, to: Node): void {
+    to.comment = from.comment ?? null;
     to.commentBefore = from.commentBefore ?? null;
     to.spaceBefore = from.spaceBefore ?? false;
 }

@@ -357,6 +357,14 @@ describe('translated names', () => {
         expect(renamed(translated, chapter(3), { titles: {} })).toBe(book);
     });
 
+    it('keep the note of the maintainer beside a chapter', () => {
+        const book = BOOK.replace('chapters/six.md', 'chapters/six.md # مهم');
+        const translated = renamed(book, chapter(3), { titles: { en: 'Six' } });
+
+        expect(translated).toContain('مهم');
+        expect(renamed(translated, chapter(3), { titles: {} })).toBe(book);
+    });
+
     it('come with a new entry', () => {
         const end = { position: PlacementPosition.End } as const;
         const titles = { en: 'New', nl: ' ' };
