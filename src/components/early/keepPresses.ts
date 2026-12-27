@@ -215,6 +215,19 @@ export function keepPresses({
         explainShape();
     };
 
+    const giveUp = (script: HTMLScriptElement) => {
+        script.remove();
+        loseScript(script.getAttribute('src') ?? script.src);
+    };
+
+    const hasFailedBefore = ({ src }: HTMLScriptElement) =>
+        performance
+            .getEntriesByName(src, 'resource')
+            .some(
+                (entry) =>
+                    'decodedBodySize' in entry && entry.decodedBodySize === 0,
+            );
+
     const start = () => {
         isReady = true;
         endsAt = performance.now() + LONGEST_WAIT_MS;
@@ -235,12 +248,16 @@ export function keepPresses({
                 target instanceof HTMLScriptElement &&
                 target.src.includes(SITE_SCRIPTS)
             ) {
-                target.remove();
-                loseScript(target.getAttribute('src') ?? target.src);
+                giveUp(target);
             }
         },
         { capture: true },
     );
     addEventListener('DOMContentLoaded', explainShape);
+    for (const script of document.querySelectorAll<HTMLScriptElement>(
+        `script[src*="${SITE_SCRIPTS}"]`,
+    )) {
+        if (hasFailedBefore(script)) giveUp(script);
+    }
     setTimeout(fail, LONGEST_WAIT_MS);
 }

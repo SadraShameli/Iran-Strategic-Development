@@ -317,6 +317,37 @@ describe('presses before the page has its code', () => {
         expect(fetched).toEqual([SCRIPT]);
     });
 
+    it('fetch a script again that failed before anybody listened', () => {
+        const sizes = { [SCRIPT]: 0, '/_next/static/chunks/whole.js': 512 };
+        for (const src of Object.keys(sizes)) {
+            const script = document.createElement('script');
+            script.type = 'text/plain';
+            script.src = src;
+            document.body.append(script);
+        }
+        vi.spyOn(performance, 'getEntriesByName').mockImplementation(
+            (name) =>
+                Object.entries(sizes)
+                    .filter(([src]) => name.endsWith(src))
+                    .map(([, decodedBodySize]) => ({
+                        decodedBodySize,
+                    })) as never,
+        );
+
+        keepPresses({
+            missingPartId: MISSING_PART_ID,
+            readyEvent: PRESSES_READY,
+        });
+
+        expect(fetched).toEqual([SCRIPT]);
+        expect(
+            document.querySelectorAll('script[src$="page.js"]'),
+        ).toHaveLength(0);
+        expect(
+            document.querySelectorAll('script[src$="whole.js"]'),
+        ).toHaveLength(1);
+    });
+
     it('say at once that a part is missing where the page stands as a grey shape', () => {
         const shape = part('<div aria-busy="true"></div>');
 
