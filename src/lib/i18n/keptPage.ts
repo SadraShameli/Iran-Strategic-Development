@@ -1,18 +1,17 @@
-import { z } from 'zod';
-
 const STORAGE_KEY = 'kept-page';
 const BLOCKS = 'main > *, main > section > *, main ~ *';
 const STILL = 2;
 
-const placeSchema = z.object({ block: z.number(), passed: z.number() });
-const pageSchema = z.object({
-    pathname: z.string(),
-    place: placeSchema.nullable(),
-    texts: z.record(z.string(), z.string()),
-});
+export interface Place {
+    readonly block: number;
+    readonly passed: number;
+}
 
-export type Place = Readonly<z.infer<typeof placeSchema>>;
-type KeptPage = Readonly<z.infer<typeof pageSchema>>;
+interface KeptPage {
+    readonly pathname: string;
+    readonly place: null | Place;
+    readonly texts: Readonly<Record<string, string>>;
+}
 
 export function keepPage(pathname: string): null | Place {
     const place = currentPlace();
@@ -59,6 +58,28 @@ function goTo({ block, passed }: Place): void {
     });
 }
 
+function isKeptPage(value: unknown): value is KeptPage {
+    return (
+        isRecord(value) &&
+        typeof value.pathname === 'string' &&
+        (value.place === null || isPlace(value.place)) &&
+        isRecord(value.texts) &&
+        Object.values(value.texts).every((text) => typeof text === 'string')
+    );
+}
+
+function isPlace(value: unknown): value is Place {
+    return (
+        isRecord(value) &&
+        typeof value.block === 'number' &&
+        typeof value.passed === 'number'
+    );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function keptFields(): (HTMLInputElement | HTMLTextAreaElement)[] {
     return [
         ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
@@ -78,8 +99,8 @@ function takeStored(): KeptPage | null {
     try {
         const stored = sessionStorage.getItem(STORAGE_KEY);
         sessionStorage.removeItem(STORAGE_KEY);
-        const page = pageSchema.safeParse(JSON.parse(stored ?? 'null'));
-        return page.data ?? null;
+        const page: unknown = JSON.parse(stored ?? 'null');
+        return isKeptPage(page) ? page : null;
     } catch {
         return null;
     }

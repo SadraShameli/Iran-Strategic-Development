@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 
 import { getTranslations } from 'next-intl/server';
-import { connection } from 'next/server';
 
 import { LogoDrawing } from '~/components/brand/Logo';
 import { ContactForm } from '~/components/contact/ContactForm';
@@ -11,16 +10,12 @@ import { PublicHeading } from '~/components/front/PublicHeading';
 import { PublicPage } from '~/components/front/PublicPage';
 import { CONTACT_PATH } from '~/lib/site/contact';
 import { pageAlternates } from '~/server/front/pageAlternates';
-import { readFrontPlan } from '~/server/front/readFrontPlan';
+import { hasRequestedPlan } from '~/server/front/requestedPlan';
 
 const CONTENT_ID = 'contact';
 
 export default async function ContactPage() {
-    await connection();
-    const [t, plan] = await Promise.all([
-        getTranslations('contact'),
-        readFrontPlan(),
-    ]);
+    const t = await getTranslations('contact');
     return (
         <PublicPage
             aside={
@@ -31,7 +26,7 @@ export default async function ContactPage() {
             }
             asideClassName="flex flex-col gap-10 border-t lg:border-t-0"
             contentId={CONTENT_ID}
-            hasPlan={plan !== null}
+            hasPlan={hasRequestedPlan()}
         >
             <PublicHeading>{t.rich('heading', MARKS)}</PublicHeading>
             <ContactForm />

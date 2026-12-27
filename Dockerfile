@@ -5,6 +5,7 @@ FROM ${TYPST_IMAGE} AS typst
 
 FROM ${BUN_IMAGE} AS build
 WORKDIR /app
+ARG SITE_ADDRESS=http://localhost:3000
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends ca-certificates \
@@ -18,7 +19,7 @@ RUN grep --no-filename '^#import "@preview/' typst/*.typ \
     | typst compile --package-cache-path typst-packages --format pdf - /dev/null
 RUN --mount=type=cache,target=/app/.next/cache \
     BETTER_AUTH_SECRET="$(head -c 32 /dev/urandom | base64)" \
-    BETTER_AUTH_URL=http://localhost:3000 \
+    BETTER_AUTH_URL="$SITE_ADDRESS" \
     DATABASE_URL=postgresql://build@localhost/build \
     bun run build:site
 RUN bun build --target=bun --conditions=react-server --outdir=dist/server \

@@ -3,7 +3,9 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { splitLocale } from '~/lib/i18n/localePath';
+import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
+import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
+import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
 
 import { HOSTED_ADDRESS } from './isolation';
 import {
@@ -11,11 +13,16 @@ import {
     endEveryLogin,
     MEMBER,
     requiredSetting,
+    restoreSample,
 } from './sampleSite';
 import { SiteServer } from './siteServer';
 
 const BUILD_TIMEOUT_MS = 600_000;
 const SESSION_COOKIE = 'better-auth.session_token';
+
+const FIRST_BUILD_TIMEOUT_MS = 60_000;
+const SNAPSHOT = '/api/book/snapshot';
+const PAGE_THAT_ASKS_NOTHING = '/en/contact';
 
 const hosted: { output?: string; server?: SiteServer } = {};
 
@@ -31,6 +38,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+    await restoreSample();
     await hosted.server?.stop();
     if (hosted.output !== undefined) {
         await rm(hosted.output, { force: true, recursive: true });
@@ -48,6 +56,32 @@ async function logIn(page: Page): Promise<void> {
     await page.locator('input[name="email"]').fill(MEMBER.email);
     await page.locator('input[name="password"]').fill(MEMBER.password);
     await page.locator('main form button[type="submit"]').click();
+}
+
+async function askForBook(page: Page) {
+    const answer = await page.evaluate(askInPage, SNAPSHOT);
+    return {
+        ...answer,
+        building: answer.headers[BUILDING_HEADER.toLowerCase()],
+        order: answer.headers[ORDER_HEADER.toLowerCase()],
+    };
+}
+
+async function askInPage(url: string) {
+    performance.clearResourceTimings();
+    const response = await fetch(url, { cache: 'no-cache' });
+    const text = await response.text();
+    const [timing] = performance.getEntriesByType('resource');
+    if (!(timing instanceof PerformanceResourceTiming)) {
+        throw new TypeError('The browser timed nothing.');
+    }
+    return {
+        headers: Object.fromEntries(response.headers),
+        length: text.length,
+        sent: timing.transferSize,
+        status: response.status,
+        stored: timing.encodedBodySize,
+    };
 }
 
 test('a visitor without a login gets the wanted page after logging in', async ({
@@ -87,12 +121,142 @@ test('a login that expired on the server returns to the wanted page too', async 
     ).toBeVisible();
 });
 
+test('a dashboard page shows its shape before the server answers', async ({
+    page,
+}) => {
+    await page.goto('/en/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+    const link = page.locator('a[href="/en/research"]').first();
+    await expect(link).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const answer = Promise.withResolvers<undefined>();
+    await page.route(
+        (url) => url.pathname === '/en/research',
+        async (route) => {
+            await answer.promise;
+            await route.continue();
+        },
+    );
+
+    await link.click();
+
+    await expect(page.locator('main [aria-busy="true"]').first()).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/research$/u);
+    answer.resolve(undefined);
+    await expect(
+        page.locator('main a[href*="doc=countries/japan"]').first(),
+    ).toBeVisible();
+});
+
+test('a missing page of the dashboard keeps its 404', async ({ page }) => {
+    await page.goto('/en/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+
+    const response = await page.goto('/en/book/nowhere');
+
+    expect(response?.status()).toBe(404);
+});
+
+for (const { address, tree } of [
+    { address: '/research?doc=countries%2Fjapan', tree: '/fa/research' },
+    { address: '/en/research?doc=countries%2Fjapan', tree: '/en/research' },
+]) {
+    test(`the router learns the search of ${address}`, async ({ page }) => {
+        const { locale } = splitLocale(address);
+        await page.goto(localizedPath('/login', locale));
+        await logIn(page);
+        await expect(page).toHaveURL(/\/dashboard$/u);
+
+        const response = await page.request.get(address, {
+            headers: { RSC: '1' },
+        });
+        const { search } = new URL(address, HOSTED_ADDRESS);
+        const headers = response.headers();
+
+        expect(headers['x-nextjs-rewritten-path'] ?? tree).toBe(tree);
+        expect(
+            `?${headers['x-nextjs-rewritten-query'] ?? search.slice(1)}`,
+        ).toBe(search);
+    });
+}
+
+test('a Persian link opens the document it names', async ({ page }) => {
+    await page.goto('/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/dashboard$/u);
+    await page.evaluate(() => {
+        Object.assign(globalThis, { isSamePage: true });
+    });
+    await page.locator('a[href="/research"]').first().click();
+    await page.locator('a[href*="doc=countries/japan"]').first().click();
+
+    await expect(page).toHaveURL(/doc=countries(?:%2F|\/)japan/u);
+    await expect(
+        page.getByRole('heading', { level: 2, name: 'ژاپن' }),
+    ).toBeVisible();
+    expect(await page.evaluate(() => 'isSamePage' in globalThis)).toBe(true);
+});
+
 test('a private address with a dot is remembered like any other', async ({
     page,
 }) => {
     await page.goto('/en/dashboard/old.html');
 
     await expectLoginFor(page, '/en/dashboard/old.html');
+});
+
+test('the browser keeps the book, asks each time, and gives it to nobody without a login', async ({
+    page,
+}) => {
+    await page.goto('/en/login');
+    await logIn(page);
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+    await page.goto(PAGE_THAT_ASKS_NOTHING);
+    await expect
+        .poll(
+            async () => {
+                const { building, status } = await askForBook(page);
+                return [status, building];
+            },
+            { timeout: FIRST_BUILD_TIMEOUT_MS },
+        )
+        .toEqual([200, 'false']);
+
+    const kept = await askForBook(page);
+    expect(kept.headers['cache-control']).toBe('private, no-cache');
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.sent).toBeLessThan(kept.stored);
+
+    const saved = await page.evaluate(
+        async ({ file, url }) => {
+            const query = new URLSearchParams({ file }).toString();
+            const opened = await fetch(`${url}?${query}`);
+            const { sha256, text } = (await opened.json()) as {
+                sha256: string;
+                text: string;
+            };
+            const answer = await fetch(url, {
+                body: JSON.stringify({ file, sha256, text: `${text}\n` }),
+                headers: { 'Content-Type': 'application/json' },
+                method: 'PUT',
+            });
+            return (await answer.json()) as { sha256: string };
+        },
+        { file: MANIFEST_FILE, url: '/api/book/content' },
+    );
+    const updating = await askForBook(page);
+    expect(updating.headers.etag).toBe(kept.headers.etag);
+    expect(updating.sent).toBeLessThan(updating.stored);
+    expect(kept.order).not.toBe(saved.sha256);
+    expect([updating.building, updating.order]).toEqual(['true', saved.sha256]);
+
+    await endEveryLogin();
+    const refused = await askForBook(page);
+    expect(refused.status).toBe(401);
+    expect(refused.length).toBeLessThan(100);
+    expect(refused.headers['cache-control']).toBe('no-store');
 });
 
 for (const { address, home } of [

@@ -5,9 +5,10 @@ import { useTranslations } from 'next-intl';
 
 import { GridCells } from '~/components/front/GridCells';
 import { FrontSection } from '~/components/front/sections';
+import { type PlanPresence, WhenPlanned } from '~/components/front/WhenPlanned';
 import { Button } from '~/components/ui/button';
 
-export function Hero({ hasPlan }: Readonly<{ hasPlan: boolean }>) {
+export function Hero({ hasPlan }: Readonly<{ hasPlan: PlanPresence }>) {
     const t = useTranslations('front.hero');
     return (
         <section className="front-gutter front-hero relative overflow-clip">
@@ -41,7 +42,7 @@ export function Hero({ hasPlan }: Readonly<{ hasPlan: boolean }>) {
                             <ArrowDownIcon />
                         </a>
                     </Button>
-                    {hasPlan ? (
+                    <WhenPlanned hasPlan={hasPlan}>
                         <Button
                             asChild
                             className="bg-signal text-white hover:bg-[color-mix(in_oklab,var(--signal)_85%,black)] max-[24rem]:flex-auto max-[24rem]:px-5"
@@ -49,7 +50,7 @@ export function Hero({ hasPlan }: Readonly<{ hasPlan: boolean }>) {
                         >
                             <a href={`#${FrontSection.Plan}`}>{t('plan')}</a>
                         </Button>
-                    ) : null}
+                    </WhenPlanned>
                 </div>
             </div>
             <div className="size-full min-h-0" data-story="hero-stage" />

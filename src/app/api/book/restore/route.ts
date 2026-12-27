@@ -12,8 +12,6 @@ import { buildInBackground } from '~/server/book/bookBuilds';
 import { BookHistory, RestoreStatus } from '~/server/book/BookHistory';
 import { SaveStatus } from '~/server/book/ContentStore';
 
-export const dynamic = 'force-dynamic';
-
 const restoreSchema = z.strictObject({
     file: fileSchema,
     revision: revisionSchema,

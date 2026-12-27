@@ -52,7 +52,7 @@ export class Exporter {
         const workspace = await BookWorkspace.open();
         return new Exporter(
             workspace,
-            new SnapshotStore(workspace.outputDirectory),
+            SnapshotStore.sharedIn(workspace.outputDirectory),
         );
     }
 

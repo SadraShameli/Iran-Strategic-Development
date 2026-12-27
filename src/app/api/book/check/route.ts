@@ -8,8 +8,6 @@ import { contentPathOf, MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { checkDraft, manifestProblems } from '~/lib/book/editing/draftCheck';
 import { ContentStore } from '~/server/book/ContentStore';
 
-export const dynamic = 'force-dynamic';
-
 const draftSchema = z.strictObject({ file: fileSchema, text: textSchema });
 
 export const POST = memberOnly(handlePost);

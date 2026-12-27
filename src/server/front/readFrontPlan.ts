@@ -23,10 +23,9 @@ const memory: { known?: KnownPlan; reading?: Promise<void> } = {};
 
 export async function readFrontPlan(): Promise<FrontPlan | null> {
     const { known } = memory;
-    if (known !== undefined && Date.now() - known.readAt < FRESH_MS) {
-        return known.plan;
-    }
-    memory.reading ??= refresh();
+    const isFresh = known !== undefined && Date.now() - known.readAt < FRESH_MS;
+    if (!isFresh) memory.reading ??= refresh();
+    if (known !== undefined) return known.plan;
     await Promise.race([memory.reading, delay(PATIENCE_MS)]);
     return memory.known?.plan ?? null;
 }

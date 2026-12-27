@@ -3,15 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StoryCanvas } from '~/components/front/StoryCanvas';
 import { StoryProvider } from '~/components/front/StoryProvider';
 
-import { mount, type Mounted } from '../dom';
+import { mount, type Mounted, settle } from '../dom';
 
 const field = vi.hoisted(() => ({
     dispose: vi.fn(),
-    prepare: vi.fn(),
+    prepare: vi.fn<(signal: AbortSignal) => Promise<boolean>>(),
     render: vi.fn(),
     resize: vi.fn(),
     setLight: vi.fn<(isLight: boolean) => void>(),
 }));
+
+const made = vi.hoisted(() => vi.fn());
 
 vi.mock('~/components/front/scene/PointField', () => ({
     PointField: class {
@@ -20,6 +22,10 @@ vi.mock('~/components/front/scene/PointField', () => ({
         readonly render = field.render;
         readonly resize = field.resize;
         readonly setLight = field.setLight;
+
+        constructor() {
+            made();
+        }
     },
 }));
 
@@ -28,6 +34,7 @@ describe('StoryCanvas', () => {
     const root = document.documentElement;
 
     beforeEach(() => {
+        field.prepare.mockResolvedValue(true);
         vi.stubGlobal(
             'requestAnimationFrame',
             vi.fn(() => 1),
@@ -90,6 +97,7 @@ describe('StoryCanvas', () => {
 
     it('lets go of the canvas and the theme when it leaves the page', async () => {
         await show();
+        expect(field.dispose).not.toHaveBeenCalled();
         view?.unmount();
         view = undefined;
         expect(field.dispose).toHaveBeenCalledTimes(1);
@@ -99,5 +107,77 @@ describe('StoryCanvas', () => {
         await new Promise((resolve) => setTimeout(resolve, 20));
 
         expect(field.setLight).not.toHaveBeenCalled();
+    });
+
+    it('shows the canvas only after everything is prepared', async () => {
+        const prepared = Promise.withResolvers<boolean>();
+        field.prepare.mockReturnValue(prepared.promise);
+        view = mount(
+            <StoryProvider>
+                <StoryCanvas />
+            </StoryProvider>,
+        );
+        await vi.waitFor(() => {
+            expect(field.prepare).toHaveBeenCalled();
+        });
+        root.classList.add('dark');
+        await settle(20);
+        const canvas = view.container.querySelector('canvas');
+        expect(canvas?.dataset.ready).toBeUndefined();
+        expect(field.setLight).not.toHaveBeenCalled();
+
+        prepared.resolve(true);
+        await vi.waitFor(() => {
+            expect(canvas?.dataset.ready).toBe('');
+        });
+        expect(field.setLight.mock.calls).toEqual([[false]]);
+    });
+
+    it('lets go of a canvas that the reader left while it was prepared', async () => {
+        const prepared = Promise.withResolvers<boolean>();
+        field.prepare.mockReturnValue(prepared.promise);
+        view = mount(
+            <StoryProvider>
+                <StoryCanvas />
+            </StoryProvider>,
+        );
+        await vi.waitFor(() => {
+            expect(field.prepare).toHaveBeenCalled();
+        });
+        view.unmount();
+        view = undefined;
+        expect(field.prepare.mock.calls[0]?.[0].aborted).toBe(true);
+
+        prepared.resolve(false);
+        await vi.waitFor(() => {
+            expect(field.dispose).toHaveBeenCalledTimes(1);
+        });
+        expect(field.setLight).not.toHaveBeenCalled();
+    });
+
+    it('builds nothing behind the login form until the window is wide', async () => {
+        const width = new EventTarget();
+        const oneColumn = Object.assign(width, { matches: true });
+        vi.stubGlobal('matchMedia', (query: string) =>
+            query.includes('64rem') ? oneColumn : { matches: false },
+        );
+        view = mount(
+            <StoryProvider>
+                <StoryCanvas isLoginOnly />
+            </StoryProvider>,
+        );
+        await settle(20);
+        expect(made).not.toHaveBeenCalled();
+
+        oneColumn.matches = false;
+        width.dispatchEvent(new Event('change'));
+        await vi.waitFor(() => {
+            expect(view?.container.querySelector('canvas')?.dataset.ready).toBe(
+                '',
+            );
+        });
+        width.dispatchEvent(new Event('change'));
+        await settle(20);
+        expect(made).toHaveBeenCalledTimes(1);
     });
 });

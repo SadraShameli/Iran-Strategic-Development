@@ -17,8 +17,6 @@ import {
     ExportStatus,
 } from '~/server/book/Exporter';
 
-export const dynamic = 'force-dynamic';
-
 const exporters = new PerBookRoot(() => Exporter.open());
 
 const querySchema = z

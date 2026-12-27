@@ -3,32 +3,17 @@
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { Bar, type BarShapeProps, BarStack, Rectangle } from 'recharts';
 
 import type { PartProgress } from '~/lib/book/overview/partProgress';
 
 import { Persian } from '~/components/book/Persian';
-import { BarPlot } from '~/components/overview/BarPlot';
 import { partChaptersHref } from '~/components/overview/chapterFilter';
 import { ChartCard } from '~/components/overview/ChartCard';
 import { ChartRow } from '~/components/overview/ChartRow';
+import { ProgressPlot } from '~/components/overview/LazyPlots';
 import { useAnchorNavigation } from '~/hooks/useAnchorNavigation';
-import { TextDirection } from '~/lib/i18n/Locale';
 import { usePathname } from '~/lib/i18n/navigation';
-import { useDirection } from '~/lib/i18n/useDirection';
 import { useFormat } from '~/lib/i18n/useFormat';
-
-const PROGRESS_COLORS = {
-    planned: { color: 'var(--input)' },
-    written: { color: 'var(--foreground)' },
-};
-
-const SEGMENT_GAP = 2;
-
-const TIP_RADIUS: Record<TextDirection, [number, number, number, number]> = {
-    [TextDirection.LeftToRight]: [0, 3, 3, 0],
-    [TextDirection.RightToLeft]: [3, 0, 0, 3],
-};
 
 export function PartsProgress({
     parts,
@@ -36,7 +21,6 @@ export function PartsProgress({
     const t = useTranslations('overview.charts');
     const table = useTranslations('overview.table');
     const format = useFormat();
-    const direction = useDirection();
     const goToAnchor = useAnchorNavigation();
     const pathname = usePathname();
     const params = useSearchParams();
@@ -59,34 +43,10 @@ export function PartsProgress({
             <ChartRow
                 bar={
                     <>
-                        <BarPlot
-                            config={PROGRESS_COLORS}
+                        <ProgressPlot
                             longest={longest}
                             row={{ key, planned, written }}
-                        >
-                            <BarStack radius={TIP_RADIUS[direction]}>
-                                <Bar
-                                    dataKey="written"
-                                    fill="var(--color-written)"
-                                    isAnimationActive={false}
-                                    shape={(bar: BarShapeProps) => (
-                                        <Rectangle
-                                            {...bar}
-                                            width={
-                                                planned > 0
-                                                    ? withGap(bar.width)
-                                                    : bar.width
-                                            }
-                                        />
-                                    )}
-                                />
-                                <Bar
-                                    dataKey="planned"
-                                    fill="var(--color-planned)"
-                                    isAnimationActive={false}
-                                />
-                            </BarStack>
-                        </BarPlot>
+                        />
                         <span className="min-w-12 shrink-0 text-end">
                             {t('share', counts)}
                         </span>
@@ -141,8 +101,4 @@ function LegendKey({
             {label}
         </span>
     );
-}
-
-function withGap(width: number): number {
-    return Math.sign(width) * Math.max(0, Math.abs(width) - SEGMENT_GAP);
 }

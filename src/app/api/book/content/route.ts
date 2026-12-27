@@ -11,14 +11,12 @@ import {
     sha256Schema,
     textSchema,
 } from '~/app/api/book/_editing/schemas';
-import { errorResponse } from '~/app/api/book/http';
+import { errorResponse, isEtagMatch } from '~/app/api/book/http';
 import { memberOnly, memberOnlyAs } from '~/app/api/memberOnly';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import { buildInBackground } from '~/server/book/bookBuilds';
 import { BookHistory } from '~/server/book/BookHistory';
 import { ContentStore, SaveStatus } from '~/server/book/ContentStore';
-
-export const dynamic = 'force-dynamic';
 
 const readSchema = z.strictObject({ file: fileSchema.optional() });
 const writeSchema = z.strictObject({
@@ -30,12 +28,17 @@ const writeSchema = z.strictObject({
 export const GET = memberOnly(handleGet);
 export const PUT = memberOnlyAs(handlePut);
 
+function etagOf(sha256: string): string {
+    return `"${sha256}"`;
+}
+
 async function handleGet(request: Request): Promise<Response> {
     const query = queryOf(request, readSchema);
     if (query instanceof Response) return query;
     try {
         const store = new ContentStore();
-        if (query.value.file === undefined) {
+        const { file } = query.value;
+        if (file === undefined) {
             const history = new BookHistory();
             const [files, removed] = await Promise.all([
                 store.list(),
@@ -47,10 +50,22 @@ async function handleGet(request: Request): Promise<Response> {
                 ...(await history.looseTexts(files, removed)),
             });
         }
-        const found = await store.read(query.value.file);
-        return found === null
-            ? errorResponse(404, `${query.value.file} does not exist yet.`)
-            : json(found);
+        const known = request.headers.has('if-none-match')
+            ? await store.shaOf(file)
+            : null;
+        if (known !== null && isEtagMatch(request, etagOf(known))) {
+            return new Response(null, {
+                headers: { 'Cache-Control': 'no-store', ETag: etagOf(known) },
+                status: 304,
+            });
+        }
+        const found = await store.read(file);
+        if (found === null) {
+            return errorResponse(404, `${file} does not exist yet.`);
+        }
+        const answer = json(found);
+        answer.headers.set('ETag', etagOf(found.sha256));
+        return answer;
     } catch (error) {
         return failure(error);
     }

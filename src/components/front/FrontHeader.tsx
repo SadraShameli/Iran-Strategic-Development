@@ -11,6 +11,7 @@ import { HeaderButton, PLAIN } from '~/components/front/HeaderButton';
 import { LightTrail } from '~/components/front/LightTrail';
 import { FrontSection } from '~/components/front/sections';
 import { useStoryValue } from '~/components/front/StoryProvider';
+import { type PlanPresence, WhenPlanned } from '~/components/front/WhenPlanned';
 import { Button } from '~/components/ui/button';
 import {
     DropdownMenu,
@@ -42,7 +43,7 @@ type FrontSectionName = 'horizons' | 'lands' | 'plan' | 'problem' | 'school';
 
 interface HeaderProps {
     readonly contentId: string;
-    readonly hasPlan?: boolean;
+    readonly hasPlan?: PlanPresence;
 }
 
 export function FrontHeader({
@@ -64,7 +65,8 @@ function Header({
         ? UNDER_THE_LINE_ON_TOUCH
         : UNDER_THE_LINE;
     const hasStory = section !== undefined;
-    const links = LINKS.filter(({ label }) => hasPlan || label !== 'plan');
+    const presenceOf = (label: FrontSectionName): PlanPresence =>
+        label === 'plan' ? hasPlan : true;
     return (
         <header className="fixed inset-x-0 top-0 z-20 border-b bg-background">
             {hasStory ? (
@@ -87,11 +89,10 @@ function Header({
                     <Wordmark />
                 </Link>
                 <nav aria-label={t('label')} className="hidden lg:flex">
-                    {links.map(({ id, label }) => (
-                        <Button
+                    {LINKS.map(({ id, label }) => (
+                        <WhenPlanned hasPlan={presenceOf(label)} key={id}><Button
                             asChild
                             className={NAV_LINK}
-                            key={id}
                             size="sm"
                             variant="ghost"
                         >
@@ -110,7 +111,7 @@ function Header({
                                     />
                                 ) : null}
                             </SectionLink>
-                        </Button>
+                        </Button></WhenPlanned>
                     ))}
                 </nav>
                 <div className="-me-2.5 flex items-center lg:justify-self-end pointer-coarse:-me-3.5">
@@ -128,11 +129,10 @@ function Header({
                             className={MENU_PANEL}
                             {...placement}
                         >
-                            {links.map(({ id, label }) => (
-                                <DropdownMenuItem
+                            {LINKS.map(({ id, label }) => (
+                                <WhenPlanned hasPlan={presenceOf(label)} key={id}><DropdownMenuItem
                                     asChild
                                     className={MENU_ROW}
-                                    key={id}
                                 >
                                     <SectionLink
                                         aria-current={
@@ -143,7 +143,7 @@ function Header({
                                     >
                                         {t(label)}
                                     </SectionLink>
-                                </DropdownMenuItem>
+                                </DropdownMenuItem></WhenPlanned>
                             ))}
                         </DropdownMenuContent>
                     </DropdownMenu>

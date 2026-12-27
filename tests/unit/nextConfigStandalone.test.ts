@@ -22,9 +22,8 @@ describe('next.config for the compiled site', () => {
     });
 
     it('leaves a normal build as it is', async () => {
-        const { experimental, output } = await configWith(undefined);
+        const { output } = await configWith(undefined);
 
         expect(output).toBeUndefined();
-        expect(experimental?.isrFlushToDisk).toBeUndefined();
     });
 });

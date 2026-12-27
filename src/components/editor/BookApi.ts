@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import type { ChangeSummary } from '~/lib/book/editing/diffRows';
 import type {
     EntryRef,
     ManifestGuard,
@@ -9,7 +10,6 @@ import type {
 import type { NewBook } from '~/lib/book/newBook';
 
 import { type FindingDetail, Severity } from '~/lib/book/checks/Check';
-import { type ChangeSummary } from '~/lib/book/editing/diffRows';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import {
     bookSnapshotSchema,
@@ -96,6 +96,7 @@ export interface VersionTexts {
 const API = '/api/book';
 const CONFLICT = 409;
 const NOT_FOUND = 404;
+const NOT_MODIFIED = 304;
 const REFUSED = 400;
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const SAVE_TIMEOUT_MS = 60_000;
@@ -275,9 +276,22 @@ export class BookApi {
         return versionsSchema.parse(await expectOk(response));
     }
 
-    async read(file: string): Promise<null | StoredFile> {
+    async read(
+        file: string,
+        known: null | StoredFile = null,
+    ): Promise<null | StoredFile> {
         const query = new URLSearchParams({ file });
-        const response = await this.#send(`content?${query.toString()}`, 'GET');
+        const response = await this.#fetch(
+            `${API}/content?${query.toString()}`,
+            {
+                cache: 'no-store',
+                headers:
+                    known === null
+                        ? {}
+                        : { 'If-None-Match': `"${known.sha256}"` },
+            },
+        );
+        if (response.status === NOT_MODIFIED) return known;
         if (response.status === NOT_FOUND) return null;
         const { sha256, text } = storedSchema.parse(await expectOk(response));
         return { sha256, text };

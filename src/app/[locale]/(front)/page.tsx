@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 
 import { getLocale } from 'next-intl/server';
-import { connection } from 'next/server';
+import { Suspense } from 'react';
+
+import type { FrontPlan } from '~/lib/front/frontPlan';
 
 import { Claim } from '~/components/front/Claim';
 import { Closing } from '~/components/front/Closing';
@@ -9,7 +11,7 @@ import { Cycles } from '~/components/front/Cycles';
 import { FrontHeader } from '~/components/front/FrontHeader';
 import { Hero } from '~/components/front/Hero';
 import { Horizons } from '~/components/front/Horizons';
-import { Lands } from '~/components/front/Lands';
+import { Lands, StudiedLands } from '~/components/front/Lands';
 import { Numbers } from '~/components/front/Numbers';
 import { PlanParts } from '~/components/front/PlanParts';
 import { Evening, School } from '~/components/front/School';
@@ -17,17 +19,20 @@ import { FrontSection } from '~/components/front/sections';
 import { StoryCanvas } from '~/components/front/StoryCanvas';
 import { shownPlan } from '~/lib/front/frontPlan';
 import { pageAlternates } from '~/server/front/pageAlternates';
-import { readFrontPlan } from '~/server/front/readFrontPlan';
+import { hasRequestedPlan, requestedPlan } from '~/server/front/requestedPlan';
 
 const CONTENT_ID = 'content';
 
-export default async function FrontPage() {
-    await connection();
-    const [plan, locale] = await Promise.all([readFrontPlan(), getLocale()]);
-    const hasPlan = plan !== null;
+type Planned = Readonly<{ plan: Promise<FrontPlan | null> }>;
+
+export default function FrontPage() {
+    const plan = requestedPlan();
+    const hasPlan = hasRequestedPlan();
     return (
         <>
-            <StoryCanvas layers={plan?.parts.length} />
+            <Suspense>
+                <PlannedCanvas plan={plan} />
+            </Suspense>
             <FrontHeader contentId={CONTENT_ID} hasPlan={hasPlan} hasStory />
             <main
                 className="relative z-1 outline-none"
@@ -48,14 +53,15 @@ export default async function FrontPage() {
                     <Evening />
                 </section>
                 <section data-story="section" id={FrontSection.Lands}>
-                    <Lands studied={plan?.countries} />
+                    <Lands>
+                        <Suspense>
+                            <PlannedLands plan={plan} />
+                        </Suspense>
+                    </Lands>
                 </section>
-                {hasPlan ? (
-                    <section data-story="section" id={FrontSection.Plan}>
-                        <Numbers plan={plan} />
-                        <PlanParts plan={shownPlan(plan, locale)} />
-                    </section>
-                ) : null}
+                <Suspense>
+                    <PlanSection plan={plan} />
+                </Suspense>
                 <section data-story="section" id={FrontSection.Horizons}>
                     <Horizons />
                 </section>
@@ -67,4 +73,23 @@ export default async function FrontPage() {
 
 export async function generateMetadata(): Promise<Metadata> {
     return { alternates: await pageAlternates('/') };
+}
+
+async function PlannedCanvas({ plan }: Planned) {
+    return <StoryCanvas layers={(await plan)?.parts.length} />;
+}
+
+async function PlannedLands({ plan }: Planned) {
+    return <StudiedLands studied={(await plan)?.countries ?? 0} />;
+}
+
+async function PlanSection({ plan }: Planned) {
+    const [known, locale] = await Promise.all([plan, getLocale()]);
+    if (known === null) return null;
+    return (
+        <section data-story="section" id={FrontSection.Plan}>
+            <Numbers plan={known} />
+            <PlanParts plan={shownPlan(known, locale)} />
+        </section>
+    );
 }

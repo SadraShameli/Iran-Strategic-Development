@@ -7,6 +7,8 @@ import { englishMessages } from '~/lib/i18n/messages/en';
 const SOURCE = path.join(process.cwd(), 'src');
 const MESSAGES = path.join('lib', 'i18n', 'messages');
 const CODE = /\.tsx?$/u;
+const PUBLIC_CODE =
+    /^(?:app\/\[locale\]\/\(front\)|components\/(?:contact|front))\//u;
 const LITERAL = /['"`](?<text>[\w.]+)['"`]/gu;
 const TEMPLATE = /`(?<text>(?:\w|\$\{[^}]*\})+\.(?:[\w.]|\$\{[^}]*\})+)`/gu;
 const PLACEHOLDER = /\$\{[^}]*\}/gu;
@@ -72,11 +74,14 @@ function patternOf(template: string): RegExp {
     return new RegExp(`^${parts.join(String.raw`\w+`)}$`, 'u');
 }
 
-async function sources(): Promise<string[]> {
+async function sources(
+    isWanted: (file: string) => boolean = () => true,
+): Promise<string[]> {
     const files = await readdir(SOURCE, { recursive: true });
     return Promise.all(
         files
             .filter((file) => CODE.test(file) && !file.startsWith(MESSAGES))
+            .filter((file) => isWanted(file))
             .map((file) => readFile(path.join(SOURCE, file), 'utf8')),
     );
 }
@@ -99,5 +104,15 @@ describe('the texts of the site', () => {
         expect(catalog.keys.filter((key) => !named.has(key))).toEqual(
             NAMED_BY_A_VALUE,
         );
+    });
+
+    it('leave the front pages out of the workspace, which does not get them', async () => {
+        const codes = await sources((file) => !PUBLIC_CODE.test(file));
+        const readers = codes.filter((code) =>
+            /Translations\((?:\)|'(?:contact|front)[.'])/u.test(code),
+        );
+
+        expect(codes.length).toBeGreaterThan(100);
+        expect(readers).toEqual([]);
     });
 });

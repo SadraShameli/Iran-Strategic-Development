@@ -23,7 +23,7 @@ import {
 import type { Manuscript } from '~/server/book/Manuscript';
 
 import { Severity } from '~/lib/book/checks/Check';
-import { BuildState } from '~/lib/book/snapshot';
+import { bookSnapshotSchema, BuildState } from '~/lib/book/snapshot';
 import { sha256Of } from '~/server/book/atomicFiles';
 import { BookBuilder } from '~/server/book/BookBuilder';
 import { BookWorkspace } from '~/server/book/BookWorkspace';
@@ -93,6 +93,11 @@ function builderFor() {
         ),
         content,
     };
+}
+
+async function look(): Promise<void> {
+    const builder = await BookBuilder.open();
+    await builder.hasTriedCurrentText();
 }
 
 async function typstCalls(): Promise<string[]> {
@@ -286,5 +291,43 @@ describe('BookBuilder.hasTriedCurrentText', () => {
         await rm(path.join(output, 'versions'), { recursive: true });
 
         await expect(builder.hasTriedCurrentText()).resolves.toBe(false);
+    });
+});
+
+describe('BookBuilder.open', () => {
+    beforeEach(() => {
+        vi.stubEnv('BOOK_ROOT', project);
+        vi.stubEnv('BOOK_OUTPUT_DIRECTORY', output);
+        vi.spyOn(ContentStore.prototype, 'shas').mockResolvedValue(new Map());
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+        vi.restoreAllMocks();
+    });
+
+    it('reads the built book once for all looks, and again after a build', async () => {
+        const { builder } = builderFor();
+        await builder.build();
+        const read = vi.spyOn(bookSnapshotSchema, 'safeParse');
+
+        await look();
+        await look();
+        await look();
+        expect(read).toHaveBeenCalledOnce();
+
+        await store.writeBuild(
+            {
+                diagnostics: [],
+                durationMs: 1,
+                finishedAt: '2026-10-10T08:00:00.000Z',
+                state: BuildState.Failed,
+            },
+            { title: 'باغ' },
+        );
+        read.mockClear();
+        await look();
+        await look();
+        expect(read).toHaveBeenCalledOnce();
     });
 });

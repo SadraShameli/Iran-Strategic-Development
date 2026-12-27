@@ -18,10 +18,9 @@ import { shareCard } from '~/lib/site/shareCard';
 import { siteOrigin } from '~/server/front/siteOrigin';
 
 export async function generateMetadata(): Promise<Metadata> {
-    const [t, locale, metadataBase] = await Promise.all([
+    const [t, locale] = await Promise.all([
         getTranslations('common.site'),
         getLocale(),
-        siteOrigin(),
     ]);
     return {
         ...shareCard(locale, t),
@@ -31,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
             { rel: 'icon', type: 'image/svg+xml', url: '/icon.svg' },
             { rel: 'apple-touch-icon', url: '/apple-touch-icon.png' },
         ],
-        metadataBase,
+        metadataBase: siteOrigin(),
         title: {
             default: `${t('reform')} · ${t('name')}`,
             template: `%s · ${t('name')}`,

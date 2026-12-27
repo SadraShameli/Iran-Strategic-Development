@@ -109,14 +109,6 @@ export class ContentStore {
         return stored === null ? null : { file: path, ...stored };
     }
 
-    async manifestSha(): Promise<null | string> {
-        const [row] = await this.database
-            .select({ sha256: bookFiles.sha256 })
-            .from(bookFiles)
-            .where(eq(bookFiles.path, MANIFEST_FILE));
-        return row?.sha256 ?? null;
-    }
-
     async manuscript(): Promise<Manuscript> {
         return new Manuscript(
             await this.database
@@ -137,6 +129,15 @@ export class ContentStore {
             .from(bookFiles)
             .where(eq(bookFiles.path, path));
         return row === undefined ? null : { file: path, ...row };
+    }
+
+    async shaOf(file: string): Promise<null | string> {
+        const path = allowedPath(file);
+        const [row] = await this.database
+            .select({ sha256: bookFiles.sha256 })
+            .from(bookFiles)
+            .where(eq(bookFiles.path, path));
+        return row?.sha256 ?? null;
     }
 
     async shas(): Promise<Map<string, string>> {

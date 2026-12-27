@@ -10,8 +10,6 @@ import {
     unexpected,
 } from '~/app/api/research/library';
 
-export const dynamic = 'force-dynamic';
-
 const requestSchema = z.object({
     id: z.string().min(1),
 });
