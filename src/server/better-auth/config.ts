@@ -40,6 +40,7 @@ export const auth = betterAuth({
     onAPIError: { throw: true },
     rateLimit: {
         customRules: {
+            '/get-session': false,
             '/sign-in/email': ({ headers }) => ({
                 max:
                     clientAddress(headers) === null
