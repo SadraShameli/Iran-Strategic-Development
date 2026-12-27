@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 
 import { StoryProvider } from '~/components/front/StoryProvider';
+import { PageSurface, Surface } from '~/components/surface/PageSurface';
 
 export default async function FrontLayout({
     children,
@@ -13,10 +14,9 @@ export default async function FrontLayout({
     const { access, common, contact, front } = await getMessages();
     return (
         <NextIntlClientProvider messages={{ access, common, contact, front }}>
+            <PageSurface surface={Surface.Front} />
             <StoryProvider>
-                <div className="relative" data-surface="front">
-                    {children}
-                </div>
+                <div className="relative">{children}</div>
             </StoryProvider>
         </NextIntlClientProvider>
     );

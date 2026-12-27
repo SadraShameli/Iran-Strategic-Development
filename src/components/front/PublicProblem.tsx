@@ -9,6 +9,7 @@ import { useMembership } from '~/components/access/useMembership';
 import { LogoDrawing } from '~/components/brand/Logo';
 import { PublicHeading, PublicLead } from '~/components/front/PublicHeading';
 import { PublicPage } from '~/components/front/PublicPage';
+import { PageSurface, Surface } from '~/components/surface/PageSurface';
 import { Button } from '~/components/ui/button';
 import { HOME_PATH } from '~/lib/access/privateRoutes';
 import { Link } from '~/lib/i18n/navigation';
@@ -28,7 +29,8 @@ export function PublicProblem({
     const account = useTranslations('access.menu');
     const isMember = useMembership(true) === Membership.Member;
     return (
-        <div data-surface="front">
+        <>
+            <PageSurface surface={Surface.Front} />
             <PublicPage
                 aside={
                     <LogoDrawing className="mx-auto my-10 w-full max-w-96" />
@@ -60,6 +62,6 @@ export function PublicProblem({
                     ) : null}
                 </div>
             </PublicPage>
-        </div>
+        </>
     );
 }

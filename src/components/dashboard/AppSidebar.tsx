@@ -1,6 +1,6 @@
 'use client';
 
-import type { ComponentProps } from 'react';
+import type { ComponentProps, MouseEvent } from 'react';
 
 import { useTranslations } from 'next-intl';
 
@@ -51,6 +51,9 @@ export function AppSidebar({
 
     const closeDrawer = () => {
         setOpenMobile(false);
+    };
+    const closeAfterLink = ({ target }: MouseEvent) => {
+        if (target instanceof Element && target.closest('a')) closeDrawer();
     };
 
     return (
@@ -119,11 +122,7 @@ export function AppSidebar({
                 </SidebarGroup>
                 <SidebarContent
                     className="low:flex-none"
-                    onClick={({ target }) => {
-                        if (target instanceof Element && target.closest('a')) {
-                            closeDrawer();
-                        }
-                    }}
+                    onClick={closeAfterLink}
                 >
                     {snapshot ? (
                         <OutlineNav
@@ -146,7 +145,7 @@ export function AppSidebar({
                     ) : null}
                 </SidebarContent>
             </div>
-            <SidebarFooter>
+            <SidebarFooter onClick={closeAfterLink}>
                 <AccountRow account={account} />
             </SidebarFooter>
             <SidebarResizeHandle />

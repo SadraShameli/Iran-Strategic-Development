@@ -1,13 +1,13 @@
 @reference './globals.css';
 
-:root:has([data-surface='front']) {
+:root[data-surface='front'] {
     --front-gutter: clamp(1rem, 5.5vw, 5rem);
 
     scroll-padding-top: 4rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    :root:has([data-surface='front']) {
+    :root[data-surface='front'] {
         scroll-behavior: smooth;
     }
 }
@@ -834,13 +834,13 @@ a:hover .front-logo-brief .front-logo-guide {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    [data-surface='front'] *,
-    [data-surface='front'] *::before,
-    [data-surface='front'] *::after {
+    :root[data-surface='front'] *,
+    :root[data-surface='front'] *::before,
+    :root[data-surface='front'] *::after {
         animation-delay: 0s !important;
     }
 
-    [data-surface='front'] .front-enter {
+    :root[data-surface='front'] .front-enter {
         animation: none;
     }
 }

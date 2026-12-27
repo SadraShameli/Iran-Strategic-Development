@@ -68,6 +68,31 @@ test('the search in the sidebar starts with an empty field', async ({
     await expect(field).toHaveValue('');
 });
 
+test('the public pages and the workspace keep their own styles', async ({
+    page,
+}) => {
+    const styles = () =>
+        page.evaluate(() => {
+            const { backgroundColor, scrollBehavior, scrollPaddingTop } =
+                getComputedStyle(document.documentElement);
+            return { backgroundColor, scrollBehavior, scrollPaddingTop };
+        });
+    await page.goto('/en/dashboard');
+    const workspace = await styles();
+    await page.goto('/en');
+    const front = await styles();
+    expect(front).not.toEqual(workspace);
+
+    await page.getByRole('button', { name: 'Account and settings' }).click();
+    await page.getByRole('menuitem', { name: 'Workspace' }).click();
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+    expect(await styles()).toEqual(workspace);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/en$/u);
+    expect(await styles()).toEqual(front);
+});
+
 test('the book draws its pages again after a look elsewhere', async ({
     page,
 }) => {

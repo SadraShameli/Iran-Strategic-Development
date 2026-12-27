@@ -276,7 +276,7 @@ html body[data-scroll-locked] {
     --scrim-twice: 75%;
 }
 
-:root:has([data-slot='sidebar-wrapper']) {
+:root[data-surface='workspace'] {
     --ground: var(--sidebar);
 
     background-color: var(--ground);
