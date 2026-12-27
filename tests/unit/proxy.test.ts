@@ -79,7 +79,6 @@ describe('proxy matcher', () => {
         '/en/book/foo.html',
         '/nl/research/old.site/page',
         '/nl/onderzoek/old.site/page',
-        '/boek/foo.html',
         '/%E0%A4%A',
         '/en/foo%zz.html',
     ])('runs for %s', (url) => {
@@ -206,31 +205,26 @@ describe('proxy languages', () => {
 
 describe('one language in every address', () => {
     it.each([
-        ['/nl/book?page=3', '/nl/boek?page=3'],
-        ['/nl/login', '/nl/inloggen'],
-        ['/en/onderzoek?doc=rc/p18', '/en/research?doc=rc/p18'],
-        ['/zoeken?q=x', '/search?q=x'],
-        ['/nl/edit/old.html', '/nl/bewerken/old.html'],
-    ])('sends %s to %s once and for good', (path, target) => {
-        vi.stubEnv('NODE_ENV', 'development');
-        const response = call(path, { host: 'localhost:3000' });
+        '/nl/book?page=3',
+        '/nl/login',
+        '/nl/dashboard',
+        '/nl/edit/old.html',
+    ])('has no page for a mixed address: %s', (path) => {
+        vi.stubEnv('NODE_ENV', 'production');
 
-        expect(response.status).toBe(308);
-        expect(response.headers.get('location')).toBe(
-            `http://localhost:3000${target}`,
+        expect(shownPage(call(path, { host: 'book.example' }))).toBe(
+            '/nl/missing',
         );
-        expect(arrival(target, { host: 'localhost:3000' })).toBe(target);
     });
 
     it('sees the private pages under their Dutch words too, also with a dot', () => {
         for (const [shared, dutch] of DUTCH_WORDS) {
             if (!isPrivatePath(`/${shared}`)) continue;
-            for (const url of [`/${dutch}/a.html`, `/nl/${dutch}/a.html`]) {
-                expect(
-                    testing.unstable_doesMiddlewareMatch({ config, url }),
-                    url,
-                ).toBe(true);
-            }
+            const url = `/nl/${dutch}/a.html`;
+            expect(
+                testing.unstable_doesMiddlewareMatch({ config, url }),
+                url,
+            ).toBe(true);
         }
     });
 });
@@ -295,13 +289,13 @@ describe('every address', () => {
         ['/fa/fa/book', '/book', '/login?next=%2Fbook'],
         ['/EN/book', '/en/book', '/en/login?next=%2Fen%2Fbook'],
         [
-            '/nl/search?q=%E0',
+            '/nl/zoeken?q=%E0',
             '/nl/zoeken?q=%E0',
             '/nl/inloggen?next=%2Fnl%2Fzoeken%3Fq%3D%25E0',
         ],
         ['/en/en/book', '/en/en/book', '/en/en/book'],
         ['/%62ook', '/%62ook', '/%62ook'],
-        ['/NL/login', '/nl/inloggen', '/nl/inloggen'],
+        ['/NL/inloggen', '/nl/inloggen', '/nl/inloggen'],
         ['/login?next=/login', '/login?next=/login', '/login?next=/login'],
         ['/FA/missing', '/missing', '/missing'],
         ['/dashboard/%E0%A4%A', '/missing', '/missing'],
@@ -322,7 +316,7 @@ describe('proxy in production', () => {
         ['/book?page=3', '/login?next=%2Fbook%3Fpage%3D3'],
         ['/dashboard', '/login?next=%2Fdashboard'],
         ['/en/research', '/en/login?next=%2Fen%2Fresearch'],
-        ['/nl/research', '/nl/inloggen?next=%2Fnl%2Fonderzoek'],
+        ['/nl/onderzoek', '/nl/inloggen?next=%2Fnl%2Fonderzoek'],
         ['/fa/book', '/login?next=%2Fbook'],
         ['/dashboard/foo.html', '/login?next=%2Fdashboard%2Ffoo.html'],
         [

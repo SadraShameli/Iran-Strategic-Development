@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { DUTCH_WORDS } from '~/lib/i18n/addressWords';
 import { directionOf, Locale, TextDirection } from '~/lib/i18n/Locale';
-import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
+import {
+    hasOwnWords,
+    localizedPath,
+    splitLocale,
+} from '~/lib/i18n/localePath';
 
 describe('localized paths', () => {
     it.each([
@@ -28,12 +32,17 @@ describe('localized paths', () => {
         expect(localizedPath(pathname, Locale.Dutch)).toBe(path);
     });
 
-    it.each(['/nl/book', '/en/boek', '/boek'])(
-        'knows the page behind a word of another language: %s',
-        (path) => {
-            expect(splitLocale(path).pathname).toBe('/book');
-        },
-    );
+    it.each([
+        ['/nl/boek', true],
+        ['/nl/contact', true],
+        ['/nl', true],
+        ['/en/book', true],
+        ['/book', true],
+        ['/nl/book', false],
+        ['/nl/login', false],
+    ])('knows an address that mixes languages: %s', (path, isOwn) => {
+        expect(hasOwnWords(path)).toBe(isOwn);
+    });
 
     it('has one page behind every Dutch word', () => {
         expect(new Set(DUTCH_WORDS.values()).size).toBe(DUTCH_WORDS.size);

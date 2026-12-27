@@ -20,8 +20,13 @@ export function inOwnWords(path: string, locale: Locale): string {
     return locale === Locale.Dutch ? withFirstWord(path, DUTCH_WORDS) : path;
 }
 
-export function inSharedWords(path: string): string {
-    return withFirstWord(path, SHARED_WORDS);
+export function inSharedWords(path: string, locale: Locale): string {
+    return locale === Locale.Dutch ? withFirstWord(path, SHARED_WORDS) : path;
+}
+
+export function isInOwnWords(path: string, locale: Locale): boolean {
+    const word = FIRST_WORD.exec(path)?.groups?.word ?? '';
+    return locale !== Locale.Dutch || !DUTCH_WORDS.has(word);
 }
 
 function withFirstWord(
