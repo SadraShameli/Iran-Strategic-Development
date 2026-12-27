@@ -67,6 +67,10 @@ describe('what the answer of Lettermint means', () => {
         [refusing(404), Fault.Setup],
         [refusing(422, wrong('from')), Fault.Setup],
         [refusing(422), Fault.Setup],
+        [
+            refusing(422, { errors: { from: [SECRET], 'to.0': [SECRET] } }),
+            Fault.Setup,
+        ],
         [refusing(302), Fault.Setup],
         [refusing(422, wrong('to.0')), Fault.Mail],
         [refusing(422, wrong('reply_to.0')), Fault.Mail],

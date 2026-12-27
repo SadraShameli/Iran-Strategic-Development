@@ -117,8 +117,10 @@ function faultOf({ ok, status }: Response, told: unknown): Fault {
 
 function isAboutTheMail(told: unknown): boolean {
     const { data } = wrongFieldsSchema.safeParse(told);
-    return Object.keys(data?.errors ?? {}).some((field) =>
-        FIELD_OF_THE_MAIL.test(field),
+    const fields = Object.keys(data?.errors ?? {});
+    return (
+        fields.length > 0 &&
+        fields.every((field) => FIELD_OF_THE_MAIL.test(field))
     );
 }
 
