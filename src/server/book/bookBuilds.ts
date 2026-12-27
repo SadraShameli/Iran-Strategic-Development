@@ -3,7 +3,7 @@ import 'server-only';
 import type { BuildInfo } from '~/lib/book/snapshot';
 import { BookBuilder } from '~/server/book/BookBuilder';
 import { BuildQueue } from '~/server/book/BuildQueue';
-import { describeError } from '~/server/describeError';
+import { asNobody, captureError, FaultPlace } from '~/server/captureError';
 
 declare global {
     var bookBuildQueue: BuildQueue | undefined;
@@ -32,10 +32,12 @@ export function isBookBuilding(): boolean {
 }
 
 export function requestBuild(): Promise<BuildInfo> {
-    return queue().request(async () => {
-        const builder = await BookBuilder.open();
-        return builder.build();
-    });
+    return queue().request(() =>
+        asNobody(async () => {
+            const builder = await BookBuilder.open();
+            return builder.build();
+        }),
+    );
 }
 
 function queue(): BuildQueue {
@@ -48,6 +50,8 @@ async function reported(work: () => Promise<unknown>): Promise<void> {
     try {
         await work();
     } catch (error) {
-        console.error(`The book could not be built: ${describeError(error)}`);
+        await asNobody(() => {
+            captureError(error, FaultPlace.Book, 'The book could not be built');
+        });
     }
 }

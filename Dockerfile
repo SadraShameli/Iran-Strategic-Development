@@ -17,13 +17,21 @@ COPY typst ./typst
 RUN grep --no-filename '^#import "@preview/' typst/*.typ \
     | typst compile --package-cache-path typst-packages --format pdf - /dev/null
 COPY . .
+RUN head=$(cat .git/HEAD 2>/dev/null || true) \
+    && commit=$(cat ".git/${head#ref: }" .git/HEAD 2>/dev/null | grep --max-count=1 --extended-regexp '^[0-9a-f]{40}$' | cut -c1-12) \
+    && printf 'SENTRY_RELEASE=%s\n' "$(date --utc +%Y%m%d-%H%M%S)${commit:+-$commit}" > .env
 ARG SITE_ADDRESS
+ARG NEXT_PUBLIC_SENTRY_DSN
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
 RUN : "${SITE_ADDRESS:?set the public address of the site, such as https://book.example.org}"
 RUN --mount=type=cache,id=iran-strategic-development-next,sharing=locked,target=/app/.next/cache \
+    --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \
     BETTER_AUTH_SECRET="$(head -c 32 /dev/urandom | base64)" \
     BETTER_AUTH_URL="$SITE_ADDRESS" \
     DATABASE_URL=postgresql://build@localhost/build \
     bun run build
+RUN test -z "$(find .next/static -name '*.map' -print -quit)"
 RUN bun build --target=bun --conditions=react-server --outdir=dist/server \
     --entry-naming='[name].js' src/server/db/migrate.ts src/cli/accounts.ts \
     src/cli/content.ts src/cli/email.ts

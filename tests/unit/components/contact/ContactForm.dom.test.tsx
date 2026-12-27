@@ -123,6 +123,26 @@ describe('ContactForm', () => {
         expect(field('email').getAttribute('dir')).toBe('ltr');
     });
 
+    it.each(['name', 'message'])(
+        'lets the %s run the way of its first letter, and starts again on the side of the page',
+        async (name) => {
+            const way = () => field(name).getAttribute('dir');
+            render(Locale.Persian);
+            expect(way()).toBeNull();
+            fill({ [name]: 'Hello.' });
+            expect(way()).toBe('ltr');
+            type(field(name), '۱. ');
+            expect(way()).toBeNull();
+            type(field(name), 'Hello.');
+
+            await submit();
+            click(view?.container.querySelector('button') ?? null);
+
+            expect(field(name).value).toBe('');
+            expect(way()).toBeNull();
+        },
+    );
+
     it.each([
         [
             Locale.English,

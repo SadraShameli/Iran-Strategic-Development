@@ -220,10 +220,10 @@ The front page uses full-width sections with one fluid gutter and a fixed 64px h
 
 The dashboard uses an inset, resizable sidebar, a 48px sticky header and dense controls of 28px to 32px. The sidebar starts closed under 1024px wide or 480px high (the `compact` variant) and becomes a drawer under 768px. Its header padding is 16px, then 24px from 1024px. Page content uses `page-inset` (16px on all sides, 24px from 1024px) and toolbars use `toolbar-inset` (12px). What lies side by side in one row has one height and one border colour.
 
-A page chooses its columns by the room it has, not by the window, because the sidebar takes a changing part of it:
+A page chooses its columns by the room it has, not by the window, because the sidebar takes a changing part of it. It counts that room in rem, so that twice as large letters get half the columns:
 
-- **Research:** the page shows either the list or one document. From 800px the contents stand beside the text, and from 1120px the list too.
-- **Editor:** text and PDF stand side by side from 896px; below that they take turns.
+- **Research:** the page shows either the list or one document. From 50rem the contents stand beside the text, and from 70rem the list too.
+- **Editor:** text and PDF stand side by side from 56rem; below that they take turns.
 - **Text column:** at most 45rem in the editor and in a research document. Only research tables may be wider.
 
 On touch screens (`pointer-coarse`) buttons, fields, selects, toggles, tabs and menu rows are at least 44px high, and icon buttons also 44px wide. With a mouse the dense sizes stay. The base controls do this with a minimum size, so a caller sets only the mouse size. A tool row that becomes too wide scrolls sideways or moves tools into a "more" menu; it never shrinks them. Text cut with "…" can always be read in full: in a tooltip with a mouse, by wrapping on touch.
@@ -312,8 +312,8 @@ All controls come from `src/components/ui` (shadcn). Focus is one 3px ring in th
 
 ### Tables and Lists
 
-- **Columns** follow the width of the table itself (`tableLayout.ts`). Under 672px a row has the number, the title with its details under it, and the actions; from 672px, 1024px and 1280px more columns appear. A table never scrolls sideways.
-- **Toolbar and heads** stay in place under the header from 672px.
+- **Columns** follow the width of the table itself (`tableLayout.ts`). Under 42rem a row has the number, the title with its details under it, and the actions; from 42rem, 64rem and 80rem more columns appear. A table never scrolls sideways.
+- **Toolbar and heads** stay in place under the header from 42rem.
 - **Rows** have no hover colour; only the link and the buttons in them react.
 - **Pager:** one pager for tables and search results. A new page starts at its top.
 - **Could not load:** always `FailedLoad`, with a sign, a title, one explanation and "Try again". It and every other state (`StateMessage`) stand without a frame.

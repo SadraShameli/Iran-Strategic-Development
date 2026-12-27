@@ -2,6 +2,7 @@ import 'server-only';
 
 import { LOCAL_AUTHOR } from '~/lib/access/localAuthor';
 import { MEMBER_HEADER } from '~/lib/book/snapshot';
+import { nameMember } from '~/server/captureError';
 import { describeError } from '~/server/describeError';
 
 export enum Access {
@@ -31,9 +32,9 @@ export function authorOf(entry: AdmittedEntry): string {
 export async function entryFor(headers: Headers): Promise<Entry> {
     if (isDevelopment()) return { access: Access.Local };
     const member = await memberOf(headers);
-    return member === null
-        ? { access: Access.Refused }
-        : { access: Access.Member, member };
+    if (member === null) return { access: Access.Refused };
+    await nameMember(member.id);
+    return { access: Access.Member, member };
 }
 
 export function isPageOf(memberId: string, headers: Headers): boolean {

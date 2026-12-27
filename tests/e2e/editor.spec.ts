@@ -365,7 +365,9 @@ test('the picker lists every chapter and note file in book order', async ({
     const chapter = writtenChapter(book);
     await page.goto('/en/edit');
 
-    await expect(page.getByText('What do you want to work on?')).toBeVisible();
+    await expect(
+        page.getByRole('main').getByText('What do you want to work on?'),
+    ).toBeVisible();
     const nameOf = ({ number, title }: { number: number; title: string }) =>
         `Chapter ${String(number)}: ${title}`;
     const written = [
@@ -392,6 +394,27 @@ test('the picker lists every chapter and note file in book order', async ({
         })
         .click();
     await expect(page).toHaveURL(editHref(chapter.file));
+});
+
+test('the picker asks for a text when the arrow keys reach it, and only then', async ({
+    page,
+}) => {
+    const asked: string[] = [];
+    page.on('request', (request) => {
+        if (request.url().includes('/api/book/content?file=')) {
+            asked.push(request.url());
+        }
+    });
+    await page.goto('/en/edit');
+    await page.locator('[data-file]').first().waitFor();
+    await page.getByRole('combobox').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => asked.length).toBe(1);
+
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.cm-content .cm-line').first()).toBeVisible();
+    expect(asked).toHaveLength(1);
 });
 
 test('start writing a planned chapter opens its new file', async ({

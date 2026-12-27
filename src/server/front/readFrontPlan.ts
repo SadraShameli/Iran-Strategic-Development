@@ -6,7 +6,7 @@ import { EntryKind } from '~/lib/book/snapshot';
 import type { FrontPlan, PlanChapter } from '~/lib/front/frontPlan';
 import { ContentStore } from '~/server/book/ContentStore';
 import { ResearchLibrary } from '~/server/book/ResearchLibrary';
-import { describeError } from '~/server/describeError';
+import { asNobody, captureError, FaultPlace } from '~/server/captureError';
 
 interface KnownPlan {
     readonly plan: FrontPlan | null;
@@ -22,7 +22,7 @@ const memory: { known?: KnownPlan; reading?: Promise<void> } = {};
 export async function readFrontPlan(): Promise<FrontPlan | null> {
     const { known } = memory;
     const isFresh = known !== undefined && Date.now() - known.readAt < FRESH_MS;
-    if (!isFresh) memory.reading ??= refresh();
+    if (!isFresh) memory.reading ??= asNobody(refresh);
     if (known !== undefined) return known.plan;
     await Promise.race([memory.reading, delay(PATIENCE_MS)]);
     return memory.known?.plan ?? null;
@@ -82,8 +82,10 @@ async function refresh(): Promise<void> {
         const plan = await planFromDatabase();
         memory.known = { plan, readAt: Date.now() };
     } catch (error) {
-        console.error(
-            `The front page has no fresh plan of the book: ${describeError(error)}`,
+        captureError(
+            error,
+            FaultPlace.Front,
+            'The front page has no fresh plan of the book',
         );
     } finally {
         delete memory.reading;

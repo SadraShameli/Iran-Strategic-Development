@@ -207,7 +207,9 @@ function lookAtFocus(
                 const { outlineColor, outlineOffset, outlineWidth } =
                     ring.style;
                 const isOwn =
-                    wanted === null || opaque(wanted) === opaque(outlineColor);
+                    wanted === null ||
+                    element.matches('[aria-invalid="true"]') ||
+                    opaque(wanted) === opaque(outlineColor);
                 const grow = ring.isInside
                     ? 0
                     : Number(outlineWidth.replace('px', '')) +

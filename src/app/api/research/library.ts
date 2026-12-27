@@ -8,7 +8,7 @@ import {
 } from '~/app/api/book/http';
 import { sha256Of } from '~/server/book/atomicFiles';
 import { ResearchLibrary } from '~/server/book/ResearchLibrary';
-import { describeError } from '~/server/describeError';
+import { captureError, FaultPlace } from '~/server/captureError';
 
 export const researchLibrary = new ResearchLibrary();
 
@@ -42,8 +42,10 @@ export function notImported(): Response {
 
 export function unexpected(error: unknown, request: Request): Response {
     if (request.signal.aborted) return leftResponse();
-    console.error(
-        `The research archive could not be read: ${describeError(error)}`,
+    captureError(
+        error,
+        FaultPlace.Research,
+        'The research archive could not be read',
     );
     return errorResponse(500, 'The research archive could not be read.');
 }

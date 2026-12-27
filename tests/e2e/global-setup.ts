@@ -3,9 +3,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { chromium } from '@playwright/test';
+import { ReportReceiver } from '~tests/stubs/ReportReceiver';
 import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
 
-import { CHANGING_SITE, READING_SITE, type Site } from './isolation';
+import { REPORTS_PORT, type Site, SITES } from './isolation';
 import { writeContentFolder } from './sampleArchive';
 import {
     addMember,
@@ -28,12 +29,14 @@ export default async function globalSetup(): Promise<Cleanup> {
         for (const undo of cleanups.toReversed()) await undo();
     };
     try {
+        const receiver = await ReportReceiver.start(REPORTS_PORT);
+        cleanups.push(() => receiver.stop());
         const output = await mkdtemp(path.join(tmpdir(), 'book-e2e-'));
         cleanups.push(() => rm(output, { force: true, recursive: true }));
         const content = path.join(output, 'content');
         await writeContentFolder(content);
         process.env[CONTENT_VARIABLE] = content;
-        for (const site of [READING_SITE, CHANGING_SITE]) {
+        for (const site of SITES) {
             const database = await ThrowawayPostgres.start();
             cleanups.push(() => database.stop());
             process.env[site.databaseVariable] = database.url;

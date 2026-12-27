@@ -18,8 +18,10 @@ import {
 import { MissingArchive } from '~/components/research/ResearchMessage';
 import { ResearchReader } from '~/components/research/ResearchReader';
 import { useAhead } from '~/hooks/useAhead';
-import { useElementWidth } from '~/hooks/useElementWidth';
+import { useElementWidthInRem } from '~/hooks/useElementWidth';
+import { useIntent } from '~/hooks/useIntent';
 import { LoadState } from '~/hooks/useLoaded';
+import { researchDocuments } from '~/hooks/useResearchDocument';
 import { useResearchIndex } from '~/hooks/useResearchIndex';
 import {
     type SettledSearch,
@@ -36,8 +38,8 @@ import { localizedPath } from '~/lib/i18n/localePath';
 import { useRouter } from '~/lib/i18n/navigation';
 import { KeptPlace } from '~/lib/scroll/keptPlace';
 
-const TEXT_AND_CONTENTS_PX = 800;
-const ALL_COLUMNS_PX = 1120;
+const TEXT_AND_CONTENTS_REM = 50;
+const ALL_COLUMNS_REM = 70;
 
 export function ResearchView() {
     const t = useTranslations('research');
@@ -47,7 +49,7 @@ export function ResearchView() {
     const location = useMemo(() => parseResearchLocation(params), [params]);
     const hrefWith = useListHref();
     const index = useResearchIndex();
-    const [measure, width] = useElementWidth();
+    const [measure, width] = useElementWidthInRem();
     const [panel, setPanel] = useState(panelFor(location));
     const [query, setQuery] = useState(location.query);
     const [mode, setMode] = useState(location.mode);
@@ -103,6 +105,10 @@ export function ResearchView() {
         return neighboursOf(isListed ? list.ordered : list.documents, doc);
     }, [doc, list.documents, list.ordered]);
 
+    const intent = useIntent(documentAt, (id) => {
+        if (id !== doc) researchDocuments.prepare(id);
+    });
+
     if (index.state === LoadState.Missing) {
         return (
             <div className="flex min-h-[calc(100svh-var(--header-height)-1rem)]">
@@ -116,6 +122,7 @@ export function ResearchView() {
         <div
             className="flex h-[calc(100svh-var(--header-height))] overflow-hidden bg-background [--bars-above:0px] md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl"
             ref={measure}
+            {...intent}
         >
             <ResearchBrowser
                 index={index}
@@ -155,7 +162,7 @@ export function ResearchView() {
                         entry={entry}
                         highlight={highlight}
                         id={doc}
-                        isTocBeside={(width ?? 0) >= TEXT_AND_CONTENTS_PX}
+                        isTocBeside={(width ?? 0) >= TEXT_AND_CONTENTS_REM}
                         neighbours={neighbours}
                         onNavigate={(line) => {
                             replaceAddress(
@@ -173,13 +180,20 @@ export function ResearchView() {
     );
 }
 
+function documentAt(element: Element): null | string {
+    const link = element.closest<HTMLAnchorElement>('a[href]');
+    return link?.origin === globalThis.location.origin
+        ? parseResearchLocation(new URLSearchParams(link.search)).doc
+        : null;
+}
+
 function isSameSearch(first: SettledSearch, second: SettledSearch): boolean {
     return first.query === second.query && first.mode === second.mode;
 }
 
 function listPlace(doc: null | string, width: number): ListPlace {
     if (doc === null) return ListPlace.Page;
-    return width >= ALL_COLUMNS_PX ? ListPlace.Beside : ListPlace.Hidden;
+    return width >= ALL_COLUMNS_REM ? ListPlace.Beside : ListPlace.Hidden;
 }
 
 function panelFor({ query }: ResearchLocation): ResearchPanel {

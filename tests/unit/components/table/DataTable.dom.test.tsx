@@ -219,6 +219,23 @@ describe('DataTable', () => {
         expect(page.querySelector('[data-slot="table-pager"]')).toBeNull();
     });
 
+    it('gives a title its room when the letters are twice as large', () => {
+        const width = vi
+            .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+            .mockReturnValue(1000);
+        const columns = (page: HTMLElement) =>
+            page.querySelectorAll(':scope tbody tr:first-child td').length;
+        const usual = columns(render());
+        view?.unmount();
+
+        document.documentElement.style.fontSize = '32px';
+        const large = columns(render());
+        document.documentElement.style.fontSize = '';
+        width.mockRestore();
+
+        expect([usual, large]).toEqual([3, 1]);
+    });
+
     describe('on a phone', () => {
         beforeEach(() => {
             vi.spyOn(

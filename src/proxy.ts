@@ -17,7 +17,7 @@ export const config = {
     matcher: [
         '/api/book/:path*',
         '/api/research/:path*',
-        '/((?!api/|_next/|.*[.].*).*)',
+        '/((?!api/|_next/|monitoring$|.*[.].*).*)',
         '/((?!api/|_next/).*%.*)',
         '/(book|dashboard|edit|research|search)/:path*',
         '/(en|fa|nl)/(book|dashboard|edit|research|search)/:path*',

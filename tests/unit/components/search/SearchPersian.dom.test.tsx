@@ -14,7 +14,7 @@ import {
 } from '~tests/unit/components/seededSnapshot';
 
 import type { SearchFilters } from '~/components/search/searchLocation';
-import { SearchPaletteDialog } from '~/components/search/SearchPalette';
+import { SearchPaletteDialog } from '~/components/search/SearchPaletteDialog';
 import {
     SearchResults,
     type SearchResultsProps,
@@ -96,6 +96,7 @@ describe('the book search in Persian', () => {
         view = mount(
             <SearchPaletteDialog
                 isOpen
+                onCloseAutoFocus={vi.fn()}
                 onNavigate={onNavigate}
                 onOpenChange={vi.fn()}
                 pageCount={60}

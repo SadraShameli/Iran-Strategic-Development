@@ -14,7 +14,7 @@ import type { Searcher } from '~/components/search/createSearcher';
 import {
     SearchPaletteDialog,
     type SearchPaletteDialogProps,
-} from '~/components/search/SearchPalette';
+} from '~/components/search/SearchPaletteDialog';
 import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { bookStructure } from '~/lib/book/editing/bookStructure';
 import type { SearchHit } from '~/lib/book/search/BookSearch';
@@ -97,6 +97,7 @@ describe('SearchPaletteDialog', () => {
         const props: SearchPaletteDialogProps = {
             isOpen: true,
             onNavigate: vi.fn(),
+            onCloseAutoFocus: vi.fn(),
             onOpenChange: vi.fn(),
             pageCount: 60,
             searcher: fakeSearcher(),

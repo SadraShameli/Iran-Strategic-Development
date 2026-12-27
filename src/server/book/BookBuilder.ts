@@ -17,6 +17,7 @@ import { fixPdfText } from '~/server/book/PdfTextFixer';
 import { SnapshotBuilder } from '~/server/book/SnapshotBuilder';
 import { DRAFT_PDF, SnapshotStore } from '~/server/book/SnapshotStore';
 import { TypstTool } from '~/server/book/TypstTool';
+import { captureError, FaultPlace } from '~/server/captureError';
 import { withoutQuery } from '~/server/describeError';
 
 interface Attempt {
@@ -102,9 +103,14 @@ export class BookBuilder {
             await fixPdfText(output);
             return diagnostics.filter((diagnostic) => !isError(diagnostic));
         }
-        return diagnostics.some(isError)
-            ? diagnostics
-            : [...diagnostics, errorOf(`typst exited with code ${exitCode}`)];
+        if (diagnostics.some(isError)) return diagnostics;
+        const unexplained = `typst exited with code ${exitCode}`;
+        captureError(
+            new Error(unexplained),
+            FaultPlace.Book,
+            'The book could not be typeset',
+        );
+        return [...diagnostics, errorOf(unexplained)];
     }
 
     #failed(
@@ -150,6 +156,11 @@ export class BookBuilder {
             }
             return build;
         } catch (error) {
+            captureError(
+                error,
+                FaultPlace.Book,
+                'The book could not be typeset',
+            );
             const { build } = await this.#failed({ manuscript, started }, [
                 errorOf(
                     error instanceof Error

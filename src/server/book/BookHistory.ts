@@ -73,11 +73,14 @@ interface ChangedVersion extends BookVersion {
     readonly change: ChangeSummary | null;
 }
 
+type ListedText = WrittenChapter | WrittenNote;
+
 interface NamedText {
     readonly file: string;
     readonly text: null | string;
 }
 
+const INSIDE_BOOK = `${CONTENT_DIRECTORY}/`.length;
 const VERSIONS_PER_PAGE = 30;
 const SUBJECTS: Readonly<Record<RevisionKind, string>> = {
     [RevisionKind.Created]: 'Created',
@@ -126,18 +129,61 @@ export class BookHistory {
             .orderBy(asc(bookRevisions.path), desc(bookRevisions.createdAt));
     }
 
+    async #lastListings(
+        files: readonly string[],
+    ): Promise<ReadonlyMap<string, ListedText>> {
+        const found = new Map<string, ListedText>();
+        let wanted = files;
+        for (let skipped = 0; wanted.length > 0; skipped += 1) {
+            const naming = await this.#manifestsNaming(wanted, skipped);
+            const texts = new Set(naming.map(({ text }) => text));
+            const listed = new Map(
+                [...texts].map((text) => [text, listedIn(text ?? '')]),
+            );
+            wanted = naming.flatMap(({ file, text }) => {
+                const entry = listed
+                    .get(text)
+                    ?.find((candidate) => candidate.file === insideBook(file));
+                if (entry === undefined) return [file];
+                found.set(file, entry);
+                return [];
+            });
+        }
+        return found;
+    }
+
+    async #manifestsNaming(
+        files: readonly string[],
+        skipped: number,
+    ): Promise<NamedText[]> {
+        const nameInside = sql`substr(${bookFiles.path}, ${INSIDE_BOOK + 1})`;
+        const manifest = this.database
+            .select({ text: bookRevisions.text })
+            .from(bookRevisions)
+            .where(
+                and(
+                    eq(bookRevisions.path, MANIFEST_FILE),
+                    sql`strpos(${bookRevisions.text}, ${nameInside}) > 0`,
+                ),
+            )
+            .orderBy(desc(bookRevisions.createdAt))
+            .limit(1)
+            .offset(skipped)
+            .as('manifest');
+        return this.database
+            .select({ file: bookFiles.path, text: manifest.text })
+            .from(bookFiles)
+            .crossJoinLateral(manifest)
+            .where(inArray(bookFiles.path, [...files]));
+    }
+
     async #noteLabels(
         files: readonly string[],
     ): Promise<Record<string, string>> {
-        const listings = await Promise.all(
-            files.map(async (file) => ({
-                entry: await this.lastListing(file),
-                file,
-            })),
-        );
+        const listings = await this.#lastListings(files);
         return Object.fromEntries(
-            listings.flatMap(({ entry, file }) =>
-                entry?.kind === EntryKind.Note ? [[file, entry.label]] : [],
+            [...listings].flatMap(([file, entry]) =>
+                entry.kind === EntryKind.Note ? [[file, entry.label]] : [],
             ),
         );
     }
@@ -183,29 +229,9 @@ export class BookHistory {
         return { after, before, file: allowed, from, to };
     }
 
-    async lastListing(
-        file: string,
-    ): Promise<null | WrittenChapter | WrittenNote> {
-        const listed = insideBook(file);
-        for (let skipped = 0; ; skipped += 1) {
-            const [row] = await this.database
-                .select({ text: bookRevisions.text })
-                .from(bookRevisions)
-                .where(
-                    and(
-                        eq(bookRevisions.path, MANIFEST_FILE),
-                        sql`strpos(${bookRevisions.text}, ${listed}) > 0`,
-                    ),
-                )
-                .orderBy(desc(bookRevisions.createdAt))
-                .limit(1)
-                .offset(skipped);
-            if (row === undefined) return null;
-            const entry = listedIn(row.text ?? '').find(
-                (candidate) => candidate.file === listed,
-            );
-            if (entry !== undefined) return entry;
-        }
+    async lastListing(file: string): Promise<ListedText | null> {
+        const listings = await this.#lastListings([file]);
+        return listings.get(file) ?? null;
     }
 
     async looseTexts(
@@ -311,7 +337,7 @@ function changeOf(
 }
 
 function insideBook(file: string): string {
-    return file.slice(`${CONTENT_DIRECTORY}/`.length);
+    return file.slice(INSIDE_BOOK);
 }
 
 function listedIn(manifestText: string) {

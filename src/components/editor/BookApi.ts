@@ -24,6 +24,7 @@ import {
     recordOf,
     shape,
 } from '~/lib/guards';
+import { EarlyAnswer } from '~/lib/request/EarlyAnswer';
 import {
     FailureKind,
     type Fetcher,
@@ -213,6 +214,7 @@ const isStructureAnswer = shape<StructureAnswer>({
 
 export class BookApi {
     readonly #fetch: Fetcher;
+    readonly #texts = new EarlyAnswer((file) => this.#read(file, null));
     readonly #writeHeaders: Readonly<Record<string, string>>;
 
     constructor(fetcher?: Fetcher, memberId: null | string = null) {
@@ -280,12 +282,33 @@ export class BookApi {
         return { kind: SaveOutcomeKind.Saved, sha256 };
     }
 
+    async #read(
+        file: string,
+        known: null | StoredFile,
+    ): Promise<null | StoredFile> {
+        const query = new URLSearchParams({ file });
+        const response = await this.#fetch(
+            `${API}/content?${query.toString()}`,
+            {
+                cache: 'no-store',
+                headers:
+                    known === null
+                        ? {}
+                        : { 'If-None-Match': `"${known.sha256}"` },
+            },
+        );
+        if (response.status === NOT_MODIFIED) return known;
+        if (response.status === NOT_FOUND) return null;
+        return openedFile(await answerOf(isStoredFile, response));
+    }
+
     #send(
         path: string,
         method: string,
         body?: object,
         signal?: AbortSignal,
     ): Promise<Response> {
+        if (body !== undefined) this.#texts.forget();
         return this.#fetch(
             `${API}/${path}`,
             body === undefined
@@ -357,24 +380,17 @@ export class BookApi {
         };
     }
 
+    prepare(file: string): void {
+        this.#texts.prepare(file);
+    }
+
     async read(
         file: string,
         known: null | StoredFile = null,
     ): Promise<null | StoredFile> {
-        const query = new URLSearchParams({ file });
-        const response = await this.#fetch(
-            `${API}/content?${query.toString()}`,
-            {
-                cache: 'no-store',
-                headers:
-                    known === null
-                        ? {}
-                        : { 'If-None-Match': `"${known.sha256}"` },
-            },
-        );
-        if (response.status === NOT_MODIFIED) return known;
-        if (response.status === NOT_FOUND) return null;
-        return openedFile(await answerOf(isStoredFile, response));
+        return known === null
+            ? this.#texts.read(file)
+            : this.#read(file, known);
     }
 
     async restore(

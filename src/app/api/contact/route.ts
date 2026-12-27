@@ -2,10 +2,10 @@ import { z } from 'zod';
 
 import { isOwnSite } from '~/lib/book/localAccess';
 import { contactMessageSchema } from '~/lib/site/contactMessage';
+import { captureError, FaultPlace } from '~/server/captureError';
 import { addContactMessage } from '~/server/contact/addContactMessage';
 import { clientAddress } from '~/server/contact/clientAddress';
 import { readLimitedText } from '~/server/contact/readLimitedText';
-import { describeError } from '~/server/describeError';
 import { mailSettings } from '~/server/email/mail';
 
 const BODY_LIMIT_BYTES = 32 * 1024;
@@ -54,8 +54,10 @@ export async function POST(request: Request): Promise<Response> {
             ? received()
             : refusal(TOO_MANY_REQUESTS, 'Too many messages. Try later.');
     } catch (error) {
-        console.error(
-            `A contact message could not be kept: ${describeError(error)}`,
+        captureError(
+            error,
+            FaultPlace.Contact,
+            'A contact message could not be kept',
         );
         return refusal(FAILED, 'The message could not be kept.');
     }

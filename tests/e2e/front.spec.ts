@@ -32,6 +32,13 @@ async function chooseTheme(page: Page, name: string): Promise<void> {
     await page.getByRole('menuitemradio', { name }).click();
 }
 
+function wayOf(field: Locator): Promise<string> {
+    return field.evaluate((element) => {
+        const { direction, unicodeBidi } = getComputedStyle(element);
+        return `${direction} ${unicodeBidi}`;
+    });
+}
+
 function contactField(page: Page, name: string): Locator {
     return page.getByRole('main').getByRole('textbox', { exact: true, name });
 }
@@ -289,6 +296,47 @@ test.describe('the contact page', () => {
             'Get in touch',
         );
         expect(problems).toEqual([]);
+    });
+
+    test('lets a text on the Persian page run the way of its first letter', async ({
+        page,
+    }) => {
+        await page.goto('/contact');
+        for (const field of [
+            page.locator('main input[name="name"]'),
+            page.locator('main textarea[name="message"]'),
+        ]) {
+            for (const [text, way] of [
+                ['', 'rtl normal'],
+                ['۱. ', 'rtl normal'],
+                ['Hello there.', 'ltr plaintext'],
+                ['سلام.', 'rtl normal'],
+            ] as const) {
+                await field.fill(text);
+                await expect.poll(() => wayOf(field)).toBe(way);
+            }
+        }
+    });
+
+    test('lets a text brought along from another language run its own way', async ({
+        page,
+    }) => {
+        await page.goto('/contact');
+        await page.evaluate(() => {
+            sessionStorage.setItem(
+                'kept-page',
+                JSON.stringify({
+                    pathname: '/contact',
+                    place: null,
+                    texts: { email: '', message: 'Een vraag.', name: '' },
+                }),
+            );
+        });
+        await page.reload();
+
+        const message = page.locator('main textarea[name="message"]');
+        await expect(message).toHaveValue('Een vraag.');
+        await expect.poll(() => wayOf(message)).toBe('ltr plaintext');
     });
 
     test('names every wrong field and clears each one as it is corrected', async ({

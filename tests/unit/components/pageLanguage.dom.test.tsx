@@ -34,10 +34,8 @@ import {
 } from '~/components/editor/StructureDialogs';
 import { overviewPlots } from '~/components/overview/LazyPlots';
 import { OverviewView } from '~/components/overview/OverviewView';
-import {
-    SearchPaletteDialog,
-    SearchPaletteProvider,
-} from '~/components/search/SearchPalette';
+import { SearchPaletteProvider } from '~/components/search/SearchPalette';
+import { SearchPaletteDialog } from '~/components/search/SearchPaletteDialog';
 import { SearchResults } from '~/components/search/SearchResults';
 import { NoBookYet } from '~/components/snapshot/NoBookYet';
 import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
@@ -266,6 +264,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
             <OutlineNavigatorDialog
                 activePage={30}
                 isOpen
+                onCloseAutoFocus={vi.fn()}
                 onGo={vi.fn()}
                 onOpenChange={vi.fn()}
                 tree={navTree(bookStructure(book))}
@@ -282,6 +281,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
             <OutlineNavigatorDialog
                 activePage={null}
                 isOpen
+                onCloseAutoFocus={vi.fn()}
                 onGo={vi.fn()}
                 onOpenChange={vi.fn()}
                 tree={navTree(bookStructure(book))}
@@ -331,6 +331,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
         show: (book) => (
             <SearchPaletteDialog
                 isOpen
+                onCloseAutoFocus={vi.fn()}
                 onNavigate={vi.fn()}
                 onOpenChange={vi.fn()}
                 pageCount={60}
@@ -349,6 +350,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
         show: (book) => (
             <SearchPaletteDialog
                 isOpen
+                onCloseAutoFocus={vi.fn()}
                 onNavigate={vi.fn()}
                 onOpenChange={vi.fn()}
                 pageCount={60}

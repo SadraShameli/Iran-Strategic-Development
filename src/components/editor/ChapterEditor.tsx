@@ -51,7 +51,7 @@ import {
 } from '~/components/ui/resizable';
 import { useUnsavedWork } from '~/hooks/unsavedWork';
 import { useDebouncedValue } from '~/hooks/useDebouncedValue';
-import { useElementWidth } from '~/hooks/useElementWidth';
+import { useElementWidthInRem } from '~/hooks/useElementWidth';
 import { useLeaveGuard } from '~/hooks/useLeaveGuard';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { arabicLetterEdits } from '~/lib/book/editing/arabicLetters';
@@ -66,7 +66,7 @@ export interface ChapterEditorProps {
 }
 
 const COUNT_DELAY_MS = 600;
-const WIDTH_FOR_BOTH = 896;
+const REM_FOR_BOTH = 56;
 const TEXT_PANEL = 'text';
 const PAGE_PANEL = 'page';
 
@@ -79,8 +79,8 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
     const session = useEditorSession(file, view);
     const { changed, initialText, isForOther, save, state, text } = session;
     const [cursorLine, setCursorLine] = useState(line ?? 1);
-    const [measure, width] = useElementWidth();
-    const hasRoomForBoth = width !== null && width >= WIDTH_FOR_BOTH;
+    const [measure, width] = useElementWidthInRem();
+    const hasRoomForBoth = width !== null && width >= REM_FOR_BOTH;
     const [isPdfWanted, setIsPdfWanted] = useState(true);
     const [pane, setPane] = useState(EditorPane.Text);
     const isPdfBeside = hasRoomForBoth && isPdfWanted;

@@ -365,6 +365,26 @@ test.describe('research browser', () => {
         }
     });
 
+    test('asks for a document while the pointer rests on its link, and only then', async ({
+        page,
+    }) => {
+        const asked: string[] = [];
+        page.on('request', (request) => {
+            if (request.url().includes('/api/research/document?')) {
+                asked.push(request.url());
+            }
+        });
+        await page.goto('/en/research');
+        const link = page.locator('main a[href*="doc=countries/netherlands"]');
+        await link.first().hover();
+        await expect.poll(() => asked.length).toBe(1);
+
+        await link.first().click();
+
+        await expect(documentTitle(page)).toHaveText('هلند');
+        expect(asked).toHaveLength(1);
+    });
+
     test('opens archive links in a new tab without a referrer', async ({
         page,
     }) => {

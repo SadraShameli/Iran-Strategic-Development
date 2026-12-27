@@ -9,7 +9,15 @@ import {
     type,
 } from '~tests/unit/components/dom';
 import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
+import {
+    OutlineNavigator,
+    outlineNavigator,
+} from '~/components/dashboard/OutlineNavigator';
 import { OutlineNavigatorDialog } from '~/components/dashboard/OutlineNavigatorDialog';
 import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { bookStructure } from '~/lib/book/editing/bookStructure';
@@ -57,18 +65,6 @@ function listbox(name: string): HTMLElement {
     return element;
 }
 
-function openingWindow(isOpen: boolean) {
-    return (
-        <OutlineNavigatorDialog
-            activePage={null}
-            isOpen={isOpen}
-            onGo={vi.fn()}
-            onOpenChange={vi.fn()}
-            tree={tree}
-        />
-    );
-}
-
 function optionNamed(name: string, text: string): HTMLElement {
     const found = [
         ...listbox(name).querySelectorAll<HTMLElement>('[role="option"]'),
@@ -83,6 +79,7 @@ function render(activePage: null | number = 45, locale = Locale.English) {
         <OutlineNavigatorDialog
             activePage={activePage}
             isOpen
+            onCloseAutoFocus={vi.fn()}
             onGo={onGo}
             onOpenChange={vi.fn()}
             tree={tree}
@@ -159,6 +156,7 @@ describe('OutlineNavigatorDialog', () => {
             <OutlineNavigatorDialog
                 activePage={null}
                 isOpen
+                onCloseAutoFocus={vi.fn()}
                 onGo={vi.fn()}
                 onOpenChange={vi.fn()}
                 status={status}
@@ -174,17 +172,21 @@ describe('OutlineNavigatorDialog', () => {
     });
 
     it('gives the focus back to the button that opened it', async () => {
-        const opener = document.createElement('button');
-        document.body.append(opener);
-        opener.focus();
-        view = mount(openingWindow(true));
+        await outlineNavigator.load();
+        const client = await seededSnapshotClient(sampleSnapshot());
+        view = mount(
+            <WithSnapshot client={client}>
+                <OutlineNavigator />
+            </WithSnapshot>,
+        );
+        const opener = view.container.querySelector('button');
+        click(opener);
         expect(document.activeElement).toBe(input());
 
-        view.rerender(openingWindow(false));
+        press(input(), 'Escape');
         await settle();
 
         expect(document.activeElement).toBe(opener);
-        opener.remove();
     });
 
     it('moves between chapters with the arrow keys and shows their sections', () => {

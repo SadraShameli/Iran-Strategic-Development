@@ -5,12 +5,12 @@ export enum TableLayout {
     Full,
 }
 
-const MEDIUM_WIDTH = 672;
-const WIDE_WIDTH = 1024;
-const FULL_WIDTH = 1280;
+const MEDIUM_REM = 42;
+const WIDE_REM = 64;
+const FULL_REM = 80;
 
-export function layoutAt(width: number): TableLayout {
-    if (width < MEDIUM_WIDTH) return TableLayout.Compact;
-    if (width < WIDE_WIDTH) return TableLayout.Medium;
-    return width < FULL_WIDTH ? TableLayout.Wide : TableLayout.Full;
+export function layoutAt(rem: number): TableLayout {
+    if (rem < MEDIUM_REM) return TableLayout.Compact;
+    if (rem < WIDE_REM) return TableLayout.Medium;
+    return rem < FULL_REM ? TableLayout.Wide : TableLayout.Full;
 }

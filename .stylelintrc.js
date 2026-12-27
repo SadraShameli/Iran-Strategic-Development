@@ -18,11 +18,10 @@ const TAILWIND_AT_RULES = [
 ];
 
 const NO_COMMENTS = 'local/no-comments';
-const ALLOWED_COMMENT =
-    /^\s*(?:stylelint-(?:disable|enable)|prettier-ignore)\b/u;
+const ALLOWED_COMMENT = /^\s*stylelint-(?:disable|enable)\b/u;
 const noCommentsMessages = stylelint.utils.ruleMessages(NO_COMMENTS, {
     rejected:
-        'No comments: name things so the styles explain themselves. Only stylelint or prettier directives may stay.',
+        'No comments: name things so the styles explain themselves. Only stylelint directives may stay.',
 });
 
 /**

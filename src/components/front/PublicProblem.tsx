@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { Membership } from '~/components/access/MembershipCheck';
 import { useMembership } from '~/components/access/useMembership';
 import { LogoDrawing } from '~/components/brand/Logo';
+import { ErrorNumber } from '~/components/failure/ErrorNumber';
 import { PublicHeading, PublicLead } from '~/components/front/PublicHeading';
 import { PublicPage } from '~/components/front/PublicPage';
 import { PageSurface } from '~/components/surface/PageSurface';
@@ -19,10 +20,12 @@ const CONTENT_ID = 'problem-text';
 
 export function PublicProblem({
     hint,
+    number = null,
     onRetry,
     title,
 }: Readonly<{
     hint: string;
+    number?: null | string;
     onRetry?: () => void;
     title: string;
 }>) {
@@ -42,7 +45,10 @@ export function PublicProblem({
                 <PublicHeading>
                     <span className="text-foreground">{title}</span>
                 </PublicHeading>
-                <PublicLead>{hint}</PublicLead>
+                <PublicLead>
+                    <span role="status">{hint}</span>
+                </PublicLead>
+                {number === null ? null : <ErrorNumber number={number} />}
                 <div className="mt-9 flex flex-wrap gap-3">
                     {onRetry ? (
                         <Button onClick={onRetry} size="pill">
