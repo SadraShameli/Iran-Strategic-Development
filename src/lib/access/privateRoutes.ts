@@ -7,7 +7,7 @@ export const HOME_PATH = '/dashboard';
 export const NEXT_PARAM = 'next';
 export const REQUESTED_ADDRESS_HEADER = 'x-requested-address';
 
-const PRIVATE_PATHS = ['/book', HOME_PATH, '/edit', '/research', '/search'];
+export const PRIVATE_PATHS: readonly string[] = ['/book', HOME_PATH, '/edit', '/research', '/search'];
 const PLACEHOLDER_ORIGIN = 'http://site.invalid';
 
 export function isPrivatePath(pathname: string): boolean {
