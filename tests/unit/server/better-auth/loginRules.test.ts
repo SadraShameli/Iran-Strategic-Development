@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { auth } from '~/server/better-auth/config';
 
@@ -41,4 +41,51 @@ describe('the login', () => {
             expect(rule(new Request(SITE)).max).toBe(most);
         },
     );
+
+    describe('while the database cannot be reached', () => {
+        const limit = { isEnabled: false };
+
+        beforeEach(async () => {
+            const { rateLimit } = await auth.$context;
+            limit.isEnabled = rateLimit.enabled;
+            rateLimit.enabled = true;
+            vi.spyOn(console, 'error').mockReturnValue();
+        });
+
+        afterEach(async () => {
+            const { rateLimit } = await auth.$context;
+            rateLimit.enabled = limit.isEnabled;
+            vi.restoreAllMocks();
+        });
+
+        it.each([
+            ['no cookie', {}],
+            [
+                'a cookie that nobody signed',
+                { cookie: 'better-auth.session_token=made-up.signature' },
+            ],
+        ])(
+            'still tells a visitor with %s that nobody is signed in, so no query ran',
+            async (_, headers) => {
+                const answer = await auth.handler(
+                    new Request(`${SITE}/get-session`, { headers }),
+                );
+
+                expect(answer.status).toBe(200);
+                expect(await answer.json()).toBeNull();
+            },
+        );
+
+        it('lets nobody try a password that it cannot count', async () => {
+            const trying = auth.handler(
+                new Request(`${SITE}/sign-in/email`, {
+                    body: '{"email":"a@example.org","password":"wrong"}',
+                    headers: { 'content-type': 'application/json' },
+                    method: 'POST',
+                }),
+            );
+
+            await expect(trying).rejects.toThrow('rate_limit');
+        });
+    });
 });

@@ -35,8 +35,9 @@ describe('when the login has ended', () => {
             Response.json(sampleSnapshot()),
         ];
         const client = new SnapshotClient({
+            buildingIntervalMs: 3_600_000,
             fetch: () => Promise.resolve(answers.shift() ?? Response.error()),
-            intervalMs: 3_600_000,
+            idleIntervalMs: 3_600_000,
             url: '/api/book/snapshot',
             visibility: { isHidden: () => true, onChange: () => vi.fn() },
         });

@@ -194,7 +194,7 @@ export class EditorSession {
 
     async #readAgain(): Promise<null | StoredFile | undefined> {
         try {
-            const file = await this.#api.read(this.#file);
+            const file = await this.#api.read(this.#file, this.#state.base);
             this.#answered();
             return file;
         } catch (error) {

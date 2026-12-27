@@ -255,8 +255,9 @@ describe('the overview', () => {
 
         it('waits with placeholders until the first answer', () => {
             const waiting = new SnapshotClient({
+                buildingIntervalMs: 1000,
                 fetch: () => Promise.reject(new Error('never asked')),
-                intervalMs: 1000,
+                idleIntervalMs: 1000,
                 url: '/api/book/snapshot',
                 visibility: {
                     isHidden: () => false,
