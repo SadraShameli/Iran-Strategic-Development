@@ -29,7 +29,10 @@ describe('the requests of the login', () => {
         expect(send.mock.calls[0]?.[1]?.method).toBeUndefined();
     });
 
-    it('count a server that stays silent for 5 seconds as out of reach', async () => {
+    it.each([
+        ['who is logged in', readMemberId],
+        ['to log out', () => endSession('2')],
+    ])('give up when nobody answers for 5 seconds: %s', async (_, ask) => {
         vi.useFakeTimers();
         send.mockImplementation(
             (_url, init) =>
@@ -41,7 +44,7 @@ describe('the requests of the login', () => {
         );
         const failure = vi.fn();
 
-        void readMemberId().catch(failure);
+        void ask().catch(failure);
         await vi.advanceTimersByTimeAsync(4999);
         expect(failure).not.toHaveBeenCalled();
         await vi.advanceTimersByTimeAsync(1);
@@ -77,6 +80,7 @@ describe('the requests of the login', () => {
                 [MEMBER_HEADER]: '2',
             },
             method: 'POST',
+            signal: expect.any(AbortSignal) as AbortSignal,
         });
     });
 

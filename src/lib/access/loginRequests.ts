@@ -17,6 +17,7 @@ export async function endSession(memberId: null | string): Promise<void> {
             'sign-out',
             {},
             memberId === null ? {} : { [MEMBER_HEADER]: memberId },
+            reachSoon,
         ),
     );
 }
@@ -45,8 +46,9 @@ function post(
     path: string,
     body: object,
     headers: Readonly<Record<string, string>> = {},
+    ask: (input: string, init: RequestInit) => Promise<Response> = reach,
 ): Promise<Response> {
-    return reach(`${LOGIN_API}/${path}`, {
+    return ask(`${LOGIN_API}/${path}`, {
         body: JSON.stringify(body),
         headers: { 'Content-Type': 'application/json', ...headers },
         method: 'POST',
