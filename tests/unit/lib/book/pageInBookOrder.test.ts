@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { bookLeaves, bookStructure } from '~/lib/book/editing/bookStructure';
 import { pageInBookOrder } from '~/lib/book/editing/pageInBookOrder';
 import { EntryKind } from '~/lib/book/snapshot';
-
-import { sampleSnapshot } from '../../components/fixtures';
 
 const sample = sampleSnapshot();
 const [part] = sample.parts;

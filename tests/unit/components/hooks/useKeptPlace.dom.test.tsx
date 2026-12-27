@@ -1,15 +1,15 @@
 import { act, useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { goTo } from '~tests/stubs/addressBar';
 
 import { useKeptPlace } from '~/hooks/useKeptPlace';
 import { useTableView } from '~/hooks/useTableView';
 import { rememberedPlace, rememberPlace } from '~/lib/history/historyEntry';
 import { KeptPlace } from '~/lib/scroll/keptPlace';
 
-import { goTo } from '../../../stubs/addressBar';
 import { mount, type Mounted } from '../dom';
 
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 const KEYS = ['a', 'b', 'c'];
 const ROW = 100;

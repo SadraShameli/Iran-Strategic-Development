@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { bookStructure } from '~/lib/book/editing/bookStructure';
 import {
@@ -8,8 +9,6 @@ import {
     sectionSteps,
     sectionTargets,
 } from '~/lib/book/outlineTree';
-
-import { sampleSnapshot } from '../../components/fixtures';
 
 const tree = navTree(bookStructure(sampleSnapshot()));
 

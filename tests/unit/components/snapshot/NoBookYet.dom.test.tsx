@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { goTo, push } from '~tests/stubs/addressBar';
 
 import { OutlineNav } from '~/components/dashboard/OutlineNav';
 import { EditingProvider } from '~/components/editor/EditingProvider';
@@ -7,7 +8,6 @@ import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { NoBookYet } from '~/components/snapshot/NoBookYet';
 import { manifestChanged } from '~/lib/book/editing/editRefusals';
 
-import { goTo, push } from '../../../stubs/addressBar';
 import {
     click,
     mount,
@@ -21,7 +21,7 @@ import { fakeBookServer } from '../editor/fakeBookServer';
 import { newInstallation } from '../fixtures';
 import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 const FILE = 'content/book/chapters/soil.md';
 
