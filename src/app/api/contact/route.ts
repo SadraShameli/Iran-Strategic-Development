@@ -23,7 +23,8 @@ const TOO_MANY_REQUESTS = 429;
 const BAD_GATEWAY = 502;
 const UNAVAILABLE = 503;
 
-const requestSchema = contactMessageSchema.extend({
+const requestSchema = z.object({
+    ...contactMessageSchema.shape,
     website: z.string().default(''),
 });
 
