@@ -100,6 +100,7 @@ export class StoryLoop {
     #field: null | PointField = null;
     #fieldSize = '';
     #gaze: Place = { latitude: 0, longitude: 20 };
+    #hasNews = false;
     #isNarrow = false;
     #last = 0;
     #layer = 0;
@@ -136,18 +137,23 @@ export class StoryLoop {
         this.#follow(seconds);
         const { isLoginOnly, isReduced } = this.#options;
         const measures = this.#measures;
+        const moment = measures
+            ? momentAt(measures.spans, this.#scroll)
+            : LOGIN;
+        const halfWidth = (HALF_HEIGHT * innerWidth) / innerHeight;
+        const isMeasured = measures !== null && this.#field !== null;
+        const calm = isMeasured ? calmPlaces(measures.parts.calm) : [];
+        const stages = isMeasured
+            ? stagesOf(measures.parts.stages, moment, halfWidth)
+            : {};
         if (measures && !isLoginOnly) {
             const read = this.#dotPlace(measures, seconds);
             this.#read = read;
             this.#tell(measures, now, read);
         }
         if (isLoginOnly && this.#isNarrow) return;
-        const moment = measures
-            ? momentAt(measures.spans, this.#scroll)
-            : LOGIN;
-        const halfWidth = (HALF_HEIGHT * innerWidth) / innerHeight;
         this.#field?.render({
-            calm: measures ? calmPlaces(measures.parts.calm) : [],
+            calm,
             gaze: this.#gaze,
             growth: growthAfter(this.#years),
             halfWidth,
@@ -162,15 +168,14 @@ export class StoryLoop {
             pointerStrength: this.#pointerStrength,
             seconds,
             side: this.#options.isRightToLeft ? -1 : 1,
-            stages: measures
-                ? stagesOf(measures.parts.stages, moment, halfWidth)
-                : {},
+            stages,
             time: isReduced
                 ? STILL_TIME
                 : (now - this.#start) / SECOND + STILL_TIME,
             turn: this.#turn,
         });
-        if (!isReduced || !this.#state.current.isHeld) this.#wake();
+        const { isHeld } = this.#state.current;
+        if (!isReduced || !isHeld || this.#hasNews) this.#wake();
     };
 
     constructor(root: HTMLElement, state: StoryState, options: StoryOptions) {
@@ -282,6 +287,7 @@ export class StoryLoop {
         const news = values.map((value) => value.toFixed(6)).join(' ');
         if (this.#told.get(name) === news) return false;
         this.#told.set(name, news);
+        this.#hasNews = true;
         return true;
     }
 
@@ -447,6 +453,7 @@ export class StoryLoop {
         now: number,
         read: number,
     ): void {
+        this.#hasNews = false;
         const { viewport } = layout;
         const progressOf = (box: SectionBox) =>
             stageProgress(box, viewport, this.#scroll);
