@@ -7,6 +7,7 @@ import { FailureDetails } from '~/components/failure/FailureDetails';
 import {
     FailureKind,
     failureText,
+    hasDetails,
     type RequestFailure,
 } from '~/lib/request/requestFailure';
 
@@ -18,9 +19,9 @@ export function FailureMessage({
     return (
         <>
             {failureText(failure, t)}
-            {failure.kind === FailureKind.Offline ? null : (
+            {hasDetails(failure) ? (
                 <FailureDetails detail={failure.detail} label={t('details')} />
-            )}
+            ) : null}
         </>
     );
 }

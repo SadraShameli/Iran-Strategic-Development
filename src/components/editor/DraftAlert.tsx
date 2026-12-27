@@ -17,14 +17,16 @@ import {
     AlertDialogTrigger,
 } from '~/components/ui/alert-dialog';
 import { Button } from '~/components/ui/button';
-import { EVERY_MINUTE, useNow } from '~/hooks/useNow';
+import { useNow } from '~/hooks/useNow';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface DraftAlertProps {
     readonly draft: EditorDraft;
     readonly isFileMissing: boolean;
+    readonly isMine: boolean;
     readonly isStale: boolean;
     readonly onDiscard: () => void;
+    readonly onLeave: () => void;
     readonly onRestore: () => void;
     readonly others: number;
 }
@@ -32,12 +34,14 @@ export interface DraftAlertProps {
 export function DraftAlert({
     draft,
     isFileMissing,
+    isMine,
     isStale,
     onDiscard,
+    onLeave,
     onRestore,
     others,
 }: DraftAlertProps) {
-    const now = useNow(EVERY_MINUTE);
+    const now = useNow([draft.savedAt]);
     const format = useFormat();
     const t = useTranslations('editor');
     return (
@@ -46,7 +50,9 @@ export function DraftAlert({
             variant={isStale ? 'destructive' : 'default'}
         >
             <HistoryIcon />
-            <AlertTitle>{t('draft.title')}</AlertTitle>
+            <AlertTitle>
+                {t(isMine ? 'draft.title' : 'draft.unsignedTitle')}
+            </AlertTitle>
             <AlertDescription className="flex flex-col gap-2 pb-1">
                 <span className="flex max-w-prose flex-col gap-1">
                     <span>
@@ -59,6 +65,11 @@ export function DraftAlert({
                             },
                         )}
                     </span>
+                    {isMine ? null : (
+                        <span className="font-medium">
+                            {t('draft.unsigned')}
+                        </span>
+                    )}
                     {isStale ? (
                         <span className="font-medium">{t('draft.stale')}</span>
                     ) : null}
@@ -71,10 +82,15 @@ export function DraftAlert({
                         </span>
                     ) : null}
                 </span>
-                <span className="flex gap-2">
+                <span className="flex flex-wrap gap-2">
                     <Button onClick={onRestore} size="sm">
                         {t('draft.restore')}
                     </Button>
+                    {isMine ? null : (
+                        <Button onClick={onLeave} size="sm" variant="outline">
+                            {t('draft.leave')}
+                        </Button>
+                    )}
                     <DiscardButton onDiscard={onDiscard} />
                 </span>
             </AlertDescription>

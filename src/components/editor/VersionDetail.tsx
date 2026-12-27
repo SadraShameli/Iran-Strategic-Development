@@ -32,7 +32,7 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { Spinner } from '~/components/ui/spinner';
 import { toast } from '~/components/ui/toast';
 import { LoadState, useLoaded } from '~/hooks/useLoaded';
-import { EVERY_MINUTE, useNow } from '~/hooks/useNow';
+import { useNow } from '~/hooks/useNow';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { useFormat } from '~/lib/i18n/useFormat';
 import { failureOf, type RequestFailure } from '~/lib/request/requestFailure';
@@ -68,7 +68,7 @@ export function VersionDetail({
     const { api } = useEditing();
     const format = useFormat();
     const t = useTranslations('editor.history');
-    const now = useNow(EVERY_MINUTE);
+    const now = useNow([]);
     const byline = useByline(now);
     const date = format.dateTime(version.date, now);
     const compared = isCurrent ? previous : version;
