@@ -259,17 +259,16 @@ describe('addresses with a dot', () => {
 
 describe('addresses with a broken percent code', () => {
     it.each([
-        ['/%E0%A4%A', '/missing'],
+        ['/%E0%A4%A', '/fa/missing'],
         ['/en/%', '/en/missing'],
-        ['/nl/foo%zz.html', '/nl/niet-gevonden'],
-        ['/dashboard/%E0%A4%A', '/missing'],
-    ])('lead to the missing page of the site: %s', (path, page) => {
+        ['/nl/foo%zz.html', '/nl/missing'],
+        ['/dashboard/%E0%A4%A', '/fa/missing'],
+    ])('show at their own place that there is no such page: %s', (path, page) => {
         vi.stubEnv('NODE_ENV', 'production');
         const response = call(path, { host: 'book.example' });
 
-        expect(response.headers.get('location')).toBe(
-            `http://localhost:3000${page}`,
-        );
+        expect(response.headers.get('location')).toBeNull();
+        expect(shownPage(response)).toBe(page);
     });
 
     it('leave a sound code alone', () => {
@@ -297,8 +296,8 @@ describe('every address', () => {
         ['/NL/inloggen', '/nl/inloggen', '/nl/inloggen'],
         ['/login?next=/login', '/login?next=/login', '/login?next=/login'],
         ['/FA/missing', '/missing', '/missing'],
-        ['/dashboard/%E0%A4%A', '/missing', '/missing'],
-        ['/en/book/x%zz.html', '/en/missing', '/en/missing'],
+        ['/dashboard/%E0%A4%A', '/dashboard/%E0%A4%A', '/dashboard/%E0%A4%A'],
+        ['/en/book/x%zz.html', '/en/book/x%zz.html', '/en/book/x%zz.html'],
     ])(
         'comes to rest, for a member and for a visitor: %s',
         (path, forMember, forVisitor) => {

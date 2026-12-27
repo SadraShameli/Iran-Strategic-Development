@@ -328,6 +328,7 @@ for (const { address, home } of [
         const response = await page.goto(address);
 
         expect(response?.status()).toBe(404);
+        expect(new URL(page.url()).pathname).toBe(address);
         await expect(
             page.getByRole('main').getByRole('link').first(),
         ).toHaveAttribute('href', home);
