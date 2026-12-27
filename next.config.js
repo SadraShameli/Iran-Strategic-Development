@@ -21,13 +21,18 @@ const FILES = [
     })),
 ];
 
+const isStandalone = process.env.NEXT_STANDALONE === '1';
+
 /**
 @type {import("next").NextConfig}
 */
 const config = {
     agentRules: false,
     distDir: process.env.NEXT_DIST_DIR ?? '.next',
-    experimental: { agentUpgrade: false },
+    experimental: {
+        agentUpgrade: false,
+        ...(isStandalone && { isrFlushToDisk: false }),
+    },
     images: { unoptimized: true },
     outputFileTracingExcludes: {
         'next-server': ['**/node_modules/@img/**', '**/node_modules/sharp/**'],
@@ -38,7 +43,7 @@ const config = {
             afterFiles: FILES,
             beforeFiles: PERSIAN_PAGES,
         }),
-    ...(process.env.NEXT_STANDALONE === '1' && { output: 'standalone' }),
+    ...(isStandalone && { output: 'standalone' }),
 };
 
 const withNextIntl = createNextIntlPlugin('./src/lib/i18n/request.ts');

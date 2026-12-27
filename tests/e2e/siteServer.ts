@@ -18,6 +18,7 @@ import { siteEnvironment } from './sampleSite';
 
 const run = promisify(execFile);
 const NEXT = path.join(repositoryRoot, 'node_modules', '.bin', 'next');
+const PROGRAM = path.join(repositoryRoot, E2E_DIST_DIR, 'site');
 const READY_TIMEOUT_MS = 180_000;
 const STOP_TIMEOUT_MS = 10_000;
 const POLL_MS = 500;
@@ -48,27 +49,40 @@ const WARM_PATHS = [
 
 interface Site {
     readonly address: string;
-    readonly command: 'dev' | 'start';
+    readonly command: readonly [program: string, ...string[]];
     readonly mode: 'development' | 'production';
-    readonly port: number;
     readonly readyPath: string;
+    readonly settings: Readonly<Record<string, string>>;
     readonly warmPaths: readonly string[];
 }
 
 const DEVELOPMENT: Site = {
     address: E2E_ADDRESS,
-    command: 'dev',
+    command: [
+        'bun',
+        '--bun',
+        NEXT,
+        'dev',
+        '--port',
+        String(E2E_PORT),
+        '--hostname',
+        E2E_HOST,
+    ],
     mode: 'development',
-    port: E2E_PORT,
     readyPath: '/api/book/snapshot',
+    settings: {},
     warmPaths: WARM_PATHS,
 };
 const HOSTED: Site = {
     address: HOSTED_ADDRESS,
-    command: 'start',
+    command: [PROGRAM],
     mode: 'production',
-    port: HOSTED_PORT,
     readyPath: '/en/login',
+    settings: {
+        BOOK_ROOT: repositoryRoot,
+        HOSTNAME: E2E_HOST,
+        PORT: String(HOSTED_PORT),
+    },
     warmPaths: [],
 };
 
@@ -84,7 +98,7 @@ export class SiteServer {
         databaseUrl: string,
         output: string,
     ): Promise<SiteServer> {
-        await run('bun', ['--bun', NEXT, 'build'], {
+        await run('bun', ['run', 'build:site'], {
             cwd: repositoryRoot,
             env: environmentOf(HOSTED, databaseUrl, output),
             maxBuffer: BUILD_LOG_BYTES,
@@ -99,24 +113,13 @@ export class SiteServer {
     ): Promise<SiteServer> {
         const log = path.join(output, 'server.log');
         const sink = await open(log, 'w');
-        const child = spawn(
-            'bun',
-            [
-                '--bun',
-                NEXT,
-                site.command,
-                '--port',
-                String(site.port),
-                '--hostname',
-                E2E_HOST,
-            ],
-            {
-                cwd: repositoryRoot,
-                detached: true,
-                env: environmentOf(site, databaseUrl, output),
-                stdio: ['ignore', sink.fd, sink.fd],
-            },
-        );
+        const [program, ...options] = site.command;
+        const child = spawn(program, options, {
+            cwd: repositoryRoot,
+            detached: true,
+            env: environmentOf(site, databaseUrl, output),
+            stdio: ['ignore', sink.fd, sink.fd],
+        });
         await sink.close();
         const server = new SiteServer(child, log, site);
         try {
@@ -187,5 +190,6 @@ function environmentOf(
         BOOK_OUTPUT_DIRECTORY: path.join(output, 'book'),
         NEXT_DIST_DIR: E2E_DIST_DIR,
         NODE_ENV: site.mode,
+        ...site.settings,
     };
 }

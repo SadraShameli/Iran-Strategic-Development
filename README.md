@@ -29,6 +29,8 @@ The dashboard at `http://localhost:3000/dashboard` needs no login under `bun run
 
 The front page is public. The dashboard, the book and the research archive need an account, and nobody can sign up. Every member can edit the book. The image holds no book, no research and no `.env` file: the texts live in the database, and the PDFs in the `book_output` volume, which the site can always rebuild.
 
+The image holds the site as one program, which `bun run build:site` compiles to machine code. This Bun compiler is still experimental and builds only for the kind of computer it runs on. Bun itself stays in the image for the migrations and the commands below.
+
 1. Point the DNS A record of the host name at the server. Add no AAAA record: Docker often hides the address of IPv6 visitors, and the limits on logins and contact messages then count them all as one visitor. Ports 80 and 443 must reach Dokploy's Traefik.
 2. In Dokploy, create a **Compose** service of type **Docker Compose** (not Stack), connect this repository and set **Compose Path** to `./docker-compose.dokploy.yml`. Leave the **Domains** tab empty, because [docker-compose.production.yml](docker-compose.production.yml) holds the routes, and turn **Isolated Deployments** on. The site then shares a network with Traefik alone, and the database is not on it.
 3. Fill in the **Environment** tab. A deploy stops with a message when a value is missing.
@@ -96,6 +98,7 @@ The last line restores the backup.
 - `src/app/` and `src/components/` contain the website, `src/server/book/` the services behind it, and `src/lib/book/` the rules without any input or output.
 - `src/server/db/schema.ts` describes the database, and `drizzle/` holds its migrations.
 - `src/cli/` contains the administrator's commands: `accounts`, `content import`, `corpus import` and `tools doctor`.
+- `scripts/compileSite.ts` turns the built site into one program.
 - `typst/` and `fonts/` contain the Persian typesetting.
 
 ## Status

@@ -53,7 +53,6 @@ services:
             RESEND_API_KEY: ${RESEND_API_KEY:-}
         tmpfs:
             - /tmp:size=160m
-            - /app/.next/cache:size=32m
         volumes:
             - book_output:/data
         expose:
