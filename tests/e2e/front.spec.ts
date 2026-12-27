@@ -178,6 +178,34 @@ test('the login page of a narrow window draws only once there is room for it', a
     await expect(canvas).toHaveAttribute('data-ready', '', { timeout: 30_000 });
 });
 
+for (const [name, viewport] of [
+    ['a desktop', { height: 900, width: 1440 }],
+    ['a phone', { height: 844, width: 390 }],
+] as const) {
+    test(`the room kept for the plan is about as high as the plan on ${name}`, async ({
+        page,
+    }) => {
+        await page.setViewportSize(viewport);
+        await page.goto('/en');
+        const plan = page.locator('#plan:has([data-story="plan"])');
+        await expect(plan).toBeAttached();
+
+        const [kept, needed] = await plan.evaluate((section) => {
+            const room = document.createElement('section');
+            room.className = 'front-plan-room';
+            section.after(room);
+            const heights = [room, section].map(
+                (element) => element.getBoundingClientRect().height,
+            );
+            room.remove();
+            return heights;
+        });
+
+        expect((kept ?? 0) / (needed ?? 1)).toBeGreaterThan(0.75);
+        expect((kept ?? 0) / (needed ?? 1)).toBeLessThan(1.25);
+    });
+}
+
 test('the front page counts the plan of the book in the database', async ({
     page,
     request,

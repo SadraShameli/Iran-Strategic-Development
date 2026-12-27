@@ -22,6 +22,7 @@ import { pageAlternates } from '~/server/front/pageAlternates';
 import { hasRequestedPlan, requestedPlan } from '~/server/front/requestedPlan';
 
 const CONTENT_ID = 'content';
+const SOME_COUNTRIES = 100;
 
 export const ensureStatic = 'prefetch';
 
@@ -54,12 +55,25 @@ export default function FrontPage() {
                 </section>
                 <section data-story="section" id={FrontSection.Lands}>
                     <Lands>
-                        <Suspense>
+                        <Suspense
+                            fallback={
+                                <div aria-hidden className="invisible">
+                                    <StudiedLands studied={SOME_COUNTRIES} />
+                                </div>
+                            }
+                        >
                             <PlannedLands plan={plan} />
                         </Suspense>
                     </Lands>
                 </section>
-                <Suspense fallback={<section id={FrontSection.Plan} />}>
+                <Suspense
+                    fallback={
+                        <section
+                            className="front-plan-room"
+                            id={FrontSection.Plan}
+                        />
+                    }
+                >
                     <PlanSection plan={plan} />
                 </Suspense>
                 <section data-story="section" id={FrontSection.Horizons}>

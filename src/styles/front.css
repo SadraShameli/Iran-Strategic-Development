@@ -35,6 +35,16 @@
     opacity: 0;
 }
 
+.front-plan-room {
+    min-height: calc(42vh + min(40svh, 20rem) + 98rem);
+}
+
+@media (width >= 64rem) {
+    .front-plan-room {
+        min-height: calc(42vh + 100svh + 17rem);
+    }
+}
+
 .front-gutter {
     padding-inline: var(--front-gutter);
 }
