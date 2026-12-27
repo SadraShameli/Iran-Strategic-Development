@@ -9,7 +9,7 @@ import {
 } from '@playwright/test';
 import postgres from 'postgres';
 
-import { BuildState } from '~/lib/book/snapshot';
+import { BuildState, MEMBER_HEADER } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 
 import { repositoryRoot, type Site } from './isolation';
@@ -59,8 +59,11 @@ export async function buildBook({ address, state }: Site): Promise<void> {
         storageState: state,
     });
     try {
+        const asked = await request.get('/api/book/snapshot');
+        const memberId = asked.headers()[MEMBER_HEADER.toLowerCase()] ?? '';
         const built = await request.post('/api/book/build', {
             data: {},
+            headers: { [MEMBER_HEADER]: memberId },
             timeout: BUILD_TIMEOUT_MS,
         });
         expect(built.status()).toBe(200);

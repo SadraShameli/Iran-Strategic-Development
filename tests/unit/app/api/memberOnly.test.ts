@@ -18,6 +18,7 @@ import { MEMBER_HEADER } from '~/lib/book/snapshot';
 const API = path.join(process.cwd(), 'src', 'app', 'api');
 const OPEN = new Set(['auth/[...all]/route.ts', 'contact/route.ts']);
 const METHODS = new Set(['DELETE', 'GET', 'HEAD', 'PATCH', 'POST', 'PUT']);
+const CHANGES_NOTHING = /^(?:GET|HEAD) |^POST book\/check\//u;
 const UNAUTHORIZED = 401;
 const URL_ON_SITE = 'https://book.example/api';
 
@@ -146,6 +147,29 @@ describe('every private API route', () => {
         );
         expect(answers).toEqual(
             handlers.map(({ name }) => `${name}: ${String(UNAUTHORIZED)}`),
+        );
+    });
+
+    it('starts nothing for one member from a page of another', async () => {
+        const handlers = await privateHandlers();
+        const changing = handlers.filter(
+            ({ name }) => !CHANGES_NOTHING.test(name),
+        );
+        expect(changing.length).toBeGreaterThan(4);
+        const answers = await Promise.all(
+            changing.map(async ({ handler, name }) => {
+                const response = await handler(
+                    new Request(URL_ON_SITE, {
+                        headers: { [MEMBER_HEADER]: 'gardener' },
+                        method: 'POST',
+                    }),
+                    undefined,
+                );
+                return `${name}: ${String(response.status)}`;
+            }),
+        );
+        expect(answers).toEqual(
+            changing.map(({ name }) => `${name}: ${String(UNAUTHORIZED)}`),
         );
     });
 
