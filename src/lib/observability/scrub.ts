@@ -60,6 +60,7 @@ export const TUNNEL = { path: '/monitoring' } as const;
 const TRACES_SAMPLE_RATE = 0.1;
 const LONGEST_TEXT = 500;
 const LONGEST_READ = 700;
+const PERHAPS_HALF = 100;
 const LONGEST_LINE = 1000;
 const MOST_ERRORS = 10;
 const MOST_FRAMES = 50;
@@ -147,7 +148,9 @@ const PERSONAL_VALUE = new RegExp(
     `\\b(${PERSONAL_FIELD})(["']?\\s*[:=]\\s*)(?:"[^"\\n]*"|'[^'\\n]*'|[^,;}\\n]+)`,
     'gi',
 );
-const LINK = /\b[a-z][a-z\d+.-]{0,20}:\/\/[^\s"'<>]+/gi;
+const LINK = /(?<![^\s"'<>])[^\s"'<>]*:\/\/[^\s"'<>]+/g;
+const STREET =
+    /(?<!@[\w.-]{0,64})[\p{L}'-]{0,40}(?:straat|laan|weg|plein|kade|gracht|singel|dijk|hof|pad)\s+\d+(?:\s?[a-z]\b)?/giu;
 const PATH_WITH_KEY =
     /(?<![^\s"'<>?#])[^\s"'<>?#/]*\/[^\s"'<>?#]*[?#][^\s"'<>]*/g;
 const PATH_IN_PLACE = /(?<!\S)\/\S*/g;
@@ -371,11 +374,16 @@ export function cleanLogLine(line: string): string {
 }
 
 export function cleanText(text: string): string {
-    const withoutLinks = text
-        .slice(0, LONGEST_READ)
-        .replace(LINK, (link) => cleanAddress(link))
-        .replace(PATH_WITH_KEY, (path) => cleanAddress(path));
-    return hideInText(withoutLinks).slice(0, LONGEST_TEXT);
+    const clean = hideInText(
+        text
+            .slice(0, LONGEST_READ)
+            .replace(STREET, '[address]')
+            .replace(LINK, (link) => cleanAddress(link))
+            .replace(PATH_WITH_KEY, (path) => cleanAddress(path)),
+    );
+    const whole =
+        text.length > LONGEST_READ ? clean.slice(0, -PERHAPS_HALF) : clean;
+    return whole.slice(0, LONGEST_TEXT);
 }
 
 function errorsIn(thrown: unknown, known = new Set<unknown>()): Error[] {
@@ -424,7 +432,7 @@ function hideInText(text: string): string {
         )
         .replaceAll(/\)=\([^)]*\)/g, ')=([value])')
         .replaceAll(
-            /(?<![\w.!#$%&'*+/=?^`{|}~-])[\w.!#$%&'*+/=?^`{|}~-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/g,
+            /[\w.!#$%&'*+/=?^`{|}~-]{1,64}(?:@|%40)[\w-]+(?:\.[\w-]+)+(?:(?:@|%40)[\w.-]+)*/g,
             '[email]',
         )
         .replaceAll(PERSONAL_VALUE, '$1$2[hidden]')
@@ -440,10 +448,6 @@ function hideInText(text: string): string {
         .replaceAll(/(?<![\w-])(?=[\w-]*\d)[\w-]{20,}(?:\.[\w-]+)*/g, '[key]')
         .replaceAll(/(?:\+|\b)\d(?:[\s().-]{0,2}\d){5,}\b/g, '[number]')
         .replaceAll(/\b[1-9]\d{3}\s?[A-Z]{2}\b/g, '[postcode]')
-        .replaceAll(
-            /(?<![\p{L}'-])[\p{L}'-]*(?:straat|laan|weg|plein|kade|gracht|singel|dijk|hof|pad)\s+\d+\s?[a-z]?\b/giu,
-            '[address]',
-        )
         .replaceAll(
             /(?<!\p{L})\p{Lu}[\p{Ll}'-]+(?:\s+(?:van|von|de|der|den|het|ten|ter|te|el|al|bin))*\s+\p{Lu}[\p{Ll}'-]+(?:\s+\p{Lu}[\p{Ll}'-]+)*(?!\p{L})/gu,
             '[name]',
@@ -468,7 +472,7 @@ function isPrivatePart(part: string): boolean {
 
 function withoutSecrets(address: string): string {
     return address
-        .replace(/^([a-z][a-z\d+.-]*:\/\/)[^/?#@]*@/i, '$1')
+        .replaceAll(/:\/\/[^/?#@]*@/g, '://')
         .replace(/[?#].*$/s, `?${HIDDEN}`);
 }
 

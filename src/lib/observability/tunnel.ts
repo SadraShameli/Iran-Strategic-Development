@@ -104,10 +104,12 @@ function timesOf(said: string): string[] {
 async function cleanLines(body: string, sender: Sender): Promise<string[]> {
     const [head = '', ...lines] = body.split('\n', 1 + 2 * MOST_ITEMS);
     const kept: string[] = [];
+    let hasTimes = false;
     for (let place = 0; place + 1 < lines.length; place += 2) {
         const [about = '', said = ''] = lines.slice(place, place + 2);
         const { type } = read<{ type?: unknown }>(about, {});
-        if (type === 'span') {
+        if (type === 'span' && !hasTimes) {
+            hasTimes = true;
             kept.push(...timesOf(said));
         }
         if (type === 'event' && sender.hasRoom(sender.address ?? '')) {

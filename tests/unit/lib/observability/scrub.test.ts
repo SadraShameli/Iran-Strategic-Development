@@ -358,6 +358,84 @@ describe('a text', () => {
     });
 });
 
+describe('two secrets side by side', () => {
+    const SECRETS = {
+        account: ['NL91ABNA0417164300', 'BE68539007547034'],
+        key: ['inventedKey0123456789abcdef', 'otherKey9876543210fedcba'],
+        link: [
+            'https://a.test/?token=kaneel',
+            'https://b.test/?token=saffraan',
+        ],
+        mail: ['noor@example.org', 'omid@example.org'],
+        phone: ['0612345678', '0687654321'],
+        street: ['Dorpsstraat 12a', 'Kerkstraat 5'],
+    } as const;
+    const SIGNS = [
+        ...(' /|=\'&,;:+-.()[]{}<>"`~!?*#$%^\\'.match(/./gu) ?? []),
+        '&to=',
+        ', ',
+        ' - ',
+        '\n',
+    ];
+    const kinds = Object.entries(SECRETS).flatMap(([one, [first]]) =>
+        Object.entries(SECRETS).map(
+            ([other, [, second]]) => [one, other, first, second] as const,
+        ),
+    );
+
+    it.each(kinds)('are both hidden: %s and %s', (_, __, first, second) => {
+        const left = SIGNS.filter((sign) => {
+            const clean = cleanText(`from ${first}${sign}${second} here`);
+            return [first, second].some((secret) =>
+                (
+                    secret
+                        .replace(/^https.*=/u, '')
+                        .match(/[a-z]{4,}|\d{4,}/giu) ?? []
+                ).some((piece) => clean.includes(piece)),
+            );
+        });
+
+        expect(left).toEqual([]);
+    });
+});
+
+describe('a text that is cut', () => {
+    const before = `https://site.test/reset?token=${'k'.repeat(300)} `;
+
+    it.each([
+        'jan.jansen@voorbeeld-bedrijf.test',
+        'Jan van Voorbeeld',
+        '0612 345 678',
+        'inventedKey0123456789abcdef',
+        'NL91 ABNA 0417 1643 00',
+        'Verzonnenstraat 12a',
+        "'Janneke uit Verzonnendorp'",
+        'Bearer geheimgeheimgeheim',
+        'password: geheimgeheim',
+        '2001:db8:85a3::8a2e:370:7334',
+    ])('shows no half of %j, wherever it is cut', (secret) => {
+        const pieces = secret.match(/[\p{L}\d]{3,}/gu) ?? [];
+        for (let place = 0; place <= secret.length + 2; place += 1) {
+            const words = 'w '
+                .repeat(350)
+                .slice(0, 700 - before.length - place);
+            const text = `${before}${words} ${secret} ${'z '.repeat(300)}`;
+            const clean = cleanText(text);
+
+            expect(clean).toContain('w w w');
+            for (const piece of pieces) {
+                expect(clean).not.toContain(piece.slice(0, 3));
+            }
+        }
+    });
+
+    it('is whole when nothing was cut', () => {
+        const text = 'w '.repeat(200).trim();
+
+        expect(cleanText(text)).toBe(text);
+    });
+});
+
 describe('the worst report a stranger can send', () => {
     const MOST_MS = 100;
     const worst = (unit: string) => unit.repeat(4000 / unit.length);
@@ -422,6 +500,7 @@ describe('a line of the log', () => {
             'No postgres://database/book?* here',
         ],
         ['At /reset?token=secret now', 'At /reset?* now'],
+        ['(url=postgres://site:secret@database)', '(url=postgres://database)'],
         ['The disk is full', 'The disk is full'],
     ])('loses what opens a door: %s', (line, clean) => {
         expect(cleanLogLine(line)).toBe(clean);

@@ -174,15 +174,16 @@ describe('a report of a visitor', () => {
         const [head = '', about = '', said = ''] = envelope(OWN, 'span', {
             items: times,
         }).split('\n');
-        const many = Array.from({ length: 50 }, () => [about, said]).flat();
-        await report([head, ...many.slice(0, 8)].join('\n'));
+        await report([head, about, said, about, said].join('\n'));
         const { items } = await passedOn();
-        expect(items).toHaveLength(9);
+        expect(items).toHaveLength(3);
         expect(items[2]).toMatchObject({ items: { length: 100 } });
 
         send.mockClear();
-        const small = envelope(OWN, 'span', { items: [] }).split('\n');
-        await report([head, ...many.flatMap(() => small.slice(1))].join('\n'));
+        const errors = Array.from({ length: 50 }, () =>
+            envelope(OWN).split('\n').slice(1),
+        );
+        await report([head, ...errors.flat()].join('\n'));
         expect((await passedOn()).items).toHaveLength(21);
     });
 
