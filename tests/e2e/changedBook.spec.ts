@@ -8,6 +8,7 @@ import {
 } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 
+import type { Site } from './isolation';
 import { endLogin, logIn, MEMBER, OTHER_MEMBER } from './sampleSite';
 import {
     editHref,
@@ -69,19 +70,6 @@ async function askInPage(url: string) {
     };
 }
 
-async function changeMember(
-    context: BrowserContext,
-    member: typeof MEMBER | typeof OTHER_MEMBER,
-): Promise<Page> {
-    const tab = await context.newPage();
-    await tab.goto('/en/dashboard');
-    await tab.getByRole('button', { name: 'Account and settings' }).click();
-    await tab.getByRole('menuitem', { name: 'Log out' }).click();
-    await expect(tab).toHaveURL(/\/en$/u);
-    await openAs(tab, member);
-    return tab;
-}
-
 function draftsIn(page: Page): Promise<string[]> {
     return page.evaluate(
         (prefix) =>
@@ -115,13 +103,16 @@ async function goToEnd(page: Page): Promise<void> {
     await page.keyboard.press('ControlOrMeta+End');
 }
 
-async function openAs(
-    page: Page,
-    member: typeof MEMBER | typeof OTHER_MEMBER,
+async function logInBehind(
+    { request }: BrowserContext,
+    { address }: Site,
+    { email, password }: typeof MEMBER | typeof OTHER_MEMBER,
 ): Promise<void> {
-    await page.goto('/en/login');
-    await logIn(page, member);
-    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+    const answer = await request.post('/api/auth/sign-in/email', {
+        data: { email, password },
+        headers: { Origin: address },
+    });
+    expect(answer.status()).toBe(200);
 }
 
 function saveIn(page: Page) {
@@ -196,12 +187,23 @@ test.describe('with a login of its own', () => {
         page,
     }) => {
         const file = required(staleChapter(book).file);
-        await openAs(page, MEMBER);
+        await page.goto('/en/login');
+        await logIn(page);
+        await expect(page).toHaveURL(/\/en\/dashboard$/u);
         await page.goto(editHref(file));
         await typeInEditor(page, `\n${SENTENCE}`);
         const before = await versionsOf(page, file);
 
-        const other = await changeMember(context, OTHER_MEMBER);
+        const other = await context.newPage();
+        await other.goto('/en/dashboard');
+        await other
+            .getByRole('button', { name: 'Account and settings' })
+            .click();
+        await other.getByRole('menuitem', { name: 'Log out' }).click();
+        await expect(other).toHaveURL(/\/en$/u);
+        await other.goto('/en/login');
+        await logIn(other, OTHER_MEMBER);
+        await expect(other).toHaveURL(/\/en\/dashboard$/u);
         await page.bringToFront();
         await editorText(page).click();
         const save = saveIn(page);
@@ -225,17 +227,16 @@ test.describe('with a login of its own', () => {
         book,
         context,
         page,
+        site,
     }) => {
         const file = required(staleChapter(book).file);
-        await openAs(page, MEMBER);
+        await logInBehind(context, site, MEMBER);
         await page.goto(editHref(file));
         await typeInEditor(page, `\n${SENTENCE}`);
-        await changeMember(context, OTHER_MEMBER);
-        await page.bringToFront();
+        await logInBehind(context, site, OTHER_MEMBER);
         await expect(page.getByText(SOMEBODY_ELSE)).toBeVisible();
 
-        await changeMember(context, MEMBER);
-        await page.bringToFront();
+        await logInBehind(context, site, MEMBER);
         await expect(page.getByText(SOMEBODY_ELSE)).toBeHidden();
         await typeInEditor(page, ' و باز');
         const save = saveIn(page);
@@ -252,16 +253,18 @@ test.describe('with a login of its own', () => {
         book,
         context,
         page,
+        site,
     }) => {
         const file = required(staleChapter(book).file);
-        await openAs(page, MEMBER);
+        await logInBehind(context, site, MEMBER);
         await page.goto(editHref(file));
         await typeInEditor(page, `\n${SENTENCE}`);
         await expect.poll(() => draftsIn(page)).toHaveLength(1);
         const kept = await draftsIn(page);
         await page.close();
 
-        const other = await changeMember(context, OTHER_MEMBER);
+        await logInBehind(context, site, OTHER_MEMBER);
+        const other = await context.newPage();
         await other.goto(editHref(file));
         await expect(other.getByText(KEPT_FOR_ANOTHER)).toBeVisible();
         await expect(
@@ -280,7 +283,8 @@ test.describe('with a login of its own', () => {
         expect(versions[0]?.author).toBe(OTHER_MEMBER.name);
         await expect.poll(() => draftsIn(other)).toEqual(kept);
 
-        const back = await changeMember(context, MEMBER);
+        await logInBehind(context, site, MEMBER);
+        const back = await context.newPage();
         await back.goto(editHref(file));
         await expect(back.getByText(KEPT_FOR_ANOTHER)).toBeHidden();
         await back.getByRole('button', { name: 'Restore' }).click();
@@ -292,9 +296,11 @@ test.describe('with a login of its own', () => {
         book,
         context,
         page,
+        site,
     }) => {
         const file = required(staleChapter(book).file);
-        await openAs(page, OTHER_MEMBER);
+        await logInBehind(context, site, OTHER_MEMBER);
+        await page.goto(PAGE_THAT_ASKS_NOTHING);
         const { sha256, text } = await readStored(page.request, file);
         const draft = JSON.stringify({
             baseSha: sha256,
@@ -318,7 +324,8 @@ test.describe('with a login of its own', () => {
         expect((await save.answer).status()).toBe(200);
         await expect.poll(() => draftsIn(page)).toEqual([draft]);
 
-        const writer = await changeMember(context, MEMBER);
+        await logInBehind(context, site, MEMBER);
+        const writer = await context.newPage();
         await writer.goto(editHref(file));
         await writer.getByRole('button', { name: 'Restore' }).click();
         await goToEnd(writer);
@@ -330,17 +337,18 @@ test.describe('with a login of its own', () => {
         book,
         context,
         page,
+        site,
     }) => {
         const { file, title } = staleChapter(book);
-        await openAs(page, MEMBER);
+        await logInBehind(context, site, MEMBER);
+        await page.goto('/en/dashboard');
         await page
             .getByRole('button', { name: 'Account and settings' })
             .click();
         await page.getByRole('menuitem', { name: 'Public website' }).click();
         await expect(page).toHaveURL(/\/en$/u);
 
-        await changeMember(context, OTHER_MEMBER);
-        await page.bringToFront();
+        await logInBehind(context, site, OTHER_MEMBER);
         await page
             .getByRole('button', { name: 'Account and settings' })
             .click();
