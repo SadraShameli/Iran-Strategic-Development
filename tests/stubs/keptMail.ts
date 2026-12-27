@@ -17,10 +17,13 @@ export function mockMailDatabase(): void {
                     onConflictDoNothing: () => ({
                         returning: async () => {
                             await keepMail(mail);
-                            return [];
+                            return [{ by: mail.id }];
                         },
                     }),
                 }),
+            }),
+            select: () => ({
+                from: () => ({ where: () => Promise.resolve([]) }),
             }),
         },
     }));

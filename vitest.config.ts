@@ -44,7 +44,10 @@ const config = defineConfig({
                     environment: 'happy-dom',
                     include: ['tests/unit/**/*.dom.test.tsx'],
                     name: 'dom',
-                    setupFiles: ['tests/stubs/navigationSetup.ts'],
+                    setupFiles: [
+                        'tests/stubs/navigationSetup.ts',
+                        'tests/stubs/selectionSetup.ts',
+                    ],
                 },
             },
             {
