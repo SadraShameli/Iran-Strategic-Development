@@ -212,6 +212,7 @@ ignorePatterns = [".cache/", ".next-e2e/", "build/", "content/", "coverage/", "d
 "no-octal" = "error"
 "no-prototype-builtins" = "error"
 "no-regex-spaces" = "error"
+"no-restricted-syntax" = ["error", { message = "Name a function that calls a hook useSomething, also in an object: the React Compiler keeps the first answer of any other and never calls it again.", selector = "Property[key.name!=/^(?:use)?[A-Z]/] > :matches(ArrowFunctionExpression, FunctionExpression) CallExpression[callee.name=/^use[A-Z]/]" }]
 "no-self-assign" = "error"
 "no-shadow-restricted-names" = "error"
 "no-sparse-arrays" = "error"
@@ -460,14 +461,6 @@ files = ["**/tests/**/*.{ts,tsx}", "**/*.{test,spec}.{ts,tsx}", "**/e2e/**/*.{ts
 "react/rules-of-hooks" = "off"
 
 [[lint.overrides]]
-files = ["**/tests/**/*.{ts,tsx}", "**/*.{test,spec}.{ts,tsx}", "**/e2e/**/*.{ts,tsx}"]
-
-[lint.overrides.rules]
-"react/globals" = "off"
-"react/immutability" = "off"
-"react/rules-of-hooks" = "off"
-
-[[lint.overrides]]
 files = ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts}"]
 
 [lint.overrides.rules]
@@ -478,14 +471,14 @@ files = ["src/**/*.{ts,tsx}"]
 
 [lint.overrides.rules]
 "no-restricted-imports" = ["error", { patterns = [{ message = "Import through the ~/ alias (for example '~/lib/...'); only same-folder './' imports stay relative.", regex = "^\\.\\.(?:/|$)" }] }]
-"no-restricted-syntax" = ["error", { message = "Use async I/O (node:fs/promises, Promise.all, streams): no *Sync calls in runtime code.", selector = "ImportSpecifier[imported.name=/Sync$/]" }, { message = "Use async I/O (node:fs/promises, Promise.all, streams): no *Sync calls in runtime code.", selector = "CallExpression[callee.name=/Sync$/]" }, { message = "Use async I/O (node:fs/promises, Promise.all, streams): no *Sync calls in runtime code.", selector = "CallExpression[callee.property.name=/Sync$/]" }]
+"no-restricted-syntax" = ["error", { message = "Name a function that calls a hook useSomething, also in an object: the React Compiler keeps the first answer of any other and never calls it again.", selector = "Property[key.name!=/^(?:use)?[A-Z]/] > :matches(ArrowFunctionExpression, FunctionExpression) CallExpression[callee.name=/^use[A-Z]/]" }, { message = "Use async I/O (node:fs/promises, Promise.all, streams): no *Sync calls in runtime code.", selector = "ImportSpecifier[imported.name=/Sync$/]" }, { message = "Use async I/O (node:fs/promises, Promise.all, streams): no *Sync calls in runtime code.", selector = "CallExpression[callee.name=/Sync$/]" }, { message = "Use async I/O (node:fs/promises, Promise.all, streams): no *Sync calls in runtime code.", selector = "CallExpression[callee.property.name=/Sync$/]" }]
 
 [[lint.overrides]]
 files = ["src/{app,components,hooks,lib}/**/*.{ts,tsx}"]
 
 [lint.overrides.rules]
 "no-restricted-properties" = ["error", { message = "Not in Safari < 18.4: use spread, Array.from, new Promise or Map get/set.", object = "Iterator", property = "from" }, { message = "Not in Safari < 18.4: use spread, Array.from, new Promise or Map get/set.", object = "Map", property = "groupBy" }, { message = "Not in Safari < 18.4: use spread, Array.from, new Promise or Map get/set.", object = "Object", property = "groupBy" }, { message = "Not in Safari < 18.4: use spread, Array.from, new Promise or Map get/set.", object = "Promise", property = "try" }, { message = "Not in Safari < 18.4: use spread, Array.from, new Promise or Map get/set.", object = "Promise", property = "withResolvers" }]
-"no-restricted-syntax" = ["error", { message = "Use async I/O (node:fs/promises, Promise.all, streams): no *Sync calls in runtime code.", selector = "ImportSpecifier[imported.name=/Sync$/]" }, { message = "Use async I/O (node:fs/promises, Promise.all, streams): no *Sync calls in runtime code.", selector = "CallExpression[callee.name=/Sync$/]" }, { message = "Use async I/O (node:fs/promises, Promise.all, streams): no *Sync calls in runtime code.", selector = "CallExpression[callee.property.name=/Sync$/]" }, { message = "Not in Safari < 18.4: use spread, Array.from, new Promise or Map get/set.", selector = "CallExpression[callee.property.name='toArray']" }, { message = "Not in Safari < 18.4: use spread, Array.from, new Promise or Map get/set.", selector = "CallExpression[callee.property.name=/^getOrInsert(?:Computed)?$/]" }, { message = "Not in Safari < 18.4: use spread, Array.from, new Promise or Map get/set.", selector = "CallExpression[callee.property.name=/^(?:drop|every|filter|find|flatMap|forEach|map|reduce|some|take)$/][callee.object.callee.property.name=/^(?:entries|keys|matchAll|values)$/]:not([callee.object.callee.object.name='Object'])" }]
+"no-restricted-syntax" = ["error", { message = "Name a function that calls a hook useSomething, also in an object: the React Compiler keeps the first answer of any other and never calls it again.", selector = "Property[key.name!=/^(?:use)?[A-Z]/] > :matches(ArrowFunctionExpression, FunctionExpression) CallExpression[callee.name=/^use[A-Z]/]" }, { message = "Use async I/O (node:fs/promises, Promise.all, streams): no *Sync calls in runtime code.", selector = "ImportSpecifier[imported.name=/Sync$/]" }, { message = "Use async I/O (node:fs/promises, Promise.all, streams): no *Sync calls in runtime code.", selector = "CallExpression[callee.name=/Sync$/]" }, { message = "Use async I/O (node:fs/promises, Promise.all, streams): no *Sync calls in runtime code.", selector = "CallExpression[callee.property.name=/Sync$/]" }, { message = "Not in Safari < 18.4: use spread, Array.from, new Promise or Map get/set.", selector = "CallExpression[callee.property.name='toArray']" }, { message = "Not in Safari < 18.4: use spread, Array.from, new Promise or Map get/set.", selector = "CallExpression[callee.property.name=/^getOrInsert(?:Computed)?$/]" }, { message = "Not in Safari < 18.4: use spread, Array.from, new Promise or Map get/set.", selector = "CallExpression[callee.property.name=/^(?:drop|every|filter|find|flatMap|forEach|map|reduce|some|take)$/][callee.object.callee.property.name=/^(?:entries|keys|matchAll|values)$/]:not([callee.object.callee.object.name='Object'])" }]
 
 [[lint.overrides]]
 files = ["src/lib/book/**/*.{ts,tsx}"]
