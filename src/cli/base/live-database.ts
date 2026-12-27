@@ -18,7 +18,8 @@ export async function isLiveDatabase({
 }
 
 export function isOnServer(): boolean {
-    return process.env.NODE_ENV === 'production';
+    const { NODE_ENV } = process.env;
+    return NODE_ENV === 'production';
 }
 
 function hostOf({ hostname, searchParams }: URL): string {
