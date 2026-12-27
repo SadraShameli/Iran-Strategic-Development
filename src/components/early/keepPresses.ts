@@ -1,3 +1,9 @@
+interface Loss {
+    isPlanned: boolean;
+    readonly scripts: HTMLScriptElement[];
+    times: number;
+}
+
 export interface PressSettings {
     readonly missingPartId: string;
     readonly readyEvent: string;
@@ -15,10 +21,12 @@ export function keepPresses({
     const WRITTEN =
         'input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [contenteditable="true"]';
     const SITE_SCRIPTS = '/_next/';
+    const STYLES = `link[rel="stylesheet"][href*="${SITE_SCRIPTS}"]`;
     const WAITING = '[aria-busy="true"]';
     const HARMLESS = 'pointercancel';
     const ASK_AGAIN_MS = 100;
     const LONGEST_WAIT_MS = 20_000;
+    const PAUSES_MS = [1000, 2000, 4000];
 
     let kept: Element[] = [];
     let isReady = false;
@@ -27,7 +35,9 @@ export function keepPresses({
     let endsAt = 0;
     let nextTry: ReturnType<typeof setTimeout> | undefined;
     let unheard: Element | null = null;
-    const fetchedAgain = new Set<string>();
+    const losses = new Map<string, Loss>();
+    const lostStyles = new Set<HTMLLinkElement>();
+    const timesUnstyled = new Map<string, number>();
 
     const missingPart = () =>
         document.querySelector<HTMLElement>(`#${missingPartId}`);
@@ -200,47 +210,116 @@ export function keepPresses({
         if (isScriptLost && document.querySelector(WAITING)) explain();
     };
 
-    const loseScript = (src: string) => {
-        if (!fetchedAgain.has(src)) {
-            fetchedAgain.add(src);
-            const script = document.createElement('script');
-            script.async = true;
-            script.src = src;
-            document.head.append(script);
-            return;
-        }
-        if (isReady) return;
-        isScriptLost = true;
-        fail();
-        explainShape();
+    const fetchAgain = (src: string) => {
+        const isThere = [...document.scripts].some(
+            (script) => script.getAttribute('src') === src,
+        );
+        if (isThere) return;
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = src;
+        document.head.append(script);
     };
 
-    const giveUp = (script: HTMLScriptElement) => {
+    const addressOf = (script: HTMLScriptElement) =>
+        script.getAttribute('src') ?? script.src;
+
+    const willComeAgain = (script: HTMLScriptElement) => {
+        const src = addressOf(script);
+        const loss = losses.get(src) ?? {
+            isPlanned: false,
+            scripts: [],
+            times: 0,
+        };
+        losses.set(src, loss);
         script.remove();
-        loseScript(script.getAttribute('src') ?? script.src);
+        loss.scripts.push(script);
+        if (loss.isPlanned) return true;
+        const pause = PAUSES_MS[loss.times];
+        if (pause !== undefined) {
+            loss.isPlanned = true;
+            loss.times += 1;
+            setTimeout(() => {
+                loss.isPlanned = false;
+                fetchAgain(src);
+            }, pause);
+            return true;
+        }
+        loss.scripts.pop();
+        for (const hidden of loss.scripts.splice(0)) {
+            hidden.dispatchEvent(new Event('error'));
+        }
+        if (!isReady) {
+            isScriptLost = true;
+            fail();
+            explainShape();
+        }
+        return false;
     };
 
-    const earlier = document.querySelectorAll<HTMLScriptElement>(
-        `script[src*="${SITE_SCRIPTS}"]:not([nomodule])`,
-    );
+    const early = [
+        ...document.querySelectorAll<HTMLScriptElement>(
+            `script[src*="${SITE_SCRIPTS}"]:not([nomodule])`,
+        ),
+    ];
+    const earlyAddresses = new Set(early.map((script) => addressOf(script)));
 
     const entriesOf = ({ src }: HTMLScriptElement) =>
         performance.getEntriesByName(src, 'resource');
 
-    const hasFailed = (script: HTMLScriptElement) =>
-        entriesOf(script).some(
-            (entry) =>
-                'responseStatus' in entry &&
-                (entry.responseStatus === 0 ||
-                    Number(entry.responseStatus) >= 400),
-        );
+    const isFailure = (entry: PerformanceEntry) =>
+        'responseStatus' in entry &&
+        (entry.responseStatus === 0 || Number(entry.responseStatus) >= 400);
 
-    const hasNeverCome = (script: HTMLScriptElement) =>
-        entriesOf(script).length === 0;
+    const hasNothingArrived = (script: HTMLScriptElement) =>
+        entriesOf(script).every((entry) => isFailure(entry));
+
+    const hasFailed = (script: HTMLScriptElement) =>
+        entriesOf(script).length > 0 && hasNothingArrived(script);
 
     const lookBack = (isLost: (script: HTMLScriptElement) => boolean) => {
-        for (const script of earlier) {
-            if (script.isConnected && isLost(script)) giveUp(script);
+        for (const script of early) {
+            if (script.isConnected && isLost(script)) willComeAgain(script);
+        }
+    };
+
+    const fetchStyleAgain = (link: HTMLLinkElement) => {
+        const times = timesUnstyled.get(link.href) ?? 0;
+        const pause = PAUSES_MS[times];
+        if (pause === undefined || lostStyles.has(link)) return;
+        lostStyles.add(link);
+        timesUnstyled.set(link.href, times + 1);
+        setTimeout(() => {
+            link.replaceWith(link.cloneNode());
+        }, pause);
+    };
+
+    const hasRules = ({ sheet }: HTMLLinkElement) => {
+        try {
+            return sheet !== null && sheet.cssRules.length > 0;
+        } catch {
+            return false;
+        }
+    };
+
+    const lookBackAtStyles = () => {
+        for (const link of document.querySelectorAll<HTMLLinkElement>(STYLES)) {
+            if (!hasRules(link)) fetchStyleAgain(link);
+        }
+    };
+
+    const answerLoss = (event: ErrorEvent) => {
+        const { target } = event;
+        if (target instanceof HTMLLinkElement && target.matches(STYLES)) {
+            fetchStyleAgain(target);
+        }
+        if (
+            target instanceof HTMLScriptElement &&
+            target.src.includes(SITE_SCRIPTS) &&
+            (!isReady || earlyAddresses.has(addressOf(target))) &&
+            willComeAgain(target)
+        ) {
+            event.stopImmediatePropagation();
         }
     };
 
@@ -258,21 +337,11 @@ export function keepPresses({
     addEventListener('pointerdown', noteUnheard, { capture: true });
     addEventListener('click', keep, { capture: true });
     addEventListener('click', answerMissingPart);
-    addEventListener(
-        'error',
-        ({ target }) => {
-            if (
-                target instanceof HTMLScriptElement &&
-                target.src.includes(SITE_SCRIPTS)
-            ) {
-                giveUp(target);
-            }
-        },
-        { capture: true },
-    );
+    addEventListener('error', answerLoss, { capture: true });
     addEventListener('DOMContentLoaded', explainShape);
     addEventListener('load', () => {
-        lookBack(hasNeverCome);
+        lookBack(hasNothingArrived);
+        lookBackAtStyles();
     });
     lookBack(hasFailed);
     setTimeout(fail, LONGEST_WAIT_MS);

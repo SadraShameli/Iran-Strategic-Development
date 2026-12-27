@@ -4,6 +4,7 @@ import { keepPresses } from '~/components/early/keepPresses';
 import { MISSING_PART_ID, PRESSES_READY } from '~/components/early/missingPart';
 
 const LONGEST_WAIT = 20_000;
+const PAUSES = [1000, 2000, 4000];
 const SCRIPT = '/_next/static/chunks/page.js';
 
 describe('presses before the page has its code', () => {
@@ -43,13 +44,23 @@ describe('presses before the page has its code', () => {
         vi.advanceTimersByTime(10);
     }
 
-    function breakScript(): void {
+    function breakScript(tellLoader = vi.fn()): void {
         const script = document.createElement('script');
         script.type = 'text/plain';
         script.src = SCRIPT;
+        script.addEventListener('error', tellLoader);
         document.body.append(script);
         script.dispatchEvent(new Event('error'));
         expect(script.isConnected).toBe(false);
+    }
+
+    function breakForGood(tellLoader = vi.fn()): void {
+        for (const pause of PAUSES) {
+            breakScript(tellLoader);
+            vi.advanceTimersByTime(pause);
+        }
+        expect(tellLoader).not.toHaveBeenCalled();
+        breakScript(tellLoader);
     }
 
     function message(): HTMLElement | null {
@@ -318,15 +329,61 @@ describe('presses before the page has its code', () => {
         expect(done).not.toHaveBeenCalled();
     });
 
-    it('take a script that did not arrive away and fetch it once more, only once', () => {
+    it('take a script that did not arrive away and ask again with patience', () => {
         part('<div aria-busy="true"></div>');
 
         breakScript();
+        vi.advanceTimersByTime(999);
+        expect(fetched).toEqual([]);
+        vi.advanceTimersByTime(1);
         expect(fetched).toEqual([SCRIPT]);
-        expect(message()?.hidden).toBe(true);
 
         breakScript();
+        vi.advanceTimersByTime(1999);
+        expect(fetched).toHaveLength(1);
+        vi.advanceTimersByTime(1);
+        expect(fetched).toEqual([SCRIPT, SCRIPT]);
+        expect(message()?.hidden).toBe(true);
+    });
+
+    it('make one plan for a script, however often it is missed meanwhile', () => {
+        breakScript();
+        breakScript();
+        breakScript();
+
+        vi.advanceTimersByTime(1000);
         expect(fetched).toEqual([SCRIPT]);
+        vi.advanceTimersByTime(10_000);
+        expect(fetched).toEqual([SCRIPT]);
+    });
+
+    it('tell the loader of a lost script only when nobody asks again', () => {
+        const tellLoader = vi.fn();
+
+        breakForGood(tellLoader);
+
+        expect(tellLoader).toHaveBeenCalledTimes(PAUSES.length + 1);
+        expect(fetched).toHaveLength(PAUSES.length);
+    });
+
+    it('fetch a style that did not arrive again, in its own place', () => {
+        const link = document.createElement('link');
+        link.dataset.precedence = 'next';
+        link.setAttribute('href', '/_next/static/chunks/page.css');
+        document.body.append(link, document.createElement('hr'));
+        link.rel = 'stylesheet';
+
+        link.dispatchEvent(new Event('error'));
+        globalThis.dispatchEvent(new Event('load'));
+        vi.advanceTimersByTime(999);
+        expect(link.isConnected).toBe(true);
+        vi.advanceTimersByTime(1);
+
+        expect(link.isConnected).toBe(false);
+        const styles = document.querySelectorAll('link[rel="stylesheet"]');
+        expect(styles).toHaveLength(1);
+        expect(styles[0]?.nextElementSibling?.tagName).toBe('HR');
+        expect(styles[0]?.getAttribute('data-precedence')).toBe('next');
     });
 
     describe('scripts from before anybody listened', () => {
@@ -356,12 +413,13 @@ describe('presses before the page has its code', () => {
                 src.split('/').at(-1),
             );
 
-        it('are fetched again at once where the browser says that they failed', () => {
+        it('are fetched again where the browser says that they failed', () => {
             listenLate({
                 'broken.js': [{ responseStatus: 502 }],
                 'dropped.js': [{ responseStatus: 0 }],
-                'whole.js': [{ responseStatus: 200 }],
+                'whole.js': [{ responseStatus: 0 }, { responseStatus: 200 }],
             });
+            vi.advanceTimersByTime(1000);
 
             expect(fetched).toEqual([
                 `${CHUNKS}/broken.js`,
@@ -375,6 +433,7 @@ describe('presses before the page has its code', () => {
             expect(fetched).toEqual([]);
 
             globalThis.dispatchEvent(new Event('load'));
+            vi.advanceTimersByTime(1000);
 
             expect(fetched).toEqual([`${CHUNKS}/dropped.js`]);
             expect(standing()).toEqual(['whole.js']);
@@ -389,6 +448,7 @@ describe('presses before the page has its code', () => {
             listenLate({});
 
             globalThis.dispatchEvent(new Event('load'));
+            vi.advanceTimersByTime(1000);
 
             expect(fetched).toEqual([]);
             expect(standing()).toEqual(['polyfills.js']);
@@ -399,17 +459,17 @@ describe('presses before the page has its code', () => {
             listenLate({ 'whole.js': [fromCache] });
 
             globalThis.dispatchEvent(new Event('load'));
+            vi.advanceTimersByTime(1000);
 
             expect(fetched).toEqual([]);
             expect(standing()).toEqual(['whole.js']);
         });
     });
 
-    it('say at once that a part is missing where the page stands as a grey shape', () => {
+    it('say that a part is missing where the page stands as a grey shape', () => {
         const shape = part('<div aria-busy="true"></div>');
 
-        breakScript();
-        breakScript();
+        breakForGood();
         expect(message()?.hidden).toBe(false);
 
         start();
@@ -422,16 +482,23 @@ describe('presses before the page has its code', () => {
     it('leave a script that fails later to the part that asked for it', () => {
         part('<div aria-busy="true"></div>');
         start();
+        const tellLoader = vi.fn();
+        const script = document.createElement('script');
+        script.type = 'text/plain';
+        script.src = SCRIPT;
+        script.addEventListener('error', tellLoader);
+        document.body.append(script);
 
-        breakScript();
-        breakScript();
+        script.dispatchEvent(new Event('error'));
+        vi.advanceTimersByTime(10_000);
 
+        expect(tellLoader).toHaveBeenCalledTimes(1);
+        expect(fetched).toEqual([]);
         expect(message()?.hidden).toBe(true);
     });
 
     it('say it as soon as the page is there when a script failed before that', () => {
-        breakScript();
-        breakScript();
+        breakForGood();
         expect(message()?.hidden).toBe(true);
 
         part('<div aria-busy="true"></div>');
@@ -446,8 +513,7 @@ describe('presses before the page has its code', () => {
         expect(message()?.hidden).toBe(true);
 
         document.querySelector('[aria-busy]')?.remove();
-        breakScript();
-        breakScript();
+        breakForGood();
 
         expect(message()?.hidden).toBe(true);
     });
