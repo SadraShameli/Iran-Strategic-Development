@@ -14,11 +14,14 @@ export function keepPresses({
     const WRITTEN =
         'input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [contenteditable="true"]';
     const SITE_SCRIPTS = '/_next/';
+    const WAITING = '[aria-busy="true"]';
     const LONGEST_WAIT_MS = 20_000;
 
     let kept: Element[] = [];
     let isReady = false;
     let isMissing = false;
+    let isScriptLost = false;
+    const fetchedAgain = new Set<string>();
 
     const missingPart = () =>
         document.querySelector<HTMLElement>(`#${missingPartId}`);
@@ -128,10 +131,36 @@ export function keepPresses({
         if (last instanceof HTMLElement && last.isConnected) last.click();
     };
 
+    const isShapeLeft = () =>
+        isScriptLost && document.querySelector(WAITING) !== null;
+
+    const explainShape = () => {
+        if (isShapeLeft()) explain();
+    };
+
+    const fetchAgain = (src: string) => {
+        fetchedAgain.add(src);
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = src;
+        document.head.append(script);
+    };
+
+    const loseScript = (src: string) => {
+        if (!fetchedAgain.has(src)) {
+            fetchAgain(src);
+            return;
+        }
+        if (isReady) return;
+        isScriptLost = true;
+        fail();
+        explainShape();
+    };
+
     const start = () => {
         isReady = true;
         const message = missingPart();
-        if (message) message.hidden = true;
+        if (message) message.hidden = !isShapeLeft();
         pressInTurn(takeKept());
     };
 
@@ -145,10 +174,12 @@ export function keepPresses({
                 target instanceof HTMLScriptElement &&
                 target.src.includes(SITE_SCRIPTS)
             ) {
-                fail();
+                target.remove();
+                loseScript(target.getAttribute('src') ?? target.src);
             }
         },
         { capture: true },
     );
+    addEventListener('DOMContentLoaded', explainShape);
     setTimeout(fail, LONGEST_WAIT_MS);
 }
