@@ -1,8 +1,8 @@
 import 'server-only';
 
 import { isPageOf } from '~/server/access/member';
+import { captureError, FaultPlace } from '~/server/captureError';
 import { readLimitedText } from '~/server/contact/readLimitedText';
-import { describeError } from '~/server/describeError';
 
 const BODY_LIMIT_BYTES = 32 * 1024;
 const TOO_LARGE = 413;
@@ -33,7 +33,7 @@ export function safeAuthHandler(handler: Handler, memberOf: MemberOf): Handler {
                 ? withoutKept(answer)
                 : answer;
         } catch (error) {
-            console.error(`The login failed: ${describeError(error)}`);
+            captureError(error, FaultPlace.Login, 'The login failed');
             return refusal(SERVER_ERROR, 'The login is not available.');
         }
     };

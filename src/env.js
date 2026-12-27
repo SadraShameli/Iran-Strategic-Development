@@ -14,7 +14,9 @@ const publicAddress = z.url().refine((address) => {
 }, 'Use the https address of the site without a path, such as https://book.example.org');
 
 export const env = createEnv({
-    client: {},
+    client: {
+        NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
+    },
 
     emptyStringAsUndefined: true,
 
@@ -25,6 +27,7 @@ export const env = createEnv({
         EMAIL_FROM: process.env.EMAIL_FROM,
         LETTERMINT_PROJECT_TOKEN: process.env.LETTERMINT_PROJECT_TOKEN,
         LETTERMINT_URL: process.env.LETTERMINT_URL,
+        NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
         NODE_ENV: process.env.NODE_ENV,
         SITE_DATABASE_PASSWORD: process.env.SITE_DATABASE_PASSWORD,
     },

@@ -9,7 +9,7 @@ import {
     HighlightService,
     TooManyMatchesError,
 } from '~/server/book/HighlightService';
-import { describeError } from '~/server/describeError';
+import { captureError, FaultPlace } from '~/server/captureError';
 
 const TOO_MANY_MATCHES = 422;
 
@@ -54,8 +54,10 @@ async function handleGet(request: Request): Promise<Response> {
         if (error instanceof TooManyMatchesError) {
             return errorResponse(TOO_MANY_MATCHES, error.message);
         }
-        console.error(
-            `The book could not be highlighted: ${describeError(error)}`,
+        captureError(
+            error,
+            FaultPlace.Highlight,
+            'The book could not be highlighted',
         );
         return errorResponse(500, 'The book could not be highlighted.');
     }

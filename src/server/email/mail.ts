@@ -1,10 +1,10 @@
 import 'server-only';
 import { env } from '~/env';
+import { captureError, FaultPlace } from '~/server/captureError';
 import { db } from '~/server/db';
-import { describeError } from '~/server/describeError';
 
 import { lettermintSettings } from './lettermint';
-import { keepSending } from './mail-sender';
+import { keepSending, type MailNews } from './mail-sender';
 import { MAIL_RULES } from './rules';
 
 export function mailSettings() {
@@ -18,11 +18,19 @@ export function startMail(): void {
         db,
         rules: MAIL_RULES,
         settings,
-        tell: ({ line }: { readonly line: string }) => {
-            console.error(line);
+        tell: ({ isSerious, line }: MailNews) => {
+            if (isSerious) {
+                captureError(
+                    new Error(line),
+                    FaultPlace.Mail,
+                    'The mail needs attention',
+                );
+            } else {
+                console.info(line);
+            }
         },
     };
     void keepSending(sending, (error) => {
-        console.error(`The mail could not be sent: ${describeError(error)}`);
+        captureError(error, FaultPlace.Mail, 'The mail could not be sent');
     });
 }

@@ -229,6 +229,16 @@ describe('one language in every address', () => {
     });
 });
 
+it.each([
+    ['/monitoring', false],
+    ['/monitoring/x', true],
+    ['/monitorings', true],
+])('leaves the way of the error reports alone: %s', (url, isMatched) => {
+    expect(testing.unstable_doesMiddlewareMatch({ config, url })).toBe(
+        isMatched,
+    );
+});
+
 describe('addresses with a dot', () => {
     it.each([
         ['/foo.html', '/fa/:path'],

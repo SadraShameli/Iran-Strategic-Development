@@ -1,8 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { CHANGING_SITE, READING_SITE, type Site } from './tests/e2e/isolation';
+import {
+    BREAKING_SITE,
+    CHANGING_SITE,
+    READING_SITE,
+    type Site,
+} from './tests/e2e/isolation';
 import type { SiteOptions } from './tests/e2e/support';
 
+const BREAKING_SPEC = 'reports.spec.ts';
 const CHANGING_SPECS = ['changedBook.spec.ts', 'saving.spec.ts'];
 
 const config = defineConfig<object, SiteOptions>({
@@ -14,7 +20,7 @@ const config = defineConfig<object, SiteOptions>({
     projects: [
         {
             name: 'chromium',
-            testIgnore: CHANGING_SPECS,
+            testIgnore: [BREAKING_SPEC, ...CHANGING_SPECS],
             use: devices['Desktop Chrome'],
         },
         {
@@ -27,6 +33,13 @@ const config = defineConfig<object, SiteOptions>({
             name: 'changing',
             testMatch: CHANGING_SPECS,
             use: { ...devices['Desktop Chrome'], ...optionsOf(CHANGING_SITE) },
+            workers: 1,
+        },
+        {
+            fullyParallel: false,
+            name: 'breaking',
+            testMatch: BREAKING_SPEC,
+            use: { ...devices['Desktop Chrome'], ...optionsOf(BREAKING_SITE) },
             workers: 1,
         },
     ],
