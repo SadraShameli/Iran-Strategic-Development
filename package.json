@@ -102,9 +102,6 @@
         "typescript": "7.1.2",
         "vitest": "5.1.2"
     },
-    "ct3aMetadata": {
-        "initVersion": "7.40.0"
-    },
     "packageManager": "bun@1.5.0",
     "trustedDependencies": []
 }

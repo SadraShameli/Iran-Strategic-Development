@@ -47,7 +47,7 @@ The checks in `src/lib/book/checks` enforce these, and the editor shows their fi
 - `bun run weight`: after a production build, by hand and before a release, never on a commit: is every page within its limit in `weight-budgets.json`? `bun run weight:save` sets the limits to what the build has now; look at the difference first.
 - `bun run check` only looks, `bun run fix` repairs, `bun run verify` does both. The scripts, the lint rules, the formatting, the strict TypeScript settings and `scripts/program` are the same in all sites of the maintainer: change them everywhere or not at all.
 - `bun run cli tools doctor`: check the programs the research import needs.
-- `bun run test`: the unit tests and the tests with a DOM, without a database, a network or a build. `bun run test:watch` does the same while you write. `bun run test:integration`: what needs Postgres in Docker, Typst or Pandoc. `bun run test:e2e`: builds the site into `.next-e2e` and runs the browser tests on that program; `bunx playwright test <file>` uses the last build again.
+- `bun run test`: the unit tests and the tests with a DOM, without a database, a network or a build. `bun run test:watch` does the same while you write. `bun run test:integration`: what needs Postgres in Docker, Typst or Pandoc. `bun run test:e2e`: builds the site into `.next-e2e` and runs the browser tests on that program; `bun run playwright test <file>` uses the last build again.
 
 ## Code
 

@@ -8,7 +8,6 @@
 .impeccable
 .next
 .next-*
-.vercel
 .vitest
 .vscode
 *.dump
