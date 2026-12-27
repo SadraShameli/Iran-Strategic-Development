@@ -25,6 +25,7 @@ interface StoredText {
 const CONTENT = '/api/book/content';
 const STILL_FRAMES = 10;
 const READ_ONLY_POSTS = new Set(['/api/book/check']);
+const SHAPE_ONLY = '3';
 
 export const SNAPSHOT = '/api/book/snapshot';
 export const VISITOR = { cookies: [], origins: [] };
@@ -106,6 +107,15 @@ export async function holdCode(page: Page) {
         await route.continue();
     });
     return code;
+}
+
+export async function loadedAhead(page: Page, path: string): Promise<void> {
+    const shape = await page.waitForResponse(
+        (response) =>
+            new URL(response.url()).pathname === path &&
+            response.request().headers()['next-router-prefetch'] === SHAPE_ONLY,
+    );
+    await shape.finished();
 }
 
 export async function openBook(page: Page, query: string): Promise<void> {

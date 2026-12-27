@@ -1,4 +1,4 @@
-import { chooseLanguage, expect, holdCode, test } from './support';
+import { chooseLanguage, expect, holdCode, loadedAhead, test } from './support';
 
 const VIEWPORT = { height: 900, width: 1440 };
 
@@ -7,10 +7,11 @@ test.use({ locale: 'en-US', viewport: VIEWPORT });
 test('a dashboard page shows its shape before the server answers', async ({
     page,
 }) => {
+    const ahead = loadedAhead(page, '/en/research');
     await page.goto('/en/dashboard');
     const link = page.locator('a[href="/en/research"]').first();
     await expect(link).toBeVisible();
-    await page.waitForLoadState('networkidle');
+    await ahead;
     const answer = Promise.withResolvers<undefined>();
     await page.route(
         (url) => url.pathname === '/en/research',
@@ -35,10 +36,11 @@ for (const path of ['/en/book', '/en/dashboard', '/en/edit', '/en/search']) {
     test(`a long wait behind the shape of ${path} is told`, async ({
         page,
     }) => {
+        const ahead = loadedAhead(page, path);
         await page.goto('/en/research');
         const link = page.locator(`a[href="${path}"]`).first();
         await expect(link).toBeVisible();
-        await page.waitForLoadState('networkidle');
+        await ahead;
         const answer = Promise.withResolvers<undefined>();
         await page.route(
             (url) => url.pathname === path,

@@ -321,8 +321,7 @@ test.describe('the contact page', () => {
     test('lets a text brought along from another language run its own way', async ({
         page,
     }) => {
-        await page.goto('/contact');
-        await page.evaluate(() => {
+        await page.addInitScript(() => {
             sessionStorage.setItem(
                 'kept-page',
                 JSON.stringify({
@@ -332,7 +331,7 @@ test.describe('the contact page', () => {
                 }),
             );
         });
-        await page.reload();
+        await page.goto('/contact');
 
         const message = page.locator('main textarea[name="message"]');
         await expect(message).toHaveValue('Een vraag.');
