@@ -12,8 +12,6 @@ import {
     useState,
 } from 'react';
 
-import type { MessageKey } from '~/lib/i18n/Translator';
-
 import { MATCH_MODE_OPTIONS } from '~/components/search/matchModes';
 import { ResultCard } from '~/components/search/ResultCard';
 import { ScopeSelect } from '~/components/search/ScopeSelect';
@@ -59,6 +57,7 @@ import { SearchOrder, type SearchResult } from '~/lib/book/search/BookSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { isMatchMode, LONGEST_QUERY } from '~/lib/book/search/searchQuery';
 import { BlockKind } from '~/lib/book/snapshot';
+import type { MessageKey } from '~/lib/i18n/Translator';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 const ORDER_LABELS: Readonly<Record<SearchOrder, MessageKey<'search'>>> = {
@@ -325,16 +324,10 @@ export function SearchResults({
                     const scope = hitScope(hit);
                     return (
                         <li
-                            aria-selected={index === activeIndex}
-                            className={cn('group scroll-mb-4', UNDER_HEADER)}
+                            className={cn('scroll-mb-4', UNDER_HEADER)}
                             data-hit={hit.blockId}
-                            id={optionId(index)}
                             key={hit.blockId}
-                            onMouseMove={() => {
-                                if (index !== activeIndex)
-                                    setActiveId(hit.blockId);
-                            }}
-                            role="option"
+                            role="presentation"
                         >
                             <ResultCard
                                 hit={hit}
@@ -343,11 +336,17 @@ export function SearchResults({
                                     filters.query,
                                     filters.mode,
                                 )}
+                                id={optionId(index)}
+                                isActive={index === activeIndex}
                                 leaf={
                                     scope
                                         ? leafByKey.get(scopeKey(scope))
                                         : undefined
                                 }
+                                onMouseMove={() => {
+                                    if (index !== activeIndex)
+                                        setActiveId(hit.blockId);
+                                }}
                             />
                         </li>
                     );

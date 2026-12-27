@@ -3,14 +3,16 @@
 .env
 .env.*
 .git
+!.git/HEAD
+!.git/refs
 .github
 .idea
 .impeccable
 .next
 .next-*
-.vercel
 .vitest
 .vscode
+*.dump
 *.md
 *.pem
 *.tsbuildinfo

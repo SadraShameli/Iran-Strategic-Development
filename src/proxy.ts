@@ -7,7 +7,7 @@ import {
     REQUESTED_ADDRESS_HEADER,
 } from '~/lib/access/privateRoutes';
 import { isRefusedRead, READ_REFUSAL } from '~/lib/book/localAccess';
-import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
+import { hasOwnWords, localizedPath, splitLocale } from '~/lib/i18n/localePath';
 
 const FORBIDDEN = 403;
 const API_PREFIX = '/api/';
@@ -17,10 +17,11 @@ export const config = {
     matcher: [
         '/api/book/:path*',
         '/api/research/:path*',
-        '/((?!api/|_next/|.*[.].*).*)',
+        '/((?!api/|_next/|monitoring$|.*[.].*).*)',
         '/((?!api/|_next/).*%.*)',
         '/(book|dashboard|edit|research|search)/:path*',
         '/(en|fa|nl)/(book|dashboard|edit|research|search)/:path*',
+        '/nl/(boek|overzicht|bewerken|onderzoek|zoeken)/:path*',
     ],
 } satisfies ProxyConfig;
 
@@ -28,8 +29,10 @@ export function proxy(request: NextRequest): Response {
     const { pathname, search } = request.nextUrl;
     if (pathname.startsWith(API_PREFIX)) return localRead(request);
     const { locale, pathname: page } = splitLocale(pathname);
-    if (!isReadable(pathname)) {
-        return redirectTo(request, localizedPath(MISSING_PATH, locale));
+    if (!isReadable(pathname) || !hasOwnWords(pathname)) {
+        return NextResponse.rewrite(
+            new URL(`/${locale}${MISSING_PATH}`, request.url),
+        );
     }
     const address = localizedPath(page, locale);
     const isSignedOut =
@@ -38,9 +41,17 @@ export function proxy(request: NextRequest): Response {
     if (isSignedOut && isPrivatePath(page)) {
         return redirectTo(request, loginRedirect(`${address}${search}`));
     }
-    return address === pathname
-        ? passedOn(request, `${address}${search}`)
-        : redirectTo(request, `${address}${search}`);
+    if (address !== pathname) {
+        return redirectTo(request, `${address}${search}`);
+    }
+    const headers = new Headers(request.headers);
+    headers.set(REQUESTED_ADDRESS_HEADER, `${address}${search}`);
+    const shown = page === '/' ? `/${locale}` : `/${locale}${page}`;
+    return shown === pathname
+        ? NextResponse.next({ request: { headers } })
+        : NextResponse.rewrite(new URL(`${shown}${search}`, request.url), {
+              request: { headers },
+          });
 }
 
 function isReadable(pathname: string): boolean {
@@ -65,12 +76,6 @@ function localRead(request: NextRequest): Response {
               { headers: { 'Cache-Control': 'no-store' }, status: FORBIDDEN },
           )
         : NextResponse.next();
-}
-
-function passedOn(request: NextRequest, address: string): Response {
-    const headers = new Headers(request.headers);
-    headers.set(REQUESTED_ADDRESS_HEADER, address);
-    return NextResponse.next({ request: { headers } });
 }
 
 function redirectTo(request: NextRequest, target: string): Response {

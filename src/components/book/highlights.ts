@@ -1,23 +1,24 @@
-import { z } from 'zod';
-
 import type { HitMark, ViewerTarget } from '~/components/book/viewer/types';
+import { isNumber, isPosition, isText, listOf, shape } from '~/lib/guards';
 
 const PDF_ID_PATTERN = /^(?:[\da-f]{40}|[\da-f]{64})$/u;
 
 const CONTEXT_ABOVE_HIT_POINTS = 72;
 
-const hitSchema = z.object({
-    page: z.number().int().positive(),
-    y: z.number().nonnegative(),
-});
+export interface HighlightHit {
+    readonly page: number;
+    readonly y: number;
+}
 
-const highlightResponseSchema = z.object({
-    hits: z.array(hitSchema),
-    pdf: z.string().regex(PDF_ID_PATTERN),
-});
+export interface HighlightResult {
+    readonly hits: readonly HighlightHit[];
+    readonly pdf: string;
+}
 
-export type HighlightHit = HighlightResult['hits'][number];
-export type HighlightResult = z.infer<typeof highlightResponseSchema>;
+const isHighlightResult = shape<HighlightResult>({
+    hits: listOf(shape<HighlightHit>({ page: isPosition, y: isHeight })),
+    pdf: isPdfId,
+});
 
 export function firstHitIndex(
     hits: readonly HighlightHit[],
@@ -50,11 +51,10 @@ export function hitTarget(hit: HighlightHit): ViewerTarget {
 }
 
 export function parseHighlightResponse(body: unknown): HighlightResult | null {
-    const parsed = highlightResponseSchema.safeParse(body);
-    if (!parsed.success) return null;
+    if (!isHighlightResult(body)) return null;
     return {
-        hits: parsed.data.hits.toSorted((a, b) => a.page - b.page || a.y - b.y),
-        pdf: parsed.data.pdf,
+        hits: body.hits.toSorted((a, b) => a.page - b.page || a.y - b.y),
+        pdf: body.pdf,
     };
 }
 
@@ -88,4 +88,12 @@ export function steppedHitIndex(
     const following = upcoming === -1 ? hits.length : upcoming;
     const from = current ?? (direction === 1 ? following - 1 : following);
     return (from + direction + hits.length) % hits.length;
+}
+
+function isHeight(value: unknown): value is number {
+    return isNumber(value) && value >= 0;
+}
+
+function isPdfId(value: unknown): value is string {
+    return isText(value) && PDF_ID_PATTERN.test(value);
 }

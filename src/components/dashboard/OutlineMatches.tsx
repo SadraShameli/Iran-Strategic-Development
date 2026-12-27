@@ -3,13 +3,14 @@
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 
-import type { PickerHit } from '~/lib/book/outlinePicker';
-import type { NavNode } from '~/lib/book/outlineTree';
-
+import { BookText } from '~/components/book/BookText';
 import { FIT_WIDTH, OutlineOption } from '~/components/dashboard/OutlineOption';
 import { HighlightedSnippet } from '~/components/search/HighlightedSnippet';
 import { NothingFound } from '~/components/state/NothingFound';
 import { ScrollArea } from '~/components/ui/scroll-area';
+import type { PickerHit } from '~/lib/book/outlinePicker';
+import type { NavNode } from '~/lib/book/outlineTree';
+import { isolated } from '~/lib/i18n/bidi';
 
 export const MATCHES_ID = 'outline-results';
 
@@ -50,11 +51,14 @@ export function OutlineMatches({
                                 segments={title}
                             />
                             {path.length > 0 ? (
-                                <span className="w-full text-start text-xs text-muted-foreground">
-                                    {path
-                                        .map((step) => step.label || step.title)
+                                <BookText
+                                    className="w-full text-start text-xs text-muted-foreground"
+                                    text={path
+                                        .map(({ label, title }) =>
+                                            isolated(label || title),
+                                        )
                                         .join(' › ')}
-                                </span>
+                                />
                             ) : null}
                         </span>
                     </OutlineOption>

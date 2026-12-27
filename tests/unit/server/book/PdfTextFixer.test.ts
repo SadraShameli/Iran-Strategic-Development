@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { fixPdfText } from '~/server/book/PdfTextFixer';
@@ -15,7 +16,7 @@ describe('fixPdfText', () => {
     });
 
     it('leaves a file it cannot patch untouched and says so', async () => {
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {
             return;
         });
         directory = await mkdtemp(path.join(tmpdir(), 'pdf-fixer-'));
@@ -25,11 +26,11 @@ describe('fixPdfText', () => {
         await fixPdfText(file);
 
         expect(await readFile(file, 'utf8')).toBe('%PDF-1.7\nstartxref\n9\n');
-        expect(warn).toHaveBeenCalledTimes(1);
+        expect(log).toHaveBeenCalledTimes(1);
     });
 
     it('ignores a file that is not a PDF without a warning', async () => {
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {
             return;
         });
         directory = await mkdtemp(path.join(tmpdir(), 'pdf-fixer-'));
@@ -39,6 +40,6 @@ describe('fixPdfText', () => {
         await fixPdfText(file);
 
         expect(await readFile(file, 'utf8')).toBe('a build');
-        expect(warn).not.toHaveBeenCalled();
+        expect(log).not.toHaveBeenCalled();
     });
 });

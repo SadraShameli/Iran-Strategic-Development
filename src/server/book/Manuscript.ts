@@ -3,8 +3,6 @@ import path from 'node:path';
 import 'server-only';
 
 import type { BookUnderCheck } from '~/lib/book/checks/bookChecks';
-import type { Diagnostic } from '~/lib/book/snapshot';
-
 import { Severity } from '~/lib/book/checks/Check';
 import { ManifestIssueCode } from '~/lib/book/checks/manifestIssueCodes';
 import { compareText } from '~/lib/book/compareText';
@@ -12,12 +10,14 @@ import {
     CONTENT_DIRECTORY,
     MANIFEST_FILE,
 } from '~/lib/book/editing/contentPath';
+import { withoutTranslations } from '~/lib/book/editing/manifestEdits';
 import {
     type BookManifest,
     type ManifestResult,
     parseManifest,
     writtenEntries,
 } from '~/lib/book/manifest';
+import type { Diagnostic } from '~/lib/book/snapshot';
 import { sha256Of } from '~/server/book/atomicFiles';
 
 export interface BookCheckInput {
@@ -143,7 +143,12 @@ export class Manuscript {
             this.#files.values().map(async (file) => {
                 const target = path.join(folder, ...file.path.split('/'));
                 await mkdir(path.dirname(target), { recursive: true });
-                await writeFile(target, file.text);
+                await writeFile(
+                    target,
+                    file.path === MANIFEST_FILE
+                        ? withoutTranslations(file.text)
+                        : file.text,
+                );
             }),
         );
     }

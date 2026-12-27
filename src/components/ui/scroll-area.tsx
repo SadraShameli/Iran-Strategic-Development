@@ -1,14 +1,17 @@
 'use client';
 
-import * as React from 'react';
 import { cn } from 'cn';
 import { ScrollArea as ScrollAreaPrimitive } from 'radix-ui';
+import * as React from 'react';
 
 function ScrollArea({
     className,
     children,
+    viewport,
     ...props
-}: React.ComponentProps<typeof ScrollAreaPrimitive.Root>) {
+}: React.ComponentProps<typeof ScrollAreaPrimitive.Root> & {
+    viewport?: React.ComponentProps<typeof ScrollAreaPrimitive.Viewport>;
+}) {
     return (
         <ScrollAreaPrimitive.Root
             data-slot="scroll-area"
@@ -17,7 +20,8 @@ function ScrollArea({
         >
             <ScrollAreaPrimitive.Viewport
                 data-slot="scroll-area-viewport"
-                className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-3 focus-visible:ring-focus"
+                className="size-full rounded-[inherit] focus-visible:outline-offset-0"
+                {...viewport}
             >
                 {children}
             </ScrollAreaPrimitive.Viewport>

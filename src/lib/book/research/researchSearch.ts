@@ -1,14 +1,13 @@
+import { compareText } from '~/lib/book/compareText';
 import type { DocumentKind } from '~/lib/book/corpus/enums';
 import type { ResearchText } from '~/lib/book/research/researchText';
-import type { SnippetSegment, TextRange } from '~/lib/book/search/snippets';
-
-import { compareText } from '~/lib/book/compareText';
 import { LINE_END } from '~/lib/book/research/researchText';
 import { snippetOf } from '~/lib/book/research/shownText';
 import {
     type MatchMode,
     PersianPattern,
 } from '~/lib/book/search/PersianPattern';
+import type { SnippetSegment, TextRange } from '~/lib/book/search/snippets';
 
 export interface ResearchHit {
     readonly line: number;

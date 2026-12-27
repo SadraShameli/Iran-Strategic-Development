@@ -1,13 +1,5 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import type { DashboardAccount } from '~/components/access/dashboardAccount';
-
-import { AccountMenu } from '~/components/access/AccountMenu';
-import { FrontFooter } from '~/components/front/FrontFooter';
-import { Locale } from '~/lib/i18n/Locale';
-import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
-
 import {
     click,
     mount,
@@ -16,23 +8,31 @@ import {
     roleNamed,
     settle,
     textOf,
-} from '../dom';
+} from '~tests/unit/components/dom';
 
-const auth = vi.hoisted(() => ({ getSession: vi.fn(), signOut: vi.fn() }));
+import { AccountMenu } from '~/components/access/AccountMenu';
+import type { DashboardAccount } from '~/components/access/dashboardAccount';
+import { FrontFooter } from '~/components/front/FrontFooter';
+import { MovingProvider } from '~/components/moving/MovingProvider';
+import { Locale } from '~/lib/i18n/Locale';
+import { RequestError } from '~/lib/request/requestFailure';
+import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';
+
+const auth = vi.hoisted(() => ({ endSession: vi.fn(), readMemberId: vi.fn() }));
 const place = vi.hoisted(() => ({ pathname: '/' }));
 const theme = vi.hoisted(() => ({
     current: { setTheme: vi.fn(), theme: 'system' },
 }));
 
-vi.mock('~/lib/access/authClient', () => ({ authClient: auth }));
+vi.mock('~/lib/access/loginRequests', () => auth);
 vi.mock('next/navigation', () => ({ usePathname: () => place.pathname }));
 vi.mock('next-themes', () => ({ useTheme: () => theme.current }));
 
 const assign = vi.fn();
 const CHECKING = 'Checking whether you are logged in';
-const REFUSED = { data: null, error: { status: 429 } };
+const REFUSED = RequestError.answered(429);
 const MEMBER: DashboardAccount = {
-    member: { email: 'mina@example.org', name: 'Mina' },
+    member: { email: 'mina@example.org', id: 'mina', name: 'Mina' },
 };
 
 function chooseLanguage(choice: string): void {
@@ -58,8 +58,8 @@ describe('AccountMenu', () => {
     let view: Mounted | undefined;
 
     beforeEach(() => {
-        auth.getSession.mockResolvedValue({ data: null });
-        auth.signOut.mockResolvedValue({});
+        auth.readMemberId.mockResolvedValue(null);
+        auth.endSession.mockResolvedValue(undefined);
         theme.current = { setTheme: vi.fn(), theme: 'system' };
         place.pathname = '/';
     });
@@ -79,9 +79,11 @@ describe('AccountMenu', () => {
         pathname = '/',
     ): Promise<void> {
         view = mount(
-            <AccountMenu account={account}>
-                <button type="button">menu</button>
-            </AccountMenu>,
+            <MovingProvider>
+                <AccountMenu account={account}>
+                    <button type="button">menu</button>
+                </AccountMenu>
+            </MovingProvider>,
             locale,
         );
         vi.stubGlobal('location', {
@@ -114,7 +116,7 @@ describe('AccountMenu', () => {
         );
 
         it('offers the workspace to someone who is still logged in', async () => {
-            auth.getSession.mockResolvedValue({ data: { user: {} } });
+            auth.readMemberId.mockResolvedValue('mina');
 
             await open();
 
@@ -124,12 +126,12 @@ describe('AccountMenu', () => {
         });
 
         it.each([
-            ['refuses', () => Promise.resolve(REFUSED)],
+            ['refuses', () => Promise.reject(REFUSED)],
             ['is out of reach', () => Promise.reject(new Error('offline'))],
         ])(
             'takes nobody for a visitor while the server %s, and asks again',
             async (_, answer) => {
-                auth.getSession.mockImplementation(answer);
+                auth.readMemberId.mockImplementation(answer);
 
                 await open();
 
@@ -140,7 +142,7 @@ describe('AccountMenu', () => {
 
                 press(roleNamed('menu', ''), 'Escape');
                 await settle();
-                auth.getSession.mockResolvedValue({ data: { user: {} } });
+                auth.readMemberId.mockResolvedValue('mina');
                 await toggle();
 
                 expect(linkOf('Workspace')).toBe('/dashboard');
@@ -148,9 +150,19 @@ describe('AccountMenu', () => {
             },
         );
 
+        it('logs out only the member it was shown for', async () => {
+            auth.readMemberId.mockResolvedValue('mina');
+            await open();
+
+            click(roleNamed('menuitem', 'Log out'));
+            await settle();
+
+            expect(auth.endSession).toHaveBeenCalledExactlyOnceWith('mina');
+        });
+
         it('asks again by itself, each time after a longer pause', async () => {
             vi.useFakeTimers();
-            auth.getSession.mockResolvedValue(REFUSED);
+            auth.readMemberId.mockRejectedValue(REFUSED);
             view = mount(
                 <AccountMenu>
                     <button type="button">menu</button>
@@ -159,14 +171,14 @@ describe('AccountMenu', () => {
             const asked: number[] = [];
             for (const pause of [0, 1900, 200, 3700, 400]) {
                 await act(() => vi.advanceTimersByTimeAsync(pause));
-                asked.push(auth.getSession.mock.calls.length);
+                asked.push(auth.readMemberId.mock.calls.length);
             }
 
             expect(asked).toEqual([1, 1, 2, 2, 3]);
         });
 
         it('tells every part of the page from one answer', async () => {
-            auth.getSession.mockResolvedValue({ data: { user: {} } });
+            auth.readMemberId.mockResolvedValue('mina');
             view = mount(
                 <>
                     <AccountMenu>
@@ -177,7 +189,7 @@ describe('AccountMenu', () => {
             );
             await settle();
 
-            expect(auth.getSession).toHaveBeenCalledTimes(1);
+            expect(auth.readMemberId).toHaveBeenCalledTimes(1);
             expect(
                 view.container.querySelector(
                     ':scope footer a[href$="/dashboard"]',
@@ -186,8 +198,8 @@ describe('AccountMenu', () => {
         });
 
         it('never offers the login before it knows who is there', async () => {
-            const session = Promise.withResolvers<{ data: object }>();
-            auth.getSession.mockReturnValue(session.promise);
+            const session = Promise.withResolvers<string>();
+            auth.readMemberId.mockReturnValue(session.promise);
 
             await open();
 
@@ -196,7 +208,7 @@ describe('AccountMenu', () => {
             expect(waiting).toBe(CHECKING);
             const before = items('menuitem').slice(1);
 
-            session.resolve({ data: { user: {} } });
+            session.resolve('mina');
             await settle();
 
             expect(linkOf('Workspace')).toBe('/dashboard');
@@ -213,7 +225,8 @@ describe('AccountMenu', () => {
                     <button type="button">menu</button>
                 </AccountMenu>,
             );
-            expect(auth.getSession).toHaveBeenCalledTimes(1);
+            await settle();
+            expect(auth.readMemberId).toHaveBeenCalledTimes(1);
 
             await toggle();
             press(roleNamed('menu', ''), 'Escape');
@@ -222,7 +235,7 @@ describe('AccountMenu', () => {
             await toggle();
 
             expect(items('menu')).toHaveLength(1);
-            expect(auth.getSession).toHaveBeenCalledTimes(1);
+            expect(auth.readMemberId).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -232,7 +245,7 @@ describe('AccountMenu', () => {
 
             expect(linkOf('Public website')).toBe('/');
             expect(roleNamed('menuitem', 'Log in')).toBeNull();
-            expect(auth.getSession).not.toHaveBeenCalled();
+            expect(auth.readMemberId).not.toHaveBeenCalled();
         });
 
         it('has no log out where nobody had to log in', async () => {
@@ -251,8 +264,61 @@ describe('AccountMenu', () => {
             click(roleNamed('menuitem', 'Log out'));
             await settle();
 
-            expect(auth.signOut).toHaveBeenCalledTimes(1);
+            expect(auth.endSession).toHaveBeenCalledExactlyOnceWith('mina');
             expect(assign).toHaveBeenCalledWith(home);
+        });
+    });
+
+    describe('a press that leaves the page', () => {
+        const isLeaving = () =>
+            document.documentElement.dataset.leaving !== undefined;
+        const comeBack = () => {
+            act(() => {
+                globalThis.dispatchEvent(
+                    Object.assign(new Event('pageshow'), { persisted: true }),
+                );
+            });
+            return settle();
+        };
+
+        it('shows at once that logging out is on its way, until the next page is there', async () => {
+            const answer = Promise.withResolvers<undefined>();
+            auth.endSession.mockReturnValue(answer.promise);
+            await open(MEMBER);
+
+            click(roleNamed('menuitem', 'Log out'));
+            expect(isLeaving()).toBe(true);
+            expect(assign).not.toHaveBeenCalled();
+            answer.resolve(undefined);
+            await settle();
+            expect(assign).toHaveBeenCalledTimes(1);
+            expect(isLeaving()).toBe(true);
+            await comeBack();
+
+            expect(isLeaving()).toBe(false);
+        });
+
+        it('takes the sign away when logging out did not work', async () => {
+            auth.endSession.mockRejectedValue(REFUSED);
+            await open(MEMBER);
+
+            click(roleNamed('menuitem', 'Log out'));
+            await settle();
+
+            expect(assign).not.toHaveBeenCalled();
+            expect(isLeaving()).toBe(false);
+        });
+
+        it('shows at once that another language is on its way', async () => {
+            await open(undefined, Locale.Persian);
+
+            chooseLanguage('English');
+            await settle();
+            expect(assign).toHaveBeenCalledTimes(1);
+            expect(isLeaving()).toBe(true);
+            await comeBack();
+
+            expect(isLeaving()).toBe(false);
         });
     });
 

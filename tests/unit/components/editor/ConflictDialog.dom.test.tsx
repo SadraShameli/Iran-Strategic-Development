@@ -1,8 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import { ConflictDialog } from '~/components/editor/ConflictDialog';
-
-import { click, mount, type Mounted, press, textOf } from '../dom';
 
 function compareButton(): HTMLButtonElement | null {
     return (

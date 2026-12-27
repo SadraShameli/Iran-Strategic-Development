@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import type { ResearchSearchState } from '~/hooks/useResearchSearch';
-import type { ResearchSearchResult } from '~/lib/book/research/researchSearch';
+import { goTo } from '~tests/stubs/addressBar';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import { ListPlace } from '~/components/research/ResearchDocuments';
 import {
@@ -9,14 +15,13 @@ import {
     type ResearchSearchPanelProps,
 } from '~/components/research/ResearchSearchPanel';
 import { LoadState } from '~/hooks/useLoaded';
+import type { ResearchSearchState } from '~/hooks/useResearchSearch';
 import { DocumentKind } from '~/lib/book/corpus/enums';
+import type { ResearchSearchResult } from '~/lib/book/research/researchSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { FailureKind } from '~/lib/request/requestFailure';
 
-import { goTo } from '../../../stubs/addressBar';
-import { click, mount, type Mounted, press, settle, textOf } from '../dom';
-
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 const LOADING: ResearchSearchState = {
     isPending: false,
@@ -160,11 +165,7 @@ describe('ResearchSearchPanel', () => {
 
             expect(options()).toHaveLength(0);
             expect(textOf(document.body)).not.toContain('6 matches');
-            expect(
-                document.querySelector(
-                    '[aria-label="Searching the documents"]',
-                ),
-            ).not.toBeNull();
+            expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
             view?.unmount();
         }
     });

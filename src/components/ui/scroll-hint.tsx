@@ -1,7 +1,7 @@
 'use client';
 
-import * as React from 'react';
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
+import * as React from 'react';
 
 type Overflow = { above: boolean; below: boolean };
 

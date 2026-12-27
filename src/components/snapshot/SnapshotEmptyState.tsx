@@ -1,7 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
-
 import {
     BookDashedIcon,
     LogInIcon,
@@ -10,9 +8,8 @@ import {
     UnplugIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { use, useState } from 'react';
-
-import type { MessageKey } from '~/lib/i18n/Translator';
 
 import { LoginLink } from '~/components/access/LoginLink';
 import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
@@ -20,6 +17,7 @@ import { SnapshotContext } from '~/components/snapshot/SnapshotProvider';
 import { StateMessage } from '~/components/state/StateMessage';
 import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
+import type { MessageKey } from '~/lib/i18n/Translator';
 
 interface Explanation {
     readonly hint: MessageKey<'snapshot.empty'>;

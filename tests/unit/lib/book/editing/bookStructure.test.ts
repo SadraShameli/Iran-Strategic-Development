@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import {
     bookGroups,
@@ -11,8 +12,6 @@ import {
     scopeKey,
 } from '~/lib/book/editing/bookStructure';
 import { EntryKind } from '~/lib/book/snapshot';
-
-import { sampleSnapshot } from '../../../components/fixtures';
 
 const snapshot = sampleSnapshot();
 

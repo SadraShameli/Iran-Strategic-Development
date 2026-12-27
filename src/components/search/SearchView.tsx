@@ -5,7 +5,6 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ScopedSearchRequest } from '~/components/search/createSearcher';
-
 import { useSearcher } from '~/components/search/SearcherProvider';
 import {
     parseSearchParams,
@@ -51,6 +50,7 @@ export function SearchView() {
 
     useEffect(() => {
         const href = searchHref(debounced);
+        if (href === written.current) return;
         const address = localizedPath(href, locale);
         written.current = href;
         if (

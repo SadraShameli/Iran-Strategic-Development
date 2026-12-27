@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { push } from '~tests/stubs/addressBar';
+import { click, mount, type Mounted } from '~tests/unit/components/dom';
 
 import { Button } from '~/components/ui/button';
 import { useAnchorNavigation } from '~/hooks/useAnchorNavigation';
 
-import { push } from '../../../stubs/addressBar';
-import { click, mount, type Mounted } from '../dom';
-
 vi.mock('next/navigation', async () => ({
-    ...(await import('../../../stubs/addressBar')),
+    ...(await import('~tests/stubs/addressBar')),
     usePathname: () => '/dashboard',
 }));
 

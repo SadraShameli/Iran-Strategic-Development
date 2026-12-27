@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-    contactMessageSchema,
-    MESSAGE_LIMIT,
-    NAME_LIMIT,
-} from '~/lib/site/contactMessage';
+import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactLimits';
+import { contactMessageSchema } from '~/lib/site/contactMessage';
 
 const CONTROL_CHARACTER = '\u{0}';
 const MESSAGE = {

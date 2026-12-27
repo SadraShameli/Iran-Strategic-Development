@@ -1,11 +1,12 @@
 'use client';
 
-import * as React from 'react';
 import { cn } from 'cn';
 import { CheckIcon, ChevronRightIcon } from 'lucide-react';
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
+import * as React from 'react';
 
 import { ScrollHint } from '~/components/ui/scroll-hint';
+import { useShutOnMove } from '~/hooks/useShutOnMove';
 
 const IsModalMenu = React.createContext(true);
 
@@ -13,12 +14,14 @@ function DropdownMenu({
     modal = true,
     ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
+    const opening = useShutOnMove(props);
     return (
         <IsModalMenu value={modal}>
             <DropdownMenuPrimitive.Root
                 data-slot="dropdown-menu"
                 modal={modal}
                 {...props}
+                {...opening}
             />
         </IsModalMenu>
     );
@@ -87,7 +90,7 @@ function DropdownMenuContent({
                 collisionPadding={collisionPadding}
                 sideOffset={sideOffset}
                 className={cn(
-                    'z-50 max-h-(--radix-dropdown-menu-content-available-height) w-max max-w-[min(24rem,calc(100vw-1rem))] min-w-[max(8rem,var(--radix-dropdown-menu-trigger-width))] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-md duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
+                    'z-50 max-h-(--radix-dropdown-menu-content-available-height) w-max max-w-[min(24rem,calc(100vw-1rem))] min-w-[max(8rem,var(--radix-dropdown-menu-trigger-width))] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border bg-popover p-1 text-popover-foreground shadow-md duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
                     className,
                 )}
                 {...props}
@@ -100,8 +103,10 @@ function DropdownMenuContent({
 
 function focusTriggerWithoutRing(event: Event) {
     const menu = event.target instanceof Element ? event.target : null;
-    const trigger = document.getElementById(
-        menu?.getAttribute('aria-labelledby') ?? '',
+    const label = menu?.getAttribute('aria-labelledby');
+    if (!label) return;
+    const trigger = document.querySelector<HTMLElement>(
+        `#${CSS.escape(label)}`,
     );
     if (trigger === null) return;
     event.preventDefault();
@@ -295,7 +300,7 @@ function DropdownMenuSubContent({
             data-slot="dropdown-menu-sub-content"
             collisionPadding={collisionPadding}
             className={cn(
-                'z-50 max-h-(--radix-dropdown-menu-content-available-height) max-w-[min(24rem,calc(100vw-1rem))] min-w-32 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-md duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
+                'z-50 max-h-(--radix-dropdown-menu-content-available-height) max-w-[min(24rem,calc(100vw-1rem))] min-w-32 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border bg-popover p-1 text-popover-foreground shadow-md duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
                 className,
             )}
             {...props}

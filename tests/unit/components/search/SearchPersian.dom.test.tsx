@@ -1,9 +1,20 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    mount,
+    type Mounted,
+    press,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import type { SearchFilters } from '~/components/search/searchLocation';
-
-import { SearchPaletteDialog } from '~/components/search/SearchPalette';
+import { SearchPaletteDialog } from '~/components/search/SearchPaletteDialog';
 import {
     SearchResults,
     type SearchResultsProps,
@@ -15,10 +26,6 @@ import { type SearchHit, SearchOrder } from '~/lib/book/search/BookSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { BlockKind, EntryKind } from '~/lib/book/snapshot';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { mount, type Mounted, press, textOf, type } from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 const navigation = vi.hoisted(() => ({
     params: new URLSearchParams(),
@@ -89,6 +96,7 @@ describe('the book search in Persian', () => {
         view = mount(
             <SearchPaletteDialog
                 isOpen
+                onCloseAutoFocus={vi.fn()}
                 onNavigate={onNavigate}
                 onOpenChange={vi.fn()}
                 pageCount={60}

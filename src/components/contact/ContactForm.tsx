@@ -2,7 +2,7 @@
 
 import { SendIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { EmailLink } from '~/components/contact/EmailLink';
 import { MessageSent } from '~/components/contact/MessageSent';
@@ -19,12 +19,12 @@ import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { Spinner } from '~/components/ui/spinner';
 import { Textarea } from '~/components/ui/textarea';
+import { useWrittenDirection } from '~/hooks/useWrittenDirection';
+import { Link } from '~/lib/i18n/navigation';
 import { useFormat } from '~/lib/i18n/useFormat';
-import {
-    contactMessageSchema,
-    MESSAGE_LIMIT,
-    NAME_LIMIT,
-} from '~/lib/site/contactMessage';
+import { PRIVACY_PATH } from '~/lib/site/contact';
+import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactLimits';
+import type { ContactMessage } from '~/lib/site/contactMessage';
 
 type Excesses = ReadonlyMap<FieldName, number>;
 type FieldName = 'email' | 'message' | 'name';
@@ -47,12 +47,23 @@ export function ContactForm() {
     const [isBusy, setIsBusy] = useState(false);
     const [sentFrom, setSentFrom] = useState<null | string>(null);
 
-    const nameField = useRef<HTMLInputElement>(null);
+    const messageId = useRef<null | string>(null);
+    const nameField = useWrittenDirection();
+    const messageField = useWrittenDirection();
     const [isWritingAgain, setIsWritingAgain] = useState(false);
 
     useEffect(() => {
-        if (isWritingAgain) nameField.current?.focus();
-    }, [isWritingAgain]);
+        if (isWritingAgain) nameField.element?.focus();
+    }, [isWritingAgain, nameField.element]);
+
+    useLayoutEffect(
+        () => () => {
+            setIsWritingAgain(false);
+            setProblem(null);
+            setSentFrom(null);
+        },
+        [],
+    );
 
     if (sentFrom !== null) {
         return (
@@ -69,9 +80,12 @@ export function ContactForm() {
     const submit = async (filled: HTMLFormElement) => {
         if (isBusy) return;
         const data = new FormData(filled);
-        const parsed = contactMessageSchema.safeParse(Object.fromEntries(data));
         setProblem(null);
-        if (!parsed.success) {
+        setIsBusy(true);
+        const schema = await loadSchema();
+        const parsed = schema?.safeParse(Object.fromEntries(data));
+        if (parsed?.success === false) {
+            setIsBusy(false);
             const paths = new Set(
                 parsed.error.issues.map(({ path }) => path[0]),
             );
@@ -88,19 +102,23 @@ export function ContactForm() {
             return;
         }
         setWrong(NOTHING_WRONG);
-        setIsBusy(true);
+        const message = parsed?.data ?? writtenIn(data);
+        messageId.current ??= crypto.randomUUID();
         const found = await sendMessage({
-            ...parsed.data,
+            ...message,
+            id: messageId.current,
             website: formText(data, 'website'),
         });
         setIsBusy(false);
         setProblem(found);
         if (found !== null) return;
+        messageId.current = null;
         setIsWritingAgain(false);
-        setSentFrom(parsed.data.email);
+        setSentFrom(message.email);
     };
 
     const change = (name: FieldName, text: string) => {
+        messageId.current = null;
         setProblem(null);
         const before = wrong.get(name);
         if (before === undefined) return;
@@ -130,6 +148,9 @@ export function ContactForm() {
                 className="mt-9 grid gap-5"
                 method="post"
                 noValidate
+                onFocus={() => {
+                    void loadSchema();
+                }}
                 onSubmit={(event) => {
                     event.preventDefault();
                     void submit(event.currentTarget);
@@ -148,6 +169,7 @@ export function ContactForm() {
                         {(field) => (
                             <Input
                                 {...field}
+                                {...nameField.props}
                                 autoComplete="name"
                                 className={`${PUBLIC_INPUT} ${WRITTEN}`}
                                 data-kept
@@ -156,7 +178,6 @@ export function ContactForm() {
                                     change('name', event.target.value);
                                 }}
                                 readOnly={isBusy}
-                                ref={nameField}
                             />
                         )}
                     </PublicField>
@@ -194,6 +215,7 @@ export function ContactForm() {
                     {(field) => (
                         <Textarea
                             {...field}
+                            {...messageField.props}
                             className={`max-h-96 min-h-44 scroll-mt-12 rounded-md p-3 leading-relaxed ${WRITTEN}`}
                             data-kept
                             name="message"
@@ -226,6 +248,18 @@ export function ContactForm() {
                     )}
                     {t(isBusy ? 'sending' : 'send')}
                 </Button>
+                <p className="text-sm text-muted-foreground">
+                    {t.rich('privacy', {
+                        privacy: (chunks) => (
+                            <Link
+                                className="underline underline-offset-4 hover:text-foreground"
+                                href={PRIVACY_PATH}
+                            >
+                                {chunks}
+                            </Link>
+                        ),
+                    })}
+                </p>
                 {problem === null ? null : (
                     <FormProblem>
                         <p>
@@ -244,4 +278,22 @@ export function ContactForm() {
 
 function excessOf(name: FieldName, text: string): number {
     return Math.max(0, text.trim().length - (LIMITS.get(name) ?? Infinity));
+}
+
+async function loadSchema() {
+    try {
+        const { contactMessageSchema } =
+            await import('~/lib/site/contactMessage');
+        return contactMessageSchema;
+    } catch {
+        return null;
+    }
+}
+
+function writtenIn(data: FormData): ContactMessage {
+    return {
+        email: formText(data, 'email').trim(),
+        message: formText(data, 'message').trim(),
+        name: formText(data, 'name').trim(),
+    };
 }

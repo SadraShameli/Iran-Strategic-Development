@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { SnapshotSection } from '~/lib/book/snapshot';
-
 import { sectionGroups, shownSection } from '~/lib/book/outlineSections';
+import type { SnapshotSection } from '~/lib/book/snapshot';
 
 const NONE: ReadonlySet<string> = new Set();
 

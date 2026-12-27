@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import {
     afterAll,
     afterEach,
@@ -16,6 +17,7 @@ import { BookBuilder } from '~/server/book/BookBuilder';
 import {
     buildInBackground,
     buildWhenOutdated,
+    isBookBuilding,
     requestBuild,
 } from '~/server/book/bookBuilds';
 
@@ -62,6 +64,21 @@ describe('requestBuild', () => {
 });
 
 describe('buildInBackground', () => {
+    it('counts as building from the first moment until the build ended', async () => {
+        const { promise, resolve } = Promise.withResolvers<BuildInfo>();
+        build.mockReturnValue(promise);
+        expect(isBookBuilding()).toBe(false);
+
+        buildInBackground();
+        expect(isBookBuilding()).toBe(true);
+        resolve(BUILD);
+
+        await vi.waitFor(() => {
+            expect(isBookBuilding()).toBe(false);
+        });
+        expect(build).toHaveBeenCalledOnce();
+    });
+
     it('never throws, but logs why a build could not run, without the query', async () => {
         build.mockRejectedValue(
             new Error('Failed query: select "text"', {

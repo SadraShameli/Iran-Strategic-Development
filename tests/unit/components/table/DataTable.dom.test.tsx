@@ -1,12 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import type { DataColumn } from '~/components/table/dataColumn';
-
-import { DataTable } from '~/components/table/DataTable';
-import { Locale } from '~/lib/i18n/Locale';
-import { TableLayout } from '~/lib/table/tableLayout';
-
-import { goTo } from '../../../stubs/addressBar';
+import { goTo } from '~tests/stubs/addressBar';
 import {
     click,
     mount,
@@ -16,9 +9,14 @@ import {
     settle,
     textOf,
     type,
-} from '../dom';
+} from '~tests/unit/components/dom';
 
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+import type { DataColumn } from '~/components/table/dataColumn';
+import { DataTable } from '~/components/table/DataTable';
+import { Locale } from '~/lib/i18n/Locale';
+import { TableLayout } from '~/lib/table/tableLayout';
+
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 interface Plant {
     readonly name: string;
@@ -219,6 +217,23 @@ describe('DataTable', () => {
             'Nothing foundTry another word or another spelling.',
         );
         expect(page.querySelector('[data-slot="table-pager"]')).toBeNull();
+    });
+
+    it('gives a title its room when the letters are twice as large', () => {
+        const width = vi
+            .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+            .mockReturnValue(1000);
+        const columns = (page: HTMLElement) =>
+            page.querySelectorAll(':scope tbody tr:first-child td').length;
+        const usual = columns(render());
+        view?.unmount();
+
+        document.documentElement.style.fontSize = '32px';
+        const large = columns(render());
+        document.documentElement.style.fontSize = '';
+        width.mockRestore();
+
+        expect([usual, large]).toEqual([3, 1]);
     });
 
     describe('on a phone', () => {

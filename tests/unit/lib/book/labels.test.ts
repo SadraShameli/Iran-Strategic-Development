@@ -3,12 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { HALF_SPACE } from '~/lib/book/characters';
 import {
     chapterLabel,
+    entryName,
     parsePersianOrdinal,
     partLabel,
     PERSIAN_ORDINAL_PATTERN,
     PERSIAN_ORDINALS,
     persianOrdinal,
+    searchedNames,
 } from '~/lib/book/labels';
+import { isolated } from '~/lib/i18n/bidi';
 
 describe('parsePersianOrdinal', () => {
     it('maps every listed ordinal to its position, starting at one', () => {
@@ -126,5 +129,36 @@ describe('partLabel and chapterLabel', () => {
         expect(chapterLabel(150)).toBe('فصل صد و پنجاهم');
         expect(partLabel(8)).toBe('بخش هشتم');
         expect(partLabel(12)).toBe('بخش دوازدهم');
+    });
+});
+
+describe('entryName', () => {
+    it('joins the label and the title', () => {
+        expect(entryName({ label: 'فصل ششم', title: 'خاک' })).toBe(
+            'فصل ششم: خاک',
+        );
+        expect(entryName({ label: 'Chapter 6', title: 'Soil' })).toBe(
+            'Chapter 6: Soil',
+        );
+        expect(entryName({ label: 'فصل ششم', title: '' })).toBe('فصل ششم');
+    });
+
+    it('keeps two languages in one name apart', () => {
+        expect(entryName({ label: 'Chapter 6', title: 'خاک' })).toBe(
+            `${isolated('Chapter 6')}: ${isolated('خاک')}`,
+        );
+    });
+});
+
+describe('searchedNames', () => {
+    it('has the shown name and the Persian one', () => {
+        expect(
+            searchedNames({
+                label: 'Chapter 6',
+                labels: { fa: 'فصل ششم' },
+                title: 'Soil',
+                titles: { en: 'Soil', fa: 'خاک' },
+            }),
+        ).toEqual(['Chapter 6: Soil', 'فصل ششم: خاک']);
     });
 });

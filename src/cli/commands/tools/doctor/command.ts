@@ -1,7 +1,7 @@
 import type { ArgsDef } from 'citty';
 
+import { ui } from '~/cli/base/ui';
 import { CliCommand } from '~/cli/CliCommand';
-import { ui } from '~/cli/ui';
 import {
     CheckStatus,
     diagnoseToolchain,

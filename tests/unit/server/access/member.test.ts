@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getSession, SIGNED_IN } from '~tests/stubs/betterAuth';
 
 import { Access, authorOf, entryFor } from '~/server/access/member';
 
-import { getSession, SIGNED_IN } from '../../../stubs/betterAuth';
+const nameMember = vi.hoisted(() => vi.fn());
+
+vi.mock('~/server/captureError', () => ({ nameMember }));
 
 const HEADERS = new Headers({ cookie: 'session=1' });
 
 beforeEach(() => {
     getSession.mockClear();
+    nameMember.mockClear();
 });
 
 afterEach(() => {
@@ -46,6 +50,20 @@ describe('entryFor', () => {
             member: SIGNED_IN.user,
         });
     });
+
+    it('names the member in reports, and nobody without one', async () => {
+        vi.stubEnv('NODE_ENV', 'production');
+        vi.resetModules();
+        const [login, member] = await Promise.all([
+            import('~tests/stubs/betterAuth'),
+            import('~/server/access/member'),
+        ]);
+        await member.entryFor(HEADERS);
+        login.getSession.mockResolvedValue(null);
+        await member.entryFor(HEADERS);
+
+        expect(nameMember.mock.calls).toEqual([[SIGNED_IN.user.id]]);
+    });
 });
 
 describe('authorOf', () => {
@@ -53,7 +71,7 @@ describe('authorOf', () => {
         const memberNamed = (name: string) =>
             authorOf({
                 access: Access.Member,
-                member: { email: 'reader@example.org', name },
+                member: { email: 'reader@example.org', id: 'reader', name },
             });
 
         expect([

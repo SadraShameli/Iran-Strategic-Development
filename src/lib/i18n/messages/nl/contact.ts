@@ -26,6 +26,7 @@ export const dutchContactMessages: Translated<typeof contactMessages> = {
         nameProblem: 'Vul uw naam in.',
         nameTooLong:
             'De naam is {count, plural, one {{excess} teken} other {{excess} tekens}} te lang. Er is ruimte voor {limit}.',
+        privacy: 'Lees wat we <privacy>over u bewaren</privacy>.',
         send: 'Bericht verzenden',
         sending: 'Bezig met verzenden…',
         tooMany:
@@ -38,7 +39,7 @@ export const dutchContactMessages: Translated<typeof contactMessages> = {
     lead: 'Stuur ons uw vraag, kritiek of voorstel over het plan om het Iraanse onderwijsstelsel te hervormen.',
     sent: {
         again: 'Nog een bericht schrijven',
-        heading: 'Uw bericht is verzonden',
+        heading: 'Uw bericht is ontvangen',
         text: 'Dank voor uw bericht. We sturen ons antwoord naar dit adres:',
     },
     title: 'Contact',

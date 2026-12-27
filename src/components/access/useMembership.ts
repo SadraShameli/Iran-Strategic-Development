@@ -10,6 +10,10 @@ const check = new MembershipCheck();
 
 export const askMembershipAgain = check.ask;
 
+export function askedMemberId(): null | string {
+    return check.memberId;
+}
+
 export function useMembership(isAsked: boolean): Membership {
     return useSyncExternalStore(
         isAsked ? check.subscribe : subscribeNever,

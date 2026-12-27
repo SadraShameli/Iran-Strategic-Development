@@ -1,10 +1,9 @@
 'use client';
 
-import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
-
 import { GripVerticalIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 
 import {
     clampSidebarWidth,
@@ -16,6 +15,7 @@ import {
     storeSidebarWidth,
 } from '~/components/dashboard/sidebarWidth';
 import { IconTooltip } from '~/components/ui/tooltip';
+import { subscribeNever } from '~/hooks/subscribeNever';
 import { TextDirection } from '~/lib/i18n/Locale';
 import { useDirection } from '~/lib/i18n/useDirection';
 
@@ -41,8 +41,13 @@ export function SidebarResizeHandle() {
     const direction = useDirection();
     const handle = useRef<HTMLDivElement>(null);
     const dragging = useRef(false);
-    const current = useRef(DEFAULT_SIDEBAR_WIDTH);
-    const [width, setWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
+    const stored = useSyncExternalStore(
+        subscribeNever,
+        readSidebarWidth,
+        usualWidth,
+    );
+    const chosen = useRef<null | number>(null);
+    const [shown, setShown] = useState<null | number>(null);
     const [isDragging, setIsDragging] = useState(false);
 
     const apply = (next: number): number => {
@@ -50,16 +55,10 @@ export function SidebarResizeHandle() {
         handle.current
             ?.closest<HTMLElement>(WRAPPER_SELECTOR)
             ?.style.setProperty(WIDTH_PROPERTY, sidebarWidthStyle(value));
-        current.current = value;
-        setWidth(value);
+        chosen.current = value;
+        setShown(value);
         return value;
     };
-
-    useEffect(() => {
-        const stored = readSidebarWidth();
-        current.current = stored;
-        setWidth(stored);
-    }, []);
 
     const setResizing = (isResizing: boolean) => {
         setIsDragging(isResizing);
@@ -91,14 +90,14 @@ export function SidebarResizeHandle() {
         if (!dragging.current) return;
         dragging.current = false;
         setResizing(false);
-        storeSidebarWidth(current.current);
+        storeSidebarWidth(chosen.current ?? stored);
     };
 
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         const step = KEY_STEPS[direction].get(event.key);
         if (step === undefined) return;
         event.preventDefault();
-        storeSidebarWidth(apply(current.current + step));
+        storeSidebarWidth(apply((chosen.current ?? stored) + step));
     };
 
     const onDoubleClick = () => {
@@ -116,8 +115,8 @@ export function SidebarResizeHandle() {
                 aria-label={t('label')}
                 aria-valuemax={MAX_SIDEBAR_WIDTH}
                 aria-valuemin={MIN_SIDEBAR_WIDTH}
-                aria-valuenow={width}
-                className="group/handle absolute inset-y-0 inset-e-0 z-20 hidden w-1.5 cursor-col-resize touch-none items-center justify-center outline-none select-none group-data-[collapsible=icon]:hidden md:flex pointer-coarse:-inset-e-3 pointer-coarse:w-7"
+                aria-valuenow={shown ?? stored}
+                className="group/handle absolute inset-y-0 inset-e-0 z-20 hidden w-1.5 cursor-col-resize touch-none items-center justify-center select-none group-data-[collapsible=icon]:hidden focus-visible:-outline-offset-3 md:flex pointer-coarse:-inset-e-3 pointer-coarse:w-7"
                 onDoubleClick={onDoubleClick}
                 onKeyDown={onKeyDown}
                 onLostPointerCapture={onLostPointerCapture}
@@ -130,7 +129,7 @@ export function SidebarResizeHandle() {
             >
                 <span
                     aria-hidden
-                    className="absolute inset-y-0 w-px transition-colors group-hover/handle:bg-input group-focus-visible/handle:bg-ring group-data-[resizing=true]/sidebar-wrapper:bg-ring after:absolute after:inset-x-[-1.5px] after:inset-y-0 after:transition-colors group-focus-visible/handle:after:bg-focus group-data-[resizing=true]/sidebar-wrapper:after:bg-focus"
+                    className="absolute inset-y-0 w-px transition-colors group-hover/handle:bg-input group-data-[resizing=true]/sidebar-wrapper:bg-ring after:absolute after:inset-x-[-1.5px] after:inset-y-0 after:transition-colors group-data-[resizing=true]/sidebar-wrapper:after:bg-ring"
                 />
                 <span
                     aria-hidden
@@ -145,4 +144,8 @@ export function SidebarResizeHandle() {
 
 function keepBrowserFromDragging(event: MouseEvent): void {
     event.preventDefault();
+}
+
+function usualWidth(): number {
+    return DEFAULT_SIDEBAR_WIDTH;
 }

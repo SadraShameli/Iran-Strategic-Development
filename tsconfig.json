@@ -9,12 +9,18 @@
         "isolatedModules": true,
         "verbatimModuleSyntax": true,
         "strict": true,
+        "noFallthroughCasesInSwitch": true,
+        "noImplicitOverride": true,
         "noUncheckedIndexedAccess": true,
+        "noUncheckedSideEffectImports": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
         "checkJs": true,
         "lib": ["dom", "dom.iterable", "ESNext"],
         "noEmit": true,
         "module": "ESNext",
         "moduleResolution": "Bundler",
+        "allowImportingTsExtensions": true,
         "jsx": "react-jsx",
         "plugins": [
             {
@@ -23,8 +29,12 @@
         ],
         "incremental": true,
         "paths": {
-            "~/*": ["./src/*"]
-        }
+            "~/*": ["./src/*"],
+            "~tests/*": ["./tests/*"]
+        },
+        "exactOptionalPropertyTypes": true,
+        "noImplicitReturns": true,
+        "forceConsistentCasingInFileNames": true
     },
     "include": [
         "next-env.d.ts",
@@ -37,5 +47,5 @@
         ".next-e2e/types/**/*.ts",
         ".next-e2e/dev/types/**/*.ts"
     ],
-    "exclude": ["node_modules", "generated", ".next-e2e"]
+    "exclude": ["node_modules", "generated", "scripts", ".next-e2e"]
 }

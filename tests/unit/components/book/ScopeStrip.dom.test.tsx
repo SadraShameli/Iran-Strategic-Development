@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import { ScopeStrip } from '~/components/book/ScopeStrip';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { click, mount, type Mounted, textOf } from '../dom';
 
 describe('ScopeStrip', () => {
     let view: Mounted | undefined;

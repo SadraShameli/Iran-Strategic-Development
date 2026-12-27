@@ -11,11 +11,6 @@ import {
 import { useTranslations } from 'next-intl';
 
 import type { ChapterSteps } from '~/components/book/bookLocation';
-import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
-import type { FullscreenHandle } from '~/hooks/useFullscreen';
-import type { SectionSteps } from '~/lib/book/outlineTree';
-import type { PageScope } from '~/lib/book/pageScope';
-
 import {
     DownloadMenu,
     type DownloadMenuProps,
@@ -26,6 +21,7 @@ import { PageControls } from '~/components/book/PageControls';
 import { PageScopeToggle } from '~/components/book/PageScopeToggle';
 import { printPdf } from '~/components/book/printPdf';
 import { usePageSteps } from '~/components/book/usePageSteps';
+import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import {
     type ViewerState,
     ViewerStatus,
@@ -42,8 +38,13 @@ import { ZoomControl } from '~/components/book/ZoomControl';
 import { ControlButton } from '~/components/toolbar/ControlButton';
 import { Button } from '~/components/ui/button';
 import { ButtonGroup, ButtonGroupText } from '~/components/ui/button-group';
+import { toast } from '~/components/ui/toast';
 import { Toggle } from '~/components/ui/toggle';
 import { IconTooltip } from '~/components/ui/tooltip';
+import { useFailureToast } from '~/hooks/useFailureToast';
+import type { FullscreenHandle } from '~/hooks/useFullscreen';
+import type { SectionSteps } from '~/lib/book/outlineTree';
+import type { PageScope } from '~/lib/book/pageScope';
 import { Link } from '~/lib/i18n/navigation';
 
 export interface ViewerToolbarProps {
@@ -87,6 +88,7 @@ export function ViewerToolbar({
     steps,
 }: ViewerToolbarProps) {
     const t = useTranslations('book');
+    const showFailure = useFailureToast();
     const isReady = state.status === ViewerStatus.Ready;
     const goTo = (page: null | number) =>
         page === null || !controller
@@ -110,12 +112,24 @@ export function ViewerToolbar({
         controller?.setMode(mode);
     };
     const { icons, startsWithNext } = usePageSteps(state.mode);
+    const print = async (href: string) => {
+        const notice = toast.info(t('download.preparingPrint'), {
+            duration: Infinity,
+        });
+        try {
+            await printPdf(href, t('download.printFrame'));
+        } catch (error) {
+            showFailure(error);
+        } finally {
+            toast.dismiss(notice);
+        }
+    };
     const downloadProps: DownloadMenuProps = {
         exports: download?.exports ?? [],
         fileName: download?.fileName ?? '',
         href: download?.href ?? null,
         onPrint: (href) => {
-            printPdf(href, t('download.printFrame'));
+            void print(href);
         },
         range: download?.range ?? null,
     };

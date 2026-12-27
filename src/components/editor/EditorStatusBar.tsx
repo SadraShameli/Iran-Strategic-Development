@@ -4,7 +4,6 @@ import { ChevronDownIcon, CircleCheckIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import type { CheckProblem } from '~/components/editor/BookApi';
-
 import { SeverityIcon, worstOf } from '~/components/overview/severity';
 import { Button } from '~/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';

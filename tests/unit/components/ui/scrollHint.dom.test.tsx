@@ -1,9 +1,8 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { mount, type Mounted } from '~tests/unit/components/dom';
 
 import { ScrollHint } from '~/components/ui/scroll-hint';
-
-import { mount, type Mounted } from '../dom';
 
 const VISIBLE = 100;
 const WHOLE = 300;

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { type BookNode, bookStructure } from '~/lib/book/editing/bookStructure';
 import { identityKeys, identityOf } from '~/lib/book/editing/entryIdentity';
 import { type BookSnapshot, EntryKind } from '~/lib/book/snapshot';
-
-import { sampleSnapshot } from '../../../components/fixtures';
 
 function everyNode(nodes: readonly BookNode[]): BookNode[] {
     return nodes.flatMap((node) =>

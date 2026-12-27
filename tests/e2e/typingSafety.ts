@@ -76,12 +76,12 @@ const EDGES = [
     'باغ سبز و green',
 ];
 
-const SHORT_TEXTS = [
-    'یک **دو** سه\n## بخش\nته',
-    '> نقل\n1. یک\n2. دو\n- سه',
-    'یک\\\nدو 3 \\* 4\nسه',
-    '| a | ب |\n| - | - |\n| c | د |',
-];
+export const SHORT_TEXTS = {
+    'a heading': 'یک **دو** سه\n## بخش\nته',
+    'a list': '> نقل\n1. یک\n2. دو\n- سه',
+    'a table': '| a | ب |\n| - | - |\n| c | د |',
+    'broken lines': 'یک\\\nدو 3 \\* 4\nسه',
+} as const;
 
 const TYPED = ['ا', 'می', 'a', '1', ' ', 'ب.', '*', '«x»', '-', '#', '>', '|'];
 const COMPOSED = ['سلام', 'é', 'ab', `می${HALF_SPACE}شود`];
@@ -351,25 +351,20 @@ export async function jumpToLineEdges(
 export async function typeOverEverySelection(
     page: Page,
     engine: string,
+    text: string,
 ): Promise<void> {
     const { view } = await openScene(page, engine, '', 1);
-    for (const text of SHORT_TEXTS) {
-        for (let from = 0; from < text.length; from += 1) {
-            for (let to = from + 1; to <= text.length; to += 1) {
-                await showText(view, text);
-                const isBackward = (from + to) % 2 === 1;
-                await select(
-                    view,
-                    isBackward ? to : from,
-                    isBackward ? from : to,
-                );
-                await page.keyboard.insertText('ژ');
-                await expectText(
-                    page,
-                    replaced({ from, text, to }, 'ژ'),
-                    `${String(from)} to ${String(to)} in ${JSON.stringify(text)}`,
-                );
-            }
+    for (let from = 0; from < text.length; from += 1) {
+        for (let to = from + 1; to <= text.length; to += 1) {
+            await showText(view, text);
+            const isBackward = (from + to) % 2 === 1;
+            await select(view, isBackward ? to : from, isBackward ? from : to);
+            await page.keyboard.insertText('ژ');
+            await expectText(
+                page,
+                replaced({ from, text, to }, 'ژ'),
+                `${String(from)} to ${String(to)}`,
+            );
         }
     }
 }
@@ -477,13 +472,19 @@ async function placeIn(
     view: JSHandle<EditorView>,
     random: Random,
 ): Promise<{ x: number; y: number }> {
-    const box = await view.evaluate(({ contentDOM }) => {
-        const lines = contentDOM.querySelectorAll('.cm-line');
+    const box = await view.evaluate(({ contentDOM, scrollDOM }) => {
+        const lines = [...contentDOM.querySelectorAll('.cm-line')];
         const { left, top, width } = contentDOM.getBoundingClientRect();
-        const { bottom } = lines[lines.length - 1]?.getBoundingClientRect() ?? {
+        const frame = scrollDOM.getBoundingClientRect();
+        const { bottom } = lines.at(-1)?.getBoundingClientRect() ?? {
             bottom: top,
         };
-        return { bottom: Math.min(bottom, innerHeight), left, top, width };
+        return {
+            bottom: Math.min(bottom, frame.bottom, innerHeight),
+            left,
+            top: Math.max(top, frame.top),
+            width,
+        };
     });
     return {
         x: box.left + 20 + random.below(Math.floor(box.width) - 40),

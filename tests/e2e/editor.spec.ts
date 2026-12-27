@@ -179,13 +179,21 @@ test('an ended login keeps the text on the page and links to the login', async (
     page,
 }) => {
     const { file } = writtenChapter(book);
-    await intercept(page, 'PUT', '/api/book/content', (_body, count) =>
-        count === 1
-            ? { json: { error: 'Sign in to read the book.' }, status: 401 }
-            : { json: { file, sha256: FAKE_SHA } },
+    await intercept(page, 'PUT', '/api/book/content', () => ({
+        json: { file, sha256: FAKE_SHA },
+    }));
+    let hasLoginEnded = false;
+    await page.route('**/api/book/**', (route) =>
+        hasLoginEnded
+            ? route.fulfill({
+                  json: { error: 'Sign in to read the book.' },
+                  status: 401,
+              })
+            : route.fallback(),
     );
     await page.goto(editHref(file));
     await typeInEditor(page, '\nمتن پیش از ورود');
+    hasLoginEnded = true;
     await page.keyboard.press('ControlOrMeta+s');
 
     const notice = page
@@ -197,6 +205,7 @@ test('an ended login keeps the text on the page and links to the login', async (
         /^\/en\/login/u,
     );
     await expect(page.locator('.cm-content')).toContainText('متن پیش از ورود');
+    hasLoginEnded = false;
     await page.keyboard.press('ControlOrMeta+s');
     await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     await expect(notice).toBeHidden();
@@ -298,6 +307,66 @@ test('leaving with unsaved text asks first and keeps a draft', async ({
     await expect(page.getByText('Not saved yet')).toBeVisible();
 });
 
+test('another language waits for the browser to ask, and the page goes on after a no', async ({
+    book,
+    page,
+}) => {
+    await page.goto(editHref(writtenChapter(book).file));
+    await typeInEditor(page, '\nپیش‌نویس');
+    const asked: string[] = [];
+    page.on('dialog', (dialog) => {
+        asked.push(dialog.type());
+        void dialog.dismiss();
+    });
+
+    await page.getByRole('button', { name: 'Account and settings' }).click();
+    await page.getByRole('menuitem', { name: 'Language' }).click();
+    await page.getByRole('menuitemradio', { name: 'Nederlands' }).click();
+
+    await expect.poll(() => asked).toEqual(['beforeunload']);
+    await expect(page.locator('html')).not.toHaveAttribute('data-leaving');
+    await page.getByRole('link', { exact: true, name: 'Overview' }).click();
+    await page
+        .getByRole('alertdialog', { name: 'Leave without saving?' })
+        .getByRole('button', { name: 'Leave' })
+        .click();
+    await expect(page).toHaveURL(/\/en\/dashboard$/u);
+});
+
+test('coming back to a text starts it again and keeps what is typed then', async ({
+    book,
+    page,
+}) => {
+    const confirm = page.getByRole('alertdialog', {
+        name: 'Leave without saving?',
+    });
+    const kept = page.getByText('Unsaved changes were kept in this browser');
+    const leaveAndReturn = async () => {
+        await page.getByRole('link', { exact: true, name: 'Overview' }).click();
+        await confirm.getByRole('button', { name: 'Leave' }).click();
+        await expect(page).toHaveURL(/\/en\/dashboard$/u);
+        await page.goBack();
+        await expect(kept).toBeVisible();
+    };
+    await page.goto(editHref(writtenChapter(book).file));
+    await typeInEditor(page, '\nنوشته یکم');
+    await leaveAndReturn();
+    await page.getByRole('button', { name: 'Discard' }).click();
+    await page
+        .getByRole('alertdialog', { name: 'Discard the kept changes?' })
+        .getByRole('button', { name: 'Discard' })
+        .click();
+    await page.locator('.cm-content').press('ControlOrMeta+End');
+    await expect(page.locator('.cm-content')).not.toContainText('نوشته یکم');
+    await typeInEditor(page, '\nنوشته دوم');
+
+    await leaveAndReturn();
+
+    await page.getByRole('button', { name: 'Restore' }).click();
+    await page.locator('.cm-content').press('ControlOrMeta+End');
+    await expect(page.locator('.cm-content')).toContainText('نوشته دوم');
+});
+
 test('the picker lists every chapter and note file in book order', async ({
     book,
     page,
@@ -305,30 +374,56 @@ test('the picker lists every chapter and note file in book order', async ({
     const chapter = writtenChapter(book);
     await page.goto('/en/edit');
 
-    await expect(page.getByText('What do you want to work on?')).toBeVisible();
-    const written = [...book.chapters, ...book.notes].filter(
-        (entry) => !entry.planned && entry.file,
-    );
+    await expect(
+        page.getByRole('main').getByText('What do you want to work on?'),
+    ).toBeVisible();
+    const nameOf = ({ number, title }: { number: number; title: string }) =>
+        `Chapter ${String(number)}: ${title}`;
+    const written = [
+        ...book.chapters.map((entry) => ({ ...entry, name: nameOf(entry) })),
+        ...book.notes.map((entry) => ({
+            ...entry,
+            name: `${entry.label}: ${entry.title}`,
+        })),
+    ].filter((entry) => !entry.planned && entry.file);
     const outside = page.locator('[cmdk-group]', {
         hasText: 'Not in the book',
     });
-    for (const { label, title } of written) {
+    for (const { name, title } of written) {
         await expect(
-            page.getByRole('option', {
-                exact: true,
-                name: title ? `${label}: ${title}` : label,
-            }),
+            page.getByRole('option', { exact: true, name }),
         ).toHaveCount(1);
         await expect(
-            outside.getByRole('option', { exact: true, name: title || label }),
+            outside.getByRole('option', { exact: true, name: title }),
         ).toHaveCount(0);
     }
     await page
         .locator('[cmdk-item]', {
-            hasText: `${chapter.label}: ${chapter.title}`,
+            hasText: nameOf(chapter),
         })
         .click();
     await expect(page).toHaveURL(editHref(chapter.file));
+});
+
+test('the picker asks for a text when the arrow keys reach it, and only then', async ({
+    page,
+}) => {
+    const asked: string[] = [];
+    page.on('request', (request) => {
+        if (request.url().includes('/api/book/content?file=')) {
+            asked.push(request.url());
+        }
+    });
+    await page.goto('/en/edit');
+    await page.locator('[data-file]').first().waitFor();
+    await page.getByRole('combobox').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => asked.length).toBe(1);
+
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.cm-content .cm-line').first()).toBeVisible();
+    expect(asked).toHaveLength(1);
 });
 
 test('start writing a planned chapter opens its new file', async ({
@@ -387,7 +482,7 @@ test.describe('the menu of an entry in the outline', () => {
         const { edits, request } = await openEntryMenu(page, book);
         await page.getByRole('menuitem', { name: 'Rename…' }).click();
         const dialog = page.getByRole('dialog', { name: 'Rename' });
-        await dialog.getByLabel('Title').fill('عنوان آزمایشی');
+        await dialog.getByLabel('Title', { exact: true }).fill('عنوان آزمایشی');
         await dialog.getByRole('button', { name: 'Rename' }).click();
         await expect(dialog).toBeHidden();
 

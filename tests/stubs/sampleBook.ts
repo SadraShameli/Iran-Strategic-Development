@@ -1,11 +1,11 @@
-import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 
 import type { ContentImportResult } from '~/server/book/ContentImporter';
-
 import * as schema from '~/server/db/schema';
 
 import { ThrowawayPostgres } from './ThrowawayPostgres';

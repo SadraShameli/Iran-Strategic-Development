@@ -1,4 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    leave,
+    mount,
+    type Mounted,
+    point,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import {
@@ -12,18 +26,6 @@ import { SidebarProvider } from '~/components/ui/sidebar';
 import { EntryKind } from '~/lib/book/snapshot';
 import { isolated } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
-
-import {
-    click,
-    leave,
-    mount,
-    type Mounted,
-    point,
-    settle,
-    textOf,
-} from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 const snapshot = sampleSnapshot();
 const client = await seededSnapshotClient(snapshot);
@@ -156,16 +158,15 @@ describe('OutlineNav', () => {
         ).not.toBeNull();
     });
 
-    it.each([Locale.English, Locale.Persian])(
-        'lays the Persian outline out right to left in %s',
-        (locale) => {
-            view = render(null, undefined, locale);
+    it('leaves the direction of the list to the page and gives a Persian title its own', () => {
+        view = render(null);
+        const row = item(view, 'chapter-6');
+        const title = row?.querySelector('[data-slot="cut-text"]');
 
-            expect(
-                item(view, 'chapter-6')?.closest('ul')?.getAttribute('dir'),
-            ).toBe('rtl');
-        },
-    );
+        expect(row?.closest('[dir]')).toBeNull();
+        expect(title?.getAttribute('dir')).toBe('rtl');
+        expect(title?.getAttribute('lang')).toBe('fa');
+    });
 
     it('links chapters, including chapter zero, and notes', () => {
         const mounted = render(null);
@@ -351,6 +352,43 @@ describe('OutlineNav', () => {
 
         click(buttonNamed('Expand all'));
         expect(item(view, 'chapter-7')).not.toBeNull();
+    });
+
+    it('opens the chapter again only when the reader comes back into it', () => {
+        const mounted = render(45);
+        view = mounted;
+        click(
+            mounted.container.querySelector(
+                ':scope [aria-label="Collapse all"]',
+            ),
+        );
+        mounted.rerender(shell({ activePage: 45 }));
+        expect(item(mounted, 'chapter-7')).toBeNull();
+
+        mounted.rerender(shell({ activePage: null }));
+        expect(item(mounted, 'chapter-7')).toBeNull();
+        mounted.rerender(shell({ activePage: 45 }));
+
+        expect(
+            item(mounted, 'chapter-7')?.querySelector('[data-active="true"]'),
+        ).not.toBeNull();
+    });
+
+    it('unfolds the sections again when the reader comes back into the chapter', () => {
+        const mounted = render(31);
+        view = mounted;
+        const toggle = () =>
+            item(mounted, 'chapter-6')?.querySelector(
+                '[aria-label*=" sections of"]',
+            ) ?? null;
+        click(toggle());
+        expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+
+        mounted.rerender(shell({ activePage: 45 }));
+        expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+        mounted.rerender(shell({ activePage: 31 }));
+
+        expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
     });
 
     it('highlights a note', () => {

@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 
-import type { Translator } from '~/lib/i18n/Translator';
-
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
+import type { Translator } from '~/lib/i18n/Translator';
 
 const TERRITORIES: Readonly<Record<Locale, string>> = {
     [Locale.Dutch]: 'nl_NL',

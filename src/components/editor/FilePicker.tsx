@@ -11,10 +11,11 @@ import {
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { MarkedText } from '~/components/book/MarkedText';
 import type { BookFiles } from '~/components/editor/BookApi';
-
 import { useEditing } from '~/components/editor/EditingProvider';
 import { freeze } from '~/components/editor/frozenTarget';
+import { chapterEditor } from '~/components/editor/LazyChapterEditor';
 import { OpeningRows } from '~/components/editor/OpeningEditor';
 import {
     StructureDialogKind,
@@ -42,7 +43,9 @@ import {
 } from '~/components/ui/command';
 import { InputGroupButton } from '~/components/ui/input-group';
 import { IconTooltip } from '~/components/ui/tooltip';
+import { useAhead } from '~/hooks/useAhead';
 import { useBookEdits } from '~/hooks/useBookEdits';
+import { useIntent } from '~/hooks/useIntent';
 import { LoadState, useLoaded } from '~/hooks/useLoaded';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import {
@@ -57,7 +60,7 @@ import {
     PickerItemKind,
     pickerSections,
 } from '~/lib/book/editing/pickerSections';
-import { entryName } from '~/lib/book/labels';
+import { entryName, searchedNames } from '~/lib/book/labels';
 import { hasNoBook } from '~/lib/book/newBook';
 import { textMatcher } from '~/lib/book/search/textMatcher';
 import { useRouter } from '~/lib/i18n/navigation';
@@ -70,6 +73,7 @@ export function FilePicker() {
     const openDialog = useStructureDialogs();
     const t = useTranslations('editor');
     const table = useTranslations('table');
+    useAhead(chapterEditor);
     const inputRef = useRef<HTMLInputElement>(null);
     const [query, setQuery] = useState('');
     const loadFiles = useCallback(() => api.files(), [api]);
@@ -121,13 +125,20 @@ export function FilePicker() {
         });
     };
 
+    const intent = useIntent(fileAt, (file) => {
+        api.prepare(file);
+    });
+
     const isNew = snapshot !== null && hasNoBook(snapshot);
     if (isNew && shown !== null && sections.length === 0) {
         return <NoBookYet />;
     }
 
     return (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 page-inset">
+        <div
+            className="mx-auto flex w-full max-w-3xl flex-col gap-4 page-inset"
+            {...intent}
+        >
             <Card>
                 <CardHeader>
                     <CardTitle>{t('picker.title')}</CardTitle>
@@ -172,7 +183,7 @@ export function FilePicker() {
                                 )}
                             </CommandInput>
                             <CommandList
-                                className="max-h-none"
+                                className="max-h-none overflow-visible overscroll-auto"
                                 label={t('picker.title')}
                             >
                                 <CommandEmpty className="p-0">
@@ -190,7 +201,11 @@ export function FilePicker() {
                                         heading={
                                             section.title ===
                                             null ? undefined : (
-                                                <bdi>{section.title}</bdi>
+                                                <bdi>
+                                                    <MarkedText
+                                                        text={section.title}
+                                                    />
+                                                </bdi>
                                             )
                                         }
                                         key={section.key}
@@ -217,6 +232,10 @@ export function FilePicker() {
             </Card>
         </div>
     );
+}
+
+function fileAt(element: Element): null | string {
+    return element.closest<HTMLElement>('[data-file]')?.dataset.file ?? null;
 }
 
 function matchingRow(value: string, query: string): number {
@@ -246,19 +265,24 @@ function PickerRow({
                 value={label}
             >
                 <BookPlusIcon />
-                <span className="min-w-0 flex-1 wrap-anywhere">{label}</span>
+                <span className="min-w-0 flex-1 wrap-anywhere">
+                    <MarkedText text={label} />
+                </span>
             </CommandItem>
         );
     }
     const name = entryName(item);
     const isBookOrder =
         item.kind === PickerItemKind.File && item.file === MANIFEST_FILE;
-    const value = `${name} ${
+    const value = `${searchedNames(item).join(' ')} ${
         item.kind === PickerItemKind.File ? item.file : t('picker.planned')
     }`;
     return (
         <CommandItem
             className="scroll-mt-16 items-start py-2 pointer-coarse:py-3 [&>svg]:mt-0.5"
+            data-file={
+                item.kind === PickerItemKind.File ? item.file : undefined
+            }
             disabled={item.kind === PickerItemKind.Planned && !canStart}
             onSelect={() => {
                 onOpen(item);
@@ -279,8 +303,8 @@ function PickerRow({
                     {isBookOrder ? (
                         name
                     ) : (
-                        <bdi className="font-persian" lang="fa">
-                            {name}
+                        <bdi>
+                            <MarkedText text={name} />
                         </bdi>
                     )}
                 </span>

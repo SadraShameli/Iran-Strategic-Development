@@ -1,9 +1,8 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import { type FullscreenHandle, useFullscreen } from '~/hooks/useFullscreen';
-
-import { mount, type Mounted, textOf } from '../dom';
 
 const latest: { handle?: FullscreenHandle } = {};
 
@@ -29,7 +28,7 @@ describe('useFullscreen', () => {
     afterEach(() => {
         view?.unmount();
         view = undefined;
-        latest.handle = undefined;
+        delete latest.handle;
         for (const name of [
             'exitFullscreen',
             'fullscreenElement',

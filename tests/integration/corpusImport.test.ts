@@ -3,7 +3,14 @@ import { mkdir, mkdtemp, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+    type SampleDatabase,
+    startEmptyDatabase,
+} from '~tests/stubs/sampleBook';
+import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
+import { writeDocx } from '~tests/stubs/writeDocx';
 
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import { FileChange } from '~/lib/book/corpus/researchArchive';
@@ -17,10 +24,6 @@ import {
     ResearchImporter,
 } from '~/server/book/ResearchImporter';
 import { ResearchLibrary } from '~/server/book/ResearchLibrary';
-
-import { type SampleDatabase, startEmptyDatabase } from '../stubs/sampleBook';
-import { ThrowawayPostgres } from '../stubs/ThrowawayPostgres';
-import { writeDocx } from '../stubs/writeDocx';
 
 const run = promisify(execFile);
 const HOOK_TIMEOUT_MS = 180_000;
@@ -42,7 +45,7 @@ const [isDockerReady, pandoc, bsdtar] = await Promise.all([
 ]);
 
 describe.skipIf(!isDockerReady || pandoc === null || bsdtar === null)(
-    'importing a folder of Word documents',
+    'importing a folder of Word documents (needs Docker, Pandoc and bsdtar)',
     () => {
         let database: SampleDatabase;
         let importer: ResearchImporter;
@@ -79,13 +82,13 @@ describe.skipIf(!isDockerReady || pandoc === null || bsdtar === null)(
 
         const importFolder = (
             options: {
-                canDelete?: boolean;
+                canReplace?: boolean;
                 isDryRun?: boolean;
                 titles?: string;
             } = {},
         ): Promise<ImportResult> =>
             importer.run({
-                canDelete: false,
+                canReplace: false,
                 inputs: [folder],
                 isDryRun: false,
                 ...options,
@@ -153,7 +156,7 @@ describe.skipIf(!isDockerReady || pandoc === null || bsdtar === null)(
                 library().document('countries/netherlands'),
             ).resolves.not.toBeNull();
 
-            await importFolder({ canDelete: true });
+            await importFolder({ canReplace: true });
             await expect(
                 library().document('countries/netherlands'),
             ).resolves.toBeNull();
@@ -184,7 +187,7 @@ describe.skipIf(!isDockerReady || pandoc === null || bsdtar === null)(
             ]);
             const plain = path.join(folder, 'خوشه باغبان‌ها.docx');
             const withoutTitles = await importer.run({
-                canDelete: false,
+                canReplace: false,
                 inputs: [archive],
                 isDryRun: true,
             });

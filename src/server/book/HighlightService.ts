@@ -1,7 +1,8 @@
 import 'server-only';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
+
 import { z } from 'zod';
 
 import { CONTENT_DIRECTORY } from '~/lib/book/editing/contentPath';
@@ -54,7 +55,7 @@ export class HighlightService {
         const workspace = await BookWorkspace.open();
         return new HighlightService(
             workspace,
-            new SnapshotStore(workspace.outputDirectory),
+            SnapshotStore.sharedIn(workspace.outputDirectory),
         );
     }
 
@@ -130,7 +131,7 @@ export class HighlightService {
         }
         const directory = this.store.highlightDirectory;
         await mkdir(directory, { recursive: true });
-        const draft = path.join(directory, `.${id}.${randomUUID()}.pdf`);
+        const draft = path.join(directory, `.${id}.${crypto.randomUUID()}.pdf`);
         try {
             const hits = await this.locate(project);
             if (hits.length === 0) return { hits, pdf: version };

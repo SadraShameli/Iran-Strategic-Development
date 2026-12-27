@@ -2,8 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 
-import type { LeaveGuard } from '~/hooks/useLeaveGuard';
-
 import {
     AlertDialog,
     AlertDialogAction,
@@ -14,6 +12,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '~/components/ui/alert-dialog';
+import type { LeaveGuard } from '~/hooks/useLeaveGuard';
 
 export interface LeaveDialogProps {
     readonly isKept: boolean;

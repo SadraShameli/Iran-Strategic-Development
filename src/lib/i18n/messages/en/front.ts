@@ -4,6 +4,7 @@ export const frontMessages = {
         contact: 'Contact',
         founder: 'Founder and director: Aliakbar Shameli',
         members: 'Member login',
+        privacy: 'Privacy',
         quote: '<mark>Iran’s future</mark> takes shape in the quality of the people <mark>today’s education system</mark> raises.',
         rights: 'All rights reserved.',
         tagline: 'Iran’s development starts with education',

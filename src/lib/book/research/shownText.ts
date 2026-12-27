@@ -1,5 +1,3 @@
-import type { SnippetSegment, TextRange } from '~/lib/book/search/snippets';
-
 import {
     InlineKind,
     type InlineToken,
@@ -10,6 +8,7 @@ import {
     type GroupContent,
     GroupKind,
 } from '~/lib/book/research/researchLayout';
+import type { SnippetSegment, TextRange } from '~/lib/book/search/snippets';
 import { snippetSegments } from '~/lib/book/search/snippets';
 
 export interface ShownLine {

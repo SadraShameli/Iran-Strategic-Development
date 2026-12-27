@@ -1,14 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { goTo } from '~tests/stubs/addressBar';
+import { mount, type Mounted, press, textOf } from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { FindingsTable } from '~/components/overview/FindingsTable';
 import { Severity } from '~/lib/book/checks/Check';
 import { withoutDirectionMarks } from '~/lib/i18n/bidi';
 
-import { goTo } from '../../../stubs/addressBar';
-import { mount, type Mounted, press, textOf } from '../dom';
-import { sampleSnapshot } from '../fixtures';
-
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 const FINDINGS = ['part-1/watering.md', 'part-2/watering.md'].map((file) => ({
     code: 'raw-html',

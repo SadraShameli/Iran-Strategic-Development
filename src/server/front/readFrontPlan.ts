@@ -1,14 +1,12 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import 'server-only';
 
-import type { FrontPlan, PlanChapter } from '~/lib/front/frontPlan';
-
-import { DocumentKind } from '~/lib/book/corpus/enums';
 import { type ManifestChapter, manifestParts } from '~/lib/book/manifest';
 import { EntryKind } from '~/lib/book/snapshot';
+import type { FrontPlan, PlanChapter } from '~/lib/front/frontPlan';
 import { ContentStore } from '~/server/book/ContentStore';
 import { ResearchLibrary } from '~/server/book/ResearchLibrary';
-import { describeError } from '~/server/describeError';
+import { asNobody, captureError, FaultPlace } from '~/server/captureError';
 
 interface KnownPlan {
     readonly plan: FrontPlan | null;
@@ -23,18 +21,17 @@ const memory: { known?: KnownPlan; reading?: Promise<void> } = {};
 
 export async function readFrontPlan(): Promise<FrontPlan | null> {
     const { known } = memory;
-    if (known !== undefined && Date.now() - known.readAt < FRESH_MS) {
-        return known.plan;
-    }
-    memory.reading ??= refresh();
+    const isFresh = known !== undefined && Date.now() - known.readAt < FRESH_MS;
+    if (!isFresh) memory.reading ??= asNobody(refresh);
+    if (known !== undefined) return known.plan;
     await Promise.race([memory.reading, delay(PATIENCE_MS)]);
     return memory.known?.plan ?? null;
 }
 
 async function planFromDatabase(): Promise<FrontPlan | null> {
-    const [manuscript, index] = await Promise.all([
-        new ContentStore().manuscript(),
-        new ResearchLibrary().index(),
+    const [manuscript, counts] = await Promise.all([
+        new ContentStore().titles(),
+        new ResearchLibrary().counts(),
     ]);
     if (manuscript.isEmpty) return null;
     const { issues, manifest } = manuscript.readManifest();
@@ -45,18 +42,23 @@ async function planFromDatabase(): Promise<FrontPlan | null> {
     }
     const parts = manifestParts(manifest);
     if (parts.length === 0) return null;
-    const documents = (index?.kinds ?? []).flatMap((group) => group.documents);
     const sources = manuscript.chapterSources(manifest);
     const chapterOf = (chapter: ManifestChapter): PlanChapter[] => {
         const title = chapter.planned
             ? chapter.title
             : titleOf(sources.get(chapter.file));
-        return title === null ? [] : [{ isWritten: !chapter.planned, title }];
+        return title === null
+            ? []
+            : [
+                  {
+                      isWritten: !chapter.planned,
+                      title,
+                      titles: chapter.titles,
+                  },
+              ];
     };
     return {
-        countries: documents.filter(({ kind }) => kind === DocumentKind.Country)
-            .length,
-        documents: documents.length,
+        ...counts,
         looseChapters: manifest.entries.flatMap((entry, index) => {
             if (entry.kind !== EntryKind.Chapter) return [];
             const partsBefore = manifest.entries
@@ -67,9 +69,10 @@ async function planFromDatabase(): Promise<FrontPlan | null> {
                 partsBefore,
             }));
         }),
-        parts: parts.map(({ chapters, title }) => ({
+        parts: parts.map(({ chapters, title, titles }) => ({
             chapters: chapters.flatMap(chapterOf),
             title,
+            titles,
         })),
     };
 }
@@ -79,8 +82,10 @@ async function refresh(): Promise<void> {
         const plan = await planFromDatabase();
         memory.known = { plan, readAt: Date.now() };
     } catch (error) {
-        console.error(
-            `The front page has no fresh plan of the book: ${describeError(error)}`,
+        captureError(
+            error,
+            FaultPlace.Front,
+            'The front page has no fresh plan of the book',
         );
     } finally {
         delete memory.reading;

@@ -1,4 +1,5 @@
 import { stat } from 'node:fs/promises';
+
 import { z } from 'zod';
 
 import { failure, queryOf } from '~/app/api/book/_editing/requests';
@@ -16,8 +17,6 @@ import {
     type ExportSelection,
     ExportStatus,
 } from '~/server/book/Exporter';
-
-export const dynamic = 'force-dynamic';
 
 const exporters = new PerBookRoot(() => Exporter.open());
 
@@ -74,9 +73,9 @@ async function handleGet(request: Request): Promise<Response> {
 }
 
 function selectionOf(query: {
-    readonly chapter?: string;
-    readonly note?: string;
-    readonly pages?: string;
+    readonly chapter?: string | undefined;
+    readonly note?: string | undefined;
+    readonly pages?: string | undefined;
 }): ExportSelection | null {
     const given = [query.chapter, query.note, query.pages].filter(
         (value) => value !== undefined,

@@ -5,6 +5,7 @@ import {
     StructureOp,
 } from '~/lib/book/editing/structureEdits';
 import { EntryKind } from '~/lib/book/snapshot';
+import { Locale } from '~/lib/i18n/Locale';
 
 const SHA256 = /^[\da-f]{64}$/u;
 const LONGEST_TITLE = 300;
@@ -21,6 +22,13 @@ export const revisionSchema = z
     .regex(/^[\da-f]{32}$/u, 'a 32-character version id');
 
 const titleSchema = z.string().trim().min(1).max(LONGEST_TITLE);
+
+const translationsSchema = z
+    .strictObject({
+        [Locale.Dutch]: titleSchema.optional(),
+        [Locale.English]: titleSchema.optional(),
+    })
+    .optional();
 
 const guardShape = {
     expect: z.strictObject({
@@ -50,15 +58,22 @@ const newEntrySchema = z.discriminatedUnion('kind', [
     z.strictObject({
         kind: z.literal(EntryKind.Chapter),
         title: titleSchema,
+        titles: translationsSchema,
         write: z.boolean().optional(),
     }),
     z.strictObject({
         kind: z.literal(EntryKind.Note),
         label: titleSchema,
+        labels: translationsSchema,
         title: titleSchema,
+        titles: translationsSchema,
         write: z.boolean().optional(),
     }),
-    z.strictObject({ kind: z.literal(EntryKind.Part), title: titleSchema }),
+    z.strictObject({
+        kind: z.literal(EntryKind.Part),
+        title: titleSchema,
+        titles: translationsSchema,
+    }),
 ]);
 
 const looseTextSchema = z.strictObject({
@@ -90,8 +105,10 @@ export const structureSchema = z.discriminatedUnion('op', [
         ...guardShape,
         entry: entryRefSchema,
         label: titleSchema.optional(),
+        labels: translationsSchema,
         op: z.literal(StructureOp.Rename),
         title: titleSchema.optional(),
+        titles: translationsSchema,
     }),
     z.strictObject({
         ...guardShape,
@@ -114,7 +131,9 @@ export const structureSchema = z.discriminatedUnion('op', [
 
 export const newBookSchema = z.strictObject({
     chapter: titleSchema,
+    chapterTitles: translationsSchema,
     title: titleSchema,
+    titles: translationsSchema,
 });
 
 export const startSchema = z.strictObject({

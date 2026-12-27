@@ -1,6 +1,5 @@
-import type { Diagnostic } from '~/lib/book/snapshot';
-
 import { Severity } from '~/lib/book/checks/Check';
+import type { Diagnostic } from '~/lib/book/snapshot';
 
 const LOCATED =
     /^(?<file>.+?):(?<line>\d+):(?<column>\d+): (?<severity>error|warning): (?<message>.*)$/u;

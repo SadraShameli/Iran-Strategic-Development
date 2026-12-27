@@ -1,6 +1,5 @@
-import type { ComponentProps, CSSProperties } from 'react';
-
 import { cn } from 'cn';
+import type { ComponentProps, CSSProperties } from 'react';
 
 const SHAPE = 'M302 190 604 522H655L702 572H474L302 388ZM302 572H474L302 774Z';
 

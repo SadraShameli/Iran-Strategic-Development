@@ -21,6 +21,9 @@
     }
 }
 
+@custom-variant with-ended-login (&:has([data-slot='ended-login']:not([style*='display: none'], [style*='display: none'] *)));
+@custom-variant with-failed-load (&:has([data-slot='failed-load']:not([style*='display: none'], [style*='display: none'] *)));
+
 @custom-variant data-active {
     &:where([data-state='active']),
     &:where([data-active]:not([data-active='false'])) {
@@ -80,8 +83,71 @@
     padding-inline: --spacing(3);
 }
 
+@utility appear-late {
+    animation: appear-late 0.15s ease-out 0.1s backwards;
+}
+
+@keyframes appear-late {
+    from {
+        opacity: 0;
+    }
+}
+
 @theme static {
     --container-text: 45rem;
+}
+
+@font-face {
+    ascent-override: 111%;
+    descent-override: 45.2%;
+    font-display: swap;
+    font-family: Vazirmatn;
+    font-style: normal;
+    font-weight: 400;
+    line-gap-override: 0%;
+    src: url('/fonts/vazirmatn-33.003/Regular.woff2') format('woff2');
+}
+
+@font-face {
+    ascent-override: 111%;
+    descent-override: 45.2%;
+    font-display: swap;
+    font-family: Vazirmatn;
+    font-style: normal;
+    font-weight: 500;
+    line-gap-override: 0%;
+    src: url('/fonts/vazirmatn-33.003/Medium.woff2') format('woff2');
+}
+
+@font-face {
+    ascent-override: 111%;
+    descent-override: 45.2%;
+    font-display: swap;
+    font-family: Vazirmatn;
+    font-style: normal;
+    font-weight: 600;
+    line-gap-override: 0%;
+    src: url('/fonts/vazirmatn-33.003/SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+    ascent-override: 111%;
+    descent-override: 45.2%;
+    font-display: swap;
+    font-family: Vazirmatn;
+    font-style: normal;
+    font-weight: 700;
+    line-gap-override: 0%;
+    src: url('/fonts/vazirmatn-33.003/Bold.woff2') format('woff2');
+}
+
+@font-face {
+    ascent-override: 101.52%;
+    descent-override: 53.18%;
+    font-family: 'Vazirmatn Fallback';
+    line-gap-override: 0%;
+    size-adjust: 101%;
+    src: local('Arial');
 }
 
 @theme inline {
@@ -93,7 +159,6 @@
     --color-card-foreground: var(--card-foreground);
     --color-destructive: var(--destructive);
     --color-faint: var(--faint);
-    --color-focus: var(--focus);
     --color-foreground: var(--foreground);
     --color-highlight: var(--highlight);
     --color-highlight-foreground: var(--highlight-foreground);
@@ -135,13 +200,15 @@
     --accent: #0000000d;
     --accent-foreground: #09090b;
     --background: #fff;
+    --bars-above: 0px;
     --border: #e4e4e7;
     --card: #fafafa;
     --card-foreground: #09090b;
     --destructive: #b91c1c;
     --faint: #8c8c96;
-    --focus: #5965f2bf;
+    --font-vazirmatn: 'Vazirmatn', 'Vazirmatn Fallback';
     --foreground: #09090b;
+    --ground: var(--background);
     --highlight: oklch(0.905 0.182 98.111);
     --highlight-foreground: oklch(0.205 0 0);
     --input: #8c8c96;
@@ -153,6 +220,8 @@
     --primary-foreground: #fafafa;
     --radius: 0.625rem;
     --ring: #5965f2;
+    --scrim: 20%;
+    --scrim-twice: 36%;
     --secondary: #f4f4f5;
     --secondary-foreground: #18181b;
     --selection: #5965f240;
@@ -163,7 +232,7 @@
     --sidebar-foreground: #09090b;
     --signal: #5965f2;
     --strike: #5965f2;
-    --subtle-foreground: #71717a;
+    --subtle-foreground: #696972;
     --success: #15803d;
     --success-foreground: #15803d;
     --warning: #a16207;
@@ -178,7 +247,6 @@
     --card-foreground: #fafafa;
     --destructive: #f87171;
     --faint: #64646e;
-    --focus: #7c86ffbf;
     --foreground: #fafafa;
     --highlight: oklch(0.795 0.162 86.047 / 45%);
     --highlight-foreground: oklch(0.985 0 0);
@@ -209,16 +277,20 @@
 @layer base {
     * {
         border-color: var(--color-border);
-        outline-color: var(--color-focus);
+        outline-color: var(--color-ring);
     }
 
     :focus-visible {
-        outline: 3px solid var(--color-focus);
+        outline: 3px solid var(--color-ring);
         outline-offset: 2px;
     }
 
     a:focus-visible {
         border-radius: var(--radius-sm);
+    }
+
+    :where(a[href], button, input, select, textarea, summary, [tabindex]) {
+        scroll-margin-block: calc(var(--bars-above) + 5px) 5px;
     }
 
     ::selection {
@@ -229,12 +301,70 @@
         background-color: var(--color-background);
         color: var(--color-foreground);
     }
+
+    main {
+        transition: opacity 0.15s;
+    }
+
+    :root[data-leaving] main {
+        opacity: 0.6;
+        transition-delay: 0.1s;
+    }
 }
 
 :is(input, textarea, select):autofill {
     background-clip: text;
     caret-color: var(--foreground);
     -webkit-text-fill-color: var(--foreground);
+}
+
+html {
+    scrollbar-gutter: stable;
+}
+
+html body[data-scroll-locked] {
+    margin-right: 0 !important;
+    overflow: visible !important;
+}
+
+:root.dark {
+    --scrim: 50%;
+    --scrim-twice: 75%;
+}
+
+:root[data-surface='workspace'] {
+    --ground: var(--sidebar);
+
+    background-color: var(--ground);
+}
+
+:root[data-covered] {
+    --ground: var(--background);
+    --scrim: 0%;
+    --scrim-twice: 0%;
+}
+
+:root[data-covered] body > :not([data-slot='cover']) {
+    visibility: hidden;
+}
+
+:root:has(
+    [data-slot$='-overlay'][data-state='open']:not([style*='display: none'])
+) {
+    background-color: color-mix(in srgb, black var(--scrim), var(--ground));
+}
+
+:root:has(
+    [data-slot$='-overlay'][data-state='open']:not([style*='display: none'])
+        ~ [data-slot$='-overlay'][data-state='open']:not(
+            [style*='display: none']
+        )
+) {
+    background-color: color-mix(
+        in srgb,
+        black var(--scrim-twice),
+        var(--ground)
+    );
 }
 
 :root:lang(fa) {
@@ -259,4 +389,14 @@
     box-shadow:
         0 1px 2px oklch(0 0 0 / 8%),
         0 12px 32px -16px oklch(0 0 0 / 35%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *:not([data-slot='spinner']),
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0s !important;
+    }
 }

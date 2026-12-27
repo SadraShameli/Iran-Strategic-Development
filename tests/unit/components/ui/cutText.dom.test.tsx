@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { mount, type Mounted } from '~tests/unit/components/dom';
 
 import { CutText } from '~/components/ui/cut-text';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { mount, type Mounted } from '../dom';
 
 describe('CutText', () => {
     let view: Mounted | undefined;

@@ -1,6 +1,5 @@
-import type { MessageKey } from '~/lib/i18n/Translator';
-
 import { MatchMode } from '~/lib/book/search/PersianPattern';
+import type { MessageKey } from '~/lib/i18n/Translator';
 
 interface MatchModeOption {
     readonly label: MessageKey<'search'>;

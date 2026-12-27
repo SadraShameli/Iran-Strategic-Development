@@ -1,9 +1,8 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { click, mount, type Mounted } from '~tests/unit/components/dom';
 
 import { type LeaveGuard, useLeaveGuard } from '~/hooks/useLeaveGuard';
-
-import { click, mount, type Mounted } from '../dom';
 
 const push = vi.fn();
 const localizedPush = vi.fn();
@@ -60,7 +59,7 @@ describe('useLeaveGuard', () => {
     afterEach(() => {
         view?.unmount();
         view = undefined;
-        latest.guard = undefined;
+        delete latest.guard;
         push.mockReset();
         localizedPush.mockReset();
     });

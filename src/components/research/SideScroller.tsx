@@ -19,7 +19,7 @@ export enum ContentLabel {
 export interface SideScrollerProps {
     readonly children: ReactNode;
     readonly className?: string;
-    readonly 'data-opened'?: true;
+    readonly 'data-opened'?: true | undefined;
     readonly direction: TextDirection;
     readonly id?: string;
     readonly label: ContentLabel;
@@ -49,7 +49,7 @@ export function SideScroller({
     const isWide = hidden.before || hidden.after;
 
     const watch = useCallback((box: HTMLDivElement | null) => {
-        if (!box || typeof ResizeObserver === 'undefined') return;
+        if (!box) return;
         const update = (): void => {
             const next = hiddenBeside(box);
             setHidden((current) =>
@@ -72,7 +72,7 @@ export function SideScroller({
         <div className={className} style={style} {...anchor}>
             <div className="relative" dir={direction}>
                 <div
-                    className="rounded-[inherit] outline-none focus-visible:ring-3 focus-visible:ring-focus data-wide:max-h-[min(40rem,80cqh)] data-wide:overflow-auto"
+                    className="rounded-[inherit] focus-visible:outline-offset-0 data-wide:max-h-[min(40rem,80cqh)] data-wide:overflow-auto"
                     data-slot="side-scroller"
                     data-wide={isWide || undefined}
                     ref={watch}

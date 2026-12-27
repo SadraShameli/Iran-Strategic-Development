@@ -1,7 +1,12 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
-import { REQUESTED_ADDRESS_HEADER } from '~/lib/access/privateRoutes';
+import {
+    isPrivatePath,
+    REQUESTED_ADDRESS_HEADER,
+} from '~/lib/access/privateRoutes';
+import { DUTCH_WORDS } from '~/lib/i18n/addressWords';
 
 vi.stubGlobal('AsyncLocalStorage', AsyncLocalStorage);
 
@@ -31,7 +36,17 @@ function call(path: string, headers: Record<string, string>): Response {
 }
 
 function isLetThrough(response: Response): boolean {
-    return response.headers.get('x-middleware-next') === '1';
+    return (
+        response.headers.get('x-middleware-next') === '1' ||
+        shownPage(response) !== null
+    );
+}
+
+function shownPage(response: Response): null | string {
+    const page = response.headers.get('x-middleware-rewrite');
+    if (page === null) return null;
+    const { pathname, search } = new URL(page);
+    return `${pathname}${search}`;
 }
 
 afterEach(() => {
@@ -64,6 +79,7 @@ describe('proxy matcher', () => {
         '/dashboard/foo.html',
         '/en/book/foo.html',
         '/nl/research/old.site/page',
+        '/nl/onderzoek/old.site/page',
         '/%E0%A4%A',
         '/en/foo%zz.html',
     ])('runs for %s', (url) => {
@@ -73,7 +89,6 @@ describe('proxy matcher', () => {
     });
 
     it.each([
-        '/api/trpc/book.list',
         '/api/auth/session',
         '/api/contact',
         '/api/bookmarks',
@@ -141,7 +156,7 @@ describe('proxy in development', () => {
 });
 
 describe('proxy languages', () => {
-    it.each(['/', '/login', '/en', '/en/login', '/nl', '/nl/login'])(
+    it.each(['/', '/login', '/en', '/en/login', '/nl', '/nl/inloggen'])(
         'leaves %s alone whatever the browser asks for',
         (path) => {
             vi.stubEnv('NODE_ENV', 'development');
@@ -167,36 +182,61 @@ describe('proxy languages', () => {
         );
     });
 
-    it('rewrites only pages to the Persian tree', async () => {
-        vi.stubEnv('SKIP_ENV_VALIDATION', '1');
-        const { default: nextConfig } = await import('../../next.config');
-        const rewrites = await nextConfig.rewrites?.();
-        const pages = Array.isArray(rewrites) ? [] : rewrites?.beforeFiles;
-        const patterns = (pages ?? []).map(
-            ({ source }) =>
-                new RegExp(`^${source.replace(/:path/u, '')}$`, 'iu'),
-        );
-        const isRewritten = (path: string) =>
-            patterns.some((pattern) => pattern.test(path));
-        expect(
-            ['/', '/book', '/login', '/entries', '/family', '/nlx'].filter(
-                (path) => !isRewritten(path),
-            ),
-        ).toEqual([]);
-        expect(
-            [
-                '/en',
-                '/en/book',
-                '/fa',
-                '/fa/book',
-                '/nl',
-                '/nl/book',
-                '/api/book/snapshot',
-                '/_next/static/chunk.js',
-                '/favicon.ico',
-            ].filter(isRewritten),
-        ).toEqual([]);
+    it.each([
+        ['/', '/fa'],
+        ['/book?page=3', '/fa/book?page=3'],
+        ['/research?doc=rc%2Fp18', '/fa/research?doc=rc%2Fp18'],
+        ['/entries', '/fa/entries'],
+        ['/family', '/fa/family'],
+        ['/nlx', '/fa/nlx'],
+        ['/%D8%A7', '/fa/%D8%A7'],
+        ['/en', null],
+        ['/en/book?page=3', null],
+        ['/nl/contact', null],
+        ['/nl/boek?page=3', '/nl/book?page=3'],
+        ['/nl/inloggen', '/nl/login'],
+        ['/api/book/snapshot', null],
+    ])('shows the Persian page with its search for %s', (path, page) => {
+        vi.stubEnv('NODE_ENV', 'development');
+
+        expect(shownPage(call(path, { host: 'localhost:3000' }))).toBe(page);
     });
+});
+
+describe('one language in every address', () => {
+    it.each([
+        '/nl/book?page=3',
+        '/nl/login',
+        '/nl/dashboard',
+        '/nl/edit/old.html',
+    ])('has no page for a mixed address: %s', (path) => {
+        vi.stubEnv('NODE_ENV', 'production');
+
+        expect(shownPage(call(path, { host: 'book.example' }))).toBe(
+            '/nl/missing',
+        );
+    });
+
+    it('sees the private pages under their Dutch words too, also with a dot', () => {
+        for (const [shared, dutch] of DUTCH_WORDS) {
+            if (!isPrivatePath(`/${shared}`)) continue;
+            const url = `/nl/${dutch}/a.html`;
+            expect(
+                testing.unstable_doesMiddlewareMatch({ config, url }),
+                url,
+            ).toBe(true);
+        }
+    });
+});
+
+it.each([
+    ['/monitoring', false],
+    ['/monitoring/x', true],
+    ['/monitorings', true],
+])('leaves the way of the error reports alone: %s', (url, isMatched) => {
+    expect(testing.unstable_doesMiddlewareMatch({ config, url })).toBe(
+        isMatched,
+    );
 });
 
 describe('addresses with a dot', () => {
@@ -230,18 +270,20 @@ describe('addresses with a dot', () => {
 
 describe('addresses with a broken percent code', () => {
     it.each([
-        ['/%E0%A4%A', '/missing'],
+        ['/%E0%A4%A', '/fa/missing'],
         ['/en/%', '/en/missing'],
         ['/nl/foo%zz.html', '/nl/missing'],
-        ['/dashboard/%E0%A4%A', '/missing'],
-    ])('lead to the missing page of the site: %s', (path, page) => {
-        vi.stubEnv('NODE_ENV', 'production');
-        const response = call(path, { host: 'book.example' });
+        ['/dashboard/%E0%A4%A', '/fa/missing'],
+    ])(
+        'show at their own place that there is no such page: %s',
+        (path, page) => {
+            vi.stubEnv('NODE_ENV', 'production');
+            const response = call(path, { host: 'book.example' });
 
-        expect(response.headers.get('location')).toBe(
-            `http://localhost:3000${page}`,
-        );
-    });
+            expect(response.headers.get('location')).toBeNull();
+            expect(shownPage(response)).toBe(page);
+        },
+    );
 
     it('leave a sound code alone', () => {
         vi.stubEnv('NODE_ENV', 'production');
@@ -259,17 +301,17 @@ describe('every address', () => {
         ['/fa/fa/book', '/book', '/login?next=%2Fbook'],
         ['/EN/book', '/en/book', '/en/login?next=%2Fen%2Fbook'],
         [
-            '/nl/search?q=%E0',
-            '/nl/search?q=%E0',
-            '/nl/login?next=%2Fnl%2Fsearch%3Fq%3D%25E0',
+            '/nl/zoeken?q=%E0',
+            '/nl/zoeken?q=%E0',
+            '/nl/inloggen?next=%2Fnl%2Fzoeken%3Fq%3D%25E0',
         ],
         ['/en/en/book', '/en/en/book', '/en/en/book'],
         ['/%62ook', '/%62ook', '/%62ook'],
-        ['/NL/login', '/nl/login', '/nl/login'],
+        ['/NL/inloggen', '/nl/inloggen', '/nl/inloggen'],
         ['/login?next=/login', '/login?next=/login', '/login?next=/login'],
         ['/FA/missing', '/missing', '/missing'],
-        ['/dashboard/%E0%A4%A', '/missing', '/missing'],
-        ['/en/book/x%zz.html', '/en/missing', '/en/missing'],
+        ['/dashboard/%E0%A4%A', '/dashboard/%E0%A4%A', '/dashboard/%E0%A4%A'],
+        ['/en/book/x%zz.html', '/en/book/x%zz.html', '/en/book/x%zz.html'],
     ])(
         'comes to rest, for a member and for a visitor: %s',
         (path, forMember, forVisitor) => {
@@ -286,7 +328,7 @@ describe('proxy in production', () => {
         ['/book?page=3', '/login?next=%2Fbook%3Fpage%3D3'],
         ['/dashboard', '/login?next=%2Fdashboard'],
         ['/en/research', '/en/login?next=%2Fen%2Fresearch'],
-        ['/nl/research', '/nl/login?next=%2Fnl%2Fresearch'],
+        ['/nl/onderzoek', '/nl/inloggen?next=%2Fnl%2Fonderzoek'],
         ['/fa/book', '/login?next=%2Fbook'],
         ['/dashboard/foo.html', '/login?next=%2Fdashboard%2Ffoo.html'],
         [
@@ -310,6 +352,8 @@ describe('proxy in production', () => {
             '/contact',
             '/en/contact',
             '/nl/contact',
+            '/privacy',
+            '/nl/privacy',
         ]) {
             expect(
                 call(path, { host: 'book.example' }).headers.get('location'),

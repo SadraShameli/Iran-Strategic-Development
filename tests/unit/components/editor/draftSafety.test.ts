@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
     type SaveOutcome,
@@ -551,6 +551,119 @@ describe('text the author typed', () => {
         });
     });
 
+    describe('when another member uses the browser', () => {
+        const draftsOf = (member: string) => new EditorDrafts(storage, member);
+        const textsOf = (member: string) =>
+            draftsOf(member)
+                .list(FILE)
+                .map(({ draft }) => draft.text);
+
+        beforeEach(() => {
+            storage.setItem(
+                `editor-draft:${FILE}#earlier`,
+                JSON.stringify({
+                    baseSha: stored(SAVED).sha256,
+                    savedAt: '2026-04-30T08:00:00.000Z',
+                    text: OTHERS,
+                }),
+            );
+        });
+
+        it('is neither offered nor lost, also when it equals the saved text', async () => {
+            storage.values.clear();
+            const mine = await openTab(draftsOf('mina'));
+            mine.changed(MINE);
+            server.file = stored(MINE);
+
+            const theirs = await openTab(draftsOf('omid'));
+
+            expect(theirs.getState()).toMatchObject({
+                draft: null,
+                isKeptForOther: true,
+                isLocked: false,
+            });
+            theirs.changed(OTHERS);
+            await theirs.save(OTHERS);
+            expect(textsOf('mina')).toEqual([MINE]);
+            expect(textsOf('omid')).toEqual([]);
+        });
+
+        it('is noticed when it is typed in the other tab', async () => {
+            storage.values.clear();
+            const theirs = await openTab(draftsOf('omid'));
+            expect(theirs.getState().isKeptForOther).toBe(false);
+            const mine = await openTab(draftsOf('mina'));
+
+            mine.changed(MINE);
+            theirs.draftsChanged();
+
+            expect(theirs.getState()).toMatchObject({
+                draft: null,
+                isKeptForOther: true,
+            });
+        });
+
+        it('is offered without a name when it is not known who wrote it', async () => {
+            const session = await openTab(draftsOf('mina'));
+
+            expect(session.getState()).toMatchObject({
+                draft: { text: OTHERS },
+                isDraftMine: false,
+                isLocked: true,
+            });
+        });
+
+        it('gets the name of the member who restores it', async () => {
+            const session = await openTab(draftsOf('mina'));
+
+            session.restoreDraft();
+
+            expect(textsOf('mina')).toEqual([OTHERS]);
+            expect(textsOf('omid')).toEqual([]);
+        });
+
+        it('stays for the next member when it is left alone', async () => {
+            const session = await openTab(draftsOf('omid'));
+
+            session.leaveDraft();
+
+            expect(session.getState()).toMatchObject({
+                draft: null,
+                isLocked: false,
+            });
+            session.changed(MINE);
+            await session.save(MINE);
+            session.draftsChanged();
+            expect(session.getState().draft).toBeNull();
+            expect(textsOf('mina')).toEqual([OTHERS]);
+        });
+
+        it('is not saved in the name of the other, and can be after a return', async () => {
+            const session = await openTab(draftsOf('mina'));
+            session.leaveDraft();
+            session.changed(MINE);
+            server.failure = new RequestError(
+                'Another member is logged in.',
+                FailureKind.OtherMember,
+            );
+
+            expect(await session.save(MINE)).toBe(SaveAttempt.Failed);
+            expect(session.getState()).toMatchObject({
+                error: { kind: FailureKind.OtherMember },
+                isDirty: true,
+            });
+            expect(textsOf('mina')).toContain(MINE);
+            server.failure = null;
+            await session.refresh();
+
+            expect(session.getState()).toMatchObject({
+                error: null,
+                save: SaveState.Idle,
+            });
+            expect(await session.save(MINE)).toBe(SaveAttempt.Saved);
+        });
+    });
+
     describe('when the login ended', () => {
         it.each([
             ['the check', (session: EditorSession) => session.check(MINE)],
@@ -582,5 +695,24 @@ describe('text the author typed', () => {
                 expect(await session.save(MINE)).toBe(SaveAttempt.Saved);
             },
         );
+
+        it('stays told when an answer comes to what was asked before that', async () => {
+            const session = await openTab();
+            session.changed(MINE);
+            const { promise, resolve } = Promise.withResolvers<[]>();
+            vi.spyOn(server, 'check').mockReturnValueOnce(promise);
+            const askedBefore = session.check(MINE);
+            server.failure = sessionEnded();
+            await session.save(MINE);
+
+            resolve([]);
+            await askedBefore;
+
+            expect(session.getState()).toMatchObject({
+                isChecked: true,
+                isSignedOut: true,
+                save: SaveState.Failed,
+            });
+        });
     });
 });

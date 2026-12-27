@@ -4,16 +4,9 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef } from 'react';
 
-import type { DataColumn } from '~/components/table/dataColumn';
-import type {
-    ResearchIndex,
-    ResearchIndexEntry,
-} from '~/lib/book/research/researchIndex';
-import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
-import type { Translator } from '~/lib/i18n/Translator';
-
 import { Persian } from '~/components/book/Persian';
 import { RESEARCH_KIND_LABELS } from '~/components/research/researchKindLabels';
+import type { DataColumn } from '~/components/table/dataColumn';
 import { DataTable } from '~/components/table/DataTable';
 import { TitleCell } from '~/components/table/TitleCell';
 import { useTableRows } from '~/components/table/useTableRows';
@@ -21,7 +14,13 @@ import { Badge } from '~/components/ui/badge';
 import { useKeptPlace } from '~/hooks/useKeptPlace';
 import { useTableView } from '~/hooks/useTableView';
 import { documentsOf } from '~/lib/book/research/researchBrowse';
+import type {
+    ResearchIndex,
+    ResearchIndexEntry,
+} from '~/lib/book/research/researchIndex';
 import { researchHref } from '~/lib/book/research/researchLocation';
+import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import type { Translator } from '~/lib/i18n/Translator';
 import { useFormat } from '~/lib/i18n/useFormat';
 import { KeptPlace } from '~/lib/scroll/keptPlace';
 import { TableLayout } from '~/lib/table/tableLayout';

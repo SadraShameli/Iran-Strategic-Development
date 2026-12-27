@@ -12,7 +12,6 @@ import {
 
 import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import type { ViewerState } from '~/components/book/viewer/types';
-
 import { subscribeNever } from '~/hooks/subscribeNever';
 
 interface ViewerContextValue {

@@ -7,24 +7,33 @@ import {
     type Mock,
     vi,
 } from 'vitest';
+import {
+    click,
+    focus,
+    mount,
+    type Mounted,
+    textOf,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
-import { pdfUrl } from '~/components/book/bookLocation';
 import { INITIAL_VIEWER_STATE } from '~/components/book/viewer/PdfViewerController';
 import { type ViewerState, ViewerStatus } from '~/components/book/viewer/types';
 import { PdfPane } from '~/components/editor/PdfPane';
 import { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 import { FailureKind } from '~/lib/request/requestFailure';
 
-import { click, focus, mount, type Mounted, textOf } from '../dom';
-import { sampleSnapshot, VERSION_A } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
-
 const viewer = vi.hoisted(
     (): {
         controller: Record<'getState' | 'goTo' | 'load', Mock>;
+        retry: Mock;
         state: null | ViewerState;
     } => ({
         controller: { getState: vi.fn(), goTo: vi.fn(), load: vi.fn() },
+        retry: vi.fn(),
         state: null,
     }),
 );
@@ -37,6 +46,7 @@ vi.mock('~/hooks/usePdfViewer', () => ({
     usePdfViewer: () => ({
         controller: viewer.controller,
         hostRef: vi.fn(),
+        retry: viewer.retry,
         state: viewer.state,
     }),
 }));
@@ -49,8 +59,9 @@ function shows(state: Partial<ViewerState>): void {
 
 function waitingClient(): SnapshotClient {
     return new SnapshotClient({
+        buildingIntervalMs: 3_600_000,
         fetch: vi.fn(),
-        intervalMs: 3_600_000,
+        idleIntervalMs: 3_600_000,
         url: '/api/book/snapshot',
         visibility: { isHidden: () => false, onChange: () => vi.fn() },
     });
@@ -106,7 +117,6 @@ describe('the book page beside the text', () => {
             await seededSnapshotClient(sampleSnapshot()),
         );
         expect(textOf(container)).toContain('The PDF could not be shown');
-        expect(viewer.controller.load).toHaveBeenCalledOnce();
 
         click(
             [...container.querySelectorAll('button')].find(
@@ -114,11 +124,7 @@ describe('the book page beside the text', () => {
             ) ?? null,
         );
 
-        expect(viewer.controller.load).toHaveBeenCalledTimes(2);
-        expect(viewer.controller.load).toHaveBeenLastCalledWith(
-            pdfUrl(VERSION_A),
-            { page: 7 },
-        );
+        expect(viewer.retry).toHaveBeenCalledOnce();
     });
 
     it('names the page and what the link beside it does', async () => {

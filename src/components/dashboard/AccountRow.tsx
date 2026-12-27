@@ -3,9 +3,8 @@
 import { ChevronsUpDownIcon, UserRoundIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { DashboardAccount } from '~/components/access/dashboardAccount';
-
 import { AccountMenu } from '~/components/access/AccountMenu';
+import type { DashboardAccount } from '~/components/access/dashboardAccount';
 import { Avatar, AvatarFallback } from '~/components/ui/avatar';
 import {
     SidebarMenu,

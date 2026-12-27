@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { type BookNode, bookStructure } from '~/lib/book/editing/bookStructure';
 import {
@@ -8,8 +9,6 @@ import {
 import { refOf } from '~/lib/book/editing/structurePlacement';
 import { BookPlaces } from '~/lib/book/editing/structurePlaces';
 import { EntryKind } from '~/lib/book/snapshot';
-
-import { sampleSnapshot } from '../../../components/fixtures';
 
 const structure = bookStructure(sampleSnapshot());
 const places = new BookPlaces(structure);

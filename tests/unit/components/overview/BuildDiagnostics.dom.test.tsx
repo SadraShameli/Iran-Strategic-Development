@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { shownIn } from '~tests/stubs/shownIn';
+import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
+import { failedSnapshot } from '~tests/unit/components/fixtures';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { BuildDiagnostics } from '~/components/overview/BuildDiagnostics';
 import { Severity } from '~/lib/book/checks/Check';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { click, mount, type Mounted, textOf } from '../dom';
-import { failedSnapshot } from '../fixtures';
 
 const BOOK = failedSnapshot();
 
@@ -59,7 +59,7 @@ describe('BuildDiagnostics', () => {
         const build = failedSnapshot().build;
         view = mount(
             <BuildDiagnostics
-                book={BOOK}
+                book={shownIn(Locale.English, BOOK)}
                 build={{
                     ...build,
                     diagnostics: build.diagnostics.toReversed(),
@@ -114,7 +114,7 @@ describe('BuildDiagnostics', () => {
         (locale, place, text, details) => {
             view = mount(
                 <BuildDiagnostics
-                    book={BOOK}
+                    book={shownIn(locale, BOOK)}
                     build={failedSnapshot().build}
                     hasVersion
                 />,

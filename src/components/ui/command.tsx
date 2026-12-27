@@ -1,9 +1,9 @@
 'use client';
 
-import * as React from 'react';
 import { Command as CommandPrimitive } from 'cmdk';
 import { cn } from 'cn';
 import { SearchIcon } from 'lucide-react';
+import * as React from 'react';
 
 import {
     Dialog,
@@ -72,7 +72,7 @@ function CommandInput({
         <div
             data-slot="command-input-wrapper"
             className={cn(
-                'm-2 flex h-8 shrink-0 items-center gap-2 rounded-lg border border-input px-2.5 transition-colors has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-focus pointer-coarse:min-h-11',
+                'm-2 flex h-8 shrink-0 items-center gap-2 rounded-lg border border-input px-2.5 transition-colors has-focus-visible:border-ring has-focus-visible:outline-3 pointer-coarse:min-h-11',
                 wrapperClassName,
             )}
         >
@@ -98,7 +98,7 @@ function CommandList({
         <CommandPrimitive.List
             data-slot="command-list"
             className={cn(
-                'max-h-[300px] scroll-py-1 overflow-x-hidden overflow-y-auto',
+                'max-h-[300px] scroll-py-1 overflow-x-hidden overflow-y-auto overscroll-contain',
                 className,
             )}
             {...props}

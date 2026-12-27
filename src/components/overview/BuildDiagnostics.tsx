@@ -4,6 +4,7 @@ import { CircleAlertIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Fragment } from 'react';
 
+import { MarkedText } from '~/components/book/MarkedText';
 import { FailureDetails } from '~/components/failure/FailureDetails';
 import { ProblemLocation } from '~/components/overview/ProblemLocation';
 import { RebuildButton } from '~/components/overview/RebuildButton';
@@ -27,9 +28,9 @@ import {
 import { MANIFEST_CODE } from '~/lib/book/checks/bookCheckCodes';
 import { Severity } from '~/lib/book/checks/Check';
 import { contentPathOf } from '~/lib/book/editing/contentPath';
-import { type BuildInfo, type Diagnostic } from '~/lib/book/snapshot';
+import type { BuildInfo, Diagnostic } from '~/lib/book/snapshot';
 import { findingText } from '~/lib/i18n/findingText';
-import { type PlacedBook } from '~/lib/i18n/placeText';
+import type { PlacedBook } from '~/lib/i18n/placeText';
 
 export function BuildDiagnostics({
     book,
@@ -102,14 +103,19 @@ function Problem({
                     ) : null}
                 </ItemDescription>
                 <ItemTitle className="w-auto font-normal wrap-break-word">
-                    {detail
-                        ? findingText(
-                              { code: MANIFEST_CODE, detail, message },
-                              tChecks,
-                          )
-                        : isInText
-                          ? t(isError ? 'textFault' : 'textRemark')
-                          : t(isError ? 'unplacedFault' : 'unplacedRemark')}
+                    {detail ? (
+                        <MarkedText
+                            text={findingText(
+                                { code: MANIFEST_CODE, detail, message },
+                                tChecks,
+                                book,
+                            )}
+                        />
+                    ) : isInText ? (
+                        t(isError ? 'textFault' : 'textRemark')
+                    ) : (
+                        t(isError ? 'unplacedFault' : 'unplacedRemark')
+                    )}
                 </ItemTitle>
                 {detail ? null : (
                     <FailureDetails

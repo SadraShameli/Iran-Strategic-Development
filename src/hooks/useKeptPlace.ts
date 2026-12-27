@@ -3,7 +3,6 @@
 import { type RefObject, useEffect, useRef } from 'react';
 
 import type { Place } from '~/lib/history/historyEntry';
-
 import { holdPlace } from '~/lib/scroll/holdPlace';
 import { keepInView, toOffset } from '~/lib/scroll/keepInView';
 import {

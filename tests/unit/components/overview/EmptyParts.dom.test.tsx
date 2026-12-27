@@ -1,17 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { goTo } from '~tests/stubs/addressBar';
+import { mount, type Mounted, textOf } from '~tests/unit/components/dom';
+import { fakeBookServer } from '~tests/unit/components/editor/fakeBookServer';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { ChapterTable } from '~/components/overview/ChapterTable';
 import { EntryKind } from '~/lib/book/snapshot';
 
-import { goTo } from '../../../stubs/addressBar';
-import { mount, type Mounted, textOf } from '../dom';
-import { fakeBookServer } from '../editor/fakeBookServer';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
-
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 const NOW = Date.parse('2026-10-10T08:00:00.000Z');
 const { parts } = sampleSnapshot();

@@ -8,8 +8,6 @@ import {
     useState,
 } from 'react';
 
-import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
-
 import { pdfUrl } from '~/components/book/bookLocation';
 import {
     type HighlightHit,
@@ -18,6 +16,7 @@ import {
     planHitJump,
     steppedHitIndex,
 } from '~/components/book/highlights';
+import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import { type HighlightState, HighlightStatus } from '~/hooks/useHighlight';
 
 export interface HighlightJump {
@@ -50,6 +49,11 @@ export function useHighlightJump(
     { highlight, mode, page, query, source }: HighlightSearch,
 ): HighlightJump {
     const [chosen, setChosen] = useState<null | number>(null);
+    const [searched, setSearched] = useState({ mode, query });
+    if (searched.mode !== mode || searched.query !== query) {
+        setSearched({ mode, query });
+        setChosen(null);
+    }
     const pending = useRef<null | PendingJump>(null);
     const { result, status } = highlight;
     const hits = result?.hits ?? null;
@@ -62,7 +66,6 @@ export function useHighlightJump(
 
     const arm = useEffectEvent(() => {
         pending.current = query ? { page } : null;
-        setChosen(null);
     });
 
     useEffect(() => {

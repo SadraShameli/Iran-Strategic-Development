@@ -12,9 +12,8 @@ import {
     useState,
 } from 'react';
 
+import { MarkedText } from '~/components/book/MarkedText';
 import type { FrozenTarget } from '~/components/editor/frozenTarget';
-import type { BookNode } from '~/lib/book/editing/bookStructure';
-
 import { FailureMessage } from '~/components/failure/FailureMessage';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import {
@@ -39,11 +38,10 @@ import {
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { Spinner } from '~/components/ui/spinner';
-import {
-    type EditProblem,
-    EditProblemKind,
-    reloadPage,
-} from '~/hooks/useBookEdits';
+import { useUnsavedWork } from '~/hooks/unsavedWork';
+import { type EditProblem, EditProblemKind } from '~/hooks/useBookEdits';
+import type { BookNode } from '~/lib/book/editing/bookStructure';
+import { reloadPage } from '~/lib/request/reloadPage';
 import { failureOf } from '~/lib/request/requestFailure';
 
 export interface EntryDialogProps extends Required<PlaceState>, WindowProps {
@@ -73,24 +71,24 @@ export interface NodeDialogProps extends EntryDialogProps {
 
 interface EntryQuestionProps extends PlaceState, WindowProps {
     readonly children?: ReactNode;
-    readonly description: ReactNode;
+    readonly description: string;
     readonly edit: EntryEdit;
     readonly onAnswer: () => void;
     readonly submitLabel: string;
-    readonly title: ReactNode;
+    readonly title: string;
     readonly variant?: ComponentProps<typeof Button>['variant'];
 }
 
 interface EntryWindowProps extends PlaceState, WindowProps {
     readonly children: ReactNode;
-    readonly description: ReactNode;
+    readonly description: string;
     readonly edit: EntryEdit;
     readonly firstField?: RefObject<HTMLInputElement | null>;
     readonly goneAction?: ReactNode;
     readonly isTyped: boolean;
     readonly onSubmit: () => void;
     readonly submitLabel: string;
-    readonly title: ReactNode;
+    readonly title: string;
 }
 
 interface PlaceState {
@@ -140,7 +138,7 @@ export function EntryField({
                     }
                     id={`${id}-note`}
                 >
-                    {error ?? hint}
+                    <MarkedText text={error ?? hint} />
                 </p>
             ) : null}
         </div>
@@ -170,9 +168,11 @@ export function EntryQuestion({
         >
             <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>{title}</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        <MarkedText text={title} />
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {description}
+                        <MarkedText text={description} />
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 {children}
@@ -216,6 +216,7 @@ export function EntryWindow({
     const t = useTranslations('editor.entry');
     const [isAsking, setIsAsking] = useState(false);
     const lastField = useRef<HTMLElement | null>(null);
+    useUnsavedWork(() => isTyped);
     const leave = () => {
         if (edit.isBusy) return;
         if (isTyped) setIsAsking(true);
@@ -249,8 +250,12 @@ export function EntryWindow({
                     }}
                 >
                     <DialogHeader>
-                        <DialogTitle>{title}</DialogTitle>
-                        <DialogDescription>{description}</DialogDescription>
+                        <DialogTitle>
+                            <MarkedText text={title} />
+                        </DialogTitle>
+                        <DialogDescription>
+                            <MarkedText text={description} />
+                        </DialogDescription>
                     </DialogHeader>
                     {children}
                     <EntryNotice

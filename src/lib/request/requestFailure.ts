@@ -3,6 +3,7 @@ import type { MessageKey, Translator } from '~/lib/i18n/Translator';
 export enum FailureKind {
     Broken = 'broken',
     Offline = 'offline',
+    OtherMember = 'other-member',
     Refused = 'refused',
     SignedOut = 'signed-out',
     TooLong = 'too-long',
@@ -18,11 +19,18 @@ export interface RequestFailure {
 const FAILURE_TEXT = {
     [FailureKind.Broken]: 'broken',
     [FailureKind.Offline]: 'offline',
+    [FailureKind.OtherMember]: 'otherMember',
     [FailureKind.Refused]: 'refused',
     [FailureKind.SignedOut]: 'signedOut',
     [FailureKind.TooLong]: 'tooLong',
 } as const satisfies Record<FailureKind, MessageKey<'common.failure'>>;
 
+const ANSWER_BEGINS_WITHIN_MS = 5000;
+const EXPLAINED: ReadonlySet<FailureKind> = new Set([
+    FailureKind.Offline,
+    FailureKind.OtherMember,
+    FailureKind.SignedOut,
+]);
 const FIRST_REFUSAL = 400;
 const FIRST_SERVER_ERROR = 500;
 const KIND_BY_STATUS: ReadonlyMap<number, FailureKind> = new Map([
@@ -50,6 +58,16 @@ export class RequestError extends Error {
     }
 }
 
+export async function arrived<T>(answer: Promise<T>): Promise<T> {
+    try {
+        return await answer;
+    } catch (error) {
+        throw isUnreachable(error)
+            ? new RequestError(error.message, FailureKind.Offline)
+            : error;
+    }
+}
+
 export function failureOf(error: unknown): RequestFailure {
     return {
         detail: error instanceof Error ? error.message : String(error),
@@ -64,17 +82,31 @@ export function failureText(
     return t(FAILURE_TEXT[kind]);
 }
 
-export async function reach(
+export function hasDetails({ kind }: Pick<RequestFailure, 'kind'>): boolean {
+    return !EXPLAINED.has(kind);
+}
+
+export function reach(
     input: string,
     init?: RequestInit,
     fetcher: Fetcher = fetch,
 ): Promise<Response> {
+    return arrived(fetcher(input, init));
+}
+
+export async function reachSoon(
+    input: string,
+    init: RequestInit,
+    request = new AbortController(),
+    fetcher?: Fetcher,
+): Promise<Response> {
+    const silence = setTimeout(() => {
+        request.abort(new DOMException('no answer', 'TimeoutError'));
+    }, ANSWER_BEGINS_WITHIN_MS);
     try {
-        return await fetcher(input, init);
-    } catch (error) {
-        throw isUnreachable(error)
-            ? new RequestError(error.message, FailureKind.Offline)
-            : error;
+        return await reach(input, { ...init, signal: request.signal }, fetcher);
+    } finally {
+        clearTimeout(silence);
     }
 }
 

@@ -1,9 +1,8 @@
 import { act, useInsertionEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { click, mount, type Mounted } from '~tests/unit/components/dom';
 
 import { useBrowserHistory } from '~/hooks/useBrowserHistory';
-
-import { click, mount, type Mounted } from '../dom';
 
 class FakeNavigation extends EventTarget {
     canGoBack = false;

@@ -1,8 +1,8 @@
 'use client';
 
-import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
+import * as React from 'react';
 
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
@@ -22,7 +22,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<'div'>) {
                 'has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>[data-align=block-start]]:[&>input]:pb-3',
                 'has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-end]]:[&>input]:pt-3',
 
-                'has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-3 has-[[data-slot=input-group-control]:focus-visible]:ring-focus',
+                'has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-3 has-[[data-slot=input-group-control]:focus-visible]:ring-ring',
 
                 'has-[[data-slot][aria-invalid=true]]:border-destructive not-has-focus-visible:has-[[data-slot][aria-invalid=true]]:ring-3 not-has-focus-visible:has-[[data-slot][aria-invalid=true]]:ring-destructive/20 dark:not-has-focus-visible:has-[[data-slot][aria-invalid=true]]:ring-destructive/40',
 
@@ -60,7 +60,6 @@ function InputGroupAddon({
     ...props
 }: React.ComponentProps<'div'> & VariantProps<typeof inputGroupAddonVariants>) {
     return (
-        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
         <div
             role="group"
             data-slot="input-group-addon"
@@ -134,7 +133,7 @@ function InputGroupInput({
         <Input
             data-slot="input-group-control"
             className={cn(
-                'flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 disabled:bg-transparent aria-invalid:not-focus-visible:ring-0 dark:bg-transparent dark:disabled:bg-transparent pointer-coarse:min-h-10',
+                'flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:outline-none disabled:bg-transparent aria-invalid:not-focus-visible:ring-0 dark:bg-transparent dark:disabled:bg-transparent pointer-coarse:min-h-10',
                 className,
             )}
             {...props}
@@ -150,7 +149,7 @@ function InputGroupTextarea({
         <Textarea
             data-slot="input-group-control"
             className={cn(
-                'flex-1 resize-none rounded-none border-0 bg-transparent py-2 shadow-none ring-0 focus-visible:ring-0 disabled:bg-transparent aria-invalid:not-focus-visible:ring-0 dark:bg-transparent dark:disabled:bg-transparent',
+                'flex-1 resize-none rounded-none border-0 bg-transparent py-2 shadow-none ring-0 focus-visible:outline-none disabled:bg-transparent aria-invalid:not-focus-visible:ring-0 dark:bg-transparent dark:disabled:bg-transparent',
                 className,
             )}
             {...props}

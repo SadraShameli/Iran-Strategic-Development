@@ -1,5 +1,4 @@
 import type { ResearchLayout } from '~/lib/book/research/researchLayout';
-
 import { shownLines } from '~/lib/book/research/shownText';
 import { matchRanges } from '~/lib/book/search/snippets';
 

@@ -1,8 +1,24 @@
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    focus,
+    mount,
+    type Mounted,
+    press,
+    roleNamed,
+    textOf,
+} from '~tests/unit/components/dom';
+import {
+    failedSnapshot,
+    sampleSnapshot,
+} from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import type { DashboardAccount } from '~/components/access/dashboardAccount';
-
 import { ViewerProvider } from '~/components/book/ViewerProvider';
 import { AppSidebar } from '~/components/dashboard/AppSidebar';
 import {
@@ -20,22 +36,10 @@ import {
     SearchPaletteProvider,
 } from '~/components/search/SearchPalette';
 import { SidebarProvider } from '~/components/ui/sidebar';
-import { leftToRight } from '~/lib/i18n/bidi';
+import { isolated, leftToRight } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import { tabTitle } from '~/lib/site/tabTitle';
-
-import {
-    click,
-    focus,
-    mount,
-    type Mounted,
-    press,
-    roleNamed,
-    textOf,
-} from '../dom';
-import { failedSnapshot, sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 const address = vi.hoisted(() => ({ pathname: '/dashboard', search: '' }));
 
@@ -46,7 +50,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const MEMBER: DashboardAccount = {
-    member: { email: 'mina@example.org', name: 'مینا باغبان' },
+    member: { email: 'mina@example.org', id: 'mina', name: 'مینا باغبان' },
 };
 
 interface Shell {
@@ -200,7 +204,7 @@ describe('the dashboard shell', () => {
             const site = textIn(locale, 'common.site');
             view = await render({ locale });
             const brand = view.container.querySelector(
-                `:scope [data-sidebar="header"] a[aria-label="${CSS.escape(site('name'))}"]`,
+                ':scope [data-sidebar="header"] a',
             );
 
             expect(brand?.getAttribute('href')).toBe('/dashboard');
@@ -248,7 +252,7 @@ describe('the dashboard shell', () => {
         address.pathname = '/edit';
         address.search = 'file=content/book/part-2/vision.md';
         view = await render();
-        expect(crumbs(view)).toEqual(['Editor', 'فصل ششم: پشت‌بام سبز شهر']);
+        expect(crumbs(view)).toEqual(['Editor', 'Chapter 6: پشت‌بام سبز شهر']);
         view.unmount();
 
         address.search = 'file=content/book/loose.md';
@@ -282,7 +286,7 @@ describe('the dashboard shell', () => {
         [
             '/edit',
             'file=content/book/part-2/vision.md',
-            'فصل ششم: پشت‌بام سبز شهر',
+            `${isolated('Chapter 6')}: ${isolated('پشت‌بام سبز شهر')}`,
         ],
         ['/search', 'q=عدالت', 'عدالت'],
         ['/search', '', null],
@@ -316,7 +320,13 @@ describe('the dashboard shell', () => {
 
         it('shows an account without a name by its email, once', async () => {
             view = await render({
-                account: { member: { email: 'mina@example.org', name: ' ' } },
+                account: {
+                    member: {
+                        email: 'mina@example.org',
+                        id: 'mina',
+                        name: ' ',
+                    },
+                },
             });
 
             expect(
@@ -337,10 +347,12 @@ describe('the dashboard shell', () => {
 
             expect(sidebar(view)?.dataset.collapsible).toBe('icon');
             expect(
-                view.container.querySelector(
-                    ':scope [data-sidebar="header"] button[aria-label="Search the book"]',
+                textOf(
+                    view.container.querySelector(
+                        ':scope [data-sidebar="header"] button',
+                    ),
                 ),
-            ).not.toBeNull();
+            ).toContain('Search the book');
             const overview = view.container.querySelector<HTMLElement>(
                 ':scope [data-slot="sidebar-pages"] [aria-current="page"]',
             );

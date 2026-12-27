@@ -1,13 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { MEMBER } from './sampleSite';
-import { expect, readSnapshot, test } from './support';
+import { expect, holdCode, test, VISITOR } from './support';
 
 const LIGHT = 230;
 const DARK = 40;
 const CONTACT_API = '**/api/contact';
 
-test.use({ viewport: { height: 900, width: 1440 } });
+test.use({ storageState: VISITOR, viewport: { height: 900, width: 1440 } });
 
 async function backdropBrightness(page: Page): Promise<null | number> {
     return page.locator('canvas.front-canvas').evaluate(
@@ -30,6 +30,13 @@ async function backdropBrightness(page: Page): Promise<null | number> {
 
 async function chooseTheme(page: Page, name: string): Promise<void> {
     await page.getByRole('menuitemradio', { name }).click();
+}
+
+function wayOf(field: Locator): Promise<string> {
+    return field.evaluate((element) => {
+        const { direction, unicodeBidi } = getComputedStyle(element);
+        return `${direction} ${unicodeBidi}`;
+    });
 }
 
 function contactField(page: Page, name: string): Locator {
@@ -143,11 +150,88 @@ test('the canvas follows the system when it changes under the system theme', asy
     await expect.poll(() => backdropBrightness(page)).toBeGreaterThan(LIGHT);
 });
 
-test('the front page counts the plan of the book in the database', async ({
+test('a press before the page has its code opens the menu once it has', async ({
     page,
-    request,
 }) => {
-    const book = await readSnapshot(request);
+    const code = await holdCode(page);
+    await page.goto('/en', { waitUntil: 'commit' });
+    const opener = page.getByRole('button', { name: 'Account and settings' });
+    await opener.click();
+    await expect(page.getByRole('menu')).toBeHidden();
+
+    code.resolve(undefined);
+
+    await expect(
+        page.getByRole('menu', { name: 'Account and settings' }),
+    ).toBeVisible();
+});
+
+test('an early press opens its menu in sight, wherever the page is by then', async ({
+    page,
+}) => {
+    const code = await holdCode(page);
+    await page.goto('/en/contact', { waitUntil: 'commit' });
+    await page
+        .getByRole('contentinfo')
+        .getByRole('button', { name: /^Language/u })
+        .click();
+    await page.evaluate(() => {
+        globalThis.scrollTo({ behavior: 'instant', top: 0 });
+    });
+
+    code.resolve(undefined);
+
+    const choice = page.getByRole('menuitemradio', { name: 'Nederlands' });
+    await expect(choice).toBeInViewport({ ratio: 1 });
+});
+
+test('the login page of a narrow window draws only once there is room for it', async ({
+    page,
+}) => {
+    await page.setViewportSize({ height: 844, width: 390 });
+    await page.goto('/en/login');
+    const canvas = page.locator('canvas.front-canvas');
+    await expect(page.getByRole('textbox', { name: 'Email' })).toBeEditable();
+    await page.waitForLoadState('networkidle');
+    await expect(canvas).not.toHaveAttribute('data-ready');
+
+    await page.setViewportSize({ height: 900, width: 1440 });
+
+    await expect(canvas).toHaveAttribute('data-ready', '', { timeout: 30_000 });
+});
+
+for (const [name, viewport] of [
+    ['a desktop', { height: 900, width: 1440 }],
+    ['a phone', { height: 844, width: 390 }],
+] as const) {
+    test(`the room kept for the plan is about as high as the plan on ${name}`, async ({
+        page,
+    }) => {
+        await page.setViewportSize(viewport);
+        await page.goto('/en');
+        const plan = page.locator('#plan:has([data-story="plan"])');
+        await expect(plan).toBeAttached();
+
+        const [kept, needed] = await plan.evaluate((section) => {
+            const room = document.createElement('section');
+            room.className = 'front-plan-room';
+            section.after(room);
+            const heights = [room, section].map(
+                (element) => element.getBoundingClientRect().height,
+            );
+            room.remove();
+            return heights;
+        });
+
+        expect((kept ?? 0) / (needed ?? 1)).toBeGreaterThan(0.75);
+        expect((kept ?? 0) / (needed ?? 1)).toBeLessThan(1.25);
+    });
+}
+
+test('the front page counts the plan of the book in the database', async ({
+    book,
+    page,
+}) => {
     await page.goto('/en');
     const written = book.chapters.filter(({ planned }) => !planned);
     const numbers = page.locator('[data-slot="card"]');
@@ -214,6 +298,46 @@ test.describe('the contact page', () => {
         expect(problems).toEqual([]);
     });
 
+    test('lets a text on the Persian page run the way of its first letter', async ({
+        page,
+    }) => {
+        await page.goto('/contact');
+        for (const field of [
+            page.locator('main input[name="name"]'),
+            page.locator('main textarea[name="message"]'),
+        ]) {
+            for (const [text, way] of [
+                ['', 'rtl normal'],
+                ['۱. ', 'rtl normal'],
+                ['Hello there.', 'ltr plaintext'],
+                ['سلام.', 'rtl normal'],
+            ] as const) {
+                await field.fill(text);
+                await expect.poll(() => wayOf(field)).toBe(way);
+            }
+        }
+    });
+
+    test('lets a text brought along from another language run its own way', async ({
+        page,
+    }) => {
+        await page.addInitScript(() => {
+            sessionStorage.setItem(
+                'kept-page',
+                JSON.stringify({
+                    pathname: '/contact',
+                    place: null,
+                    texts: { email: '', message: 'Een vraag.', name: '' },
+                }),
+            );
+        });
+        await page.goto('/contact');
+
+        const message = page.locator('main textarea[name="message"]');
+        await expect(message).toHaveValue('Een vraag.');
+        await expect.poll(() => wayOf(message)).toBe('ltr plaintext');
+    });
+
     test('names every wrong field and clears each one as it is corrected', async ({
         page,
     }) => {
@@ -262,7 +386,7 @@ test.describe('the contact page', () => {
 
     for (const { status, text } of [
         { status: 429, text: 'Too many messages have been sent.' },
-        { status: 502, text: 'Your message was not sent.' },
+        { status: 500, text: 'Your message was not sent.' },
     ]) {
         test(`explains an answer with status ${String(status)}`, async ({
             page,
@@ -281,19 +405,20 @@ test.describe('the contact page', () => {
         const sent: unknown[] = [];
         await page.route(CONTACT_API, async (route) => {
             sent.push(route.request().postDataJSON());
-            await route.fulfill({ json: { sent: true } });
+            await route.fulfill({ json: { received: true } });
         });
         await page.goto('/en/contact');
         await writeMessage(page);
 
         const heading = page.getByRole('heading', {
-            name: 'Your message was sent',
+            name: 'Your message was received',
         });
         await expect(heading).toBeFocused();
         await expect(page.getByText(/reader@example\.org/u)).toBeVisible();
         expect(sent).toEqual([
             {
                 email: 'reader@example.org',
+                id: expect.any(String),
                 message: 'A question about the garden.',
                 name: 'Reader',
                 website: '',

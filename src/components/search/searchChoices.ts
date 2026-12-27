@@ -1,6 +1,5 @@
-import type { MessageKey } from '~/lib/i18n/Translator';
-
 import { BlockKind } from '~/lib/book/snapshot';
+import type { MessageKey } from '~/lib/i18n/Translator';
 
 export const BLOCK_KIND_LABELS: Readonly<
     Record<BlockKind, MessageKey<'search'>>

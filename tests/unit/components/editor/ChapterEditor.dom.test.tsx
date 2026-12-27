@@ -1,13 +1,6 @@
 import { EditorView } from '@codemirror/view';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { BookApi, type StoredFile } from '~/components/editor/BookApi';
-import { ChapterEditor } from '~/components/editor/ChapterEditor';
-import { EditingProvider } from '~/components/editor/EditingProvider';
-import { toast } from '~/components/ui/toast';
-import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
-
 import {
     click,
     mount,
@@ -16,9 +9,22 @@ import {
     settle,
     textOf,
     type,
-} from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
+
+import { BookApi, type StoredFile } from '~/components/editor/BookApi';
+import { ChapterEditor } from '~/components/editor/ChapterEditor';
+import { EditingProvider } from '~/components/editor/EditingProvider';
+import { SnapshotClient } from '~/components/snapshot/SnapshotClient';
+import { toast } from '~/components/ui/toast';
+import { hasUnkeptWork, hasUnsavedWork } from '~/hooks/unsavedWork';
+import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
+import { MEMBER_HEADER } from '~/lib/book/snapshot';
+
 import { fakeBookServer, type SentRequest } from './fakeBookServer';
 
 vi.mock('next/navigation', () => ({
@@ -187,6 +193,54 @@ describe('ChapterEditor', () => {
         expect(checkedTexts(sent)).toEqual([SAVED]);
     });
 
+    describe('the book after a save', () => {
+        it('is asked for at once, so that the update shows', async () => {
+            const askForBook = vi.spyOn(SnapshotClient.prototype, 'reload');
+            await open();
+            typeText(MINE);
+            expect(askForBook).not.toHaveBeenCalled();
+
+            pressInText('s');
+            await settle();
+
+            expect(askForBook).toHaveBeenCalledOnce();
+        });
+
+        it('is asked for only when a conflict was settled, not when it came up', async () => {
+            const askForBook = vi.spyOn(SnapshotClient.prototype, 'reload');
+            const theirs = { sha256: OLDER_SHA, text: '# دیگری\n' };
+            await open(({ body, method }) =>
+                method === 'PUT' &&
+                (body as { sha256: string }).sha256 !== OLDER_SHA
+                    ? Response.json({ current: theirs }, { status: 409 })
+                    : null,
+            );
+            typeText(MINE);
+            pressInText('s');
+            await settle();
+            expect(askForBook).not.toHaveBeenCalled();
+
+            click(byName('Keep my version'));
+            await settle();
+
+            expect(askForBook).toHaveBeenCalledOnce();
+        });
+
+        it('is left alone when the save failed', async () => {
+            const askForBook = vi.spyOn(SnapshotClient.prototype, 'reload');
+            await open(({ method }) =>
+                method === 'PUT'
+                    ? Response.json({ error: 'busy' }, { status: 503 })
+                    : null,
+            );
+            typeText(MINE);
+            pressInText('s');
+            await settle();
+
+            expect(askForBook).not.toHaveBeenCalled();
+        });
+    });
+
     describe('the keys', () => {
         it.each([
             ['b', 'b', '**متن**'],
@@ -314,6 +368,7 @@ describe('ChapterEditor', () => {
         });
 
         it('brings back an old version of a file that was deleted', async () => {
+            const askForBook = vi.spyOn(SnapshotClient.prototype, 'reload');
             const server: { file: null | string } = { file: null };
             const sent = await open(({ method, url }) => {
                 if (url.includes('/history?')) {
@@ -354,13 +409,16 @@ describe('ChapterEditor', () => {
                     '[data-slot="alert-dialog-action"]',
                 ),
             );
-            await settle(10);
+            await vi.waitFor(async () => {
+                await settle();
+                expect(document.activeElement).toBe(editor().contentDOM);
+            });
 
             expect(
                 sent.find(({ url }) => url.endsWith('/restore'))?.body,
             ).toEqual({ file: FILE, revision: '1', sha256: null });
             expect(editor().state.doc.toString()).toBe(SAVED);
-            expect(document.activeElement).toBe(editor().contentDOM);
+            expect(askForBook).toHaveBeenCalledOnce();
         });
 
         it('does not ask about a deleted text again while it is being brought back', async () => {
@@ -868,6 +926,138 @@ describe('ChapterEditor', () => {
 
         expect(editor().state.doc.toString()).toBe('دیگر');
         expect(document.activeElement).toBe(editor().contentDOM);
+    });
+
+    describe('when another member logs in', () => {
+        const page = { member: 'mina' };
+        let client: SnapshotClient;
+
+        afterEach(() => {
+            client.stop();
+        });
+
+        async function openAsMina(
+            respond: (request: SentRequest) => null | Response = () => null,
+        ): Promise<void> {
+            page.member = 'mina';
+            client = new SnapshotClient({
+                buildingIntervalMs: 3_600_000,
+                fetch: () =>
+                    Promise.resolve(
+                        Response.json(sampleSnapshot(), {
+                            headers: { [MEMBER_HEADER]: page.member },
+                        }),
+                    ),
+                idleIntervalMs: 3_600_000,
+                url: '/api/book/snapshot',
+                visibility: { isHidden: () => false, onChange: () => vi.fn() },
+            });
+            client.start();
+            const { api } = fakeBookServer(
+                (request) =>
+                    respond(request) ??
+                    Response.json(
+                        request.url.endsWith('/check')
+                            ? { problems: [] }
+                            : { sha256: SHA, text: SAVED },
+                    ),
+            );
+            view = mount(
+                <WithSnapshot client={client}>
+                    <EditingProvider api={api} memberId="mina">
+                        <ChapterEditor file={FILE} line={null} />
+                    </EditingProvider>
+                </WithSnapshot>,
+            );
+            await settle(10);
+        }
+
+        function isLeavingHeldBack(): boolean {
+            const leaving = new Event('beforeunload', { cancelable: true });
+            globalThis.dispatchEvent(leaving);
+            return leaving.defaultPrevented;
+        }
+
+        async function logIn(member: string): Promise<void> {
+            page.member = member;
+            await act(() => client.refresh());
+        }
+
+        it('keeps the unsaved text as the draft of its writer and lets nobody else change it', async () => {
+            await openAsMina();
+            typeText(MINE);
+
+            await logIn('omid');
+
+            expect(editor().state.doc.toString()).toBe(MINE + SAVED);
+            expect(editor().state.readOnly).toBe(true);
+            expect(isLeavingHeldBack()).toBe(false);
+            expect(hasUnsavedWork()).toBe(true);
+            expect(hasUnkeptWork()).toBe(false);
+            await logIn('mina');
+            expect(editor().state.readOnly).toBe(false);
+            expect(isLeavingHeldBack()).toBe(true);
+        });
+
+        it('asks nobody else to choose between two versions', async () => {
+            await openAsMina(({ method }) =>
+                method === 'PUT'
+                    ? Response.json(
+                          { current: { sha256: OLDER_SHA, text: 'دیگر' } },
+                          { status: 409 },
+                      )
+                    : null,
+            );
+            typeText(MINE);
+            pressInText('s');
+            await settle();
+            expect(byName('Use the saved version')).not.toBeNull();
+
+            await logIn('omid');
+            await settle(20);
+
+            expect(byName('Use the saved version')).toBeNull();
+            expect(editor().state.doc.toString()).toBe(MINE + SAVED);
+        });
+
+        it('lets nobody else discard a draft that is still on offer', async () => {
+            const key = `${DRAFT_KEY}#tab`;
+            const kept = JSON.stringify({
+                baseSha: SHA,
+                member: 'mina',
+                savedAt: '2026-05-01T08:00:00.000Z',
+                text: MINE,
+            });
+            localStorage.setItem(key, kept);
+            await openAsMina();
+            expect(byName('Discard')).not.toBeNull();
+
+            await logIn('omid');
+
+            expect(byName('Restore')).toBeNull();
+            expect(byName('Discard')).toBeNull();
+            expect(localStorage.getItem(key)).toBe(kept);
+        });
+
+        it('says that a draft of another is kept, without showing it', async () => {
+            localStorage.setItem(
+                `${DRAFT_KEY}#tab`,
+                JSON.stringify({
+                    baseSha: SHA,
+                    member: 'omid',
+                    savedAt: '2026-05-01T08:00:00.000Z',
+                    text: MINE,
+                }),
+            );
+
+            await openAsMina();
+
+            expect(textOf(document.body)).toContain(
+                'Another member has unsaved changes to this text',
+            );
+            expect(byName('Restore')).toBeNull();
+            expect(editor().state.readOnly).toBe(false);
+        });
     });
 
     describe('the order of the book', () => {

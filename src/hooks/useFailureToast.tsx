@@ -10,6 +10,7 @@ import {
     FailureKind,
     failureOf,
     failureText,
+    hasDetails,
 } from '~/lib/request/requestFailure';
 
 export function useFailureToast(): (error: unknown) => void {
@@ -19,13 +20,11 @@ export function useFailureToast(): (error: unknown) => void {
         (error) => {
             const failure = failureOf(error);
             const isSignedOut = failure.kind === FailureKind.SignedOut;
-            const hasDetails =
-                !isSignedOut && failure.kind !== FailureKind.Offline;
             toast.error(failureText(failure, t), {
                 description: (
                     <>
                         {t('textsSafe')}
-                        {hasDetails ? (
+                        {hasDetails(failure) ? (
                             <FailureDetails
                                 detail={failure.detail}
                                 label={t('details')}

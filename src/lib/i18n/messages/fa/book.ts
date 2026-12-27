@@ -1,7 +1,6 @@
+import { leftToRight } from '~/lib/i18n/bidi';
 import type { bookMessages } from '~/lib/i18n/messages/en/book';
 import type { Translated } from '~/lib/i18n/messages/Translated';
-
-import { leftToRight } from '~/lib/i18n/bidi';
 
 export const persianBookMessages: Translated<typeof bookMessages> = {
     download: {
@@ -13,6 +12,8 @@ export const persianBookMessages: Translated<typeof bookMessages> = {
         lastPage: 'تا صفحه',
         pageRange: 'انتخاب صفحه‌ها…',
         pdf: 'دریافت PDF',
+        preparing: 'نسخه PDF آماده می‌شود و دریافت آن خودبه‌خود آغاز می‌شود.',
+        preparingPrint: 'کتاب برای چاپ آماده می‌شود.',
         print: 'چاپ…',
         printFrame: 'چاپ کتاب',
         rangeDescription: 'شماره صفحه‌ها همان شماره‌های کتاب می‌ماند.',
@@ -109,6 +110,7 @@ export const persianBookMessages: Translated<typeof bookMessages> = {
         notCompiledHint:
             'خطاهای فهرست‌شده در «نمای کلی» را برطرف کنید تا نخستین PDF اینجا نمایش داده شود.',
         notUpdated: `${leftToRight('PDF')} به‌روز نشد و هنوز صفحه‌های قبلی را می‌بینید.`,
+        pages: 'صفحه‌های کتاب',
         retry: 'تلاش دوباره',
     },
     zoom: {

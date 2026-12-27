@@ -1,7 +1,7 @@
 export enum MatchMode {
+    Exact = 'exact',
     Substring = 'substring',
     WholeWord = 'whole-word',
-    Exact = 'exact',
 }
 
 enum UnitKind {

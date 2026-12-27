@@ -3,13 +3,14 @@
 import { cn } from 'cn';
 import { NotebookTextIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
-import type { PickerGroup } from '~/lib/book/outlinePicker';
-
-import { Persian } from '~/components/book/Persian';
+import { BookText } from '~/components/book/BookText';
 import { FIT_WIDTH, OutlineOption } from '~/components/dashboard/OutlineOption';
 import { ScrollArea } from '~/components/ui/scroll-area';
+import { useBarsAbove } from '~/hooks/useBarsAbove';
 import { entryName, entryTitle } from '~/lib/book/labels';
+import type { PickerGroup } from '~/lib/book/outlinePicker';
 import { NavKind, type NavNode } from '~/lib/book/outlineTree';
 
 export const CHAPTERS_ID = 'outline-chapters';
@@ -45,15 +46,10 @@ export function OutlineChapters({
                 role="listbox"
             >
                 {groups.map((group) => (
-                    <div
-                        aria-label={
-                            group.part ? entryName(group.part) : undefined
-                        }
-                        className="flex flex-col gap-0.5"
+                    <PartGroup
                         key={group.part?.id ?? group.entries[0]?.id}
-                        role="group"
+                        part={group.part}
                     >
-                        {group.part ? <PartHeading part={group.part} /> : null}
                         {group.entries.map((node) => (
                             <OutlineOption
                                 isActive={node.id === activeId}
@@ -70,7 +66,7 @@ export function OutlineChapters({
                                 <EntryLine node={node} />
                             </OutlineOption>
                         ))}
-                    </div>
+                    </PartGroup>
                 ))}
             </div>
         </ScrollArea>
@@ -84,27 +80,41 @@ function EntryLine({ node }: Readonly<{ node: NavNode }>) {
                 {node.kind === NavKind.Note ? (
                     <NotebookTextIcon aria-hidden className="size-3" />
                 ) : null}
-                {node.label}
+                <BookText text={node.label} />
             </span>
-            <span
+            <BookText
                 className={cn(
                     'w-full text-start text-sm',
                     node.planned && 'text-muted-foreground',
                 )}
-            >
-                {entryTitle(node)}
-            </span>
+                text={entryTitle(node)}
+            />
         </span>
     );
 }
 
-function PartHeading({ part }: Readonly<{ part: NavNode }>) {
+function PartGroup({
+    children,
+    part,
+}: Readonly<{ children: ReactNode; part: NavNode | null }>) {
+    const [heading, underHeading] = useBarsAbove();
+    const name = part ? entryName(part) : undefined;
     return (
-        <Persian
-            as="div"
-            className="sticky top-0 z-10 bg-popover px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground"
+        <div
+            aria-label={name}
+            className="flex flex-col gap-0.5"
+            role="group"
+            style={underHeading}
         >
-            {entryName(part)}
-        </Persian>
+            {name === undefined ? null : (
+                <div
+                    className="sticky top-0 z-10 bg-popover px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground"
+                    ref={heading}
+                >
+                    <BookText as="div" text={name} />
+                </div>
+            )}
+            {children}
+        </div>
     );
 }

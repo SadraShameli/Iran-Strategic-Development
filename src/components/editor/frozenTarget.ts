@@ -1,5 +1,4 @@
 import type { BookNode } from '~/lib/book/editing/bookStructure';
-
 import {
     expectationOf,
     type ManifestGuard,

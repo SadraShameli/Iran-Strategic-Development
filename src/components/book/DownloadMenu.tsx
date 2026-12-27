@@ -27,6 +27,7 @@ import {
 } from '~/components/ui/dropdown-menu';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
+import { toast } from '~/components/ui/toast';
 import { IconTooltip } from '~/components/ui/tooltip';
 import { useReturnFocus } from '~/hooks/useReturnFocus';
 import { useFormat } from '~/lib/i18n/useFormat';
@@ -60,6 +61,7 @@ export function DownloadItems({
     range,
 }: DownloadMenuProps & Readonly<{ onChooseRange: () => void }>) {
     const t = useTranslations('book');
+    const sayPreparing = usePreparing();
     if (href === null) return null;
     return (
         <>
@@ -85,7 +87,11 @@ export function DownloadItems({
                     </DropdownMenuLabel>
                     {exports.map((link) => (
                         <DropdownMenuItem asChild key={link.href}>
-                            <a download={link.fileName} href={link.href}>
+                            <a
+                                download={link.fileName}
+                                href={link.href}
+                                onClick={sayPreparing}
+                            >
                                 <FileDownIcon />
                                 {link.label}
                             </a>
@@ -165,6 +171,7 @@ export function PageRangeDialog({
     const noticeId = useId();
     const confirmRef = useRef<HTMLAnchorElement>(null);
     const { handlers } = useReturnFocus();
+    const sayPreparing = usePreparing();
     const t = useTranslations('book');
     const format = useFormat();
     const [first, setFirst] = useState(format.number(range.start));
@@ -236,7 +243,10 @@ export function PageRangeDialog({
                             <a
                                 download=""
                                 href={pageRangeHref(start, end)}
-                                onClick={onClose}
+                                onClick={() => {
+                                    sayPreparing();
+                                    onClose();
+                                }}
                                 ref={confirmRef}
                             >
                                 <FileDownIcon />
@@ -293,4 +303,11 @@ function PageNumberField({
             />
         </div>
     );
+}
+
+function usePreparing(): () => void {
+    const t = useTranslations('book');
+    return () => {
+        toast.info(t('download.preparing'));
+    };
 }

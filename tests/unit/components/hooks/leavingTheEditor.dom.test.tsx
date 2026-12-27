@@ -2,15 +2,22 @@ import Link from 'next/link';
 import { act } from 'react';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    roleNamed,
+    settle,
+} from '~tests/unit/components/dom';
 
 import { AccountMenu } from '~/components/access/AccountMenu';
 import { type LeaveGuard, useLeaveGuard } from '~/hooks/useLeaveGuard';
+import { RequestError } from '~/lib/request/requestFailure';
 
-import { click, mount, type Mounted, press, roleNamed, settle } from '../dom';
+const auth = vi.hoisted(() => ({ endSession: vi.fn() }));
 
-const auth = vi.hoisted(() => ({ signOut: vi.fn() }));
-
-vi.mock('~/lib/access/authClient', () => ({ authClient: auth }));
+vi.mock('~/lib/access/loginRequests', () => auth);
 vi.mock('next/navigation', () => ({
     usePathname: () => '/edit',
     useRouter: () => ({ push: vi.fn() }),
@@ -37,7 +44,11 @@ function Editor({ isDirty }: Readonly<{ isDirty: boolean }>) {
             <Link href={`${HERE}&line=9`}>line 9</Link>
             <AccountMenu
                 account={{
-                    member: { email: 'mina@example.org', name: 'Mina' },
+                    member: {
+                        email: 'mina@example.org',
+                        id: 'mina',
+                        name: 'Mina',
+                    },
                 }}
             >
                 <button type="button">menu</button>
@@ -57,7 +68,7 @@ describe('leaving the editor', () => {
 
     beforeEach(() => {
         globalThis.history.replaceState(null, '', HERE);
-        auth.signOut.mockResolvedValue({ data: { success: true } });
+        auth.endSession.mockResolvedValue(undefined);
         vi.spyOn(globalThis.location, 'assign').mockImplementation(assign);
         vi.spyOn(toast, 'error');
     });
@@ -66,7 +77,8 @@ describe('leaving the editor', () => {
         view?.unmount();
         view = undefined;
         document.body.replaceChildren();
-        latest.guard = undefined;
+        document.documentElement.hidden = false;
+        delete latest.guard;
         vi.resetAllMocks();
         vi.restoreAllMocks();
     });
@@ -90,7 +102,7 @@ describe('leaving the editor', () => {
     it('logs out at once when everything is saved', async () => {
         await logOut(false);
 
-        expect(auth.signOut).toHaveBeenCalledTimes(1);
+        expect(auth.endSession).toHaveBeenCalledTimes(1);
         expect(assign).toHaveBeenCalledWith('/');
     });
 
@@ -103,7 +115,7 @@ describe('leaving the editor', () => {
         });
 
         expect(latest.guard?.isAsking).toBe(false);
-        expect(auth.signOut).not.toHaveBeenCalled();
+        expect(auth.endSession).not.toHaveBeenCalled();
         expect(isHeldBackByBrowser()).toBe(true);
     });
 
@@ -116,14 +128,26 @@ describe('leaving the editor', () => {
         expect(isHeldBackByBrowser()).toBe(false);
     });
 
+    it('loads the page again when somebody else is logged in now', async () => {
+        const reload = vi
+            .spyOn(globalThis.location, 'reload')
+            .mockReturnValue();
+        auth.endSession.mockRejectedValue(RequestError.answered(401));
+        await logOut(false);
+
+        expect(reload).toHaveBeenCalledOnce();
+        expect(assign).not.toHaveBeenCalled();
+        expect(toast.error).not.toHaveBeenCalled();
+    });
+
     it.each([
         [
             'answers with an error',
-            () => Promise.resolve({ error: { status: 500 } }),
+            () => Promise.reject(RequestError.answered(500)),
         ],
         ['cannot be reached', () => Promise.reject(new TypeError('offline'))],
     ])('stays and says so when the server %s', async (_, answer) => {
-        auth.signOut.mockImplementation(answer);
+        auth.endSession.mockImplementation(answer);
         await logOut(true);
 
         await confirm();

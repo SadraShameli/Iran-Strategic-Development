@@ -1,4 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import {
     SnapshotClient,
@@ -8,9 +15,6 @@ import { SnapshotEmptyState } from '~/components/snapshot/SnapshotEmptyState';
 import { LoadState } from '~/hooks/useLoaded';
 import { useResearchIndex } from '~/hooks/useResearchIndex';
 import { FailureKind } from '~/lib/request/requestFailure';
-
-import { mount, type Mounted, settle, textOf } from '../dom';
-import { sampleSnapshot } from '../fixtures';
 
 const latest: { loaded?: ReturnType<typeof useResearchIndex> } = {};
 
@@ -35,8 +39,9 @@ describe('when the login has ended', () => {
             Response.json(sampleSnapshot()),
         ];
         const client = new SnapshotClient({
+            buildingIntervalMs: 3_600_000,
             fetch: () => Promise.resolve(answers.shift() ?? Response.error()),
-            intervalMs: 3_600_000,
+            idleIntervalMs: 3_600_000,
             url: '/api/book/snapshot',
             visibility: { isHidden: () => true, onChange: () => vi.fn() },
         });

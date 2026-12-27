@@ -1,11 +1,9 @@
 'use client';
 
-import type { ComponentProps } from 'react';
-
 import { useTranslations } from 'next-intl';
+import type { ComponentProps, MouseEvent } from 'react';
 
 import type { DashboardAccount } from '~/components/access/dashboardAccount';
-
 import { ViewerStatus } from '~/components/book/viewer/types';
 import { useViewerSelector } from '~/components/book/ViewerProvider';
 import { Logo } from '~/components/brand/Logo';
@@ -52,6 +50,9 @@ export function AppSidebar({
     const closeDrawer = () => {
         setOpenMobile(false);
     };
+    const closeAfterLink = ({ target }: MouseEvent) => {
+        if (target instanceof Element && target.closest('a')) closeDrawer();
+    };
 
     return (
         <Sidebar collapsible="icon" {...props}>
@@ -64,7 +65,6 @@ export function AppSidebar({
                             tooltip={site('name')}
                         >
                             <Link
-                                aria-label={site('name')}
                                 href={DashboardRoute.Overview}
                                 onClick={closeDrawer}
                             >
@@ -119,11 +119,7 @@ export function AppSidebar({
                 </SidebarGroup>
                 <SidebarContent
                     className="low:flex-none"
-                    onClick={({ target }) => {
-                        if (target instanceof Element && target.closest('a')) {
-                            closeDrawer();
-                        }
-                    }}
+                    onClick={closeAfterLink}
                 >
                     {snapshot ? (
                         <OutlineNav
@@ -146,7 +142,7 @@ export function AppSidebar({
                     ) : null}
                 </SidebarContent>
             </div>
-            <SidebarFooter>
+            <SidebarFooter onClick={closeAfterLink}>
                 <AccountRow account={account} />
             </SidebarFooter>
             <SidebarResizeHandle />

@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import {
     afterAll,
     afterEach,
@@ -11,19 +12,14 @@ import {
     vi,
 } from 'vitest';
 
-import type * as ExporterModule from '~/server/book/Exporter';
-
 import { POST as build } from '~/app/api/book/build/route';
 import { GET as exportPdf } from '~/app/api/book/export/route';
+import type * as ExporterModule from '~/server/book/Exporter';
 
 const services = vi.hoisted(() => ({
     exportPdf: vi.fn(),
     request: vi.fn(),
 }));
-
-vi.hoisted(() => {
-    vi.resetModules();
-});
 
 vi.mock('~/server/book/bookBuilds', () => ({
     buildInBackground: vi.fn(),
@@ -72,9 +68,6 @@ afterEach(() => {
 });
 
 afterAll(async () => {
-    vi.doUnmock('~/server/book/bookBuilds');
-    vi.doUnmock('~/server/book/Exporter');
-    vi.resetModules();
     await rm(root, { force: true, recursive: true });
 });
 

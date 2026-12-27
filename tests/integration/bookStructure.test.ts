@@ -1,4 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+    type BookProject,
+    buildSuccessfully,
+    canBuildBooks,
+    PROJECT_TIMEOUT_MS,
+    startProject,
+} from '~tests/stubs/bookProject';
 
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import {
@@ -19,14 +26,6 @@ import { BookHistory } from '~/server/book/BookHistory';
 import { ExportStatus } from '~/server/book/Exporter';
 import { PdfReader } from '~/server/book/PdfReader';
 
-import {
-    type BookProject,
-    buildSuccessfully,
-    canBuildBooks,
-    PROJECT_TIMEOUT_MS,
-    startProject,
-} from '../stubs/bookProject';
-
 const AUTHOR = 'Reader';
 
 function titles({ chapters }: BookSnapshot): string[] {
@@ -34,7 +33,7 @@ function titles({ chapters }: BookSnapshot): string[] {
 }
 
 describe.skipIf(!(await canBuildBooks()))(
-    'the structure of the sample book',
+    'the structure of the sample book (needs Docker and Typst)',
     () => {
         let project: BookProject;
         let editor: BookEditor;

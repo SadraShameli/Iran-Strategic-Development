@@ -9,7 +9,7 @@ const PROBLEMS: ReadonlyMap<number, SendProblem> = new Map([
 ]);
 
 export async function sendMessage(
-    message: ContactMessage & { readonly website: string },
+    message: ContactMessage & { readonly id: string; readonly website: string },
 ): Promise<null | SendProblem> {
     try {
         const response = await fetch(CONTACT_API, {

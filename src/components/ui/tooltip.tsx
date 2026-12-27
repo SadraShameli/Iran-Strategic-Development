@@ -1,11 +1,12 @@
 'use client';
 
-import * as React from 'react';
 import { cn } from 'cn';
 import { Tooltip as TooltipPrimitive } from 'radix-ui';
+import * as React from 'react';
 
-import { keysOfShortcut } from '~/lib/i18n/keyPress';
+import { MarkedText } from '~/components/book/MarkedText';
 import { ShortcutKeys } from '~/components/ui/kbd';
+import { keysOfShortcut } from '~/lib/i18n/keyPress';
 
 function TooltipProvider({
     delayDuration = 0,
@@ -35,7 +36,7 @@ function TooltipTrigger({
     onPointerMove,
     ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Trigger> & {
-    canOpen?: (trigger: HTMLElement) => boolean;
+    canOpen?: ((trigger: HTMLElement) => boolean) | undefined;
 }) {
     const isRefused = (trigger: HTMLElement) => canOpen?.(trigger) === false;
     return (
@@ -96,12 +97,12 @@ type IconTooltipProps = Omit<
     React.ComponentProps<typeof TooltipContent>,
     'children'
 > & {
-    canOpen?: (trigger: HTMLElement) => boolean;
+    canOpen?: ((trigger: HTMLElement) => boolean) | undefined;
     children: React.ReactElement;
     delayDuration?: number;
     description?: React.ReactNode;
     label: React.ReactNode;
-    shortcut?: string;
+    shortcut?: string | undefined;
 };
 
 function IconTooltip({
@@ -120,13 +121,15 @@ function IconTooltip({
             </TooltipTrigger>
             <TooltipContent {...props}>
                 <span className="flex items-center gap-2 font-medium">
-                    {label}
+                    <MarkedText text={label} />
                     {shortcut ? (
                         <ShortcutKeys keys={keysOfShortcut(shortcut)} />
                     ) : null}
                 </span>
                 {description ? (
-                    <span className="opacity-80">{description}</span>
+                    <span className="opacity-80">
+                        <MarkedText text={description} />
+                    </span>
                 ) : null}
             </TooltipContent>
         </Tooltip>

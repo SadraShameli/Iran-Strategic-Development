@@ -14,9 +14,6 @@ import { useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 
-import type { ViewMode } from '~/components/book/viewer/types';
-import type { FullscreenHandle } from '~/hooks/useFullscreen';
-
 import {
     DownloadItems,
     type DownloadMenuProps,
@@ -27,6 +24,7 @@ import {
     shortcutKeys,
     ViewerCommand,
 } from '~/components/book/viewer/shortcuts';
+import type { ViewMode } from '~/components/book/viewer/types';
 import { isViewMode } from '~/components/book/viewer/viewMode';
 import {
     PAGE_SCOPE_OPTIONS,
@@ -42,6 +40,7 @@ import {
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
 } from '~/components/ui/dropdown-menu';
+import type { FullscreenHandle } from '~/hooks/useFullscreen';
 import { isPageScope, type PageScope } from '~/lib/book/pageScope';
 import { Link } from '~/lib/i18n/navigation';
 

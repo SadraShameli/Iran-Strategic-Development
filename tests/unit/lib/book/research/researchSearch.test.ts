@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ResearchText } from '~/lib/book/research/researchText';
-
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import {
     ResearchScan,
     type ResearchSearchRequest,
     type ResearchSearchResult,
 } from '~/lib/book/research/researchSearch';
+import type { ResearchText } from '~/lib/book/research/researchText';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 
 import {

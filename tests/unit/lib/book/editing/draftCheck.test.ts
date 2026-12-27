@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import type { BookUnderCheck } from '~/lib/book/checks/bookChecks';
-
 import { Severity } from '~/lib/book/checks/Check';
 import { checkDraft } from '~/lib/book/editing/draftCheck';
 import { parseManifest } from '~/lib/book/manifest';

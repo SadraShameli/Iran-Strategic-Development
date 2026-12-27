@@ -3,14 +3,13 @@
 import { FileQuestionIcon, HistoryIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { RequestFailure } from '~/lib/request/requestFailure';
-
 import { FailedLoad } from '~/components/failure/FailedLoad';
 import { StateMessage } from '~/components/state/StateMessage';
 import { Button } from '~/components/ui/button';
 import { EmptyDescription } from '~/components/ui/empty';
 import { EDIT_PATH } from '~/lib/book/editing/editTargets';
 import { Link } from '~/lib/i18n/navigation';
+import type { RequestFailure } from '~/lib/request/requestFailure';
 
 export function FailedFile({
     failure,

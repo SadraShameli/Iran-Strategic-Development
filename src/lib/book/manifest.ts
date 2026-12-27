@@ -1,17 +1,22 @@
 import { type Document, isNode, LineCounter, parseDocument } from 'yaml';
 import { z } from 'zod';
 
-import type { Diagnostic } from '~/lib/book/snapshot';
-
 import { type FindingDetail, Severity } from '~/lib/book/checks/Check';
 import { ManifestIssueCode } from '~/lib/book/checks/manifestIssueCodes';
+import type { Diagnostic } from '~/lib/book/snapshot';
 import { EntryKind } from '~/lib/book/snapshot';
+import { givenTranslations, type Translations } from '~/lib/book/translations';
+import { isRecord } from '~/lib/guards';
+import { Locale } from '~/lib/i18n/Locale';
 
 export interface BookManifest {
     readonly entries: readonly ManifestEntry[];
     readonly subtitle: null | string;
+    readonly subtitles?: Translations | undefined;
     readonly title: string;
+    readonly titles?: Translations | undefined;
     readonly volume: null | string;
+    readonly volumes?: Translations | undefined;
 }
 
 export type ManifestChapter = PlannedChapter | WrittenChapter;
@@ -23,6 +28,7 @@ export interface ManifestPart {
     readonly kind: EntryKind.Part;
     readonly number: number;
     readonly title: string;
+    readonly titles?: Translations | undefined;
 }
 
 export interface ManifestResult {
@@ -36,17 +42,20 @@ export interface WrittenChapter {
     readonly number: number;
     readonly part: null | number;
     readonly planned: false;
+    readonly titles?: Translations | undefined;
 }
 
 export interface WrittenNote {
     readonly file: string;
     readonly kind: EntryKind.Note;
     readonly label: string;
+    readonly labels?: Translations | undefined;
     readonly number: number;
     readonly planned: false;
+    readonly titles?: Translations | undefined;
 }
 
-type ManifestEntry = ManifestChapter | ManifestNote | ManifestPart;
+export type ManifestEntry = ManifestChapter | ManifestNote | ManifestPart;
 
 interface PlannedChapter {
     readonly kind: EntryKind.Chapter;
@@ -54,14 +63,17 @@ interface PlannedChapter {
     readonly part: null | number;
     readonly planned: true;
     readonly title: null | string;
+    readonly titles?: Translations | undefined;
 }
 
 interface PlannedNote {
     readonly kind: EntryKind.Note;
     readonly label: string;
+    readonly labels?: Translations | undefined;
     readonly number: number;
     readonly planned: true;
     readonly title: null | string;
+    readonly titles?: Translations | undefined;
 }
 
 const MARKDOWN_PATH = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[^\\]+\.md$/u;
@@ -70,37 +82,69 @@ const CHAPTER_FILE = 'A chapter must be a .md file inside content/book';
 const NOTE_FILE = 'A note must be a .md file inside content/book';
 const PLANNED_TITLE = 'planned must be true or the planned title';
 const NOTE_CHOICE = 'A note needs either planned: or file:, not both';
+const CHAPTER_FORMS =
+    'A chapter is a chapter file, {file: …, titles: …} or {planned: …}';
 const ENTRY_FORMS =
-    'An entry is a chapter file, {planned: …}, {part: …, chapters: […]} or {note: …, planned: … or file: …}';
+    'An entry is a chapter file, {file: …, titles: …}, {planned: …}, {part: …, chapters: […]} or {note: …, planned: … or file: …}';
 
 const CODE_BY_MESSAGE: ReadonlyMap<string, ManifestIssueCode> = new Map([
     [CHAPTER_FILE, ManifestIssueCode.ChapterFile],
+    [CHAPTER_FORMS, ManifestIssueCode.ChapterForm],
     [ENTRY_FORMS, ManifestIssueCode.EntryForm],
     [NOTE_CHOICE, ManifestIssueCode.NoteChoice],
     [NOTE_FILE, ManifestIssueCode.NoteFile],
     [PLANNED_TITLE, ManifestIssueCode.PlannedTitle],
 ]);
 
+const nameSchema = z.string().trim().min(1);
+
+const translationsSchema = z
+    .strictObject({
+        [Locale.Dutch]: nameSchema.optional(),
+        [Locale.English]: nameSchema.optional(),
+    })
+    .optional();
+
 const chapterFileSchema = z.string().trim().regex(MARKDOWN_PATH, CHAPTER_FILE);
 
 const noteFileSchema = z.string().trim().regex(MARKDOWN_PATH, NOTE_FILE);
 
-const plannedSchema = z.union([z.literal(true), z.string().trim().min(1)], {
+const plannedSchema = z.union([z.literal(true), nameSchema], {
     error: PLANNED_TITLE,
 });
 
-const plannedChapterSchema = z.strictObject({ planned: plannedSchema });
+const writtenChapterSchema = z.strictObject({
+    file: chapterFileSchema,
+    titles: translationsSchema,
+});
+
+const plannedChapterSchema = z.strictObject({
+    planned: plannedSchema,
+    titles: translationsSchema,
+});
+
+type ParsedChapter =
+    | string
+    | z.infer<typeof plannedChapterSchema>
+    | z.infer<typeof writtenChapterSchema>;
+
+const chapterSchema = parsedBy((value) =>
+    parseChapter(value, unknownChapterSchema),
+);
 
 const partSchema = z.strictObject({
-    chapters: z.array(z.union([chapterFileSchema, plannedChapterSchema])),
-    part: z.string().trim().min(1),
+    chapters: z.array(chapterSchema),
+    part: nameSchema,
+    titles: translationsSchema,
 });
 
 const noteSchema = z
     .strictObject({
         file: noteFileSchema.optional(),
-        note: z.string().trim().min(1),
+        labels: translationsSchema,
+        note: nameSchema,
         planned: plannedSchema.optional(),
+        titles: translationsSchema,
     })
     .refine(
         (note) => (note.file === undefined) !== (note.planned === undefined),
@@ -109,30 +153,25 @@ const noteSchema = z
         },
     );
 
+const unknownChapterSchema = z.never({ error: CHAPTER_FORMS });
+
 const unknownEntrySchema = z.never({ error: ENTRY_FORMS });
 
 type ParsedEntry =
-    | string
-    | z.infer<typeof noteSchema>
-    | z.infer<typeof partSchema>
-    | z.infer<typeof plannedChapterSchema>;
+    ParsedChapter | z.infer<typeof noteSchema> | z.infer<typeof partSchema>;
 
-const entrySchema = z.unknown().transform((value, context): ParsedEntry => {
-    const result = parseEntry(value);
-    if (result.success) return result.data;
-    for (const issue of result.error.issues) {
-        context.addIssue({ ...issue });
-    }
-    return z.NEVER;
-});
+const entrySchema = parsedBy(parseEntry);
 
 const bookManifestSchema = z
     .strictObject({
         contents: z.array(entrySchema).min(1),
         firstChapter: z.number().int().nonnegative().optional(),
-        subtitle: z.string().trim().min(1).optional(),
-        title: z.string().trim().min(1),
-        volume: z.string().trim().min(1).optional(),
+        subtitle: nameSchema.optional(),
+        subtitles: translationsSchema,
+        title: nameSchema,
+        titles: translationsSchema,
+        volume: nameSchema.optional(),
+        volumes: translationsSchema,
     })
     .superRefine((manifest, context) => {
         const seen = new Set<string>();
@@ -261,9 +300,6 @@ function detailOf(document: Document, issue: z.core.$ZodIssue): FindingDetail {
                 : ManifestIssueCode.FieldMissing,
         };
     }
-    if (issue.code === 'invalid_union') {
-        return { values: {}, variant: ManifestIssueCode.ChapterForm };
-    }
     if (issue.code === 'too_small') {
         return issue.origin === 'array'
             ? { values: {}, variant: ManifestIssueCode.ContentsEmpty }
@@ -285,31 +321,31 @@ function fieldIn(path: readonly PropertyKey[]): string | undefined {
     return path.findLast((step) => typeof step === 'string');
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function listedFiles(
     contents: readonly ParsedEntry[],
 ): { file: string; path: PropertyKey[] }[] {
-    return contents.flatMap((entry, index) => {
-        if (typeof entry === 'string') {
-            return { file: entry, path: ['contents', index] };
-        }
-        if ('part' in entry) {
-            return entry.chapters.flatMap((chapter, position) =>
-                typeof chapter === 'string'
-                    ? {
-                          file: chapter,
-                          path: ['contents', index, 'chapters', position],
-                      }
-                    : [],
-            );
-        }
-        return 'note' in entry && entry.file !== undefined
-            ? { file: entry.file, path: ['contents', index, 'file'] }
-            : [];
-    });
+    return contents.flatMap((entry, index) =>
+        typeof entry === 'object' && 'part' in entry
+            ? entry.chapters.flatMap((chapter, position) =>
+                  listedFile(chapter, [
+                      'contents',
+                      index,
+                      'chapters',
+                      position,
+                  ]),
+              )
+            : listedFile(entry, ['contents', index]),
+    );
+}
+
+function listedFile(
+    entry: ParsedChapter | z.infer<typeof noteSchema>,
+    path: PropertyKey[],
+): { file: string; path: PropertyKey[] }[] {
+    if (typeof entry === 'string') return [{ file: entry, path }];
+    return 'file' in entry && entry.file !== undefined
+        ? [{ file: entry.file, path: [...path, 'file'] }]
+        : [];
 }
 
 function normalized(parsed: ParsedManifest): BookManifest {
@@ -317,25 +353,21 @@ function normalized(parsed: ParsedManifest): BookManifest {
     let parts = 0;
     let notes = 0;
     const chapterOf = (
-        chapter: string | z.infer<typeof plannedChapterSchema>,
+        chapter: ParsedChapter,
         part: null | number,
     ): ManifestChapter => {
         chapters += 1;
-        return typeof chapter === 'string'
-            ? {
-                  file: chapter,
-                  kind: EntryKind.Chapter,
-                  number: chapters,
-                  part,
-                  planned: false,
-              }
-            : {
-                  kind: EntryKind.Chapter,
-                  number: chapters,
-                  part,
-                  planned: true,
-                  title: chapter.planned === true ? null : chapter.planned,
-              };
+        const { titles, ...entry } =
+            typeof chapter === 'string' ? { file: chapter } : chapter;
+        const place = {
+            kind: EntryKind.Chapter,
+            number: chapters,
+            part,
+            titles: givenTranslations(titles),
+        } as const;
+        return 'file' in entry
+            ? { ...place, file: entry.file, planned: false }
+            : { ...place, planned: true, title: plannedTitle(entry.planned) };
     };
     return {
         entries: parsed.contents.map((entry): ManifestEntry => {
@@ -355,41 +387,65 @@ function normalized(parsed: ParsedManifest): BookManifest {
                     kind: EntryKind.Part,
                     number,
                     title: entry.part,
+                    titles: givenTranslations(entry.titles),
                 };
             }
             notes += 1;
+            const note = {
+                kind: EntryKind.Note,
+                label: entry.note,
+                labels: givenTranslations(entry.labels),
+                number: notes,
+                titles: givenTranslations(entry.titles),
+            } as const;
             return entry.file === undefined
-                ? {
-                      kind: EntryKind.Note,
-                      label: entry.note,
-                      number: notes,
-                      planned: true,
-                      title:
-                          entry.planned === true || entry.planned === undefined
-                              ? null
-                              : entry.planned,
-                  }
-                : {
-                      file: entry.file,
-                      kind: EntryKind.Note,
-                      label: entry.note,
-                      number: notes,
-                      planned: false,
-                  };
+                ? { ...note, planned: true, title: plannedTitle(entry.planned) }
+                : { ...note, file: entry.file, planned: false };
         }),
         subtitle: parsed.subtitle ?? null,
+        subtitles: givenTranslations(parsed.subtitles),
         title: parsed.title,
+        titles: givenTranslations(parsed.titles),
         volume: parsed.volume ?? null,
+        volumes: givenTranslations(parsed.volumes),
     };
 }
 
-function parseEntry(value: unknown): z.ZodSafeParseResult<ParsedEntry> {
+function parseChapter(
+    value: unknown,
+    unknownSchema: z.ZodType<never>,
+): z.ZodSafeParseResult<ParsedChapter> {
     if (typeof value === 'string') return chapterFileSchema.safeParse(value);
-    if (isRecord(value) && 'part' in value) return partSchema.safeParse(value);
-    if (isRecord(value) && 'note' in value) return noteSchema.safeParse(value);
+    if (isRecord(value) && 'file' in value) {
+        return writtenChapterSchema.safeParse(value);
+    }
     return isRecord(value) && 'planned' in value
         ? plannedChapterSchema.safeParse(value)
-        : unknownEntrySchema.safeParse(value);
+        : unknownSchema.safeParse(value);
+}
+
+function parsedBy<Parsed>(
+    parse: (value: unknown) => z.ZodSafeParseResult<Parsed>,
+) {
+    return z.unknown().transform((value, context): Parsed => {
+        const result = parse(value);
+        if (result.success) return result.data;
+        for (const issue of result.error.issues) {
+            context.addIssue({ ...issue });
+        }
+        return z.NEVER;
+    });
+}
+
+function parseEntry(value: unknown): z.ZodSafeParseResult<ParsedEntry> {
+    if (isRecord(value) && 'part' in value) return partSchema.safeParse(value);
+    return isRecord(value) && 'note' in value
+        ? noteSchema.safeParse(value)
+        : parseChapter(value, unknownEntrySchema);
+}
+
+function plannedTitle(planned: string | true | undefined): null | string {
+    return typeof planned === 'string' ? planned : null;
 }
 
 function positionOf(

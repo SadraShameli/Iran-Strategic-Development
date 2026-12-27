@@ -1,15 +1,17 @@
 'use client';
 
-import * as React from 'react';
 import { cn } from 'cn';
 import { Popover as PopoverPrimitive } from 'radix-ui';
+import * as React from 'react';
 
 import { ScrollHint } from '~/components/ui/scroll-hint';
+import { useShutOnMove } from '~/hooks/useShutOnMove';
 
-function Popover({
-    ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-    return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
+    const opening = useShutOnMove(props);
+    return (
+        <PopoverPrimitive.Root data-slot="popover" {...props} {...opening} />
+    );
 }
 
 function PopoverTrigger({
@@ -34,7 +36,7 @@ function PopoverContent({
                 collisionPadding={collisionPadding}
                 sideOffset={sideOffset}
                 className={cn(
-                    'z-50 max-h-(--radix-popover-content-available-height) w-72 max-w-[calc(100vw-1rem)] origin-(--radix-popover-content-transform-origin) overflow-y-auto rounded-xl border bg-popover p-3 text-sm text-popover-foreground shadow-md outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
+                    'z-50 max-h-(--radix-popover-content-available-height) w-72 max-w-[calc(100vw-1rem)] origin-(--radix-popover-content-transform-origin) overflow-y-auto overscroll-contain rounded-xl border bg-popover p-3 text-sm text-popover-foreground shadow-md outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
                     className,
                 )}
                 {...props}

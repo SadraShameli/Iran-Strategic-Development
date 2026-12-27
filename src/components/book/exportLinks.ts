@@ -1,8 +1,7 @@
 import type { ExportLink } from '~/components/book/DownloadMenu';
+import { type BookSnapshot, EntryKind } from '~/lib/book/snapshot';
 import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import type { MessageKey, Translator } from '~/lib/i18n/Translator';
-
-import { type BookSnapshot, EntryKind } from '~/lib/book/snapshot';
 
 const EXPORT_PATH = '/api/book/export';
 const OWNER_LABELS: Readonly<

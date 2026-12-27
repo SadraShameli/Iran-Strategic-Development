@@ -3,11 +3,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import 'server-only';
 
-import type { TypstProjectOptions } from '~/server/book/TypstTool';
-
 import { compareText } from '~/lib/book/compareText';
 import { readTextIfPresent, sha256Of } from '~/server/book/atomicFiles';
 import { projectRoot } from '~/server/book/projectRoot';
+import type { TypstProjectOptions } from '~/server/book/TypstTool';
 
 const DEFAULT_OUTPUT = 'iran-strategic-development';
 const TEMPLATES_FOLDER = 'typst';
@@ -22,7 +21,10 @@ export class BookWorkspace {
             folderFrom(process.env.BOOK_OUTPUT_DIRECTORY) ??
             path.join(tmpdir(), DEFAULT_OUTPUT);
         await mkdir(output, { recursive: true });
-        return new BookWorkspace(root, await realpath(output));
+        return new BookWorkspace(
+            root,
+            await realpath(/* turbopackIgnore: true */ output),
+        );
     }
 
     constructor(

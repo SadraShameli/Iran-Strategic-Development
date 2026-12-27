@@ -1,7 +1,6 @@
+import { isolated, leftToRight } from '~/lib/i18n/bidi';
 import type { checksMessages } from '~/lib/i18n/messages/en/checks';
 import type { Translated } from '~/lib/i18n/messages/Translated';
-
-import { isolated, leftToRight } from '~/lib/i18n/bidi';
 
 export const persianChecksMessages: Translated<typeof checksMessages> = {
     book: {
@@ -81,7 +80,6 @@ export const persianChecksMessages: Translated<typeof checksMessages> = {
         singleChapterHeading: 'عنوان فصل',
     },
     place: {
-        chapter: 'فصل {number}',
         chapterTitle: `${isolated('{place}')}: ${isolated('{title}')}`,
         line: '{place}، سطر {line}',
         note: `یادداشت «${isolated('{title}')}»`,

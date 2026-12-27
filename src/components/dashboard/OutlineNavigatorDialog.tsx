@@ -21,6 +21,7 @@ import { useOutlinePicker } from '~/components/dashboard/useOutlinePicker';
 import { typedDirection } from '~/components/search/typedDirection';
 import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { SnapshotEmptyState } from '~/components/snapshot/SnapshotEmptyState';
+import type { LazyWindowProps } from '~/components/state/LazyWindow';
 import { StateMessage } from '~/components/state/StateMessage';
 import {
     Dialog,
@@ -38,17 +39,14 @@ import { SkeletonRows } from '~/components/ui/skeleton';
 import { WindowClose, WindowKeys } from '~/components/ui/window-parts';
 import { useIsMobile } from '~/hooks/use-mobile';
 import { useIsScreen } from '~/hooks/useIsScreen';
-import { useReturnFocus } from '~/hooks/useReturnFocus';
 import { PickerMove, PickerPane } from '~/lib/book/outlinePicker';
-import { type NavNode } from '~/lib/book/outlineTree';
+import type { NavNode } from '~/lib/book/outlineTree';
 import { TextDirection } from '~/lib/i18n/Locale';
 import { useDirection } from '~/lib/i18n/useDirection';
 
-export interface OutlineNavigatorDialogProps {
+export interface OutlineNavigatorDialogProps extends LazyWindowProps {
     readonly activePage: null | number;
-    readonly isOpen: boolean;
     readonly onGo: (node: NavNode) => void;
-    readonly onOpenChange: (isOpen: boolean) => void;
     readonly status?: SnapshotStatus;
     readonly tree: readonly NavNode[];
 }
@@ -72,6 +70,7 @@ const MOVES: Readonly<Record<TextDirection, ReadonlyMap<string, PickerMove>>> =
 export function OutlineNavigatorDialog({
     activePage,
     isOpen,
+    onCloseAutoFocus,
     onGo,
     onOpenChange,
     status = SnapshotStatus.Ready,
@@ -81,7 +80,6 @@ export function OutlineNavigatorDialog({
     const moves = MOVES[useDirection()];
     const isMobile = useIsMobile();
     const isTouch = useIsScreen('(pointer: coarse)');
-    const { remember, restore } = useReturnFocus();
     const inputRef = useRef<HTMLInputElement>(null);
     const picker = useOutlinePicker(tree, activePage);
     const { activeId, isSearching, pane } = picker;
@@ -111,7 +109,7 @@ export function OutlineNavigatorDialog({
         <Dialog onOpenChange={onOpenChange} open={isOpen}>
             <DialogContent
                 className="flex h-[min(88dvh,52rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(64rem,calc(100%-2rem))]"
-                onCloseAutoFocus={restore}
+                onCloseAutoFocus={onCloseAutoFocus}
                 onEscapeKeyDown={(event) => {
                     if (!isSearching) return;
                     event.preventDefault();
@@ -119,7 +117,6 @@ export function OutlineNavigatorDialog({
                 }}
                 onOpenAutoFocus={(event) => {
                     event.preventDefault();
-                    remember();
                     picker.reset();
                     if (!isTouch && inputRef.current) inputRef.current.focus();
                     else if (event.target instanceof HTMLElement) {

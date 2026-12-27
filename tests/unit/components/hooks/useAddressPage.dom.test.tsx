@@ -1,11 +1,10 @@
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted } from '~tests/unit/components/dom';
 
 import { INITIAL_VIEWER_STATE } from '~/components/book/viewer/PdfViewerController';
 import { type AddressPageViewer, useAddressPage } from '~/hooks/useAddressPage';
 import { historyState } from '~/lib/history/historyEntry';
-
-import { mount, type Mounted } from '../dom';
 
 const onFollow = vi.fn<(page: number) => void>();
 const show = vi.fn<AddressPageViewer['show']>();

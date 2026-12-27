@@ -2,17 +2,16 @@
 
 import { cn } from 'cn';
 import { ExternalLinkIcon } from 'lucide-react';
-import 'pdfjs-dist/web/pdf_viewer.css';
 import { useTranslations } from 'next-intl';
 import { useEffect, useEffectEvent } from 'react';
 
-import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
-
 import { bookHref, pdfUrl } from '~/components/book/bookLocation';
 import { PagePlaceholder } from '~/components/book/PagePlaceholder';
+import { PdfHost } from '~/components/book/PdfHost';
 import { NoPdfYet, PdfFailed } from '~/components/book/PdfStates';
 import { ReaderMemory } from '~/components/book/ReaderMemory';
 import { StalePdfNotice } from '~/components/book/StalePdfNotice';
+import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import {
     ViewerStatus,
     ViewMode,
@@ -41,7 +40,7 @@ export function PdfPane({ page }: PdfPaneProps) {
     const { snapshot, status: snapshotStatus } = useSnapshot();
     const format = useFormat();
     const t = useTranslations('editor.pdf');
-    const { controller, hostRef, state } = usePdfViewer({
+    const { controller, hostRef, retry, state } = usePdfViewer({
         initialSettings: paneSettings,
     });
     const source = snapshot?.version ? pdfUrl(snapshot.version) : null;
@@ -154,21 +153,13 @@ export function PdfPane({ page }: PdfPaneProps) {
                 </div>
             </div>
             <div className="relative min-h-0 flex-1">
-                <div
-                    className="absolute inset-0"
+                <PdfHost
                     data-state={state.status}
                     data-testid="editor-pdf"
                     dir="ltr"
                     ref={hostRef}
                 />
-                <StalePdfNotice
-                    onRetry={() => {
-                        if (source) {
-                            void controller?.reloadKeepingPosition(source);
-                        }
-                    }}
-                    state={state}
-                />
+                <StalePdfNotice onRetry={retry} state={state} />
                 {snapshot === null &&
                 snapshotStatus !== SnapshotStatus.Loading ? (
                     <div className="absolute inset-0 flex overflow-y-auto">
@@ -177,16 +168,7 @@ export function PdfPane({ page }: PdfPaneProps) {
                 ) : snapshot !== null && source === null ? (
                     <NoPdfYet />
                 ) : state.status === ViewerStatus.Failed ? (
-                    <PdfFailed
-                        failure={state.failure}
-                        onRetry={() => {
-                            if (controller && source) {
-                                void controller.load(source, {
-                                    page: page ?? 1,
-                                });
-                            }
-                        }}
-                    />
+                    <PdfFailed failure={state.failure} onRetry={retry} />
                 ) : isReady ? null : (
                     <PagePlaceholder mode={state.mode} zoom={state.zoom} />
                 )}

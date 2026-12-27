@@ -8,24 +8,26 @@ import {
     useSyncExternalStore,
 } from 'react';
 
-import type {
-    PdfEngine,
-    ViewerState,
-    ViewSettings,
-} from '~/components/book/viewer/types';
-
 import { PdfJsEngine } from '~/components/book/viewer/PdfJsEngine';
+import { pdfJsRuntime } from '~/components/book/viewer/pdfJsRuntime';
 import {
     DEFAULT_VIEW_SETTINGS,
     INITIAL_VIEWER_STATE,
     PdfViewerController,
 } from '~/components/book/viewer/PdfViewerController';
+import type {
+    PdfEngine,
+    ViewerState,
+    ViewSettings,
+} from '~/components/book/viewer/types';
+import { retryPart } from '~/hooks/retryPart';
 import { subscribeNever } from '~/hooks/subscribeNever';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface PdfViewerHandle {
     readonly controller: null | PdfViewerController;
     readonly hostRef: RefCallback<HTMLDivElement>;
+    readonly retry: () => void;
     readonly state: ViewerState;
 }
 
@@ -41,7 +43,7 @@ export function usePdfViewer({
     createEngine,
     initialSettings = defaultSettings,
 }: PdfViewerOptions = {}): PdfViewerHandle {
-    const t = useTranslations('book.thumbnails');
+    const t = useTranslations('book');
     const format = useFormat();
     const [controller, setController] = useState<null | PdfViewerController>(
         null,
@@ -53,8 +55,10 @@ export function usePdfViewer({
             const created = new PdfViewerController(
                 host,
                 createEngine?.() ??
-                    new PdfJsEngine((page) =>
-                        t('page', { page: format.number(page) }),
+                    new PdfJsEngine(
+                        (page) =>
+                            t('thumbnails.page', { page: format.number(page) }),
+                        t('viewer.pages'),
                     ),
                 initialSettings(),
             );
@@ -73,5 +77,10 @@ export function usePdfViewer({
         initialState,
     );
 
-    return { controller, hostRef, state };
+    const retry = useCallback(() => {
+        void controller?.retry();
+        void retryPart(pdfJsRuntime);
+    }, [controller]);
+
+    return { controller, hostRef, retry, state };
 }

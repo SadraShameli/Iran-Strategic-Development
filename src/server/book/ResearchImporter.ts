@@ -33,12 +33,12 @@ import { sha256File } from '~/server/book/atomicFiles';
 import { type ArchiveExtractor, BsdtarTool } from '~/server/book/BsdtarTool';
 import { MarkdownCache } from '~/server/book/MarkdownCache';
 import {
-    assertResearchDeletionsAllowed,
+    assertResearchChangesAllowed,
     ResearchArchive,
 } from '~/server/book/ResearchArchive';
 
 export interface ImportRequest {
-    readonly canDelete: boolean;
+    readonly canReplace: boolean;
     readonly inputs: readonly string[];
     readonly isDryRun: boolean;
     readonly titles?: string;
@@ -178,7 +178,7 @@ export class ResearchImporter {
             );
             const plan = await this.archive.plan(records);
             if (!request.isDryRun) {
-                assertResearchDeletionsAllowed(plan, request.canDelete);
+                assertResearchChangesAllowed(plan, request.canReplace);
                 await this.archive.replaceWith(records, plan);
             }
             return {

@@ -1,10 +1,23 @@
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import {
-    FIRST_RENDER_MEASURE,
-    type ReaderTarget,
-} from '~/components/research/ResearchDocumentView';
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
+
+import { documentView } from '~/components/research/documentView';
+import type { ReaderTarget } from '~/components/research/ResearchDocumentView';
 import {
     ResearchReader,
     type ResearchReaderProps,
@@ -14,7 +27,6 @@ import { SnapshotContext } from '~/components/snapshot/SnapshotProvider';
 import { lineAnchor } from '~/lib/book/research/researchLocation';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 
-import { click, mount, type Mounted, settle, textOf } from '../dom';
 import { sampleDocument, sampleIndex } from './researchSample';
 
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
@@ -66,6 +78,8 @@ describe('ResearchReader', () => {
         });
     }
 
+    beforeAll(() => documentView.load());
+
     beforeEach(() => {
         vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(
             600,
@@ -88,7 +102,7 @@ describe('ResearchReader', () => {
         toasts.error.mockReset();
     });
 
-    it('renders the document with its heading list and measures the first render', async () => {
+    it('renders the document with its heading list', async () => {
         respondWith(200, FINLAND);
 
         await render();
@@ -107,9 +121,6 @@ describe('ResearchReader', () => {
                 document.querySelector('nav[aria-label="In this document"]'),
             ),
         ).toContain('سنت باغچه‌ای فنلاند');
-        expect(
-            performance.getEntriesByName(FIRST_RENDER_MEASURE).length,
-        ).toBeGreaterThan(0);
     });
 
     it('jumps to a line and marks the search in the text', async () => {
@@ -189,11 +200,12 @@ describe('ResearchReader', () => {
             return Response.json(FINLAND, { status: status.document });
         });
         const client = new SnapshotClient({
+            buildingIntervalMs: 3_600_000,
             fetch: () =>
                 Promise.resolve(
                     new Response(null, { status: status.snapshot }),
                 ),
-            intervalMs: 3_600_000,
+            idleIntervalMs: 3_600_000,
             url: '/api/book/snapshot',
             visibility: { isHidden: () => true, onChange: () => vi.fn() },
         });

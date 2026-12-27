@@ -1,11 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { manuscriptOf } from '~tests/unit/server/book/manuscriptFixtures';
 
 import type { readFrontPlan as ReadFrontPlan } from '~/server/front/readFrontPlan';
-
-import { DocumentKind } from '~/lib/book/corpus/enums';
-import { researchIndexOf } from '~/lib/book/research/researchIndex';
-
-import { manuscriptOf } from '../book/manuscriptFixtures';
 
 const MINUTE = 60_000;
 const PATIENCE_MS = 3000;
@@ -14,11 +10,14 @@ const MANIFEST = `title: باغ
 contents:
     - start.md
     - planned: تقویم باغبان
+      titles: { en: Calendar }
     - note: یادداشت
       file: note.md
     - part: خاک و آب
+      titles: { nl: Grond en water }
       chapters:
-          - soil.md
+          - file: soil.md
+            titles: { en: Leaf mould }
           - planned: آبیاری
           - planned: true
           - untitled.md
@@ -30,35 +29,31 @@ const CHAPTERS = {
     'start.md': '# پیش از کاشت\n',
     'untitled.md': '## فقط بخش\n',
 };
-const DOCUMENTS = [
-    ['countries/finland', DocumentKind.Country],
-    ['countries/japan', DocumentKind.Country],
-    ['rc/p16-rc02', DocumentKind.Rc],
-] as const;
-const INDEX = researchIndexOf(
-    DOCUMENTS.map(([id, kind]) => ({
-        id,
-        kind,
-        parts: [],
-        title: id,
-        words: 1,
-    })),
-);
+const COUNTS = { countries: 2, documents: 3 };
 const PLAN = {
-    countries: 2,
-    documents: 3,
+    ...COUNTS,
     looseChapters: [
         { isWritten: true, partsBefore: 0, title: 'پیش از کاشت' },
-        { isWritten: false, partsBefore: 0, title: 'تقویم باغبان' },
+        {
+            isWritten: false,
+            partsBefore: 0,
+            title: 'تقویم باغبان',
+            titles: { en: 'Calendar' },
+        },
         { isWritten: false, partsBefore: 1, title: 'پس از برداشت' },
     ],
     parts: [
         {
             chapters: [
-                { isWritten: true, title: 'خاک برگ' },
+                {
+                    isWritten: true,
+                    title: 'خاک برگ',
+                    titles: { en: 'Leaf mould' },
+                },
                 { isWritten: false, title: 'آبیاری' },
             ],
             title: 'خاک و آب',
+            titles: { nl: 'Grond en water' },
         },
     ],
 };
@@ -71,25 +66,25 @@ async function load() {
         import('~/server/front/readFrontPlan'),
     ]);
     return {
-        index: vi
-            .spyOn(ResearchLibrary.prototype, 'index')
-            .mockResolvedValue(INDEX),
+        counts: vi
+            .spyOn(ResearchLibrary.prototype, 'counts')
+            .mockResolvedValue(COUNTS),
         manuscript: vi
-            .spyOn(ContentStore.prototype, 'manuscript')
+            .spyOn(ContentStore.prototype, 'titles')
             .mockResolvedValue(manuscriptOf(MANIFEST, CHAPTERS)),
         readFrontPlan: front.readFrontPlan,
     };
 }
 
 describe('readFrontPlan', () => {
-    let index: Awaited<ReturnType<typeof load>>['index'];
+    let counts: Awaited<ReturnType<typeof load>>['counts'];
     let manuscript: Awaited<ReturnType<typeof load>>['manuscript'];
     let readFrontPlan: typeof ReadFrontPlan;
 
     beforeEach(async () => {
         vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
         vi.spyOn(console, 'error').mockReturnValue();
-        ({ index, manuscript, readFrontPlan } = await load());
+        ({ counts, manuscript, readFrontPlan } = await load());
     });
 
     afterEach(() => {
@@ -111,18 +106,14 @@ describe('readFrontPlan', () => {
     });
 
     it('counts no research before the first research import', async () => {
-        index.mockResolvedValue(null);
+        const none = { countries: 0, documents: 0 };
+        counts.mockResolvedValue(none);
 
-        await expect(readFrontPlan()).resolves.toEqual({
-            ...PLAN,
-            countries: 0,
-            documents: 0,
-        });
+        await expect(readFrontPlan()).resolves.toEqual({ ...PLAN, ...none });
     });
 
     it('has no plan before the first import', async () => {
         manuscript.mockResolvedValue(manuscriptOf(null));
-        index.mockResolvedValue(null);
 
         await expect(readFrontPlan()).resolves.toBeNull();
     });
@@ -136,22 +127,54 @@ describe('readFrontPlan', () => {
         vi.setSystemTime(NOW + MINUTE);
         manuscript.mockResolvedValue(manuscriptOf(null));
 
-        await expect(readFrontPlan()).resolves.toBeNull();
+        await expect(
+            Promise.all([readFrontPlan(), readFrontPlan()]),
+        ).resolves.toEqual([PLAN, PLAN]);
+        await vi.waitFor(async () => {
+            await expect(readFrontPlan()).resolves.toBeNull();
+        });
         expect(manuscript).toHaveBeenCalledTimes(2);
     });
+
+    it.each([
+        ['a plan', manuscriptOf(MANIFEST, CHAPTERS), PLAN],
+        ['no book', manuscriptOf(null), null],
+    ])(
+        'gives an old answer of %s at once, however slow the database is',
+        async (_, stored, plan) => {
+            manuscript.mockResolvedValueOnce(stored);
+            await readFrontPlan();
+            vi.setSystemTime(NOW + MINUTE);
+            manuscript.mockReturnValue(new Promise(() => null));
+            const started = performance.now();
+
+            await expect(readFrontPlan()).resolves.toEqual(plan);
+
+            expect(performance.now() - started).toBeLessThan(PATIENCE_MS / 2);
+            expect(manuscript).toHaveBeenCalledTimes(2);
+        },
+    );
 
     it('keeps the last plan when the database or book.yml fails, and tries again', async () => {
         await readFrontPlan();
         vi.setSystemTime(NOW + MINUTE);
         manuscript.mockRejectedValueOnce(new Error('connection refused'));
         await expect(readFrontPlan()).resolves.toEqual(PLAN);
+        await vi.waitFor(() => {
+            expect(console.error).toHaveBeenCalledOnce();
+        });
         manuscript.mockResolvedValueOnce(manuscriptOf('title: [\n'));
         await expect(readFrontPlan()).resolves.toEqual(PLAN);
-        expect(console.error).toHaveBeenCalledTimes(2);
+        await vi.waitFor(() => {
+            expect(console.error).toHaveBeenCalledTimes(2);
+        });
 
-        manuscript.mockResolvedValueOnce(manuscriptOf(null));
+        manuscript.mockResolvedValue(manuscriptOf(null));
 
-        await expect(readFrontPlan()).resolves.toBeNull();
+        await expect(readFrontPlan()).resolves.toEqual(PLAN);
+        await vi.waitFor(async () => {
+            await expect(readFrontPlan()).resolves.toBeNull();
+        });
     });
 
     it('opens the front page without a plan when the database never answered', async () => {

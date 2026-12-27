@@ -1,5 +1,3 @@
-import type { Translator } from '~/lib/i18n/Translator';
-
 import {
     bookGroups,
     type BookNode,
@@ -10,6 +8,8 @@ import {
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { entryName } from '~/lib/book/labels';
 import { EntryKind } from '~/lib/book/snapshot';
+import type { Translations } from '~/lib/book/translations';
+import type { Translator } from '~/lib/i18n/Translator';
 
 export enum PickerItemKind {
     File = 'file',
@@ -29,8 +29,10 @@ export type PickerItem =
           readonly isNote: boolean;
           readonly kind: PickerItemKind.File;
           readonly label: string;
+          readonly labels?: Translations | undefined;
           readonly number: null | number;
           readonly title: string;
+          readonly titles?: Translations | undefined;
       }
     | {
           readonly file: string;
@@ -40,8 +42,10 @@ export type PickerItem =
     | {
           readonly kind: PickerItemKind.Planned;
           readonly label: string;
+          readonly labels?: Translations | undefined;
           readonly ref: BookScope;
           readonly title: string;
+          readonly titles?: Translations | undefined;
       };
 
 export interface PickerSection {
@@ -62,22 +66,22 @@ export function pickerSections(
     const sections: PickerSection[] = bookGroups(structure).map((group) => ({
         items: group.leaves.map((leaf): PickerItem => {
             const entry = leafEntry(leaf);
+            const { label, labels, title, titles } = entry;
+            const names = { label, labels, title, titles };
             if (entry.file === undefined || entry.planned) {
                 return {
+                    ...names,
                     kind: PickerItemKind.Planned,
-                    label: entry.label,
                     ref: leafScope(leaf),
-                    title: entry.title,
                 };
             }
             const isNote = leaf.kind === EntryKind.Note;
             return {
+                ...names,
                 file: entry.file,
                 isNote,
                 kind: PickerItemKind.File,
-                label: entry.label,
                 number: isNote ? null : entry.number,
-                title: entry.title,
             };
         }),
         key: group.key,

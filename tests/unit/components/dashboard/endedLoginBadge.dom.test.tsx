@@ -1,14 +1,19 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import { WithSnapshot } from '~tests/unit/components/seededSnapshot';
 
 import { BuildStatusBadge } from '~/components/dashboard/BuildStatusBadge';
 import { ConnectionBar } from '~/components/dashboard/ConnectionBar';
 import { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { click, mount, type Mounted, settle, textOf } from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { WithSnapshot } from '../seededSnapshot';
 
 const address = vi.hoisted(() => ({ pathname: '/dashboard' }));
 
@@ -46,8 +51,9 @@ describe('the header after the login ended or the connection was lost', () => {
     ): Promise<Mounted> {
         const left = [...answers];
         const created = new SnapshotClient({
+            buildingIntervalMs: 3_600_000,
             fetch: () => Promise.resolve(left.shift() ?? Response.error()),
-            intervalMs: 3_600_000,
+            idleIntervalMs: 3_600_000,
             url: '/api/book/snapshot',
             visibility: {
                 isHidden: () => false,

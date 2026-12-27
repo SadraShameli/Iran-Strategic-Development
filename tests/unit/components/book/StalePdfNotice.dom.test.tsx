@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import { StalePdfNotice } from '~/components/book/StalePdfNotice';
 import { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
@@ -9,8 +10,6 @@ import {
     ViewerStatus,
 } from '~/components/book/viewer/types';
 import { FailureKind } from '~/lib/request/requestFailure';
-
-import { click, mount, type Mounted, textOf } from '../dom';
 
 const DOCUMENT: OpenedDocument = { pageAspect: 1.5, pageCount: 3, scale: 1 };
 

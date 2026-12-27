@@ -11,6 +11,8 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
         lastPage: 'Tot en met pagina',
         pageRange: 'Pagina’s kiezen…',
         pdf: 'PDF downloaden',
+        preparing: 'De PDF wordt voorbereid. Het downloaden begint vanzelf.',
+        preparingPrint: 'Het boek wordt klaargemaakt om af te drukken.',
         print: 'Afdrukken…',
         printFrame: 'Het boek afdrukken',
         rangeDescription:
@@ -110,6 +112,7 @@ export const dutchBookMessages: Translated<typeof bookMessages> = {
             'Herstel de fouten die op de overzichtspagina staan. Daarna verschijnt de eerste PDF hier.',
         notUpdated:
             'De PDF kon niet worden bijgewerkt. U ziet nog de eerdere pagina’s.',
+        pages: 'Pagina’s van het boek',
         retry: 'Opnieuw proberen',
     },
     zoom: {

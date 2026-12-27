@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted } from '~tests/unit/components/dom';
 
 import { LoadState } from '~/hooks/useLoaded';
 import {
@@ -7,8 +8,6 @@ import {
     useResearchSearch,
 } from '~/hooks/useResearchSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
-
-import { mount, type Mounted } from '../dom';
 
 const SETTLE_MS = 250;
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { bookStructure } from '~/lib/book/editing/bookStructure';
 import { PlacementPosition } from '~/lib/book/editing/structureEdits';
@@ -7,8 +8,6 @@ import {
     MoveDirection,
 } from '~/lib/book/editing/structurePlacement';
 import { EntryKind } from '~/lib/book/snapshot';
-
-import { sampleSnapshot } from '../../../components/fixtures';
 
 const structure = bookStructure(sampleSnapshot());
 const chapter = (number: number) => ({ kind: EntryKind.Chapter, number });

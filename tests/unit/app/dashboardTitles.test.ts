@@ -1,20 +1,10 @@
 import type { Metadata } from 'next';
-
-import {
-    afterAll,
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    it,
-    vi,
-} from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { isolated } from '~/lib/i18n/bidi';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
-
-import { sampleSnapshot } from '../components/fixtures';
 
 type Query = Record<string, string | string[] | undefined>;
 
@@ -37,18 +27,13 @@ vi.mock('~/app/api/research/library', () => ({
     researchLibrary: { title: readResearchTitle },
 }));
 
-vi.resetModules();
-const { getSession, SIGNED_IN } = await import('../../stubs/betterAuth');
+const { getSession, SIGNED_IN } = await import('~tests/stubs/betterAuth');
 const PAGES = {
-    book: await import('~/app/[locale]/(dashboard)/book/page'),
-    edit: await import('~/app/[locale]/(dashboard)/edit/page'),
-    research: await import('~/app/[locale]/(dashboard)/research/page'),
-    search: await import('~/app/[locale]/(dashboard)/search/page'),
+    book: await import('~/app/[locale]/(dashboard)/book/(view)/page'),
+    edit: await import('~/app/[locale]/(dashboard)/edit/(view)/page'),
+    research: await import('~/app/[locale]/(dashboard)/research/(view)/page'),
+    search: await import('~/app/[locale]/(dashboard)/search/(view)/page'),
 };
-
-afterAll(() => {
-    vi.resetModules();
-});
 
 async function titleOf(page: keyof typeof PAGES, query: Query) {
     const { title }: Metadata = await PAGES[page].generateMetadata({
@@ -87,12 +72,22 @@ describe('the title in the browser tab', () => {
     );
 
     it.each([
-        ['book', { page: '45' }, 'فصل هفتم: برداشت محصول', 'Book'],
-        ['book', { chapter: '6' }, 'فصل ششم: پشت‌بام سبز شهر', 'Book'],
+        [
+            'book',
+            { page: '45' },
+            `${isolated('Chapter 7')}: ${isolated('برداشت محصول')}`,
+            'Book',
+        ],
+        [
+            'book',
+            { chapter: '6' },
+            `${isolated('Chapter 6')}: ${isolated('پشت‌بام سبز شهر')}`,
+            'Book',
+        ],
         [
             'edit',
             { file: 'content/book/part-2/vision.md' },
-            'فصل ششم: پشت‌بام سبز شهر',
+            `${isolated('Chapter 6')}: ${isolated('پشت‌بام سبز شهر')}`,
             'Editor',
         ],
         [

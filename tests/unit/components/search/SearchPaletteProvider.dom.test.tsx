@@ -1,4 +1,19 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    focus,
+    mount,
+    type Mounted,
+    press,
+    settle,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import {
@@ -9,23 +24,11 @@ import { SearcherProvider } from '~/components/search/SearcherProvider';
 import {
     SearchButton,
     SearchField,
+    searchPalette,
     SearchPaletteProvider,
 } from '~/components/search/SearchPalette';
 import { SidebarProvider } from '~/components/ui/sidebar';
 import { Locale } from '~/lib/i18n/Locale';
-
-import {
-    click,
-    focus,
-    mount,
-    type Mounted,
-    press,
-    settle,
-    textOf,
-    type,
-} from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 const push = vi.hoisted(() => vi.fn());
 const address = vi.hoisted(() => ({ pathname: '/dashboard' }));
@@ -34,6 +37,12 @@ vi.mock('next/navigation', () => ({
     usePathname: () => address.pathname,
     useRouter: () => ({ push }),
 }));
+
+function buttonsNamed(page: Element, name: string): HTMLButtonElement[] {
+    return [...page.querySelectorAll('button')].filter((button) =>
+        (button.getAttribute('aria-label') ?? textOf(button)).startsWith(name),
+    );
+}
 
 function dialog(): Element | null {
     return document.body.querySelector('[role="dialog"]');
@@ -50,6 +59,8 @@ function OpenBook({ viewer }: Readonly<{ viewer: PdfViewerController }>) {
 
 describe('SearchPaletteProvider', () => {
     let view: Mounted | undefined;
+
+    beforeAll(() => searchPalette.load());
 
     afterEach(() => {
         view?.unmount();
@@ -91,11 +102,7 @@ describe('SearchPaletteProvider', () => {
         'opens one palette from the field and from the button in %s',
         async (locale, label, placeholder) => {
             const page = await render(locale);
-            const triggers = [
-                ...page.querySelectorAll(
-                    `button[aria-label="${CSS.escape(label)}"]`,
-                ),
-            ];
+            const triggers = buttonsNamed(page, label);
             expect(triggers).toHaveLength(2);
             expect(textOf(triggers[0])).toContain(placeholder);
             expect(dialog()).toBeNull();
@@ -118,9 +125,7 @@ describe('SearchPaletteProvider', () => {
         const page = await render();
 
         expect(page.querySelector('button.compact')).toBeNull();
-        expect(
-            page.querySelector('button[aria-label="Search the book"]'),
-        ).toBeNull();
+        expect(buttonsNamed(page, 'Search the book')).toHaveLength(0);
         press(document.body, 'k', { metaKey: true });
         expect(dialog()).not.toBeNull();
     });

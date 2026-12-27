@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import { ResearchGroups } from '~/components/research/ResearchMarkdown';
 import { layoutResearchDocument } from '~/lib/book/research/researchLayout';
 import { lineAnchor } from '~/lib/book/research/researchLocation';
 import { MatchMode, PersianPattern } from '~/lib/book/search/PersianPattern';
-
-import { mount, type Mounted, textOf } from '../dom';
 
 const BODY = [
     '## سنت باغچه‌ای',
@@ -256,7 +255,6 @@ describe('ResearchGroups', () => {
         view?.unmount();
         view = undefined;
         width.mockReturnValue(900);
-        vi.stubGlobal('ResizeObserver', undefined);
         render();
 
         expect(document.querySelector('[role="region"]')).toBeNull();

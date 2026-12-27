@@ -1,7 +1,6 @@
 import { runCommand } from 'citty';
 import path from 'node:path';
 import {
-    afterAll,
     afterEach,
     beforeEach,
     describe,
@@ -36,10 +35,6 @@ const RESULT: ContentImportResult = {
 
 const closeDatabase = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 
-vi.hoisted(() => {
-    vi.resetModules();
-});
-
 vi.mock('~/server/db', async (importOriginal) => {
     const original = await importOriginal<typeof database>();
     return { ...original, closeDatabase };
@@ -52,6 +47,7 @@ const outputs = [process.stdout, process.stderr].map((stream) =>
 const printed: string[] = [];
 
 beforeEach(() => {
+    process.exitCode = 0;
     printed.length = 0;
     run.mockReset().mockResolvedValue(RESULT);
     closeDatabase.mockClear();
@@ -64,14 +60,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    process.exitCode = 0;
     for (const output of outputs) output.mockReset();
-    process.exitCode = undefined;
-});
-
-afterAll(() => {
-    vi.doUnmock('~/server/db');
-    vi.resetModules();
-    vi.restoreAllMocks();
 });
 
 describe('content import', () => {
@@ -90,7 +80,7 @@ describe('content import', () => {
         expect(text).toContain('+ rc/p01-rc01');
         expect(text).toContain('Imported into the database in ');
         expect(closeDatabase).toHaveBeenCalledOnce();
-        expect(process.exitCode).toBeUndefined();
+        expect(process.exitCode).toBe(0);
     });
 
     it('overwrites only with --yes and writes nothing with --dry-run', async () => {

@@ -1,13 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import { OutlineNav } from '~/components/dashboard/OutlineNav';
-import { EditingProvider } from '~/components/editor/EditingProvider';
-import { FilePicker } from '~/components/editor/FilePicker';
-import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
-import { NoBookYet } from '~/components/snapshot/NoBookYet';
-import { manifestChanged } from '~/lib/book/editing/editRefusals';
-
-import { goTo, push } from '../../../stubs/addressBar';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { goTo, push } from '~tests/stubs/addressBar';
 import {
     click,
     mount,
@@ -16,12 +8,23 @@ import {
     settle,
     textOf,
     type,
-} from '../dom';
-import { fakeBookServer } from '../editor/fakeBookServer';
-import { newInstallation } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
+} from '~tests/unit/components/dom';
+import { fakeBookServer } from '~tests/unit/components/editor/fakeBookServer';
+import { newInstallation } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+import { OutlineNav } from '~/components/dashboard/OutlineNav';
+import { EditingProvider } from '~/components/editor/EditingProvider';
+import { FilePicker } from '~/components/editor/FilePicker';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
+import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
+import { NoBookYet } from '~/components/snapshot/NoBookYet';
+import { manifestChanged } from '~/lib/book/editing/editRefusals';
+
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 const FILE = 'content/book/chapters/soil.md';
 
@@ -31,6 +34,8 @@ async function submit(): Promise<void> {
 }
 
 describe('a site without a book', () => {
+    beforeAll(() => structureDialog.load());
+
     let view: Mounted | undefined;
 
     afterEach(() => {
@@ -56,7 +61,8 @@ describe('a site without a book', () => {
         click(view.container.querySelector('button'));
         await settle();
         await submit();
-        const [title, chapter] = document.querySelectorAll('input');
+        const [title, chapter] =
+            document.querySelectorAll<HTMLInputElement>('input[lang="fa"]');
         expect(title?.getAttribute('aria-invalid')).toBe('true');
         expect(chapter?.getAttribute('aria-invalid')).toBe('true');
         expect(document.activeElement).toBe(title);
@@ -107,7 +113,8 @@ describe('a site without a book', () => {
             );
             click(view.container.querySelector('button'));
             await settle();
-            const [title, chapter] = document.querySelectorAll('input');
+            const [title, chapter] =
+                document.querySelectorAll<HTMLInputElement>('input[lang="fa"]');
             type(title ?? null, 'باغ');
             type(chapter ?? null, 'خاک');
 

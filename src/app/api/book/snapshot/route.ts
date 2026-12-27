@@ -1,13 +1,15 @@
 import { failure } from '~/app/api/book/_editing/requests';
-import { bookStore, errorResponse, isEtagMatch } from '~/app/api/book/http';
+import {
+    bookStore,
+    errorResponse,
+    isEtagMatch,
+    KEPT_BUT_RECHECKED,
+} from '~/app/api/book/http';
 import { memberOnly } from '~/app/api/memberOnly';
+import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
 import { buildWhenOutdated, isBookBuilding } from '~/server/book/bookBuilds';
 import { ContentStore } from '~/server/book/ContentStore';
-
-export const dynamic = 'force-dynamic';
-
-const NO_STORE = 'no-store';
 
 export const GET = memberOnly(handleGet);
 export const HEAD = memberOnly(handleHead);
@@ -22,15 +24,17 @@ function handleHead(request: Request): Promise<Response> {
 
 async function respond(request: Request, hasBody: boolean): Promise<Response> {
     buildWhenOutdated();
+    const wasBuilding = isBookBuilding();
     try {
         const [response, storedOrder] = await Promise.all([
             snapshotResponse(request, hasBody),
-            new ContentStore().manifestSha(),
+            new ContentStore().shaOf(MANIFEST_FILE),
         ]);
-        response.headers.set(BUILDING_HEADER, String(isBookBuilding()));
-        if (storedOrder !== null) {
-            response.headers.set(ORDER_HEADER, storedOrder);
-        }
+        response.headers.set(
+            BUILDING_HEADER,
+            String(wasBuilding || isBookBuilding()),
+        );
+        response.headers.set(ORDER_HEADER, storedOrder ?? '');
         return response;
     } catch (error) {
         return failure(error);
@@ -47,13 +51,17 @@ async function snapshotResponse(
         return errorResponse(
             404,
             'The book is being built for the first time; try again in a moment.',
-            {
-                cacheControl: NO_STORE,
-                hasBody,
-            },
+            { hasBody },
         );
     }
-    const headers = { 'Cache-Control': NO_STORE, ETag: raw.etag };
+    if (!store.isReadable(raw)) {
+        return errorResponse(
+            503,
+            'The stored book cannot be read; it is replaced by the next build.',
+            { hasBody },
+        );
+    }
+    const headers = { 'Cache-Control': KEPT_BUT_RECHECKED, ETag: raw.etag };
     if (isEtagMatch(request, raw.etag)) {
         return new Response(null, { headers, status: 304 });
     }

@@ -1,6 +1,5 @@
-import type { BookScope } from '~/lib/book/editing/bookStructure';
-
 import { bookHref } from '~/components/book/bookLocation';
+import type { BookScope } from '~/lib/book/editing/bookStructure';
 import { parseWholeNumber } from '~/lib/book/editing/wholeNumber';
 import { type SearchHit, SearchOrder } from '~/lib/book/search/BookSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';

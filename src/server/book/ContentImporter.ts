@@ -10,7 +10,7 @@ import {
     MANIFEST_FILE,
 } from '~/lib/book/editing/contentPath';
 import { parseResearchIndex } from '~/lib/book/research/researchIndex';
-import { type ResearchRecord } from '~/lib/book/research/researchRecord';
+import type { ResearchRecord } from '~/lib/book/research/researchRecord';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import { mapWithConcurrency } from '~/lib/mapWithConcurrency';
 import { sha256Of } from '~/server/book/atomicFiles';

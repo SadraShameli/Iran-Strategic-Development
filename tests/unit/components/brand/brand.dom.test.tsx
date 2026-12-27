@@ -1,12 +1,11 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import { LogoOnSight } from '~/components/brand/LogoOnSight';
 import { Wordmark } from '~/components/brand/Wordmark';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
-
-import { mount, type Mounted, textOf } from '../dom';
 
 class FakeObserver {
     static last: FakeObserver | undefined;

@@ -1,6 +1,5 @@
 import type { Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-
 import { useTranslations } from 'next-intl';
 import {
     useCallback,
@@ -25,14 +24,18 @@ import {
 } from '~/components/editor/EditorSession';
 import { toast } from '~/components/ui/toast';
 import { useDebouncedValue } from '~/hooks/useDebouncedValue';
+import { useIsForOther } from '~/hooks/useIsForOther';
+import { useSnapshotClient } from '~/hooks/useSnapshot';
 
 export interface EditorSessionHandle {
     readonly changed: (doc: Text) => void;
     readonly conflict: Conflict | null;
     readonly discardDraft: () => void;
     readonly initialText: null | string;
+    readonly isForOther: boolean;
     readonly keepMine: () => void;
     readonly leaveBehind: () => void;
+    readonly leaveDraft: () => void;
     readonly openAgain: () => Promise<void>;
     readonly putConflictAside: () => void;
     readonly reloadAfterRestore: () => Promise<void>;
@@ -50,7 +53,9 @@ export function useEditorSession(
     file: string,
     view: EditorView | null,
 ): EditorSessionHandle {
-    const { api, drafts, openText } = useEditing();
+    const { api, drafts, memberId, publishOpenText } = useEditing();
+    const snapshots = useSnapshotClient();
+    const isForOther = useIsForOther(memberId);
     const t = useTranslations('editor');
     const session = useMemo(
         () => new EditorSession(file, api, drafts),
@@ -104,8 +109,8 @@ export function useEditorSession(
     }, [session]);
 
     useEffect(() => {
-        if (view) setEditable(view, !state.isLocked);
-    }, [state.isLocked, view]);
+        if (view) setEditable(view, !state.isLocked && !isForOther);
+    }, [isForOther, state.isLocked, view]);
 
     useEffect(() => {
         if (!isReady || checkedText === null) return;
@@ -125,7 +130,7 @@ export function useEditorSession(
             refreshText(view, next);
             setText(next);
         };
-        openText.current = { file, refresh: poll };
+        publishOpenText({ file, refresh: poll });
         const timer = setInterval(() => {
             void poll();
         }, SERVER_POLL_MS);
@@ -134,11 +139,11 @@ export function useEditorSession(
         };
         globalThis.addEventListener('focus', onFocus);
         return () => {
-            openText.current = null;
+            publishOpenText(null);
             clearInterval(timer);
             globalThis.removeEventListener('focus', onFocus);
         };
-    }, [file, isReady, openText, session, view]);
+    }, [file, isReady, publishOpenText, session, view]);
 
     const replaceWith = (next: null | string) => {
         if (next === null) return;
@@ -154,17 +159,28 @@ export function useEditorSession(
         show(await session.open());
     };
 
+    const showUpdate = useCallback(
+        async (attempt: Promise<SaveAttempt>) => {
+            const outcome = await attempt;
+            if (outcome === SaveAttempt.Saved) void snapshots.reload();
+            return outcome;
+        },
+        [snapshots],
+    );
+
     const save = useCallback(() => {
         if (!view) return;
         setPutAside(null);
         const attempt = async () => {
-            const outcome = await session.save(view.state.doc.toString());
+            const outcome = await showUpdate(
+                session.save(view.state.doc.toString()),
+            );
             if (outcome === SaveAttempt.Locked) {
                 toast.info(t('draft.chooseFirst'));
             }
         };
         void attempt();
-    }, [session, t, view]);
+    }, [session, showUpdate, t, view]);
 
     const changed = useCallback(
         (doc: Text) => {
@@ -182,18 +198,25 @@ export function useEditorSession(
             session.discardDraft();
         },
         initialText,
+        isForOther,
         keepMine: () => {
-            if (view) void session.keepMine(view.state.doc.toString());
+            if (view) {
+                void showUpdate(session.keepMine(view.state.doc.toString()));
+            }
         },
         leaveBehind: () => {
             if (state.isKept) session.rememberDraft();
             else session.abandonDraft();
+        },
+        leaveDraft: () => {
+            session.leaveDraft();
         },
         openAgain,
         putConflictAside: () => {
             setPutAside(state.conflict);
         },
         reloadAfterRestore: async () => {
+            void snapshots.reload();
             setPutAside(session.getState().conflict);
             if (session.getState().status === SessionStatus.Missing) {
                 await openAgain();

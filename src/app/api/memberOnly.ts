@@ -1,10 +1,12 @@
 import 'server-only';
 
+import { MEMBER_HEADER } from '~/lib/book/snapshot';
 import {
     Access,
     type AdmittedEntry,
     authorOf,
     entryFor,
+    isPageOf,
 } from '~/server/access/member';
 
 const UNAUTHORIZED = 401;
@@ -25,7 +27,12 @@ export function memberOnlyAs(
     handler: Handler<[author: string]>,
 ): (request: Request) => Promise<Response> {
     return (request) =>
-        admitted(request, (entry) => handler(request, authorOf(entry)));
+        admitted(request, (entry) =>
+            entry.access === Access.Local ||
+            isPageOf(entry.member.id, request.headers)
+                ? handler(request, authorOf(entry))
+                : refused('This page belongs to another login.'),
+        );
 }
 
 async function admitted(
@@ -33,13 +40,19 @@ async function admitted(
     answer: (entry: AdmittedEntry) => Promise<Response> | Response,
 ): Promise<Response> {
     const entry = await entryFor(request.headers);
-    return entry.access === Access.Refused
-        ? Response.json(
-              { error: 'Sign in to read the book.' },
-              {
-                  headers: { 'Cache-Control': 'no-store' },
-                  status: UNAUTHORIZED,
-              },
-          )
-        : answer(entry);
+    if (entry.access === Access.Refused) {
+        return refused('Sign in to read the book.');
+    }
+    const response = await answer(entry);
+    if (entry.access === Access.Member) {
+        response.headers.set(MEMBER_HEADER, entry.member.id);
+    }
+    return response;
+}
+
+function refused(error: string): Response {
+    return Response.json(
+        { error },
+        { headers: { 'Cache-Control': 'no-store' }, status: UNAUTHORIZED },
+    );
 }

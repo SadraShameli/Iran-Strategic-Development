@@ -19,6 +19,18 @@ export const dutchAccessMessages: Translated<typeof accessMessages> = {
         workspace: 'Werkomgeving',
     },
     newTab: 'opent in een nieuw tabblad',
+    otherMember: {
+        description:
+            'Een ander lid is in deze browser ingelogd, dus deze pagina wordt niet getoond en er kan nu niets van worden opgeslagen. Het lid dat de pagina opende, kan in een ander tabblad opnieuw inloggen en daarna hier verdergaan. Laad de pagina opnieuw om die voor uzelf te openen.',
+        title: 'Deze pagina is voor een ander lid geopend',
+        typed: {
+            description:
+                'Op deze pagina is iets getypt dat niet is opgeslagen, ook niet als concept. Als u de pagina opnieuw laadt, gaat het verloren.',
+            keep: 'Terug',
+            submit: 'Weggooien',
+            title: 'Weggooien wat er is getypt?',
+        },
+    },
     password: 'Wachtwoord',
     passwordMissing: 'Vul uw wachtwoord in.',
     showPassword: 'Wachtwoord tonen',

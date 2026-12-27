@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getSession } from '~tests/stubs/betterAuth';
 
 import { GET as getDocument } from '~/app/api/research/document/route';
 import { GET as getIndex } from '~/app/api/research/index/route';
@@ -6,8 +7,6 @@ import { researchLibrary } from '~/app/api/research/library';
 import { GET as getSearch } from '~/app/api/research/search/route';
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
-
-import { getSession } from '../../../../stubs/betterAuth';
 
 const BASE = 'https://book.example.org/api/research';
 const DOCUMENT = {
@@ -36,8 +35,8 @@ function document(query: string, init?: RequestInit): Promise<Response> {
     return getDocument(new Request(`${BASE}/document${query}`, init));
 }
 
-function index(): Promise<Response> {
-    return getIndex(new Request(`${BASE}/index`));
+function index(init?: RequestInit): Promise<Response> {
+    return getIndex(new Request(`${BASE}/index`, init));
 }
 
 function search(query: string, init?: RequestInit): Promise<Response> {
@@ -62,7 +61,7 @@ afterEach(() => {
 });
 
 describe('research API routes', () => {
-    it('answer a member, uncached', async () => {
+    it('answer a member, and ask again before a kept answer is used', async () => {
         const responses = await Promise.all([
             index(),
             document('?id=countries/finland'),
@@ -74,11 +73,28 @@ describe('research API routes', () => {
                 code,
                 headers.get('cache-control'),
             ]),
-        ).toEqual(Array.from({ length: 3 }, () => [200, 'no-store']));
+        ).toEqual(Array.from({ length: 3 }, () => [200, 'private, no-cache']));
         const bodies: unknown[] = await Promise.all(
             responses.map((response) => response.json()),
         );
         expect(bodies).toEqual([INDEX, DOCUMENT, RESULT]);
+    });
+
+    it('send nothing twice, until the answer changes', async () => {
+        const first = await index();
+        const etag = first.headers.get('etag') ?? '';
+        const again = () => index({ headers: { 'If-None-Match': etag } });
+
+        const same = await again();
+        expect([same.status, await same.text()]).toEqual([304, '']);
+        expect(same.headers.get('etag')).toBe(etag);
+
+        library.index.mockResolvedValue({
+            kinds: [
+                { documents: [], kind: DocumentKind.Country, label: 'Country' },
+            ],
+        });
+        await expect(status(again())).resolves.toBe(200);
     });
 
     it('answer 404 until the archive is imported', async () => {

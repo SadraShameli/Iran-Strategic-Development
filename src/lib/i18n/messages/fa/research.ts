@@ -1,7 +1,6 @@
+import { isolated, leftToRight } from '~/lib/i18n/bidi';
 import type { researchMessages } from '~/lib/i18n/messages/en/research';
 import type { Translated } from '~/lib/i18n/messages/Translated';
-
-import { isolated, leftToRight } from '~/lib/i18n/bidi';
 
 export const persianResearchMessages: Translated<typeof researchMessages> = {
     archive: {

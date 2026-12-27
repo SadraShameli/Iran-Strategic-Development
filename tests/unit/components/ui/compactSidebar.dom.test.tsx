@@ -1,12 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    settle,
+} from '~tests/unit/components/dom';
 
 import {
     Sidebar,
     SidebarProvider,
     SidebarTrigger,
 } from '~/components/ui/sidebar';
-
-import { click, mount, type Mounted, press, settle } from '../dom';
 
 function render(width: number, height: number): Mounted {
     vi.stubGlobal('matchMedia', (query: string) => ({

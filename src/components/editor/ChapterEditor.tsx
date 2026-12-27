@@ -1,9 +1,8 @@
 'use client';
 
+import { redo, redoDepth, undo } from '@codemirror/commands';
+import type { Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-
-import { redo, undo } from '@codemirror/commands';
-import { type Text } from '@codemirror/state';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import {
@@ -50,8 +49,9 @@ import {
     ResizablePanelGroup,
     useSavedLayout,
 } from '~/components/ui/resizable';
+import { useUnsavedWork } from '~/hooks/unsavedWork';
 import { useDebouncedValue } from '~/hooks/useDebouncedValue';
-import { useElementWidth } from '~/hooks/useElementWidth';
+import { useElementWidthInRem } from '~/hooks/useElementWidth';
 import { useLeaveGuard } from '~/hooks/useLeaveGuard';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { arabicLetterEdits } from '~/lib/book/editing/arabicLetters';
@@ -66,7 +66,7 @@ export interface ChapterEditorProps {
 }
 
 const COUNT_DELAY_MS = 600;
-const WIDTH_FOR_BOTH = 896;
+const REM_FOR_BOTH = 56;
 const TEXT_PANEL = 'text';
 const PAGE_PANEL = 'page';
 
@@ -77,10 +77,10 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
     const checks = useTranslations('checks');
     const [view, setView] = useState<EditorView | null>(null);
     const session = useEditorSession(file, view);
-    const { changed, initialText, save, state, text } = session;
+    const { changed, initialText, isForOther, save, state, text } = session;
     const [cursorLine, setCursorLine] = useState(line ?? 1);
-    const [measure, width] = useElementWidth();
-    const hasRoomForBoth = width !== null && width >= WIDTH_FOR_BOTH;
+    const [measure, width] = useElementWidthInRem();
+    const hasRoomForBoth = width !== null && width >= REM_FOR_BOTH;
     const [isPdfWanted, setIsPdfWanted] = useState(true);
     const [pane, setPane] = useState(EditorPane.Text);
     const isPdfBeside = hasRoomForBoth && isPdfWanted;
@@ -95,15 +95,22 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
     const { textChanged } = search;
     const lineChoice = useGoToLine(view);
     const settledText = useDebouncedValue(text, COUNT_DELAY_MS) ?? text;
-    const leave = useLeaveGuard(state.isDirty);
+    const leave = useLeaveGuard(state.isDirty && !isForOther);
+    useUnsavedWork(
+        () =>
+            state.isDirty ||
+            state.save === SaveState.Saving ||
+            (view !== null && redoDepth(view.state) > 0),
+        () => state.isKept,
+    );
 
     useEffect(() => {
         if (view) {
             showProblems(view, state.problems, (problem) =>
-                findingText(problem, checks),
+                findingText(problem, checks, snapshot),
             );
         }
-    }, [checks, state.problems, view]);
+    }, [checks, snapshot, state.problems, view]);
 
     useEffect(() => {
         if (view && line !== null) goToLine(view, line);
@@ -171,16 +178,25 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
         () => (settledText === null ? null : countWords(settledText)),
         [settledText],
     );
-    const affordances = editorAffordances(state, settledText ?? '');
+    const affordances = editorAffordances(
+        { ...state, isLocked: state.isLocked || isForOther },
+        settledText ?? '',
+    );
     const page = snapshot ? pageOfLine(snapshot, file, cursorLine) : null;
 
-    const draftAlert = state.draft ? (
+    const offered = isForOther ? null : state.draft;
+    const draftAlert = offered ? (
         <DraftAlert
-            draft={state.draft}
+            draft={offered}
             isFileMissing={state.status === SessionStatus.Missing}
+            isMine={state.isDraftMine}
             isStale={state.isDraftStale}
             onDiscard={() => {
                 session.discardDraft();
+            }}
+            onLeave={() => {
+                session.leaveDraft();
+                focusText();
             }}
             onRestore={() => {
                 session.restoreDraft();
@@ -188,6 +204,15 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
             }}
             others={state.otherDrafts}
         />
+    ) : null;
+
+    const draftForOther = state.isKeptForOther ? (
+        <p
+            className="border-b toolbar-inset py-2 text-sm text-muted-foreground"
+            role="status"
+        >
+            {t('draft.forOther')}
+        </p>
     ) : null;
 
     const historySheet = (
@@ -215,6 +240,7 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
     if (state.status === SessionStatus.Missing) {
         return (
             <>
+                {draftForOther}
                 {draftAlert}
                 <MissingFile
                     onHistory={() => {
@@ -239,7 +265,7 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
     }
 
     return (
-        <div className="flex h-[calc(100svh-var(--header-height))] flex-col overflow-clip md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl">
+        <div className="flex h-[calc(100svh-var(--header-height))] flex-col overflow-clip [--bars-above:0px] md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl">
             <EditorToolbar
                 canSave={affordances.canSave}
                 hasFormatting={!isBookOrder}
@@ -284,6 +310,7 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
                     onGoTo={lineChoice.goTo}
                 />
             ) : null}
+            {draftForOther}
             {draftAlert}
             <EditorNotices state={state} />
             <div className="relative min-h-0 flex-1" ref={measure}>
@@ -351,6 +378,7 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
             </div>
             {areProblemsOpen && state.problems.length > 0 ? (
                 <FindingsList
+                    book={snapshot}
                     canFixLetters={affordances.canFixLetters}
                     id={problemsId}
                     onFixLetters={() => {
@@ -377,7 +405,7 @@ export function ChapterEditor({ file, line }: ChapterEditorProps) {
                 words={isBookOrder ? null : words}
             />
             <ConflictDialog
-                conflict={isHistoryOpen ? null : session.conflict}
+                conflict={isHistoryOpen || isForOther ? null : session.conflict}
                 failure={state.error}
                 isBookOrder={isBookOrder}
                 isBusy={state.save === SaveState.Saving}

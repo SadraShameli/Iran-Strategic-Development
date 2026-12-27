@@ -1,18 +1,9 @@
 import { runCommand } from 'citty';
-import {
-    afterAll,
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    it,
-    vi,
-} from 'vitest';
-
-import type { AccountBook } from '~/server/access/AccountBook';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import group from '~/cli/commands/accounts/group';
 import { readNewPassword } from '~/cli/readNewPassword';
+import type { AccountBook } from '~/server/access/AccountBook';
 
 const PASSWORD = 'a long enough password';
 
@@ -24,10 +15,6 @@ const accounts = {
     list: vi.fn<AccountBook['list']>(() => Promise.resolve([])),
     remove: vi.fn<AccountBook['remove']>(() => Promise.resolve()),
 };
-
-vi.hoisted(() => {
-    vi.resetModules();
-});
 
 vi.mock('~/cli/commands/accounts/withAccounts', () => ({
     withAccounts: (work: (book: typeof accounts) => Promise<unknown>) =>
@@ -41,6 +28,7 @@ vi.mock('~/cli/readNewPassword', () => ({
 const printed: string[] = [];
 
 beforeEach(() => {
+    process.exitCode = 0;
     printed.length = 0;
     for (const stream of [process.stdout, process.stderr]) {
         vi.spyOn(stream, 'write').mockImplementation((chunk) => {
@@ -51,15 +39,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    process.exitCode = 0;
     vi.restoreAllMocks();
     vi.clearAllMocks();
-    process.exitCode = undefined;
-});
-
-afterAll(() => {
-    vi.doUnmock('~/cli/commands/accounts/withAccounts');
-    vi.doUnmock('~/cli/readNewPassword');
-    vi.resetModules();
 });
 
 describe('accounts', () => {

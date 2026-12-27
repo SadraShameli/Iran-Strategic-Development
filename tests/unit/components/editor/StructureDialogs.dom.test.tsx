@@ -1,20 +1,29 @@
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    textOf,
+} from '~tests/unit/components/dom';
+import { MANIFEST_SHA, sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    controlledSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { EntryActions } from '~/components/editor/EntryActions';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
+import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 import { Button } from '~/components/ui/button';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { type BookNode, bookStructure } from '~/lib/book/editing/bookStructure';
 import { identityKeys, identityOf } from '~/lib/book/editing/entryIdentity';
 import { type BookSnapshot, EntryKind } from '~/lib/book/snapshot';
 
-import { click, mount, type Mounted, press, textOf } from '../dom';
-import { MANIFEST_SHA, sampleSnapshot } from '../fixtures';
-import { controlledSnapshotClient, WithSnapshot } from '../seededSnapshot';
 import { fakeBookServer, type SentRequest } from './fakeBookServer';
 
 vi.mock('next/navigation', () => ({
@@ -111,6 +120,8 @@ function withoutVision(snapshot: BookSnapshot): BookSnapshot {
 }
 
 describe('StructureDialogs', () => {
+    beforeAll(() => structureDialog.load());
+
     let view: Mounted | undefined;
     let client: SnapshotClient | undefined;
 

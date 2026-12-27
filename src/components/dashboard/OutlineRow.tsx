@@ -1,9 +1,8 @@
 'use client';
 
-import type { ComponentProps, ReactNode } from 'react';
-
 import { cn } from 'cn';
 import { ChevronRightIcon, EllipsisIcon } from 'lucide-react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import { HERE_MARK } from '~/components/dashboard/hereMark';
 import { Button } from '~/components/ui/button';
@@ -21,11 +20,11 @@ export enum StickyLevel {
 }
 
 const STICKY: Readonly<Record<StickyLevel, string>> = {
-    [StickyLevel.None]: '',
+    [StickyLevel.None]: '[--bars-above:4rem] short:[--bars-above:0px]',
     [StickyLevel.Part]: 'pointer-fine:sticky top-0 z-20 short:static',
     [StickyLevel.Top]: 'sticky top-0 z-20 short:static',
     [StickyLevel.UnderPart]:
-        'sticky top-0 z-10 pointer-fine:top-8 short:static',
+        'sticky top-0 z-10 [--bars-above:2rem] pointer-fine:top-8 short:static short:[--bars-above:0px]',
 };
 
 const END_ROOM = {
@@ -98,7 +97,7 @@ export function OutlineRowButton({
             <SidebarMenuButton
                 aria-current={isHere ? 'location' : undefined}
                 className={cn(
-                    'h-auto min-h-8 py-1 transition-none focus-visible:ring-inset pointer-coarse:[&>span:last-child]:whitespace-normal',
+                    'h-auto min-h-8 py-1 transition-none focus-visible:-outline-offset-3 pointer-coarse:[&>span:last-child]:whitespace-normal',
                     END_ROOM[room],
                     HOVER_ROOM[room],
                     isHere && HERE_MARK,
@@ -147,7 +146,7 @@ export function RowChevron({ isOpen }: Readonly<{ isOpen: boolean }>) {
         <ChevronRightIcon
             className={cn(
                 'size-4 transition-transform',
-                isOpen ? 'rotate-90' : 'rotate-180',
+                isOpen ? 'rotate-90' : 'rtl:rotate-180',
             )}
         />
     );

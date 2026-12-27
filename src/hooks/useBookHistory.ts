@@ -2,9 +2,8 @@
 
 import { type RefCallback, useCallback, useEffect, useRef } from 'react';
 
-import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
-
 import { BookParam, pageHref } from '~/components/book/bookLocation';
+import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import { parseWholeNumber } from '~/lib/book/editing/wholeNumber';
 import { historyState, historyTarget } from '~/lib/history/historyEntry';
 
@@ -19,7 +18,7 @@ export function useBookHistory(
     viewer: BookHistoryViewer | null,
     isReady: boolean,
 ): RefCallback<HTMLElement> {
-    const restored = useRef(false);
+    const restored = useRef<BookHistoryViewer | null>(null);
 
     useEffect(() => {
         if (!viewer) return;
@@ -41,7 +40,9 @@ export function useBookHistory(
 
     useEffect(() => {
         if (!viewer) return;
+        const { pathname } = globalThis.location;
         const onPopState = (event: PopStateEvent) => {
+            if (globalThis.location.pathname !== pathname) return;
             const target = historyTarget(event.state) ?? pageOf();
             if (target) viewer.show(target);
         };
@@ -54,10 +55,12 @@ export function useBookHistory(
     const scrollRef = useCallback<RefCallback<HTMLElement>>(
         (element) => {
             if (!viewer || !element) return;
+            const { pathname } = globalThis.location;
             let timer: ReturnType<typeof setTimeout> | undefined;
             const save = () => {
                 clearTimeout(timer);
                 timer = setTimeout(() => {
+                    if (globalThis.location.pathname !== pathname) return;
                     globalThis.history.replaceState(
                         historyState(viewer.location()),
                         '',
@@ -77,8 +80,8 @@ export function useBookHistory(
     );
 
     useEffect(() => {
-        if (!viewer || !isReady || restored.current) return;
-        restored.current = true;
+        if (!viewer || !isReady || restored.current === viewer) return;
+        restored.current = viewer;
         const target = historyTarget(globalThis.history.state);
         if (target?.page === viewer.location().page) viewer.show(target);
     }, [isReady, viewer]);

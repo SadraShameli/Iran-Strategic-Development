@@ -10,9 +10,8 @@ import {
 import { useTranslations } from 'next-intl';
 import { type KeyboardEvent, useEffect, useRef } from 'react';
 
-import type { TextSearch } from '~/components/editor/useTextSearch';
-
 import { MOST_COUNTED, type TextMatches } from '~/components/editor/textSearch';
+import type { TextSearch } from '~/components/editor/useTextSearch';
 import { typedDirection } from '~/components/search/typedDirection';
 import { Button } from '~/components/ui/button';
 import {

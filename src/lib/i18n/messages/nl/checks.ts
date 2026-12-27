@@ -1,7 +1,6 @@
+import { isolated } from '~/lib/i18n/bidi';
 import type { checksMessages } from '~/lib/i18n/messages/en/checks';
 import type { Translated } from '~/lib/i18n/messages/Translated';
-
-import { isolated } from '~/lib/i18n/bidi';
 
 export const dutchChecksMessages: Translated<typeof checksMessages> = {
     book: {
@@ -86,7 +85,6 @@ export const dutchChecksMessages: Translated<typeof checksMessages> = {
         singleChapterHeading: 'Titel van het hoofdstuk',
     },
     place: {
-        chapter: 'Hoofdstuk {number}',
         chapterTitle: `${isolated('{place}')}: ${isolated('{title}')}`,
         line: '{place}, regel {line}',
         note: `Notitie “${isolated('{title}')}”`,

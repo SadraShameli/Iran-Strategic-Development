@@ -1,7 +1,7 @@
-import {
-    type BookLeaf,
-    type BookNode,
-    type BookPartNode,
+import type {
+    BookLeaf,
+    BookNode,
+    BookPartNode,
 } from '~/lib/book/editing/bookStructure';
 import { EntryKind } from '~/lib/book/snapshot';
 

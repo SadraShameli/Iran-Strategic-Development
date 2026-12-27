@@ -1,18 +1,21 @@
-import { act } from 'react';
+import { act, Activity } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
 
 import { LoginForm } from '~/components/access/LoginForm';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import { CONTACT_PATH } from '~/lib/site/contact';
 
-import { click, mount, type Mounted, textOf, type } from '../dom';
-
 const signIn = vi.hoisted(() => vi.fn());
 
-vi.mock('~/lib/access/authClient', () => ({
-    authClient: { signIn: { email: signIn } },
-}));
+vi.mock('~/lib/access/loginRequests', () => ({ signIn }));
 
 const shown: Mounted[] = [];
 const assign = vi.fn();
@@ -99,7 +102,7 @@ describe('the login form', () => {
         expect(isMarked('email')).toBe(false);
         expect(isMarked('password')).toBe(true);
 
-        signIn.mockResolvedValue({ error: { status: 401 } });
+        signIn.mockResolvedValue({ ok: false, status: 401 });
         type(field('password'), 'wrong');
         await submit();
         expect([isMarked('email'), isMarked('password')]).toEqual([true, true]);
@@ -113,7 +116,7 @@ describe('the login form', () => {
     });
 
     it.each([429, 500])('blames no field for status %i', async (status) => {
-        signIn.mockResolvedValue({ error: { status } });
+        signIn.mockResolvedValue({ ok: false, status });
         type(field('email'), 'reader@example.org');
         type(field('password'), 'right');
         await submit();
@@ -133,7 +136,7 @@ describe('the login form', () => {
         expect(field('password').type).toBe('password');
 
         click(named(t('showPassword')));
-        signIn.mockResolvedValue({ error: { status: 401 } });
+        signIn.mockResolvedValue({ ok: false, status: 401 });
         type(field('email'), 'reader@example.org');
         type(field('password'), 'wrong');
         await submit();
@@ -165,15 +168,39 @@ describe('the login form', () => {
         expect('kept' in field('password').dataset).toBe(false);
     });
 
+    it('forgets the password and the complaint when the reader leaves, not the email', async () => {
+        const login = (mode: 'hidden' | 'visible') => (
+            <Activity mode={mode}>
+                <LoginForm nextPath="/book" />
+            </Activity>
+        );
+        const [form] = shown;
+        form?.rerender(login('visible'));
+        signIn.mockResolvedValue({ ok: false, status: 401 });
+        type(field('email'), 'reader@example.org');
+        type(field('password'), 'wrong');
+        click(named(textIn(Locale.Persian, 'access')('showPassword')));
+        await submit();
+        expect(message()).not.toBeNull();
+
+        form?.rerender(login('hidden'));
+        expect(field('password').value).toBe('');
+        form?.rerender(login('visible'));
+
+        expect(field('email').value).toBe('reader@example.org');
+        expect(field('password').type).toBe('password');
+        expect(message()).toBeNull();
+    });
+
     it('opens the page the reader came for', async () => {
-        signIn.mockResolvedValue({ error: null });
+        signIn.mockResolvedValue({ ok: true, status: 200 });
         field('email').value = ' reader@example.org ';
         field('password').value = ' spaces stay ';
         await submit();
-        expect(signIn).toHaveBeenCalledWith({
-            email: 'reader@example.org',
-            password: ' spaces stay ',
-        });
+        expect(signIn).toHaveBeenCalledWith(
+            'reader@example.org',
+            ' spaces stay ',
+        );
         expect(assign).toHaveBeenCalledWith('/book?page=3');
     });
 
@@ -182,7 +209,7 @@ describe('the login form', () => {
         [429, 'تلاش‌ها بیش از حد بود. ۱۵ دقیقه صبر کنید و دوباره تلاش کنید.'],
         [500, 'ورود انجام نشد. کمی بعد دوباره تلاش کنید.'],
     ])('explains status %i', async (status, text) => {
-        signIn.mockResolvedValue({ error: { status } });
+        signIn.mockResolvedValue({ ok: false, status });
         field('email').value = 'reader@example.org';
         field('password').value = 'wrong';
         await submit();

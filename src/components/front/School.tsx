@@ -5,7 +5,7 @@ import {
     TrendingUpIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 
 import { MARKS } from '~/components/front/marks';
 import { SectionHeading } from '~/components/front/SectionHeading';

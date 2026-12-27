@@ -1,16 +1,13 @@
-import { z } from 'zod';
-
 import type { OutlineLocation } from '~/lib/book/outline';
 import type { PageSpan } from '~/lib/book/snapshot';
+import { oneOf } from '~/lib/guards';
 
 export enum PageScope {
     All = 'all',
     Chapter = 'chapter',
 }
 
-export function isPageScope(value: string): value is PageScope {
-    return z.enum(PageScope).safeParse(value).success;
-}
+export const isPageScope = oneOf(PageScope);
 
 export function scopedPages(
     location: null | OutlineLocation,

@@ -1,3 +1,12 @@
+import { Severity } from '~/lib/book/checks/Check';
+import { chapterLabel, partLabel } from '~/lib/book/labels';
+import type {
+    BookManifest,
+    ManifestChapter,
+    ManifestNote,
+    ManifestPart,
+} from '~/lib/book/manifest';
+import { type PageMap, PageRange } from '~/lib/book/selector';
 import type {
     Diagnostic,
     PageSpan,
@@ -7,16 +16,6 @@ import type {
     SnapshotPart,
     SnapshotSection,
 } from '~/lib/book/snapshot';
-
-import { Severity } from '~/lib/book/checks/Check';
-import { chapterLabel, partLabel } from '~/lib/book/labels';
-import {
-    type BookManifest,
-    type ManifestChapter,
-    type ManifestNote,
-    type ManifestPart,
-} from '~/lib/book/manifest';
-import { type PageMap, PageRange } from '~/lib/book/selector';
 import { EntryKind } from '~/lib/book/snapshot';
 
 export interface Bookmark {
@@ -100,6 +99,7 @@ export class Outline implements PageMap {
                     number: slot.entry.number,
                     page: bookmark.page,
                     title: slot.entry.title,
+                    titles: slot.entry.titles,
                 });
                 continue;
             }
@@ -256,6 +256,7 @@ function outlineChapter(
         planned: chapter.planned,
         sections,
         title,
+        titles: chapter.titles,
     };
 }
 
@@ -266,11 +267,13 @@ function outlineNote(
     return {
         ...(!note.planned && { file: note.file }),
         label: note.label,
+        labels: note.labels,
         number: note.number,
         pages: { end, start: page },
         planned: note.planned,
         sections,
         title,
+        titles: note.titles,
     };
 }
 

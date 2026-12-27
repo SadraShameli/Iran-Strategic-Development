@@ -4,17 +4,20 @@ import {
     composeOverSigns,
     editAtRandom,
     jumpToLineEdges,
+    SHORT_TEXTS,
     typeOverEverySelection,
 } from './typingSafety';
 
 test.describe.configure({ timeout: 300_000 });
 
-test('typing over any selection replaces that selection and nothing else', async ({
-    browserName,
-    page,
-}) => {
-    await typeOverEverySelection(page, browserName);
-});
+for (const [name, text] of Object.entries(SHORT_TEXTS)) {
+    test(`typing over any selection in ${name} replaces that selection and nothing else`, async ({
+        browserName,
+        page,
+    }) => {
+        await typeOverEverySelection(page, browserName, text);
+    });
+}
 
 test('Home and End stop at the words and at the edges of a line', async ({
     browserName,

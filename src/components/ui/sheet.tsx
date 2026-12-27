@@ -1,16 +1,18 @@
 'use client';
 
-import * as React from 'react';
 import { cn } from 'cn';
 import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Dialog as SheetPrimitive } from 'radix-ui';
+import * as React from 'react';
 
 import { Button } from '~/components/ui/button';
 import { keepOpenForToasts } from '~/components/ui/keepOpenForToasts';
+import { useShutOnMove } from '~/hooks/useShutOnMove';
 
-function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-    return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
+    const opening = useShutOnMove(props);
+    return <SheetPrimitive.Root data-slot="sheet" {...props} {...opening} />;
 }
 
 function SheetTrigger({
@@ -70,7 +72,7 @@ function SheetContent({
                     onInteractOutside?.(event);
                 }}
                 className={cn(
-                    'fixed z-50 flex flex-col gap-4 bg-popover text-sm text-popover-foreground shadow-lg transition ease-in-out data-closed:animate-out data-closed:duration-200 data-open:animate-in data-open:duration-200',
+                    'fixed z-50 flex flex-col gap-4 overflow-y-auto overscroll-contain bg-popover text-sm text-popover-foreground shadow-lg transition ease-in-out data-closed:animate-out data-closed:duration-200 data-open:animate-in data-open:duration-200',
                     side === 'right' &&
                         'inset-y-0 inset-e-0 h-full w-3/4 border-s data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm rtl:data-[state=closed]:slide-out-to-left rtl:data-[state=open]:slide-in-from-left',
                     side === 'left' &&

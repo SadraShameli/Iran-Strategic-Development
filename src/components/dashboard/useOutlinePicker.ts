@@ -14,7 +14,7 @@ import {
     visibleRows,
     withRow,
 } from '~/lib/book/outlinePicker';
-import { type NavNode } from '~/lib/book/outlineTree';
+import type { NavNode } from '~/lib/book/outlineTree';
 
 interface Choice extends BrowseState {
     readonly hitId: null | string;

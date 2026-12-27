@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Place } from '~/lib/history/historyEntry';
-
 import {
     KeptPlace,
     keptPlace,

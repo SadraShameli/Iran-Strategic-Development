@@ -1,6 +1,5 @@
-import type { MessageKey } from '~/lib/i18n/Translator';
-
 import { type KeyPress, latinKey, MOD_KEY } from '~/lib/i18n/keyPress';
+import type { MessageKey } from '~/lib/i18n/Translator';
 
 export enum ViewerCommand {
     FirstPage = 'first-page',

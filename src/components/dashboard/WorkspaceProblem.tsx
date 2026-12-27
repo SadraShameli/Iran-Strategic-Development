@@ -1,9 +1,10 @@
 'use client';
 
 import type { LucideIcon } from 'lucide-react';
-
 import { useTranslations } from 'next-intl';
 
+import { ErrorNumber } from '~/components/failure/ErrorNumber';
+import { RetryButton } from '~/components/failure/RetryButton';
 import { Button } from '~/components/ui/button';
 import {
     Empty,
@@ -19,11 +20,15 @@ import { Link, usePathname } from '~/lib/i18n/navigation';
 export function WorkspaceProblem({
     hint,
     icon: Icon,
+    isRetrying = false,
+    number = null,
     onRetry,
     title,
 }: Readonly<{
     hint: string;
     icon: LucideIcon;
+    isRetrying?: boolean;
+    number?: null | string;
     onRetry?: () => void;
     title: string;
 }>) {
@@ -38,11 +43,14 @@ export function WorkspaceProblem({
                 <EmptyTitle>
                     <h2>{title}</h2>
                 </EmptyTitle>
-                <EmptyDescription>{hint}</EmptyDescription>
+                <EmptyDescription role="status">{hint}</EmptyDescription>
+                {number === null ? null : <ErrorNumber number={number} />}
             </EmptyHeader>
             <EmptyContent className="flex-row flex-wrap justify-center gap-2">
                 {onRetry ? (
-                    <Button onClick={onRetry}>{t('retry')}</Button>
+                    <RetryButton isRetrying={isRetrying} onClick={onRetry}>
+                        {t('retry')}
+                    </RetryButton>
                 ) : null}
                 <Button asChild variant={onRetry ? 'outline' : 'default'}>
                     <Link href={isOverview ? '/' : HOME_PATH}>

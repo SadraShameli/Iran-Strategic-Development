@@ -1,7 +1,6 @@
+import { BookCheckCode } from '~/lib/book/checks/bookCheckCodes';
 import type { FindingDetail } from '~/lib/book/checks/Check';
 import type { TextSelection } from '~/lib/book/editing/markdownCommands';
-
-import { BookCheckCode } from '~/lib/book/checks/bookCheckCodes';
 import { MatchMode, PersianPattern } from '~/lib/book/search/PersianPattern';
 
 export interface LineProblem {

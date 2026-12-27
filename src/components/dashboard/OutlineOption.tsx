@@ -1,14 +1,11 @@
 'use client';
 
+import { cn } from 'cn';
 import type { ReactNode } from 'react';
 
-import { cn } from 'cn';
-
-import type { NavNode } from '~/lib/book/outlineTree';
-
-import { Persian } from '~/components/book/Persian';
 import { HERE_MARK } from '~/components/dashboard/hereMark';
 import { Button } from '~/components/ui/button';
+import type { NavNode } from '~/lib/book/outlineTree';
 
 export interface OutlineOptionProps {
     readonly children: ReactNode;
@@ -46,7 +43,6 @@ export function OutlineOption({
                 className,
             )}
             data-active={isActive}
-            dir="rtl"
             id={optionId(node.id)}
             onClick={onActivate}
             onDoubleClick={onDoubleClick}
@@ -57,9 +53,9 @@ export function OutlineOption({
             tabIndex={-1}
             variant="ghost"
         >
-            <Persian className="flex min-w-0 flex-1 items-center justify-between gap-3">
+            <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
                 {children}
-            </Persian>
+            </span>
         </Button>
     );
 }

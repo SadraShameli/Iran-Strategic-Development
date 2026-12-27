@@ -1,6 +1,5 @@
-import type { AccountBook } from '~/server/access/AccountBook';
-
 import { withDatabase } from '~/cli/withDatabase';
+import type { AccountBook } from '~/server/access/AccountBook';
 
 export function withAccounts<T>(
     work: (accounts: AccountBook) => Promise<T>,

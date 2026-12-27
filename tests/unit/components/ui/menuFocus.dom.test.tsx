@@ -1,5 +1,13 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    focus,
+    mount,
+    type Mounted,
+    press,
+    roleNamed,
+    settle,
+} from '~tests/unit/components/dom';
 
 import {
     DropdownMenu,
@@ -7,8 +15,6 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
-
-import { focus, mount, type Mounted, press, roleNamed, settle } from '../dom';
 
 describe('the focus after a menu', () => {
     let view: Mounted;

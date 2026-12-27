@@ -1,13 +1,5 @@
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import { AddEntryButton } from '~/components/editor/AddEntryButton';
-import { EditingProvider } from '~/components/editor/EditingProvider';
-import { FilePicker } from '~/components/editor/FilePicker';
-import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
-import { EntryKind } from '~/lib/book/snapshot';
-import { Locale } from '~/lib/i18n/Locale';
-
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
     click,
     mount,
@@ -16,18 +8,34 @@ import {
     settle,
     textOf,
     type,
-} from '../dom';
-import { sampleSnapshot } from '../fixtures';
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 import {
     controlledSnapshotClient,
     seededSnapshotClient,
     WithSnapshot,
-} from '../seededSnapshot';
+} from '~tests/unit/components/seededSnapshot';
+
+import { AddEntryButton } from '~/components/editor/AddEntryButton';
+import { EditingProvider } from '~/components/editor/EditingProvider';
+import { FilePicker } from '~/components/editor/FilePicker';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
+import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
+import { EntryKind } from '~/lib/book/snapshot';
+import { Locale } from '~/lib/i18n/Locale';
+
 import { fakeBookServer, NEXT_MANIFEST_SHA } from './fakeBookServer';
 
 const push = vi.fn();
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+
+const code = vi.hoisted(() => ({ isAsked: false }));
+
+vi.mock('~/components/editor/ChapterEditor', () => {
+    code.isAsked = true;
+    return { ChapterEditor: () => null };
+});
 
 const GONE = 'content/book/gone.md';
 const WATER = 'content/book/water.md';
@@ -45,6 +53,8 @@ function options(): HTMLElement[] {
 }
 
 describe('choosing a file', () => {
+    beforeAll(() => structureDialog.load());
+
     let view: Mounted | undefined;
 
     afterEach(() => {
@@ -110,6 +120,22 @@ describe('choosing a file', () => {
             startWriting,
         };
     }
+
+    it('fetches the editor when a person points at the list', async () => {
+        vi.stubGlobal('requestIdleCallback', vi.fn());
+        await open();
+        expect(code.isAsked).toBe(false);
+
+        act(() => {
+            options()[0]?.dispatchEvent(
+                new PointerEvent('pointerover', { bubbles: true }),
+            );
+        });
+
+        await vi.waitFor(() => {
+            expect(code.isAsked).toBe(true);
+        });
+    });
 
     it.each(['كاشت-سبزی', 'سبزيها', 'سبزی ها'])(
         'finds «%s» in every spelling',

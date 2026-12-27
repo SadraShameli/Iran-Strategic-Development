@@ -1,4 +1,12 @@
+import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import BrokenWorkspacePage from '~/app/[locale]/(dashboard)/error';
 import MissingWorkspacePage from '~/app/[locale]/(dashboard)/not-found';
@@ -7,15 +15,16 @@ import { PublicProblem } from '~/components/front/PublicProblem';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 
-import { click, mount, type Mounted, settle, textOf } from '../dom';
-
 const address = vi.hoisted(() => ({ pathname: '/nope' }));
-const session = vi.hoisted(() => ({ data: null as null | object }));
+const session = vi.hoisted(() => ({ memberId: null as null | string }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => address.pathname }));
-vi.mock('~/lib/access/authClient', () => ({
-    authClient: { getSession: () => Promise.resolve(session) },
+vi.mock('~/lib/access/loginRequests', () => ({
+    readMemberId: () => Promise.resolve(session.memberId),
 }));
+
+const BROKEN = new Error('gone');
+const BROKEN_ON_SERVER = Object.assign(new Error('gone'), { digest: '4521' });
 
 describe('pages for what went wrong', () => {
     let view: Mounted | undefined;
@@ -28,7 +37,7 @@ describe('pages for what went wrong', () => {
         view?.unmount();
         view = undefined;
         address.pathname = '/nope';
-        session.data = null;
+        session.memberId = null;
     });
 
     function ways(): (null | string)[] {
@@ -50,7 +59,7 @@ describe('pages for what went wrong', () => {
     });
 
     it('offer the workspace to a member', async () => {
-        session.data = { user: {} };
+        session.memberId = 'mina';
         view = mount(<PublicProblem hint="hint" title="title" />);
         await settle();
 
@@ -62,7 +71,10 @@ describe('pages for what went wrong', () => {
         async (locale) => {
             const retry = vi.fn();
             const t = textIn(locale, 'common.problem');
-            view = mount(<BrokenPage retry={retry} />, locale);
+            view = mount(
+                <BrokenPage error={BROKEN_ON_SERVER} retry={retry} />,
+                locale,
+            );
             await settle();
 
             expect(document.title).toContain(t('errorTitle'));
@@ -73,6 +85,72 @@ describe('pages for what went wrong', () => {
             view.unmount();
             view = undefined;
             expect(document.title).toBe('Overview');
+        },
+    );
+
+    describe.each([BrokenPage, BrokenWorkspacePage])(
+        'without a connection',
+        (Page) => {
+            const isOnline = vi.spyOn(navigator, 'onLine', 'get');
+
+            function comeOnline(): void {
+                isOnline.mockReturnValue(true);
+                act(() => {
+                    window.dispatchEvent(new Event('online'));
+                });
+            }
+
+            afterEach(() => {
+                isOnline.mockReset();
+            });
+
+            it.each(LOCALES)(
+                'stay, say so in %s and try once when it is back',
+                (locale) => {
+                    const retry = vi.fn();
+                    const t = textIn(locale, 'common.problem');
+                    isOnline.mockReturnValue(false);
+                    view = mount(
+                        <Page error={BROKEN_ON_SERVER} retry={retry} />,
+                        locale,
+                    );
+                    const said = () =>
+                        textOf(
+                            view?.container.querySelector('[role="status"]') ??
+                                null,
+                        );
+                    const button = view.container.querySelector(
+                        ':scope :is([data-slot="empty"], main) button',
+                    );
+                    expect(said()).toBe(t('errorHint'));
+
+                    click(button);
+                    click(button);
+                    expect(said()).toBe(t('offline'));
+                    expect(retry).not.toHaveBeenCalled();
+
+                    comeOnline();
+                    comeOnline();
+                    expect(said()).toBe(t('errorHint'));
+                    expect(retry).toHaveBeenCalledTimes(1);
+                },
+            );
+
+            it('forget it when the page is left', () => {
+                const retry = vi.fn();
+                isOnline.mockReturnValue(false);
+                view = mount(<Page error={BROKEN_ON_SERVER} retry={retry} />);
+                click(
+                    view.container.querySelector(
+                        ':scope :is([data-slot="empty"], main) button',
+                    ),
+                );
+                view.unmount();
+                view = undefined;
+
+                comeOnline();
+                expect(retry).not.toHaveBeenCalled();
+            });
         },
     );
 
@@ -91,8 +169,27 @@ describe('pages for what went wrong', () => {
         ['/dashboard', '/'],
     ])('lead from a broken %s to %s', (pathname, way) => {
         address.pathname = pathname;
-        view = mount(<BrokenWorkspacePage retry={vi.fn()} />);
+        view = mount(
+            <BrokenWorkspacePage error={BROKEN_ON_SERVER} retry={vi.fn()} />,
+        );
 
         expect(ways()).toEqual([way]);
     });
+
+    it.each([BrokenPage, BrokenWorkspacePage])(
+        'report what broke here, and show the number of what broke on the server',
+        (Page) => {
+            const report = vi.fn();
+            vi.stubGlobal('reportError', report);
+            const text = () => textOf(view?.container ?? null);
+
+            view = mount(<Page error={BROKEN_ON_SERVER} retry={vi.fn()} />);
+            expect(text()).toContain('Error number: 4521');
+            expect(report).not.toHaveBeenCalled();
+
+            view.rerender(<Page error={BROKEN} retry={vi.fn()} />);
+            expect(text()).not.toContain('Error number');
+            expect(report).toHaveBeenCalledExactlyOnceWith(BROKEN);
+        },
+    );
 });

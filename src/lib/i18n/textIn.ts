@@ -1,9 +1,8 @@
 import { createTranslator } from 'next-intl';
 
 import type { Locale } from '~/lib/i18n/Locale';
-import type { MessageNamespace, Translator } from '~/lib/i18n/Translator';
-
 import { type Messages, messagesIn } from '~/lib/i18n/messages';
+import type { MessageNamespace, Translator } from '~/lib/i18n/Translator';
 
 export function textIn<Namespace extends MessageNamespace>(
     locale: Locale,

@@ -37,9 +37,6 @@ import {
     tooltips,
 } from '@codemirror/view';
 
-import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
-import type { MessageKey, Translator } from '~/lib/i18n/Translator';
-
 import { clipboard } from '~/components/editor/clipboard';
 import { composition } from '~/components/editor/composition';
 import { editorTheme } from '~/components/editor/editorTheme';
@@ -56,7 +53,9 @@ import {
     MarkdownCommand,
     planCommand,
 } from '~/lib/book/editing/markdownCommands';
-import { type TextDirection } from '~/lib/i18n/Locale';
+import type { TextDirection } from '~/lib/i18n/Locale';
+import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import type { MessageKey, Translator } from '~/lib/i18n/Translator';
 
 export enum EditorContent {
     BookOrder = 'book-order',
@@ -217,6 +216,7 @@ function extensionsFor(
                 isChapter ? 'codeMirror.chapterText' : 'picker.manifest',
             ),
             lang: 'fa',
+            tabindex: '0',
         }),
         editability.of([]),
         composition,

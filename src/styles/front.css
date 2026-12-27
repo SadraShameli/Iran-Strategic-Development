@@ -1,10 +1,15 @@
 @reference './globals.css';
 
-:root:has([data-surface='front']) {
+:root[data-surface='front'] {
     --front-gutter: clamp(1rem, 5.5vw, 5rem);
 
-    scroll-behavior: smooth;
     scroll-padding-top: 4rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root[data-surface='front'] {
+        scroll-behavior: smooth;
+    }
 }
 
 .front-canvas {
@@ -28,6 +33,16 @@
 
 .front-canvas[data-ready] ~ * .front-globe-outline {
     opacity: 0;
+}
+
+.front-plan-room {
+    min-height: calc(42vh + min(40svh, 20rem) + 98rem);
+}
+
+@media (width >= 64rem) {
+    .front-plan-room {
+        min-height: calc(42vh + 100svh + 17rem);
+    }
 }
 
 .front-gutter {
@@ -829,14 +844,13 @@ a:hover .front-logo-brief .front-logo-guide {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :root:has([data-surface='front']) {
-        scroll-behavior: auto;
+    :root[data-surface='front'] *,
+    :root[data-surface='front'] *::before,
+    :root[data-surface='front'] *::after {
+        animation-delay: 0s !important;
     }
 
-    [data-surface='front'] *,
-    [data-surface='front'] *::before,
-    [data-surface='front'] *::after {
-        animation: none !important;
-        transition-duration: 0.01ms !important;
+    :root[data-surface='front'] .front-enter {
+        animation: none;
     }
 }

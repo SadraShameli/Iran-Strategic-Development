@@ -3,7 +3,8 @@
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
-import { Persian } from '~/components/book/Persian';
+import { BookText } from '~/components/book/BookText';
+import { MarkedText } from '~/components/book/MarkedText';
 import {
     type EntryDialogProps,
     EntryField,
@@ -22,7 +23,7 @@ import {
     SelectValue,
 } from '~/components/ui/select';
 import { useBookEdits } from '~/hooks/useBookEdits';
-import { type BookNode } from '~/lib/book/editing/bookStructure';
+import type { BookNode } from '~/lib/book/editing/bookStructure';
 import { fileIdentity } from '~/lib/book/editing/entryIdentity';
 import {
     expectationOf,
@@ -96,10 +97,7 @@ export function MoveEntryDialog({ node, ...dialog }: NodeDialogProps) {
             isTyped={false}
             onSubmit={submit}
             submitLabel={t('entry.move.submit')}
-            title={t.rich('entry.move.title', {
-                entry: (entryName) => <Persian>{entryName}</Persian>,
-                name: nameOf(node),
-            })}
+            title={t('entry.move.title', { name: nameOf(node) })}
         >
             <PlaceFields
                 error={isAsked && isSame ? t('place.same') : null}
@@ -173,10 +171,7 @@ export function PutBackDialog({ text, ...dialog }: PutBackDialogProps) {
             isTyped={isNote && label.trim() !== (text.noteLabel ?? '')}
             onSubmit={submit}
             submitLabel={t('entry.putBack.submit')}
-            title={t.rich('entry.putBack.title', {
-                entry: (entryName) => <Persian>{entryName}</Persian>,
-                name: text.title,
-            })}
+            title={t('entry.putBack.title', { name: text.title })}
         >
             <KindChoice kind={kind} kinds={TEXT_KINDS} onChange={setKind} />
             {isNote ? (
@@ -298,7 +293,7 @@ function PlaceFields({
                                     key={places.keyOf(part)}
                                     value={places.keyOf(part)}
                                 >
-                                    <Persian>{nameOf(part)}</Persian>
+                                    <BookText text={nameOf(part)} />
                                 </SelectItem>
                             ))}
                         </SelectContent>
@@ -342,7 +337,11 @@ function PlaceFields({
                                     key={places.keyOf(node)}
                                     value={places.keyOf(node)}
                                 >
-                                    {t('after', { name: nameOf(node) })}
+                                    <MarkedText
+                                        text={t('after', {
+                                            name: nameOf(node),
+                                        })}
+                                    />
                                 </SelectItem>
                             ))}
                         </SelectContent>

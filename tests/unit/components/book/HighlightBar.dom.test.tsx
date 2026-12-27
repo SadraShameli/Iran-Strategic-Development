@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import {
     HighlightBar,
@@ -6,8 +7,6 @@ import {
 } from '~/components/book/HighlightBar';
 import { HighlightStatus } from '~/hooks/useHighlight';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { mount, type Mounted, textOf } from '../dom';
 
 describe('HighlightBar', () => {
     let view: Mounted | undefined;

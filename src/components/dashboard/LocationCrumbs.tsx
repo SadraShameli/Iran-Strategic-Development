@@ -4,12 +4,9 @@ import { cn } from 'cn';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { OutlineLocation } from '~/lib/book/outline';
-import type { SnapshotSection } from '~/lib/book/snapshot';
-
 import { BookLink } from '~/components/book/BookLink';
 import { bookHref, scopeHref } from '~/components/book/bookLocation';
-import { Persian } from '~/components/book/Persian';
+import { BookText } from '~/components/book/BookText';
 import {
     BreadcrumbItem,
     BreadcrumbLink,
@@ -26,7 +23,9 @@ import {
 } from '~/components/ui/dropdown-menu';
 import { IconTooltip } from '~/components/ui/tooltip';
 import { entryName } from '~/lib/book/labels';
+import type { OutlineLocation } from '~/lib/book/outline';
 import { NavKind, type NavNode } from '~/lib/book/outlineTree';
+import type { SnapshotSection } from '~/lib/book/snapshot';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface LocationCrumbsProps {
@@ -55,9 +54,9 @@ export function LocationCrumbs({
         : null;
     const title = entryName(entry);
     const chapterCrumb = (
-        <Persian className="flex min-w-0">
+        <span className="flex min-w-0">
             <CutText text={title} />
-        </Persian>
+        </span>
     );
     const entryId = `${location.chapter ? NavKind.Chapter : NavKind.Note}-${String(entry.number)}`;
     const partNode = part
@@ -78,7 +77,7 @@ export function LocationCrumbs({
                                     destination={{ page: part.page }}
                                     href={bookHref({ page: part.page })}
                                 >
-                                    <Persian>{part.label}</Persian>
+                                    {part.label}
                                 </BookLink>
                             </BreadcrumbLink>
                         </IconTooltip>
@@ -138,9 +137,9 @@ export function LocationCrumbs({
                                     }}
                                     href={bookHref({ page: topSection.page })}
                                 >
-                                    <Persian className="flex min-w-0">
+                                    <span className="flex min-w-0">
                                         <CutText text={topSection.title} />
-                                    </Persian>
+                                    </span>
                                 </BookLink>
                             </BreadcrumbLink>
                         </CutTextTooltip>
@@ -165,7 +164,7 @@ function CrumbMenu({ currentId, label, siblings }: CrumbMenuProps) {
                 <DropdownMenuTrigger asChild>
                     <Button
                         aria-label={label}
-                        className="-me-1 size-5 text-muted-foreground pointer-coarse:-me-3"
+                        className="-me-1 size-6 text-muted-foreground pointer-coarse:-me-3"
                         size="icon-xs"
                         variant="ghost"
                     >
@@ -201,9 +200,10 @@ function CrumbMenu({ currentId, label, siblings }: CrumbMenuProps) {
                                     : bookHref({ page: node.page })
                             }
                         >
-                            <Persian className="min-w-0 flex-1">
-                                {entryName(node)}
-                            </Persian>
+                            <BookText
+                                className="min-w-0 flex-1"
+                                text={entryName(node)}
+                            />
                             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                                 {format.number(node.page)}
                             </span>

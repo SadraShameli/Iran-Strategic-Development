@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import {
     mkdir,
     readdir,
@@ -14,12 +14,12 @@ import path from 'node:path';
 import {
     type BookInfo,
     type BookSnapshot,
-    bookSnapshotSchema,
     type BuildInfo,
     emptySnapshot,
     type SnapshotCheck,
     withBuild,
 } from '~/lib/book/snapshot';
+import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 import { BookWorkspace } from '~/server/book/BookWorkspace';
 import { isDirectory, isFile, modifiedAt, pathsIn } from '~/server/book/files';
 
@@ -47,9 +47,19 @@ const VERSION_FILE = /^(?<id>[\da-f]{64})\.pdf$/u;
 const ABANDONED_AFTER_MS = 60 * 60 * 1000;
 
 export class SnapshotStore {
+    private static readonly shared = new Map<string, SnapshotStore>();
+
     static async open(): Promise<SnapshotStore> {
         const workspace = await BookWorkspace.open();
-        return new SnapshotStore(workspace.outputDirectory);
+        return this.sharedIn(workspace.outputDirectory);
+    }
+
+    static sharedIn(outputDirectory: string): SnapshotStore {
+        const known = this.shared.get(outputDirectory);
+        if (known) return known;
+        const store = new SnapshotStore(outputDirectory);
+        this.shared.set(outputDirectory, store);
+        return store;
     }
 
     private cached:
@@ -91,6 +101,16 @@ export class SnapshotStore {
                 .map((name) => path.join(this.sourcesDirectory, name)),
         ];
         await Promise.all(stale.map(remove));
+    }
+
+    private snapshotIn(raw: RawSnapshot): BookSnapshot | null {
+        if (this.parsed?.raw !== raw) {
+            const { data = null } = bookSnapshotSchema.safeParse(
+                parseJson(raw.body),
+            );
+            this.parsed = { raw, snapshot: data };
+        }
+        return this.parsed.snapshot;
     }
 
     private async sweepAbandoned(): Promise<void> {
@@ -152,10 +172,14 @@ export class SnapshotStore {
         return hasPdf && source !== null;
     }
 
+    isReadable(raw: RawSnapshot): boolean {
+        return this.snapshotIn(raw) !== null;
+    }
+
     async newDraft(): Promise<string> {
         await mkdir(this.draftsDirectory, { recursive: true });
         await this.sweepAbandoned();
-        const draft = path.join(this.draftsDirectory, randomUUID());
+        const draft = path.join(this.draftsDirectory, crypto.randomUUID());
         await mkdir(draft);
         return draft;
     }
@@ -171,14 +195,7 @@ export class SnapshotStore {
 
     async read(): Promise<BookSnapshot | null> {
         const raw = await this.readRaw();
-        if (raw === null) return null;
-        if (this.parsed?.raw !== raw) {
-            const { data = null } = bookSnapshotSchema.safeParse(
-                parseJson(raw.body),
-            );
-            this.parsed = { raw, snapshot: data };
-        }
-        return this.parsed.snapshot;
+        return raw === null ? null : this.snapshotIn(raw);
     }
 
     async readRaw(): Promise<null | RawSnapshot> {
@@ -209,7 +226,7 @@ export class SnapshotStore {
         await mkdir(this.outputDirectory, { recursive: true });
         const temporary = path.join(
             this.outputDirectory,
-            `.${SNAPSHOT_FILE}.${randomUUID()}.tmp`,
+            `.${SNAPSHOT_FILE}.${crypto.randomUUID()}.tmp`,
         );
         try {
             await writeFile(temporary, `${JSON.stringify(snapshot)}\n`);

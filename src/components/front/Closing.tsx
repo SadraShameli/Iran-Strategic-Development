@@ -2,9 +2,10 @@ import { useTranslations } from 'next-intl';
 import { Children, type ReactNode } from 'react';
 
 import { FrontFooter } from '~/components/front/FrontFooter';
+import type { PlanPresence } from '~/components/front/WhenPlanned';
 import { tieLastWords } from '~/lib/front/tieLastWords';
 
-export function Closing() {
+export function Closing({ hasPlan }: Readonly<{ hasPlan?: PlanPresence }>) {
     const t = useTranslations('front.closing');
     const quote = t.rich('quote', { mark: phrase });
     return (
@@ -19,7 +20,7 @@ export function Closing() {
                     )}
                 </blockquote>
             </aside>
-            <FrontFooter />
+            <FrontFooter hasPlan={hasPlan} hasStory />
         </div>
     );
 }

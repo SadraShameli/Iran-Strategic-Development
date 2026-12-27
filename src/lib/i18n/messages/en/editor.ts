@@ -49,6 +49,7 @@ export const editorMessages = {
             '{added, plural, one {{addedLines} line added} other {{addedLines} lines added}}, {removed, plural, other {{removedLines} removed}}',
         hidden: '{count, plural, one {{lines} unchanged line} other {{lines} unchanged lines}}',
         inline: 'In one column',
+        label: 'Differences',
         layout: 'Layout',
         onlyEmpty: 'Only empty lines changed',
         removed:
@@ -69,12 +70,19 @@ export const editorMessages = {
             submit: 'Discard',
             title: 'Discard the kept changes?',
         },
+        forOther:
+            'Another member has unsaved changes to this text in this browser. They stay kept for that member and are not shown here.',
+        leave: 'Leave them',
         missing:
             'Kept {when}. If you restore them and save, the text is created again.',
         others: '{count, plural, one {One older draft of this text is kept as well.} other {{drafts} older drafts of this text are kept as well.}} You see the next one when you discard this one, or when you open the text again.',
         restore: 'Restore',
         stale: 'The text was saved again after these changes were kept. If you restore them, saving will ask you to compare the two versions first.',
         title: 'Unsaved changes were kept in this browser',
+        unsigned:
+            'It is not known who wrote these changes. Restore them only if they are yours. Otherwise leave them for the member who wrote them.',
+        unsignedTitle:
+            'Unsaved changes without a name were kept in this browser',
     },
     edits: {
         added: `Added “${isolated('{title}')}” to the book.`,
@@ -120,7 +128,7 @@ export const editorMessages = {
             description:
                 'Choose the new place. The numbers of the chapters change with it.',
             submit: 'Move',
-            title: `Move “<entry>${isolated('{name}')}</entry>”`,
+            title: `Move “${isolated('{name}')}”`,
         },
         outdated:
             'The book was changed while this window was open. Nothing is lost: what you filled in is still here.',
@@ -128,11 +136,11 @@ export const editorMessages = {
             description:
                 'The text comes back as it is. Later changes to the book stay.',
             submit: 'Put back',
-            title: `Put “<entry>${isolated('{name}')}</entry>” back in the book`,
+            title: `Put “${isolated('{name}')}” back in the book`,
         },
         remove: {
             submit: 'Take out of the book',
-            title: `Take “<entry>${isolated('{name}')}</entry>” out of the book?`,
+            title: `Take “${isolated('{name}')}” out of the book?`,
         },
         rename: {
             submit: 'Rename',
@@ -144,10 +152,17 @@ export const editorMessages = {
         start: {
             description:
                 'It gets a page of its own with this title, and the editor opens. From then on it is a written part of the book.',
-            title: `Start writing “<entry>${isolated('{name}')}</entry>”?`,
+            title: `Start writing “${isolated('{name}')}”?`,
         },
         title: 'Title',
         titleNeeded: 'Write a title first.',
+        translations: {
+            dutch: 'Dutch',
+            english: 'English',
+            hint: 'The English and Dutch pages show these. Where one is empty, they show the Persian title.',
+            label: 'This name in other languages (optional)',
+            title: 'The title in other languages (optional)',
+        },
         typed: {
             description: 'What you typed in this window is not saved.',
             keep: 'Keep typing',

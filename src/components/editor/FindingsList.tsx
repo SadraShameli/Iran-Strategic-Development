@@ -3,16 +3,17 @@
 import { WandSparklesIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { MarkedText } from '~/components/book/MarkedText';
 import type { CheckProblem } from '~/components/editor/BookApi';
-
 import { SeverityLabel } from '~/components/overview/severity';
 import { Button } from '~/components/ui/button';
 import { ScrollHint } from '~/components/ui/scroll-hint';
 import { BookCheckCode } from '~/lib/book/checks/bookCheckCodes';
-import { findingText } from '~/lib/i18n/findingText';
+import { findingText, type NumberedBook } from '~/lib/i18n/findingText';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface FindingsListProps {
+    readonly book: null | NumberedBook;
     readonly canFixLetters: boolean;
     readonly id: string;
     readonly onFixLetters: () => void;
@@ -25,6 +26,7 @@ const ROW_CLASS =
     'h-auto min-w-0 flex-1 items-start justify-start gap-3 rounded-none px-3 py-2 text-start font-normal whitespace-normal';
 
 export function FindingsList({
+    book,
     canFixLetters,
     id,
     onFixLetters,
@@ -45,7 +47,11 @@ export function FindingsList({
                             className="flex items-center gap-2 pe-3"
                             key={`${String(index)}-${problem.code}-${String(problem.line)}`}
                         >
-                            <Finding onGoTo={onGoTo} problem={problem} />
+                            <Finding
+                                book={book}
+                                onGoTo={onGoTo}
+                                problem={problem}
+                            />
                             {canFixLetters && problem.code === FIXABLE_CODE ? (
                                 <Button
                                     onClick={onFixLetters}
@@ -65,9 +71,11 @@ export function FindingsList({
 }
 
 function Finding({
+    book,
     onGoTo,
     problem,
 }: Readonly<{
+    book: null | NumberedBook;
     onGoTo: (line: number) => void;
     problem: CheckProblem;
 }>) {
@@ -81,7 +89,7 @@ function Finding({
                     <SeverityLabel severity={problem.severity} />
                 </span>
                 <span className="min-w-0 flex-1 wrap-anywhere">
-                    {findingText(problem, t)}
+                    <MarkedText text={findingText(problem, t, book)} />
                 </span>
             </span>
         </>

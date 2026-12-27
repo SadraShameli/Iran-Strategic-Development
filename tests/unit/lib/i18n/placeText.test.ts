@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { shownIn } from '~tests/stubs/shownIn';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { withoutDirectionMarks } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 import { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { placeOrder, placeText } from '~/lib/i18n/placeText';
 import { textIn } from '~/lib/i18n/textIn';
-
-import { sampleSnapshot } from '../../components/fixtures';
 
 const VISION = 'content/book/part-2/vision.md';
 const MANIFEST = 'content/book/book.yml';
@@ -15,7 +15,10 @@ const BOOK = sampleSnapshot();
 function placeIn(locale: Locale, file: string, line?: number): string {
     const format = new LocaleFormat(locale, textIn(locale, 'common.format'));
     const t = textIn(locale, 'checks');
-    const text = placeText({ file, line }, BOOK, { format, locale, t });
+    const text = placeText({ file, line }, shownIn(locale, BOOK), {
+        format,
+        t,
+    });
     return withoutDirectionMarks(text);
 }
 

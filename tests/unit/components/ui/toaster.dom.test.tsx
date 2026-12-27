@@ -1,12 +1,17 @@
 import { toast as sonner } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import { Dialog, DialogContent, DialogTitle } from '~/components/ui/dialog';
 import { Sheet, SheetContent, SheetTitle } from '~/components/ui/sheet';
 import { Toaster } from '~/components/ui/sonner';
 import { toast } from '~/components/ui/toast';
-
-import { click, mount, type Mounted, settle, textOf } from '../dom';
 
 const LONGEST_MESSAGE_MS = 60_000;
 

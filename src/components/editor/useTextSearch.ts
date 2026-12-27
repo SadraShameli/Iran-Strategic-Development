@@ -1,7 +1,5 @@
 'use client';
 
-import type { EditorView } from '@codemirror/view';
-
 import { undo } from '@codemirror/commands';
 import {
     closeSearchPanel,
@@ -10,6 +8,7 @@ import {
     replaceAll,
     replaceNext,
 } from '@codemirror/search';
+import type { EditorView } from '@codemirror/view';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 

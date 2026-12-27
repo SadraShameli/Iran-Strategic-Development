@@ -1,10 +1,9 @@
-import type { ResearchIndex } from '~/lib/book/research/researchIndex';
-
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import {
     parseResearchDocument,
     type ResearchDocument,
 } from '~/lib/book/research/researchDocument';
+import type { ResearchIndex } from '~/lib/book/research/researchIndex';
 
 const FINLAND = [
     '---',

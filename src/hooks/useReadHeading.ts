@@ -3,7 +3,6 @@
 import { type RefObject, useCallback, useEffect, useState } from 'react';
 
 import type { ResearchLayout } from '~/lib/book/research/researchLayout';
-
 import { visibleTop } from '~/lib/scroll/keepInView';
 import { readingLine } from '~/lib/scroll/readingLine';
 
@@ -24,14 +23,14 @@ export function chunkAt(scroller: HTMLElement, y: number): HTMLElement | null {
 }
 
 export function useReadHeading(
-    scroller: RefObject<HTMLDivElement | null>,
-    elements: RefObject<Map<number, HTMLElement>>,
+    scrollerRef: RefObject<HTMLDivElement | null>,
+    elementsRef: RefObject<Map<number, HTMLElement>>,
     layout: ResearchLayout,
     drawn: ReadonlySet<number>,
 ): ReadHeading {
     const [index, setIndex] = useState(BEFORE_FIRST);
     const find = useCallback(() => {
-        const box = scroller.current;
+        const box = scrollerRef.current;
         if (!box) return BEFORE_FIRST;
         const line = visibleTop(box) + readingLine(box);
         const chunk = Number(chunkAt(box, line)?.dataset.chunk ?? 0);
@@ -45,15 +44,17 @@ export function useReadHeading(
             layout.headings[next]?.chunk === chunk;
             next += 1
         ) {
-            const top = elements.current.get(next)?.getBoundingClientRect().top;
+            const top = elementsRef.current
+                .get(next)
+                ?.getBoundingClientRect().top;
             if (top === undefined || top > line) break;
             found = next;
         }
         return found;
-    }, [elements, layout, scroller]);
+    }, [elementsRef, layout, scrollerRef]);
 
     useEffect(() => {
-        const box = scroller.current;
+        const box = scrollerRef.current;
         if (!box) return;
         let frame = 0;
         const update = (): void => {
@@ -72,7 +73,7 @@ export function useReadHeading(
             box.removeEventListener('scroll', look);
             cancelAnimationFrame(frame);
         };
-    }, [drawn, find, scroller]);
+    }, [drawn, find, scrollerRef]);
 
     return { find, index };
 }

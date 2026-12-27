@@ -1,7 +1,6 @@
 import type { PlaceName } from '~/lib/book/editing/structurePlaces';
-import type { Translator } from '~/lib/i18n/Translator';
-
 import { EntryKind } from '~/lib/book/snapshot';
+import type { Translator } from '~/lib/i18n/Translator';
 
 export function standingPlace(
     { after, part }: PlaceName,

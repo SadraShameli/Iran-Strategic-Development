@@ -32,7 +32,7 @@ const TOAST_CLASSES = {
     description: 'text-muted-foreground!',
     icon: 'col-start-1 row-start-1 mt-0.5',
     title: 'font-medium',
-    toast: 'pointer-events-auto grid w-(--width) max-[600px]:w-full! grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 rounded-lg border bg-popover p-3 font-sans text-sm text-popover-foreground shadow-md focus-visible:ring-3 focus-visible:ring-focus',
+    toast: 'pointer-events-auto grid w-(--width) max-[600px]:w-full! grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 rounded-lg border bg-popover p-3 font-sans text-sm text-popover-foreground shadow-md focus-visible:ring-3 focus-visible:ring-ring',
 } as const;
 
 const Toaster = ({
@@ -45,7 +45,7 @@ const Toaster = ({
 
     return (
         <Sonner
-            theme={theme as ToasterProps['theme']}
+            theme={theme as NonNullable<ToasterProps['theme']>}
             className="toaster group max-[600px]:w-auto!"
             closeButton
             duration={READING_TIME_MS}

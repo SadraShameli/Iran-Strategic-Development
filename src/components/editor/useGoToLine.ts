@@ -1,5 +1,4 @@
 import type { EditorView } from '@codemirror/view';
-
 import { useState } from 'react';
 
 import { goToLine } from '~/components/editor/codemirror';

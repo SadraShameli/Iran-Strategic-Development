@@ -1,7 +1,6 @@
+import { leftToRight } from '~/lib/i18n/bidi';
 import type { contactMessages } from '~/lib/i18n/messages/en/contact';
 import type { Translated } from '~/lib/i18n/messages/Translated';
-
-import { leftToRight } from '~/lib/i18n/bidi';
 
 export const persianContactMessages: Translated<typeof contactMessages> = {
     description:
@@ -27,6 +26,8 @@ export const persianContactMessages: Translated<typeof contactMessages> = {
         nameProblem: 'نام خود را بنویسید.',
         nameTooLong:
             '{count, plural, other {نام {excess} حرف بلندتر از اندازه است. حداکثر {limit} حرف جا می‌گیرد.}}',
+        privacy:
+            'بخوانید <privacy>چه چیزی را درباره شما نگه می‌داریم</privacy>.',
         send: 'ارسال پیام',
         sending: 'در حال ارسال…',
         tooMany:
@@ -39,7 +40,7 @@ export const persianContactMessages: Translated<typeof contactMessages> = {
     lead: 'پرسش، نقد یا پیشنهاد خود را درباره طرح اصلاح نظام آموزشی ایران برای ما بنویسید.',
     sent: {
         again: 'نوشتن پیام دیگر',
-        heading: 'پیام شما فرستاده شد',
+        heading: 'پیام شما دریافت شد',
         text: 'از پیام شما سپاسگزاریم. پاسخ را به این نشانی می‌فرستیم:',
     },
     title: 'تماس',

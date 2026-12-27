@@ -1,9 +1,3 @@
-import type {
-    EditorDraft,
-    EditorDrafts,
-    KeptDraft,
-} from '~/components/editor/EditorDrafts';
-
 import {
     type BookApi,
     type CheckProblem,
@@ -11,6 +5,11 @@ import {
     SaveOutcomeKind,
     type StoredFile,
 } from '~/components/editor/BookApi';
+import type {
+    EditorDraft,
+    EditorDrafts,
+    KeptDraft,
+} from '~/components/editor/EditorDrafts';
 import {
     FailureKind,
     failureOf,
@@ -51,8 +50,10 @@ export interface SessionState {
     readonly error: null | RequestFailure;
     readonly isChecked: boolean;
     readonly isDirty: boolean;
+    readonly isDraftMine: boolean;
     readonly isDraftStale: boolean;
     readonly isKept: boolean;
+    readonly isKeptForOther: boolean;
     readonly isLocked: boolean;
     readonly isSignedOut: boolean;
     readonly otherDrafts: number;
@@ -63,16 +64,17 @@ export interface SessionState {
 
 type DraftOffer = Pick<
     SessionState,
-    'draft' | 'isDraftStale' | 'isLocked' | 'otherDrafts'
+    'draft' | 'isDraftMine' | 'isDraftStale' | 'isLocked' | 'otherDrafts'
 >;
 
 type DraftStore = Pick<
     EditorDrafts,
-    'clear' | 'forget' | 'has' | 'list' | 'read' | 'write'
+    'clear' | 'forget' | 'has' | 'hasForOther' | 'list' | 'read' | 'write'
 >;
 
 const NO_OFFER: DraftOffer = {
     draft: null,
+    isDraftMine: true,
     isDraftStale: false,
     isLocked: false,
     otherDrafts: 0,
@@ -86,6 +88,7 @@ const INITIAL_STATE: SessionState = {
     isChecked: false,
     isDirty: false,
     isKept: true,
+    isKeptForOther: false,
     isSignedOut: false,
     problems: [],
     save: SaveState.Idle,
@@ -98,11 +101,13 @@ export class EditorSession {
     readonly #file: string;
     #isAbandoned = false;
     #latest = '';
+    readonly #left = new Set<string>();
     readonly #listeners = new Set<() => void>();
     readonly #now: () => Date;
     #offered: KeptDraft | null = null;
     #origin: null | string = null;
     #queued: null | string = null;
+    #refusals = 0;
     #restored: KeptDraft | null = null;
     #running: null | Promise<SaveAttempt> = null;
     #state: SessionState = INITIAL_STATE;
@@ -147,11 +152,14 @@ export class EditorSession {
         return file.text;
     }
 
-    #answered(): void {
-        if (!this.#state.isSignedOut) return;
+    #answered(refusalsWhenAsked: number): void {
+        if (refusalsWhenAsked !== this.#refusals) return;
+        const { error, isSignedOut, save } = this.#state;
         const isRefused =
-            this.#state.save === SaveState.Failed &&
-            this.#state.error?.kind === FailureKind.SignedOut;
+            save === SaveState.Failed &&
+            (error?.kind === FailureKind.SignedOut ||
+                error?.kind === FailureKind.OtherMember);
+        if (!isSignedOut && !isRefused) return;
         this.#update({
             isSignedOut: false,
             ...(isRefused && { error: null, save: SaveState.Idle }),
@@ -173,6 +181,12 @@ export class EditorSession {
 
     #failed(error: unknown): RequestFailure {
         const failure = failureOf(error);
+        if (
+            failure.kind === FailureKind.SignedOut ||
+            failure.kind === FailureKind.OtherMember
+        ) {
+            this.#refusals += 1;
+        }
         if (failure.kind === FailureKind.SignedOut) {
             this.#update({ isSignedOut: true });
         }
@@ -180,12 +194,15 @@ export class EditorSession {
     }
 
     #offer(base: null | StoredFile): DraftOffer {
-        const kept = this.#drafts.list(this.#file);
+        const kept = this.#drafts
+            .list(this.#file)
+            .filter(({ writer }) => !this.#left.has(writer));
         const [newest] = kept;
         this.#offered = newest ?? null;
         if (newest === undefined) return NO_OFFER;
         return {
             draft: newest.draft,
+            isDraftMine: newest.isMine,
             isDraftStale: base !== null && newest.draft.baseSha !== base.sha256,
             isLocked: true,
             otherDrafts: kept.length - 1,
@@ -193,9 +210,10 @@ export class EditorSession {
     }
 
     async #readAgain(): Promise<null | StoredFile | undefined> {
+        const refusals = this.#refusals;
         try {
-            const file = await this.#api.read(this.#file);
-            this.#answered();
+            const file = await this.#api.read(this.#file, this.#state.base);
+            this.#answered(refusals);
             return file;
         } catch (error) {
             this.#failed(error);
@@ -245,6 +263,7 @@ export class EditorSession {
 
     async #write(text: string, sha256: null | string): Promise<SaveAttempt> {
         this.#update({ error: null, save: SaveState.Saving });
+        const refusals = this.#refusals;
         let outcome: SaveOutcome;
         try {
             outcome = await this.#api.save(this.#file, text, sha256);
@@ -256,7 +275,7 @@ export class EditorSession {
             });
             return SaveAttempt.Failed;
         }
-        this.#answered();
+        this.#answered(refusals);
         if (outcome.kind === SaveOutcomeKind.Saved) {
             this.#confirm({ sha256: outcome.sha256, text });
             return SaveAttempt.Saved;
@@ -312,9 +331,10 @@ export class EditorSession {
     }
 
     async check(text: string, signal?: AbortSignal): Promise<void> {
+        const refusals = this.#refusals;
         try {
             const problems = await this.#api.check(this.#file, text, signal);
-            this.#answered();
+            this.#answered(refusals);
             if (!signal?.aborted) this.#update({ isChecked: true, problems });
         } catch (error) {
             this.#failed(error);
@@ -328,6 +348,10 @@ export class EditorSession {
     }
 
     draftsChanged(): void {
+        const isKeptForOther = this.#drafts.hasForOther(this.#file);
+        if (isKeptForOther !== this.#state.isKeptForOther) {
+            this.#update({ isKeptForOther });
+        }
         if (this.#offered !== null) {
             this.#update(this.#offer(this.#state.base));
         } else if (!this.#drafts.has(this.#file, this.#writer)) {
@@ -342,11 +366,18 @@ export class EditorSession {
             : this.#start(text, conflict.current?.sha256 ?? null);
     }
 
+    leaveDraft(): void {
+        if (this.#offered === null) return;
+        this.#left.add(this.#offered.writer);
+        this.#update(this.#offer(this.#state.base));
+    }
+
     async open(): Promise<null | string> {
         this.#update({ error: null, status: SessionStatus.Loading });
+        const refusals = this.#refusals;
         try {
             const file = await this.#api.read(this.#file);
-            this.#answered();
+            this.#answered(refusals);
             for (const kept of this.#drafts.list(this.#file)) {
                 if (kept.draft.text === file?.text) {
                     this.#drafts.forget(this.#file, kept);
@@ -358,6 +389,7 @@ export class EditorSession {
                 ...this.#offer(file),
                 base: file,
                 isDirty: false,
+                isKeptForOther: this.#drafts.hasForOther(this.#file),
                 status:
                     file === null ? SessionStatus.Missing : SessionStatus.Ready,
             });

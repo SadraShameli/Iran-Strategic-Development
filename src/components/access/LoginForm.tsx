@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
 import { PasswordInput } from '~/components/access/PasswordInput';
 import { FormProblem } from '~/components/front/FormProblem';
@@ -10,7 +10,7 @@ import { focusField, formText } from '~/components/front/publicForm';
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Spinner } from '~/components/ui/spinner';
-import { authClient } from '~/lib/access/authClient';
+import { signIn } from '~/lib/access/loginRequests';
 import { Link } from '~/lib/i18n/navigation';
 import { CONTACT_PATH } from '~/lib/site/contact';
 
@@ -33,6 +33,17 @@ export function LoginForm({ nextPath }: Readonly<{ nextPath: string }>) {
     const [problem, setProblem] = useState<null | Problem>(null);
     const [isBusy, setIsBusy] = useState(false);
     const [isShown, setIsShown] = useState(false);
+    const passwordField = useRef<HTMLInputElement>(null);
+
+    useLayoutEffect(() => {
+        const password = passwordField.current;
+        return () => {
+            if (password) password.value = '';
+            setIsShown(false);
+            setMissing(NONE);
+            setProblem(null);
+        };
+    }, []);
 
     const submit = async (form: HTMLFormElement) => {
         if (isBusy) return;
@@ -110,6 +121,7 @@ export function LoginForm({ nextPath }: Readonly<{ nextPath: string }>) {
                         onChange={clear('password')}
                         onShownChange={setIsShown}
                         readOnly={isBusy}
+                        ref={passwordField}
                     />
                 )}
             </PublicField>
@@ -141,8 +153,8 @@ async function signInProblem(
     password: string,
 ): Promise<null | Problem> {
     try {
-        const { error } = await authClient.signIn.email({ email, password });
-        return error ? (PROBLEMS.get(error.status) ?? 'failed') : null;
+        const { ok, status } = await signIn(email, password);
+        return ok ? null : (PROBLEMS.get(status) ?? 'failed');
     } catch {
         return 'failed';
     }

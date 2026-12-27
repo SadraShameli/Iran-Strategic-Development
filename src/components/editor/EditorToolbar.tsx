@@ -21,8 +21,6 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { MessageKey } from '~/lib/i18n/Translator';
-
 import { SaveState } from '~/components/editor/EditorSession';
 import { SaveStatus } from '~/components/editor/SaveStatus';
 import { ControlButton } from '~/components/toolbar/ControlButton';
@@ -43,6 +41,7 @@ import { IconTooltip } from '~/components/ui/tooltip';
 import { MarkdownCommand } from '~/lib/book/editing/markdownCommands';
 import { MOD_KEY } from '~/lib/i18n/keyPress';
 import { TextDirection } from '~/lib/i18n/Locale';
+import type { MessageKey } from '~/lib/i18n/Translator';
 import { useDirection } from '~/lib/i18n/useDirection';
 
 enum EditorTool {

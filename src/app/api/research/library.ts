@@ -1,23 +1,39 @@
 import 'server-only';
 
-import { errorResponse, leftResponse } from '~/app/api/book/http';
+import {
+    errorResponse,
+    isEtagMatch,
+    KEPT_BUT_RECHECKED,
+    leftResponse,
+} from '~/app/api/book/http';
+import { sha256Of } from '~/server/book/atomicFiles';
 import { ResearchLibrary } from '~/server/book/ResearchLibrary';
-import { describeError } from '~/server/describeError';
-
-const NO_STORE = 'no-store';
+import { captureError, FaultPlace } from '~/server/captureError';
 
 export const researchLibrary = new ResearchLibrary();
 
 export function badRequest(message: string): Response {
-    return errorResponse(400, message, { cacheControl: NO_STORE });
+    return errorResponse(400, message);
 }
 
-export function json(body: unknown): Response {
-    return Response.json(body, { headers: { 'Cache-Control': NO_STORE } });
+export function json(request: Request, value: unknown): Response {
+    const body = JSON.stringify(value);
+    const headers = {
+        'Cache-Control': KEPT_BUT_RECHECKED,
+        ETag: `"${sha256Of(body)}"`,
+    };
+    return isEtagMatch(request, headers.ETag)
+        ? new Response(null, { headers, status: 304 })
+        : new Response(body, {
+              headers: {
+                  ...headers,
+                  'Content-Type': 'application/json; charset=utf-8',
+              },
+          });
 }
 
 export function notFound(message: string): Response {
-    return errorResponse(404, message, { cacheControl: NO_STORE });
+    return errorResponse(404, message);
 }
 
 export function notImported(): Response {
@@ -26,10 +42,10 @@ export function notImported(): Response {
 
 export function unexpected(error: unknown, request: Request): Response {
     if (request.signal.aborted) return leftResponse();
-    console.error(
-        `The research archive could not be read: ${describeError(error)}`,
+    captureError(
+        error,
+        FaultPlace.Research,
+        'The research archive could not be read',
     );
-    return errorResponse(500, 'The research archive could not be read.', {
-        cacheControl: NO_STORE,
-    });
+    return errorResponse(500, 'The research archive could not be read.');
 }

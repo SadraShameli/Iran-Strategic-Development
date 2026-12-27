@@ -1,9 +1,8 @@
 'use client';
 
-import type { ReactNode } from 'react';
-
 import { RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { FailureMessage } from '~/components/failure/FailureMessage';
 import { StateMessage } from '~/components/state/StateMessage';

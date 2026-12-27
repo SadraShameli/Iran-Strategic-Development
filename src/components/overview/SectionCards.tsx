@@ -1,7 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
-
 import { cn } from 'cn';
 import {
     BookTextIcon,
@@ -11,6 +9,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import {
     Card,
@@ -24,7 +23,7 @@ import { useFormat } from '~/lib/i18n/useFormat';
 interface StatCardProps {
     readonly footer: ReactNode;
     readonly icon: LucideIcon;
-    readonly state?: BuildState;
+    readonly state?: BuildState | undefined;
     readonly title: string;
     readonly value: string;
 }

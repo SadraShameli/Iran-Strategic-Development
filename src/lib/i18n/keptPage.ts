@@ -1,18 +1,25 @@
-import { z } from 'zod';
+import { isNumber, isText, orNull, recordOf, shape } from '~/lib/guards';
 
 const STORAGE_KEY = 'kept-page';
-const BLOCKS = 'main > *, main > section > *, main ~ *';
+const INNER_BLOCKS = ':scope > *, :scope > section > *';
 const STILL = 2;
 
-const placeSchema = z.object({ block: z.number(), passed: z.number() });
-const pageSchema = z.object({
-    pathname: z.string(),
-    place: placeSchema.nullable(),
-    texts: z.record(z.string(), z.string()),
-});
+export interface Place {
+    readonly block: number;
+    readonly passed: number;
+}
 
-export type Place = Readonly<z.infer<typeof placeSchema>>;
-type KeptPage = Readonly<z.infer<typeof pageSchema>>;
+interface KeptPage {
+    readonly pathname: string;
+    readonly place: null | Place;
+    readonly texts: Readonly<Record<string, string>>;
+}
+
+const isKeptPage = shape<KeptPage>({
+    pathname: isText,
+    place: orNull(shape<Place>({ block: isNumber, passed: isNumber })),
+    texts: recordOf(isText),
+});
 
 export function keepPage(pathname: string): null | Place {
     const place = currentPlace();
@@ -37,7 +44,13 @@ export function restorePage(): void {
 }
 
 function blocks(): Element[] {
-    return [...document.querySelectorAll(BLOCKS)];
+    const main = [...document.querySelectorAll('main')].find(isShown);
+    if (!main) return [];
+    const siblings = [...(main.parentElement?.children ?? [])];
+    return [
+        ...main.querySelectorAll(INNER_BLOCKS),
+        ...siblings.slice(siblings.indexOf(main) + 1),
+    ].filter(isShown);
 }
 
 function currentPlace(): null | Place {
@@ -64,7 +77,11 @@ function keptFields(): (HTMLInputElement | HTMLTextAreaElement)[] {
         ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
             ':is(input, textarea)[data-kept]',
         ),
-    ];
+    ].filter(isShown);
+}
+
+function isShown(element: Element): boolean {
+    return element.getClientRects().length > 0;
 }
 
 async function returnTo(place: Place): Promise<void> {
@@ -78,8 +95,8 @@ function takeStored(): KeptPage | null {
     try {
         const stored = sessionStorage.getItem(STORAGE_KEY);
         sessionStorage.removeItem(STORAGE_KEY);
-        const page = pageSchema.safeParse(JSON.parse(stored ?? 'null'));
-        return page.data ?? null;
+        const page: unknown = JSON.parse(stored ?? 'null');
+        return isKeptPage(page) ? page : null;
     } catch {
         return null;
     }

@@ -4,30 +4,32 @@ import { FileQuestionIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
-import type { Neighbours } from '~/lib/book/research/researchBrowse';
-import type { ResearchIndexEntry } from '~/lib/book/research/researchIndex';
-
+import { FailedLoad } from '~/components/failure/FailedLoad';
+import { OpeningShape } from '~/components/moving/LongWait';
+import { documentView } from '~/components/research/documentView';
 import {
     BackButton,
     type BackLink,
     ReaderBar,
 } from '~/components/research/ReaderBar';
-import {
-    type ReaderTarget,
-    ResearchDocumentView,
-} from '~/components/research/ResearchDocumentView';
+import type { ReaderTarget } from '~/components/research/ResearchDocumentView';
 import { RESEARCH_KIND_LABELS } from '~/components/research/researchKindLabels';
 import {
     ResearchFailure,
     ResearchMessage,
 } from '~/components/research/ResearchMessage';
 import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
+import { retryPart } from '~/hooks/retryPart';
+import { useLazyPart } from '~/hooks/useLazyPart';
 import { LoadState } from '~/hooks/useLoaded';
 import { useResearchDocument } from '~/hooks/useResearchDocument';
+import type { Neighbours } from '~/lib/book/research/researchBrowse';
+import type { ResearchIndexEntry } from '~/lib/book/research/researchIndex';
 import {
     type MatchMode,
     PersianPattern,
 } from '~/lib/book/search/PersianPattern';
+import { PartState } from '~/lib/request/LazyPart';
 
 export interface ResearchReaderProps {
     readonly back: BackLink;
@@ -60,6 +62,7 @@ export function ResearchReader({
 }: ResearchReaderProps) {
     const t = useTranslations('research');
     const loaded = useResearchDocument(id);
+    const view = useLazyPart(documentView);
     const expression = useMemo(
         () =>
             highlight === null
@@ -70,10 +73,11 @@ export function ResearchReader({
                   )?.toRegExp() ?? null),
         [highlight],
     );
-    if (loaded.state === LoadState.Ready) {
+    if (loaded.state === LoadState.Ready && view.state === PartState.Ready) {
         const { kind } = loaded.value;
+        const { part: DocumentView } = view;
         return (
-            <ResearchDocumentView
+            <DocumentView
                 back={back}
                 document={loaded.value}
                 isTocBeside={isTocBeside}
@@ -115,6 +119,18 @@ export function ResearchReader({
             />
         );
     }
+    if (view.state === PartState.Failed) {
+        return (
+            <FailedLoad
+                action={<BackButton back={back} />}
+                failure={null}
+                onRetry={() => {
+                    void retryPart(documentView);
+                }}
+                title={t('reader.failed')}
+            />
+        );
+    }
     return <LoadingDocument back={back} isTocBeside={isTocBeside} />;
 }
 
@@ -124,12 +140,7 @@ function LoadingDocument({
 }: Readonly<{ back: BackLink; isTocBeside: boolean }>) {
     const t = useTranslations('research.reader');
     return (
-        <div
-            aria-busy="true"
-            aria-label={t('loading')}
-            className="flex min-h-0 flex-1"
-            role="status"
-        >
+        <OpeningShape className="flex min-h-0 flex-1" said={t('loading')}>
             <div className="flex min-w-0 flex-1 flex-col">
                 <ReaderBar back={back}>
                     <Skeleton className="h-8 w-28" />
@@ -164,6 +175,6 @@ function LoadingDocument({
                     </div>
                 </div>
             ) : null}
-        </div>
+        </OpeningShape>
     );
 }

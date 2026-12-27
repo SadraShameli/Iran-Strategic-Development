@@ -1,7 +1,19 @@
 import { EditorView } from '@codemirror/view';
 import { act, type ReactElement } from 'react';
 import { Toaster } from 'sonner';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+    click,
+    mount,
+    type Mounted,
+    press,
+    textOf,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { AddEntryButton } from '~/components/editor/AddEntryButton';
 import { CodeEditor } from '~/components/editor/CodeEditor';
@@ -20,6 +32,7 @@ import { EditorToolbar } from '~/components/editor/EditorToolbar';
 import { EntryActions } from '~/components/editor/EntryActions';
 import { FilePicker } from '~/components/editor/FilePicker';
 import { HistorySheet } from '~/components/editor/HistorySheet';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
 import { Button } from '~/components/ui/button';
 import { Severity } from '~/lib/book/checks/Check';
@@ -30,9 +43,6 @@ import { EntryKind } from '~/lib/book/snapshot';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 
-import { click, mount, type Mounted, press, textOf } from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
 import { fakeBookServer } from './fakeBookServer';
 
 vi.mock('next/navigation', () => ({
@@ -112,6 +122,8 @@ async function settle(): Promise<void> {
 }
 
 describe('the editor in Persian', () => {
+    beforeAll(() => structureDialog.load());
+
     let view: Mounted | undefined;
 
     afterEach(() => {
@@ -236,8 +248,10 @@ describe('the editor in Persian', () => {
                     text: 'نیمه‌کاره',
                 }}
                 isFileMissing={false}
+                isMine
                 isStale={false}
                 onDiscard={vi.fn()}
+                onLeave={vi.fn()}
                 onRestore={vi.fn()}
                 others={0}
             />,
@@ -317,6 +331,7 @@ describe('the editor in Persian', () => {
         expect(state?.facet(EditorView.contentAttributes)).toContainEqual({
             'aria-label': 'متن فصل',
             lang: 'fa',
+            tabindex: '0',
         });
         expect(
             container

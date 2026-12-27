@@ -2,9 +2,8 @@
 
 import { memo } from 'react';
 
-import type { ResearchChunk } from '~/lib/book/research/researchLayout';
-
 import { ResearchGroups } from '~/components/research/ResearchMarkdown';
+import type { ResearchChunk } from '~/lib/book/research/researchLayout';
 
 export interface ChunkSectionProps {
     readonly chunk: ResearchChunk;

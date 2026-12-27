@@ -2,10 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 
-import type { PageSpan } from '~/lib/book/snapshot';
-
 import { ViewerStrip } from '~/components/book/ViewerStrip';
 import { Button } from '~/components/ui/button';
+import type { PageSpan } from '~/lib/book/snapshot';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface ScopeStripProps {

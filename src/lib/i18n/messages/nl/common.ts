@@ -1,12 +1,13 @@
 import type { commonMessages } from '~/lib/i18n/messages/en/common';
-import type { Translated } from '~/lib/i18n/messages/Translated';
-
 import { dutchProblemMessages } from '~/lib/i18n/messages/nl/problem';
+import type { Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchCommonMessages: Translated<typeof commonMessages> = {
     close: 'Sluiten',
     entry: {
+        chapterNumber: 'Hoofdstuk {number}',
         note: 'Notitie',
+        partNumber: 'Deel {number}',
         planned: 'Gepland',
     },
     failure: {
@@ -15,6 +16,8 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         notLoaded: 'Dit kon niet worden geladen',
         offline:
             'De website is niet bereikbaar. Controleer uw internetverbinding en probeer het opnieuw.',
+        otherMember:
+            'Een ander lid is in deze browser ingelogd, dus er is niets gewijzigd. Het lid dat deze pagina opende, kan opnieuw inloggen en het daarna hier nog eens proberen.',
         refused:
             'De website heeft dit niet geaccepteerd. Probeer het opnieuw. Blijft het misgaan, meld het dan aan de beheerder.',
         signedOut:
@@ -24,6 +27,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
             'Deze tekst is te lang. Maak de tekst korter en probeer het opnieuw.',
     },
     format: {
+        dateTime: '{date}, {time}',
         hoursAgo: '{count, plural, other {{value} uur geleden}}',
         justNow: 'zojuist',
         minutesAgo: '{value} min. geleden',
@@ -35,7 +39,13 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         secondsAgo: '{value} sec. geleden',
     },
     language: 'Taal',
+    loading: 'Bezig met laden',
+    missingPart: {
+        hint: 'Een deel van deze pagina is niet aangekomen, dus sommige knoppen werken misschien niet. Laad de pagina opnieuw om het nog eens te proberen.',
+        reload: 'Opnieuw laden',
+    },
     notifications: 'Meldingen',
+    opening: 'De pagina wordt geopend',
     problem: dutchProblemMessages,
     sidebar: {
         description: 'Pagina’s van de werkomgeving en de inhoud van het boek.',

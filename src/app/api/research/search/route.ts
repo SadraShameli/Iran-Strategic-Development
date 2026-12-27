@@ -12,8 +12,6 @@ import { isResearchId } from '~/lib/book/research/researchDocument';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { LONGEST_QUERY } from '~/lib/book/search/searchQuery';
 
-export const dynamic = 'force-dynamic';
-
 const DEFAULT_LIMIT = 3;
 const MAX_LIMIT = 200;
 const MAX_LIMIT_FOR_ALL = 10;
@@ -52,7 +50,7 @@ async function handleGet(request: Request): Promise<Response> {
             },
             { signal: request.signal },
         );
-        return result === null ? notImported() : json(result);
+        return result === null ? notImported() : json(request, result);
     } catch (error) {
         return unexpected(error, request);
     }

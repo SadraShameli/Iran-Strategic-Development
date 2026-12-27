@@ -1,6 +1,7 @@
-import { defineCommand } from 'citty';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+
+import { defineCommand } from 'citty';
 import { describe, expect, it } from 'vitest';
 
 import { main } from '~/cli/index';
@@ -109,9 +110,7 @@ describe('problemsWithCommandLine', () => {
         ],
         [
             'bun run cli book find x --mod fast',
-            [
-                'Unknown flag --mod for "cli book find". The closest declared flag is --mode.',
-            ],
+            ['Unknown flag --mod for "cli book find". Did you mean --mode?'],
         ],
         [
             'bun run cli book find x [--mode fast|quick|<mode>]',

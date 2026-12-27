@@ -1,15 +1,17 @@
-name: iran-strategic-development
+name: ${COMPOSE_PROJECT_NAME:-iran-strategic-development}
 
 services:
     database:
-        image: postgres:19.0-alpine
-        container_name: iran_strategic_development_database
-        restart: unless-stopped
+        image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
+        extends:
+            file: docker-compose.database.yml
+            service: database
+        restart: 'no'
         environment:
             POSTGRES_DB: iran_strategic_development
             POSTGRES_PASSWORD: password
         ports:
-            - '127.0.0.1:5432:5432'
+            - '127.0.0.1:${DATABASE_PORT:-5531}:5432'
         volumes:
             - database:/var/lib/postgresql
         healthcheck:
@@ -21,10 +23,12 @@ services:
                     '--username=postgres',
                     '--dbname=iran_strategic_development',
                 ]
-            interval: 5s
+            interval: 15m
             timeout: 5s
-            retries: 10
+            retries: 3
+            start_period: 5m
+            start_interval: 1s
 
 volumes:
     database:
-        name: iran_strategic_development_database
+        name: ${DATABASE_VOLUME:-iran_strategic_development_database}

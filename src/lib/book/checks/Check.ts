@@ -20,11 +20,10 @@ export interface FindingDetail {
 }
 
 export interface FindingLocation {
-    readonly file?: string;
-    readonly line?: number;
+    readonly file?: string | undefined;
+    readonly line?: number | undefined;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
 export abstract class Check<S, C extends string> {
     abstract readonly code: C;
     abstract readonly severity: Severity;

@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
+const BOOK_BUILD_TIMEOUT_MS = 120_000;
 const UNREACHABLE_DATABASE = 'postgresql://nobody@127.0.0.1:1/nowhere';
 
 const config = defineConfig({
@@ -14,10 +15,19 @@ const config = defineConfig({
                 find: /^~\//u,
                 replacement: new URL('src/', import.meta.url).pathname,
             },
+            {
+                find: /^~tests\//u,
+                replacement: new URL('tests/', import.meta.url).pathname,
+            },
         ],
     },
     test: {
-        env: { DATABASE_URL: UNREACHABLE_DATABASE },
+        allowOnly: false,
+        env: {
+            BETTER_AUTH_URL: 'http://localhost:3000',
+            DATABASE_URL: UNREACHABLE_DATABASE,
+            TZ: 'UTC',
+        },
         exclude: ['**/node_modules/**', '**/.next/**'],
         projects: [
             {
@@ -25,7 +35,6 @@ const config = defineConfig({
                 test: {
                     environment: 'node',
                     include: ['tests/unit/**/*.test.ts'],
-                    isolate: false,
                     name: 'unit',
                 },
             },
@@ -34,9 +43,11 @@ const config = defineConfig({
                 test: {
                     environment: 'happy-dom',
                     include: ['tests/unit/**/*.dom.test.tsx'],
-                    isolate: true,
                     name: 'dom',
-                    setupFiles: ['tests/stubs/navigationSetup.ts'],
+                    setupFiles: [
+                        'tests/stubs/navigationSetup.ts',
+                        'tests/stubs/selectionSetup.ts',
+                    ],
                 },
             },
             {
@@ -45,11 +56,14 @@ const config = defineConfig({
                     environment: 'node',
                     include: ['tests/integration/**/*.test.ts'],
                     name: 'integration',
-                    testTimeout: 120_000,
+                    testTimeout: BOOK_BUILD_TIMEOUT_MS,
                 },
             },
         ],
+        reporters: ['minimal'],
         server: { deps: { inline: ['next-intl'] } },
+        slowTestThreshold: 300,
+        testTimeout: 10_000,
     },
 });
 

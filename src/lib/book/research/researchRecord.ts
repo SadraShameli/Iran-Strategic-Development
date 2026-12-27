@@ -1,7 +1,6 @@
-import type { ResearchIndexEntry } from '~/lib/book/research/researchIndex';
-
 import { compareText } from '~/lib/book/compareText';
 import { DocumentKind } from '~/lib/book/corpus/enums';
+import type { ResearchIndexEntry } from '~/lib/book/research/researchIndex';
 
 export interface ResearchRecord extends Omit<ResearchIndexEntry, 'file'> {
     readonly text: string;

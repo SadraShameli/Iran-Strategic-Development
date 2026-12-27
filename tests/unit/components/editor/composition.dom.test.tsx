@@ -2,12 +2,11 @@ import { undo } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted } from '~tests/unit/components/dom';
 
 import { CodeEditor } from '~/components/editor/CodeEditor';
 import { EditorContent } from '~/components/editor/codemirror';
 import { HALF_SPACE } from '~/lib/book/characters';
-
-import { mount, type Mounted } from '../dom';
 
 const TEXT = `می${HALF_SPACE}رود`;
 

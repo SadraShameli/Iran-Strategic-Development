@@ -1,5 +1,4 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
-import { randomUUID } from 'node:crypto';
 import 'server-only';
 
 import { contentPathOf, MANIFEST_FILE } from '~/lib/book/editing/contentPath';
@@ -10,8 +9,8 @@ import { db, type Queries } from '~/server/db';
 import { bookFiles, bookRevisions } from '~/server/db/schema';
 
 export enum SaveStatus {
-    Saved = 'saved',
     Conflict = 'conflict',
+    Saved = 'saved',
 }
 
 export interface Change {
@@ -39,6 +38,8 @@ export type SaveResult =
       };
 
 type Stored = Omit<ContentFile, 'file'>;
+
+const TITLE_LINE = String.raw`(?n)^#[\t ]+.+$`;
 
 export class ContentPathError extends Error {
     constructor(file: string) {
@@ -109,14 +110,6 @@ export class ContentStore {
         return stored === null ? null : { file: path, ...stored };
     }
 
-    async manifestSha(): Promise<null | string> {
-        const [row] = await this.database
-            .select({ sha256: bookFiles.sha256 })
-            .from(bookFiles)
-            .where(eq(bookFiles.path, MANIFEST_FILE));
-        return row?.sha256 ?? null;
-    }
-
     async manuscript(): Promise<Manuscript> {
         return new Manuscript(
             await this.database
@@ -139,11 +132,33 @@ export class ContentStore {
         return row === undefined ? null : { file: path, ...row };
     }
 
+    async shaOf(file: string): Promise<null | string> {
+        const path = allowedPath(file);
+        const [row] = await this.database
+            .select({ sha256: bookFiles.sha256 })
+            .from(bookFiles)
+            .where(eq(bookFiles.path, path));
+        return row?.sha256 ?? null;
+    }
+
     async shas(): Promise<Map<string, string>> {
         const rows = await this.database
             .select({ path: bookFiles.path, sha256: bookFiles.sha256 })
             .from(bookFiles);
         return new Map(rows.map((row) => [row.path, row.sha256]));
+    }
+
+    async titles(): Promise<Manuscript> {
+        return new Manuscript(
+            await this.database
+                .select({
+                    path: bookFiles.path,
+                    sha256: bookFiles.sha256,
+                    text: sql<string>`case when ${bookFiles.path} = ${MANIFEST_FILE} then ${bookFiles.text} else coalesce(substring(${bookFiles.text} from ${TITLE_LINE}::text), '') end`,
+                    updatedAt: bookFiles.updatedAt,
+                })
+                .from(bookFiles),
+        );
     }
 
     async write(
@@ -218,5 +233,5 @@ async function lockedFile(
 }
 
 function newRevisionId(): string {
-    return randomUUID().replaceAll('-', '');
+    return crypto.randomUUID().replaceAll('-', '');
 }

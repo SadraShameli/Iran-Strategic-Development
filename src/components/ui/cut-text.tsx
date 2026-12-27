@@ -1,11 +1,13 @@
 'use client';
 
-import * as React from 'react';
 import { cn } from 'cn';
+import * as React from 'react';
 
+import { MarkedText } from '~/components/book/MarkedText';
 import { IconTooltip } from '~/components/ui/tooltip';
 import { textDirection } from '~/lib/book/textDirection';
 import { TextDirection } from '~/lib/i18n/Locale';
+import { textParts } from '~/lib/i18n/textParts';
 
 const TOOLTIP_DELAY_MS = 500;
 const HIDDEN_LINE_PX = 8;
@@ -16,16 +18,22 @@ function CutText({
     text,
     ...props
 }: Omit<React.ComponentProps<'span'>, 'dir' | 'lang'> & { text: string }) {
-    const direction = textDirection(text) ?? undefined;
+    const isMixed = textParts(text).length > 1;
+    const direction = isMixed ? undefined : (textDirection(text) ?? undefined);
+    const isPersian = direction === TextDirection.RightToLeft;
     return (
         <span
             data-slot="cut-text"
-            className={cn('block max-w-full min-w-0 truncate', className)}
+            className={cn(
+                'block max-w-full min-w-0 truncate',
+                isPersian && 'font-persian ltr:text-end',
+                className,
+            )}
             dir={direction}
-            lang={direction === TextDirection.RightToLeft ? 'fa' : undefined}
+            lang={isPersian ? 'fa' : undefined}
             {...props}
         >
-            {children ?? text}
+            {children ?? (isMixed ? <MarkedText text={text} /> : text)}
         </span>
     );
 }
@@ -41,7 +49,7 @@ function CutTextTooltip({
         <IconTooltip
             canOpen={hasCutText}
             delayDuration={TOOLTIP_DELAY_MS}
-            label={<span dir={textDirection(text) ?? undefined}>{text}</span>}
+            label={text}
             {...props}
         />
     );

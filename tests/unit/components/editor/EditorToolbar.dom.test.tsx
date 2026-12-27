@@ -1,13 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import { SaveState } from '~/components/editor/EditorSession';
-import {
-    EditorToolbar,
-    type EditorToolbarProps,
-} from '~/components/editor/EditorToolbar';
-import { MarkdownCommand } from '~/lib/book/editing/markdownCommands';
-import { Locale } from '~/lib/i18n/Locale';
-
 import {
     click,
     mount,
@@ -16,8 +7,16 @@ import {
     roleNamed,
     settle,
     textOf,
-} from '../dom';
-import { hideTools } from '../hiddenTools';
+} from '~tests/unit/components/dom';
+import { hideTools } from '~tests/unit/components/hiddenTools';
+
+import { SaveState } from '~/components/editor/EditorSession';
+import {
+    EditorToolbar,
+    type EditorToolbarProps,
+} from '~/components/editor/EditorToolbar';
+import { MarkdownCommand } from '~/lib/book/editing/markdownCommands';
+import { Locale } from '~/lib/i18n/Locale';
 
 function button(name: string): HTMLButtonElement | null {
     return (
@@ -153,6 +152,22 @@ describe('EditorToolbar', () => {
         );
         expect(menusLeft).toEqual([0]);
         expect(document.activeElement).not.toBe(button('More tools'));
+    });
+
+    it('gives its button the focus before it opens a window, which returns it there', async () => {
+        hideTools('search');
+        const focused: (Element | null)[] = [];
+        render({
+            onHistory: vi.fn(() => {
+                focused.push(document.activeElement);
+            }),
+        });
+        await openMenu();
+
+        click(roleNamed('menuitem', 'History'));
+        await settle();
+
+        expect(focused).toEqual([button('More tools')]);
     });
 
     it('changes nothing while the text is locked, but still finds and compares', async () => {

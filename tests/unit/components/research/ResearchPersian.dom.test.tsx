@@ -1,7 +1,12 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import type { ResearchSearchState } from '~/hooks/useResearchSearch';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import { CopyCitationButton } from '~/components/research/CopyCitationButton';
 import { ListPlace } from '~/components/research/ResearchDocuments';
@@ -9,15 +14,15 @@ import { RESEARCH_KIND_LABELS } from '~/components/research/researchKindLabels';
 import { ResearchReader } from '~/components/research/ResearchReader';
 import { ResearchSearchPanel } from '~/components/research/ResearchSearchPanel';
 import { LoadState } from '~/hooks/useLoaded';
+import type { ResearchSearchState } from '~/hooks/useResearchSearch';
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 
-import { click, mount, type Mounted, textOf } from '../dom';
 import { sampleDocument } from './researchSample';
 
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 
@@ -141,16 +146,15 @@ describe('the research library in Persian', () => {
                 />,
                 locale,
             );
-            await act(async () => {
-                await Promise.resolve();
+            await vi.waitFor(async () => {
+                await settle();
+                expect(
+                    document
+                        .querySelector('h4')
+                        ?.closest('[dir]')
+                        ?.getAttribute('dir'),
+                ).toBe('rtl');
             });
-
-            expect(
-                document
-                    .querySelector('h4')
-                    ?.closest('[dir]')
-                    ?.getAttribute('dir'),
-            ).toBe('rtl');
         },
     );
 });

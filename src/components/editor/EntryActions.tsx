@@ -121,51 +121,35 @@ export function EntryActions({ children, node, structure }: EntryActionsProps) {
         if (problem !== null) edits.tell(problem);
     };
 
-    const action = (
-        icon: ReactNode,
-        label: string,
-        onSelect: () => void,
-        isPossible = true,
-    ) => (
-        <DropdownMenuItem
-            disabled={!isReady || !isPossible}
-            onSelect={onSelect}
-        >
-            {icon}
-            {label}
-        </DropdownMenuItem>
-    );
-
     const moveAction = (
         icon: ReactNode,
         label: string,
         direction: MoveDirection,
-    ) =>
-        action(
-            icon,
-            label,
-            () => {
+    ) => (
+        <ActionItem
+            icon={icon}
+            isPossible={
+                isReady &&
+                adjacentPlacement(
+                    target.structure,
+                    refOf(target.node),
+                    direction,
+                ) !== null
+            }
+            label={label}
+            onSelect={() => {
                 void move(direction);
-            },
-            adjacentPlacement(
-                target.structure,
-                refOf(target.node),
-                direction,
-            ) !== null,
-        );
+            }}
+        />
+    );
 
-    const insertAction = (
-        label: string,
-        position: PlacementPosition,
-        isChapter: boolean,
-    ) =>
-        action(<PlusIcon />, label, () => {
-            ask({
-                kind: StructureDialogKind.Insert,
-                kinds: isChapter ? CHAPTERS_ONLY : EVERY_KIND,
-                position,
-            });
+    const insert = (position: PlacementPosition, isChapter: boolean) => {
+        ask({
+            kind: StructureDialogKind.Insert,
+            kinds: isChapter ? CHAPTERS_ONLY : EVERY_KIND,
+            position,
         });
+    };
 
     return (
         <DropdownMenu
@@ -196,14 +180,24 @@ export function EntryActions({ children, node, structure }: EntryActionsProps) {
                         </Link>
                     </DropdownMenuItem>
                 )}
-                {planned
-                    ? action(<FilePlusIcon />, t('menu.start'), () => {
-                          ask({ kind: StructureDialogKind.Start });
-                      })
-                    : null}
-                {action(<TextCursorInputIcon />, t('menu.rename'), () => {
-                    ask({ kind: StructureDialogKind.Rename });
-                })}
+                {planned ? (
+                    <ActionItem
+                        icon={<FilePlusIcon />}
+                        isPossible={isReady}
+                        label={t('menu.start')}
+                        onSelect={() => {
+                            ask({ kind: StructureDialogKind.Start });
+                        }}
+                    />
+                ) : null}
+                <ActionItem
+                    icon={<TextCursorInputIcon />}
+                    isPossible={isReady}
+                    label={t('menu.rename')}
+                    onSelect={() => {
+                        ask({ kind: StructureDialogKind.Rename });
+                    }}
+                />
                 <DropdownMenuSeparator />
                 {moveAction(
                     <ArrowUpIcon />,
@@ -215,31 +209,41 @@ export function EntryActions({ children, node, structure }: EntryActionsProps) {
                     t('menu.moveDown'),
                     MoveDirection.Down,
                 )}
-                {action(
-                    <CornerUpRightIcon className="rtl:-scale-x-100" />,
-                    t('menu.move'),
-                    () => {
+                <ActionItem
+                    icon={<CornerUpRightIcon className="rtl:-scale-x-100" />}
+                    isPossible={isReady}
+                    label={t('menu.move')}
+                    onSelect={() => {
                         ask({ kind: StructureDialogKind.Move });
-                    },
-                )}
+                    }}
+                />
                 <DropdownMenuSeparator />
-                {insertAction(
-                    t('menu.addBefore'),
-                    PlacementPosition.Before,
-                    isInPart,
-                )}
-                {insertAction(
-                    t('menu.addAfter'),
-                    PlacementPosition.After,
-                    isInPart,
-                )}
-                {isPart
-                    ? insertAction(
-                          t('menu.addToPart'),
-                          PlacementPosition.End,
-                          true,
-                      )
-                    : null}
+                <ActionItem
+                    icon={<PlusIcon />}
+                    isPossible={isReady}
+                    label={t('menu.addBefore')}
+                    onSelect={() => {
+                        insert(PlacementPosition.Before, isInPart);
+                    }}
+                />
+                <ActionItem
+                    icon={<PlusIcon />}
+                    isPossible={isReady}
+                    label={t('menu.addAfter')}
+                    onSelect={() => {
+                        insert(PlacementPosition.After, isInPart);
+                    }}
+                />
+                {isPart ? (
+                    <ActionItem
+                        icon={<PlusIcon />}
+                        isPossible={isReady}
+                        label={t('menu.addToPart')}
+                        onSelect={() => {
+                            insert(PlacementPosition.End, true);
+                        }}
+                    />
+                ) : null}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                     disabled={!isReady}
@@ -253,5 +257,24 @@ export function EntryActions({ children, node, structure }: EntryActionsProps) {
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
+    );
+}
+
+function ActionItem({
+    icon,
+    isPossible,
+    label,
+    onSelect,
+}: Readonly<{
+    icon: ReactNode;
+    isPossible: boolean;
+    label: string;
+    onSelect: () => void;
+}>) {
+    return (
+        <DropdownMenuItem disabled={!isPossible} onSelect={onSelect}>
+            {icon}
+            {label}
+        </DropdownMenuItem>
     );
 }

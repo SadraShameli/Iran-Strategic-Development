@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import {
     ConflictDialog,
     type ConflictDialogProps,
 } from '~/components/editor/ConflictDialog';
 import { FailureKind } from '~/lib/request/requestFailure';
-
-import { mount, type Mounted, textOf } from '../dom';
 
 describe('a conflict', () => {
     let view: Mounted | undefined;

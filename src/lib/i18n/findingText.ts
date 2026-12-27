@@ -1,22 +1,22 @@
-import type { MessageKey, Translator } from '~/lib/i18n/Translator';
-
 import {
     BookCheckCode,
     BookFindingVariant,
     MANIFEST_CODE,
 } from '~/lib/book/checks/bookCheckCodes';
-import {
-    type Finding,
-    type FindingDetail,
-    Severity,
-} from '~/lib/book/checks/Check';
+import { type FindingDetail, Severity } from '~/lib/book/checks/Check';
 import { ManifestIssueCode } from '~/lib/book/checks/manifestIssueCodes';
 import { EditRefusalCode } from '~/lib/book/editing/editRefusals';
+import { entryName } from '~/lib/book/labels';
+import { type BookSnapshot, EntryKind } from '~/lib/book/snapshot';
+import type { MessageKey, Translator } from '~/lib/i18n/Translator';
 
-export type ReportedFinding = Pick<
-    Finding<string>,
-    'code' | 'detail' | 'message'
->;
+export type NumberedBook = Pick<BookSnapshot, 'chapters' | 'parts'>;
+
+export interface ReportedFinding {
+    readonly code: string;
+    readonly detail?: FindingDetail | undefined;
+    readonly message: string;
+}
 
 export interface ReportedRefusal {
     readonly detail?: FindingDetail;
@@ -123,13 +123,14 @@ export function findingName(code: string, t: Translator<'checks'>): string {
 export function findingText(
     { code, detail, message }: ReportedFinding,
     t: Translator<'checks'>,
+    book: null | NumberedBook = null,
 ): string {
     const key = detail
         ? TEXT_BY_VARIANT.get(detail.variant)
         : TEXT_BY_CODE.get(code);
     return key === undefined
         ? t('unknown', { code, message })
-        : t(key, { message, ...detail?.values });
+        : t(key, { message, ...detail?.values, ...nameNow(detail, book) });
 }
 
 export function refusalText(
@@ -140,4 +141,15 @@ export function refusalText(
     return key === undefined
         ? t('refusals.unknown', { message: error })
         : t(key, { ...detail?.values });
+}
+
+function nameNow(
+    detail: FindingDetail | undefined,
+    book: null | NumberedBook,
+): { readonly now?: string } {
+    if (detail?.variant !== BookFindingVariant.ReferenceNow) return {};
+    const { kind, number } = detail.values;
+    const entries = kind === EntryKind.Part ? book?.parts : book?.chapters;
+    const entry = entries?.find((candidate) => candidate.number === number);
+    return entry === undefined ? {} : { now: entryName(entry) };
 }

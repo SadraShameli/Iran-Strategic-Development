@@ -1,15 +1,23 @@
 'use client';
 
-import * as React from 'react';
 import { cn } from 'cn';
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
+import * as React from 'react';
 
 import { Button } from '~/components/ui/button';
+import { useShutOnMove } from '~/hooks/useShutOnMove';
 
-function AlertDialog({
-    ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
-    return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+function AlertDialog(
+    props: React.ComponentProps<typeof AlertDialogPrimitive.Root>,
+) {
+    const opening = useShutOnMove(props);
+    return (
+        <AlertDialogPrimitive.Root
+            data-slot="alert-dialog"
+            {...props}
+            {...opening}
+        />
+    );
 }
 
 function AlertDialogTrigger({
@@ -64,7 +72,7 @@ function AlertDialogContent({
                 data-slot="alert-dialog-content"
                 data-size={size}
                 className={cn(
-                    'group/alert-dialog-content fixed inset-s-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-1/2 gap-4 overflow-y-auto rounded-xl border bg-popover p-5 text-sm text-popover-foreground shadow-lg duration-100 outline-none data-[size=sm]:max-w-xs max-sm:in-[body:has([data-sonner-toast])]:top-auto max-sm:in-[body:has([data-sonner-toast])]:bottom-2 max-sm:in-[body:has([data-sonner-toast])]:translate-y-0 data-[size=default]:sm:max-w-md rtl:translate-x-1/2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
+                    'group/alert-dialog-content fixed inset-s-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-1/2 gap-4 overflow-y-auto overscroll-contain rounded-xl border bg-popover p-5 text-sm text-popover-foreground shadow-lg duration-100 outline-none data-[size=sm]:max-w-xs max-sm:in-[body:has([data-sonner-toast])]:top-auto max-sm:in-[body:has([data-sonner-toast])]:bottom-2 max-sm:in-[body:has([data-sonner-toast])]:translate-y-0 data-[size=default]:sm:max-w-md rtl:translate-x-1/2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
                     className,
                 )}
                 {...props}

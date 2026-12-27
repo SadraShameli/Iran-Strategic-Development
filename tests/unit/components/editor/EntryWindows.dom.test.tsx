@@ -1,19 +1,5 @@
-import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
-
-import { AddEntryButton } from '~/components/editor/AddEntryButton';
-import { EditingProvider } from '~/components/editor/EditingProvider';
-import { EntryActions } from '~/components/editor/EntryActions';
-import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
-import { useSnapshot } from '~/hooks/useSnapshot';
-import { bookLeaves, bookStructure } from '~/lib/book/editing/bookStructure';
-import { manifestChanged } from '~/lib/book/editing/editRefusals';
-import { titleOf } from '~/lib/book/editing/structurePlaces';
-import { EntryKind } from '~/lib/book/snapshot';
-import { withoutDirectionMarks } from '~/lib/i18n/bidi';
-
+import { act, type ReactElement } from 'react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
     click,
     focus,
@@ -24,9 +10,34 @@ import {
     settle,
     textOf,
     type,
-} from '../dom';
-import { MANIFEST_SHA, sampleSnapshot } from '../fixtures';
-import { controlledSnapshotClient, WithSnapshot } from '../seededSnapshot';
+} from '~tests/unit/components/dom';
+import {
+    MANIFEST_SHA,
+    sampleSnapshot,
+    translatedSnapshot,
+} from '~tests/unit/components/fixtures';
+import {
+    controlledSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
+
+import { AddEntryButton } from '~/components/editor/AddEntryButton';
+import { EditingProvider } from '~/components/editor/EditingProvider';
+import { EntryActions } from '~/components/editor/EntryActions';
+import { structureDialog } from '~/components/editor/LazyStructureDialog';
+import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
+import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
+import { useSnapshot } from '~/hooks/useSnapshot';
+import {
+    bookLeaves,
+    bookStructure,
+    leafEntry,
+} from '~/lib/book/editing/bookStructure';
+import { manifestChanged } from '~/lib/book/editing/editRefusals';
+import { EntryKind } from '~/lib/book/snapshot';
+import { ownTitle } from '~/lib/book/translations';
+import { withoutDirectionMarks } from '~/lib/i18n/bidi';
+
 import {
     fakeBookServer,
     NEXT_MANIFEST_SHA,
@@ -48,9 +59,11 @@ const RETITLED = {
 };
 const NEWEST = 'f'.repeat(64);
 
+type Marked = ReactElement<{ readonly text: string }>;
+
 interface UndoOptions {
     readonly action?: { readonly label: string; readonly onClick: () => void };
-    readonly description?: string;
+    readonly description?: Marked;
 }
 
 async function add(title: string): Promise<void> {
@@ -81,7 +94,7 @@ function dialog(): Element | null {
 function fields(): HTMLInputElement[] {
     return [
         ...document.body.querySelectorAll<HTMLInputElement>(
-            ':scope [role="dialog"] input:not([type="checkbox"])',
+            ':scope [role="dialog"] input[lang="fa"]',
         ),
     ];
 }
@@ -117,6 +130,10 @@ function question(): Element | null {
     return document.body.querySelector('[role="alertdialog"]');
 }
 
+function wordsOf(message: Marked | undefined): string {
+    return withoutDirectionMarks(message?.props.text ?? '');
+}
+
 async function submit(): Promise<void> {
     click(
         document.body.querySelector(':scope [role="dialog"] [type="submit"]'),
@@ -124,11 +141,19 @@ async function submit(): Promise<void> {
     await settle();
 }
 
+function translations(): HTMLInputElement[] {
+    return [
+        ...document.body.querySelectorAll<HTMLInputElement>(
+            ':scope [role="group"] input',
+        ),
+    ];
+}
+
 function VisionMenu() {
     const { snapshot } = useSnapshot();
     const structure = snapshot ? bookStructure(snapshot) : [];
     const vision = bookLeaves(structure).find(
-        (leaf) => titleOf(leaf) === VISION,
+        (leaf) => ownTitle(leafEntry(leaf)) === VISION,
     );
     return vision ? (
         <EntryActions node={vision} structure={structure}>
@@ -140,6 +165,8 @@ function VisionMenu() {
 }
 
 describe('the windows that change the book', () => {
+    beforeAll(() => structureDialog.load());
+
     let view: Mounted | undefined;
     let client: SnapshotClient | undefined;
 
@@ -153,9 +180,12 @@ describe('the windows that change the book', () => {
         vi.resetAllMocks();
     });
 
-    async function render(respond?: (request: SentRequest) => null | Response) {
+    async function render(
+        respond?: (request: SentRequest) => null | Response,
+        snapshot = sampleSnapshot(),
+    ) {
         const server = fakeBookServer(respond);
-        const controlled = await controlledSnapshotClient(sampleSnapshot());
+        const controlled = await controlledSnapshotClient(snapshot);
         client = controlled.client;
         view = mount(
             <WithSnapshot client={controlled.client}>
@@ -194,6 +224,68 @@ describe('the windows that change the book', () => {
         expect(textOf(dialog())).toContain('Write the name of the note first.');
         expect(textOf(dialog())).toContain('Write a title first.');
         expect(posted(sent)).toEqual([]);
+    });
+
+    it('sends the translations that were typed with the new chapter', async () => {
+        const { sent } = await render();
+        await add('باغ شب');
+        const [english, dutch] = translations();
+        expect(english?.dir).toBe('ltr');
+        expect(dutch?.dir).toBe('ltr');
+        type(english ?? null, ' Night garden ');
+
+        await submit();
+
+        expect(posted(sent)).toEqual([
+            expect.objectContaining({
+                entry: {
+                    kind: 'chapter',
+                    title: 'باغ شب',
+                    titles: { en: 'Night garden' },
+                    write: false,
+                },
+            }),
+        ]);
+        const [message] = toasts.success.mock.calls[0] as [Marked];
+        expect(wordsOf(message)).toBe('Added “Night garden” to the book.');
+    });
+
+    it('changes only the translations of a written chapter, and clears them', async () => {
+        const { sent } = await render(
+            undefined,
+            translatedSnapshot(sampleSnapshot()),
+        );
+        await choose('Rename');
+        expect(fields().map(({ value }) => value)).toEqual([VISION]);
+        expect(translations().map(({ value }) => value)).toEqual([
+            'Garden 6',
+            'Tuin 6',
+        ]);
+        for (const field of translations()) type(field, ' ');
+
+        await submit();
+
+        expect(posted(sent)).toEqual([
+            {
+                entry: { kind: 'chapter', number: 6 },
+                expect: { file: VISION_FILE },
+                manifestSha: MANIFEST_SHA,
+                op: 'rename',
+                titles: {},
+            },
+        ]);
+    });
+
+    it('asks before it throws a typed translation away', async () => {
+        await render();
+        click(button('Add'));
+        await settle();
+        type(translations()[1] ?? null, 'Nacht');
+
+        press(dialog(), 'Escape');
+        await settle();
+
+        expect(textOf(question())).toContain('Discard what you typed?');
     });
 
     it('asks before it throws typed words away', async () => {
@@ -320,11 +412,11 @@ describe('the windows that change the book', () => {
         await choose('Move down');
 
         const [message, options] = toasts.success.mock.calls[0] as [
-            string,
+            Marked,
             UndoOptions,
         ];
-        expect(withoutDirectionMarks(message)).toBe(`Moved “${VISION}”.`);
-        expect(withoutDirectionMarks(options.description ?? '')).toBe(
+        expect(wordsOf(message)).toBe(`Moved “${VISION}”.`);
+        expect(wordsOf(options.description)).toBe(
             'It now stands at the start of the part “پشت‌بام”.',
         );
         expect(options.action?.label).toBe('Undo');
@@ -352,7 +444,7 @@ describe('the windows that change the book', () => {
         expect(textOf(dialog())).toContain('It already stands here.');
         expect(posted(sent)).toEqual([]);
 
-        await pick(0, 'بخش دوم');
+        await pick(0, 'Part 2');
         await submit();
 
         expect(posted(sent)).toEqual([
@@ -377,7 +469,7 @@ describe('the windows that change the book', () => {
                 : null,
         );
         await choose('Move to');
-        await pick(0, 'بخش دوم');
+        await pick(0, 'Part 2');
         await submit();
         isStale = false;
         const { chapters } = sampleSnapshot();
@@ -412,7 +504,7 @@ describe('the windows that change the book', () => {
                 : null,
         );
         await choose('Move to');
-        await pick(0, 'بخش دوم');
+        await pick(0, 'Part 2');
         await submit();
         const { chapters, entries, parts } = sampleSnapshot();
         await publish(
@@ -450,11 +542,11 @@ describe('the windows that change the book', () => {
         await submit();
 
         const [message, options] = toasts.success.mock.calls[0] as [
-            string,
+            Marked,
             UndoOptions,
         ];
-        expect(message).toBe('Renamed.');
-        expect(options.description).toBe(
+        expect(wordsOf(message)).toBe('Renamed.');
+        expect(wordsOf(options.description)).toBe(
             'The outline of the book shows the new title in a moment.',
         );
 
@@ -493,7 +585,7 @@ describe('the windows that change the book', () => {
 
         keepDraft();
         const [, options] = toasts.success.mock.calls[0] as [
-            string,
+            Marked,
             UndoOptions,
         ];
         act(() => {

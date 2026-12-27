@@ -1,6 +1,11 @@
+import { arrived, reach, RequestError } from '~/lib/request/requestFailure';
+
 const PRINT_FRAME = 'pdf-print';
 
-export function printPdf(href: string, title: string): void {
+export async function printPdf(href: string, title: string): Promise<void> {
+    const answer = await reach(href);
+    if (!answer.ok) throw RequestError.answered(answer.status);
+    await arrived(answer.arrayBuffer());
     document
         .querySelector(`iframe[data-slot="${CSS.escape(PRINT_FRAME)}"]`)
         ?.remove();

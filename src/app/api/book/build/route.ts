@@ -3,12 +3,10 @@ import {
     failure,
     json,
 } from '~/app/api/book/_editing/requests';
-import { memberOnly } from '~/app/api/memberOnly';
+import { memberOnlyAs } from '~/app/api/memberOnly';
 import { requestBuild } from '~/server/book/bookBuilds';
 
-export const dynamic = 'force-dynamic';
-
-export const POST = memberOnly(handlePost);
+export const POST = memberOnlyAs(handlePost);
 
 async function handlePost(request: Request): Promise<Response> {
     const refused = crossSiteRefusal(request);

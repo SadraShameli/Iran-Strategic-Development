@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import { FailedLoad } from '~/components/failure/FailedLoad';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import { FailureKind } from '~/lib/request/requestFailure';
-
-import { click, mount, type Mounted, textOf } from '../dom';
 
 describe('FailedLoad', () => {
     let view: Mounted | undefined;

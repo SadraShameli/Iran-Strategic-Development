@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
-
 import { cn } from 'cn';
+import type { ReactNode } from 'react';
 
 import { FrontFooter } from '~/components/front/FrontFooter';
 import { FrontHeader } from '~/components/front/FrontHeader';
+import type { PlanPresence } from '~/components/front/WhenPlanned';
 
 export function PublicPage({
     aside,
@@ -18,7 +18,7 @@ export function PublicPage({
     children: ReactNode;
     contentId: string;
     footerClassName?: string;
-    hasPlan?: boolean;
+    hasPlan?: PlanPresence;
 }>) {
     return (
         <div className="relative z-1 grid min-h-svh grid-rows-[1fr_auto]">
@@ -40,7 +40,7 @@ export function PublicPage({
                     {aside}
                 </div>
             </main>
-            <FrontFooter className={footerClassName} />
+            <FrontFooter className={footerClassName} hasPlan={hasPlan} />
         </div>
     );
 }

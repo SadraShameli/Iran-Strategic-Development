@@ -2,13 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useFailureToast } from '~/hooks/useFailureToast';
+import { searchArchive, type SettledSearch } from '~/hooks/useResearchSearch';
 import type {
     ResearchHit,
     ResearchMatches,
 } from '~/lib/book/research/researchSearch';
-
-import { useFailureToast } from '~/hooks/useFailureToast';
-import { searchArchive, type SettledSearch } from '~/hooks/useResearchSearch';
 
 export interface MoreLines {
     readonly hitsOf: (group: ResearchMatches) => readonly ResearchHit[];

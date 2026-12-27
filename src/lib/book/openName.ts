@@ -1,9 +1,8 @@
-import type { BookSnapshot } from '~/lib/book/snapshot';
-
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { entryOfFile } from '~/lib/book/editing/editTargets';
 import { entryName } from '~/lib/book/labels';
 import { Outline } from '~/lib/book/outline';
+import type { BookSnapshot } from '~/lib/book/snapshot';
 
 export function chapterNameAt(
     snapshot: BookSnapshot,

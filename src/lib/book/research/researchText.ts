@@ -1,5 +1,4 @@
 import type { DocumentKind } from '~/lib/book/corpus/enums';
-
 import { parseResearchDocument } from '~/lib/book/research/researchDocument';
 import { readGroups } from '~/lib/book/research/researchLayout';
 import { type ShownLine, shownLines } from '~/lib/book/research/shownText';

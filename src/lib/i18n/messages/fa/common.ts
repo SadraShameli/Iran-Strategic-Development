@@ -1,13 +1,14 @@
-import type { commonMessages } from '~/lib/i18n/messages/en/common';
-import type { Translated } from '~/lib/i18n/messages/Translated';
-
 import { signOnTheLeft } from '~/lib/i18n/bidi';
+import type { commonMessages } from '~/lib/i18n/messages/en/common';
 import { persianProblemMessages } from '~/lib/i18n/messages/fa/problem';
+import type { Translated } from '~/lib/i18n/messages/Translated';
 
 export const persianCommonMessages: Translated<typeof commonMessages> = {
     close: 'بستن',
     entry: {
+        chapterNumber: 'فصل {number}',
         note: 'یادداشت',
+        partNumber: 'بخش {number}',
         planned: 'در برنامه',
     },
     failure: {
@@ -16,6 +17,8 @@ export const persianCommonMessages: Translated<typeof commonMessages> = {
         notLoaded: 'بارگذاری نشد',
         offline:
             'ارتباط با وب‌سایت برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
+        otherMember:
+            'عضو دیگری در این مرورگر وارد شده است، پس چیزی تغییر نکرد. عضوی که این صفحه را باز کرده بود، می‌تواند دوباره وارد شود و بعد همین‌جا امتحان کند.',
         refused:
             'وب‌سایت این کار را نپذیرفت. دوباره تلاش کنید. اگر باز هم پیش آمد، به مدیر وب‌سایت خبر دهید.',
         signedOut:
@@ -25,6 +28,7 @@ export const persianCommonMessages: Translated<typeof commonMessages> = {
             'این متن بیش از حد بلند است. آن را کوتاه‌تر کنید و دوباره تلاش کنید.',
     },
     format: {
+        dateTime: '{date}، {time}',
         hoursAgo: '{count, plural, other {{value} ساعت پیش}}',
         justNow: 'همین حالا',
         minutesAgo: '{value} دقیقه پیش',
@@ -36,7 +40,13 @@ export const persianCommonMessages: Translated<typeof commonMessages> = {
         secondsAgo: '{value} ثانیه پیش',
     },
     language: 'زبان',
+    loading: 'در حال بارگذاری',
+    missingPart: {
+        hint: 'بخشی از این صفحه نرسیده است و شاید بعضی دکمه‌ها کار نکنند. برای تلاش دوباره صفحه را تازه کنید.',
+        reload: 'تازه کردن صفحه',
+    },
     notifications: 'اعلان‌ها',
+    opening: 'صفحه در حال باز شدن است',
     problem: persianProblemMessages,
     sidebar: {
         description: 'صفحه‌های میز کار و فهرست کتاب.',

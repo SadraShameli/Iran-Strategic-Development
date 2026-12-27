@@ -1,19 +1,18 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { click, mount, type Mounted } from '~tests/unit/components/dom';
 
 import { Claim } from '~/components/front/Claim';
 import { CountUp } from '~/components/front/CountUp';
 import { Cycles } from '~/components/front/Cycles';
 import { Horizons } from '~/components/front/Horizons';
-import { Lands } from '~/components/front/Lands';
+import { StudiedLands } from '~/components/front/Lands';
 import { Numbers } from '~/components/front/Numbers';
 import { PlanParts } from '~/components/front/PlanParts';
 import { claimBeats } from '~/components/front/scene/timeline';
 import { StoryProvider } from '~/components/front/StoryProvider';
 import { type FrontPlan, shownPlan } from '~/lib/front/frontPlan';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { click, mount, type Mounted } from '../dom';
 
 const PLAN: FrontPlan = {
     countries: 2,
@@ -22,7 +21,11 @@ const PLAN: FrontPlan = {
     parts: [
         {
             chapters: [
-                { isWritten: true, title: 'سیمای باغچه‌های شهر' },
+                {
+                    isWritten: true,
+                    title: 'سیمای باغچه‌های شهر',
+                    titles: { en: 'A portrait of the city’s gardens' },
+                },
                 { isWritten: false, title: 'فصلی بی‌ترجمه' },
             ],
             title: 'خاک و آب',
@@ -33,12 +36,6 @@ const PLAN: FrontPlan = {
         },
     ],
 };
-
-vi.mock('~/lib/i18n/messages/en/bookTitles', () => ({
-    ENGLISH_BOOK_TITLES: {
-        'سیمای باغچه‌های شهر': 'A portrait of the city’s gardens',
-    },
-}));
 
 const mounted: Mounted[] = [];
 
@@ -281,13 +278,13 @@ describe('the ten countries', () => {
         [Locale.Dutch, '10 van de 13 landen'],
         [Locale.Persian, '۱۰ کشور از ۱۳ کشور'],
     ])('are a choice out of all studies in %s', (locale, text) => {
-        expect(show(<Lands studied={13} />, locale).textContent).toContain(
-            text,
-        );
+        expect(
+            show(<StudiedLands studied={13} />, locale).textContent,
+        ).toContain(text);
     });
 
     it('say nothing about a choice when there are no more studies', () => {
-        const page = show(<Lands studied={2} />, Locale.English);
+        const page = show(<StudiedLands studied={2} />, Locale.English);
         expect(page.textContent).not.toContain('countries studied');
     });
 });
@@ -318,7 +315,7 @@ describe('the chapters outside the parts', () => {
 });
 
 function counting() {
-    const seen: { tell?: (isSeen: boolean) => void } = {};
+    const seen: { tell?: (share: number) => void } = {};
     const frames: FrameRequestCallback[] = [];
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
@@ -332,9 +329,9 @@ function counting() {
             readonly disconnect = vi.fn();
             readonly observe = vi.fn();
             constructor(tell: (entries: unknown[]) => void) {
-                seen.tell = (isIntersecting) => {
+                seen.tell = (intersectionRatio) => {
                     act(() => {
-                        tell([{ isIntersecting }]);
+                        tell([{ intersectionRatio }]);
                     });
                 };
             }
@@ -348,18 +345,28 @@ function counting() {
 describe('the counting number', () => {
     it('is zero before it comes into view and only goes up', () => {
         const { frames, seen, shown } = counting();
-        seen.tell?.(false);
+        seen.tell?.(0);
         expect(shown()).toBe('0');
 
-        seen.tell?.(true);
+        seen.tell?.(1);
         expect(frames).toHaveLength(1);
         expect(shown()).toBe('0');
     });
 
     it('stays as it is when the reader already sees it', () => {
         const { frames, seen, shown } = counting();
-        seen.tell?.(true);
+        seen.tell?.(1);
 
+        expect(frames).toHaveLength(0);
+        expect(shown()).toBe('153');
+    });
+
+    it('does not jump to zero when a part of it is already seen', () => {
+        const { frames, seen, shown } = counting();
+        seen.tell?.(0.4);
+        expect(shown()).toBe('153');
+
+        seen.tell?.(1);
         expect(frames).toHaveLength(0);
         expect(shown()).toBe('153');
     });

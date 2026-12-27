@@ -4,7 +4,7 @@ import { useLocale } from 'next-intl';
 import { useEffect, useRef } from 'react';
 
 import { COUNTRY_PLACES } from '~/components/front/countries';
-import { StoryLoop } from '~/components/front/StoryLoop';
+import { ONE_COLUMN, StoryLoop } from '~/components/front/StoryLoop';
 import { useStory } from '~/components/front/StoryProvider';
 import { firstYearIn } from '~/components/front/years';
 import { TextDirection } from '~/lib/i18n/Locale';
@@ -15,7 +15,7 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 export function StoryCanvas({
     isLoginOnly = false,
     layers,
-}: Readonly<{ isLoginOnly?: boolean; layers?: number }>) {
+}: Readonly<{ isLoginOnly?: boolean; layers?: Promise<number | undefined> }>) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const story = useStory();
     const direction = useDirection();
@@ -34,21 +34,42 @@ export function StoryCanvas({
             isRightToLeft: direction === TextDirection.RightToLeft,
         });
         running.start();
-        let isStopped = false;
+        const abort = new AbortController();
+        const { signal } = abort;
         const draw = async () => {
             try {
-                const { PointField } =
-                    await import('~/components/front/scene/PointField');
-                if (isStopped) return;
-                running.use(new PointField(element, COUNTRY_PLACES, layers));
+                const [{ PointField }, count] = await Promise.all([
+                    import('~/components/front/scene/PointField'),
+                    layers,
+                ]);
+                if (signal.aborted) return;
+                const field = new PointField(element, COUNTRY_PLACES, count);
+                const isPrepared = await field.prepare(signal);
+                if (!isPrepared) {
+                    field.dispose();
+                    return;
+                }
+                running.use(field);
                 element.dataset.ready = '';
             } catch {
                 element.hidden = true;
             }
         };
-        void draw();
+        const oneColumn = matchMedia(ONE_COLUMN);
+        if (isLoginOnly && oneColumn.matches) {
+            oneColumn.addEventListener(
+                'change',
+                () => {
+                    void draw();
+                },
+                { once: true, signal },
+            );
+        } else {
+            void draw();
+        }
         return () => {
-            isStopped = true;
+            abort.abort();
+            delete element.dataset.ready;
             running.stop();
         };
     }, [direction, isLoginOnly, layers, locale, story]);

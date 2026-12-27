@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { DUTCH_WORDS } from '~/lib/i18n/addressWords';
 import { directionOf, Locale, TextDirection } from '~/lib/i18n/Locale';
-import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
+import { hasOwnWords, localizedPath, splitLocale } from '~/lib/i18n/localePath';
 
 describe('localized paths', () => {
     it.each([
@@ -10,10 +11,40 @@ describe('localized paths', () => {
         ['/book', Locale.Persian, '/book'],
         ['/book', Locale.English, '/en/book'],
         ['/', Locale.Dutch, '/nl'],
-        ['/book', Locale.Dutch, '/nl/book'],
+        ['/book', Locale.Dutch, '/nl/boek'],
+        ['/contact', Locale.Dutch, '/nl/contact'],
+        ['/research/old', Locale.Dutch, '/nl/onderzoek/old'],
     ])('puts %s in %s at %s and reads it back', (pathname, locale, path) => {
         expect(localizedPath(pathname, locale)).toBe(path);
         expect(splitLocale(path)).toEqual({ locale, pathname });
+    });
+
+    it.each([
+        ['/#plan', '/nl#plan'],
+        ['/?q=1', '/nl?q=1'],
+        ['/search?q=book', '/nl/zoeken?q=book'],
+        ['/books', '/nl/books'],
+    ])('translates only the first word: %s', (pathname, path) => {
+        expect(localizedPath(pathname, Locale.Dutch)).toBe(path);
+    });
+
+    it.each([
+        ['/nl/boek', true],
+        ['/nl/contact', true],
+        ['/nl', true],
+        ['/en/book', true],
+        ['/book', true],
+        ['/nl/book', false],
+        ['/nl/login', false],
+    ])('knows an address that mixes languages: %s', (path, isOwn) => {
+        expect(hasOwnWords(path)).toBe(isOwn);
+    });
+
+    it('has one page behind every Dutch word', () => {
+        expect(new Set(DUTCH_WORDS.values()).size).toBe(DUTCH_WORDS.size);
+        for (const dutch of DUTCH_WORDS.values()) {
+            expect(DUTCH_WORDS.has(dutch), dutch).toBe(false);
+        }
     });
 
     it('does not mistake a page name for a language', () => {

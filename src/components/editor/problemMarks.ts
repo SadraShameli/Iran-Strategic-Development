@@ -14,10 +14,11 @@ import {
 } from '@codemirror/view';
 
 import type { CheckProblem } from '~/components/editor/BookApi';
-import type { Severity } from '~/lib/book/checks/Check';
-
 import { worstOf } from '~/components/overview/severity';
+import type { Severity } from '~/lib/book/checks/Check';
 import { problemSpans } from '~/lib/book/editing/problemSpans';
+import { isLocale, Locale } from '~/lib/i18n/Locale';
+import { textParts } from '~/lib/i18n/textParts';
 
 interface LineProblems {
     readonly messages: readonly string[];
@@ -124,6 +125,7 @@ export function showProblems(
             diagnostics.push({
                 from: line.from + from,
                 message,
+                renderMessage: () => marked(message),
                 severity: problem.severity,
                 to: line.from + to,
             });
@@ -132,6 +134,25 @@ export function showProblems(
     view.dispatch(setDiagnostics(view.state, diagnostics), {
         effects: newMarkers.of([...byLine.values()]),
     });
+}
+
+function marked(message: string): HTMLElement {
+    const text = document.createElement('p');
+    const { lang } = document.documentElement;
+    if (isLocale(lang) && lang === Locale.Persian) {
+        text.textContent = message;
+        return text;
+    }
+    text.append(
+        ...textParts(message).map((part) => {
+            if (!part.isPersian) return part.text;
+            const persian = document.createElement('bdi');
+            persian.lang = Locale.Persian;
+            persian.textContent = part.text;
+            return persian;
+        }),
+    );
+    return text;
 }
 
 function showTip(view: EditorView, position: number, icon: Element): void {
@@ -146,13 +167,7 @@ function showTip(view: EditorView, position: number, icon: Element): void {
             create: () => {
                 const dom = document.createElement('div');
                 dom.className = 'cm-problem-tip';
-                dom.append(
-                    ...messages.map((message) => {
-                        const text = document.createElement('p');
-                        text.textContent = message;
-                        return text;
-                    }),
-                );
+                dom.append(...messages.map(marked));
                 return { dom, getCoords: () => icon.getBoundingClientRect() };
             },
             pos: position,

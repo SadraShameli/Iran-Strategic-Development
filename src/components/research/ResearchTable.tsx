@@ -1,14 +1,8 @@
-import type { ReactNode } from 'react';
-
 import { cn } from 'cn';
+import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 
 import type { LineAnchor } from '~/components/research/ResearchMarkdown';
-import type {
-    GroupKind,
-    ResearchGroup,
-} from '~/lib/book/research/researchLayout';
-
 import { ContentLabel, SideScroller } from '~/components/research/SideScroller';
 import {
     Table,
@@ -18,7 +12,12 @@ import {
     TableHeader,
     TableRow,
 } from '~/components/ui/table';
+import { useBarsAbove } from '~/hooks/useBarsAbove';
 import { columnWidths } from '~/lib/book/research/columnWidths';
+import type {
+    GroupKind,
+    ResearchGroup,
+} from '~/lib/book/research/researchLayout';
 
 export interface ResearchTableProps {
     readonly anchor: (line: number) => LineAnchor;
@@ -36,6 +35,7 @@ export function ResearchTable({
     table,
 }: ResearchTableProps) {
     const widths = useMemo(() => columnWidths(table), [table]);
+    const [head, underHead] = useBarsAbove();
     const alignment = (index: number) => {
         const side = table.alignments[index];
         return side ? { textAlign: side } : undefined;
@@ -50,7 +50,7 @@ export function ResearchTable({
             }}
         >
             <Table className="w-full border-separate border-spacing-0 rounded-md border text-sm">
-                <TableHeader>
+                <TableHeader ref={head}>
                     <TableRow {...anchor(table.line)}>
                         {table.header.map((cell, index) => (
                             <TableHead
@@ -70,7 +70,10 @@ export function ResearchTable({
                         ))}
                     </TableRow>
                 </TableHeader>
-                <TableBody className="[&>tr:last-child>td]:border-b-0">
+                <TableBody
+                    className="[&>tr:last-child>td]:border-b-0"
+                    style={underHead}
+                >
                     {table.rows.map((row) => (
                         <TableRow key={row.line} {...anchor(row.line)}>
                             {row.cells.map((cell, index) => (

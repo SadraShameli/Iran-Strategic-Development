@@ -4,9 +4,7 @@ import { cn } from 'cn';
 import { FilesIcon, TextSearchIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { Reloadable } from '~/hooks/useLoaded';
-import type { ResearchIndex } from '~/lib/book/research/researchIndex';
-
+import { LoadingDocuments } from '~/components/research/OpeningResearch';
 import {
     type DocumentList,
     ListPlace,
@@ -17,9 +15,10 @@ import {
     ResearchSearchPanel,
     type ResearchSearchPanelProps,
 } from '~/components/research/ResearchSearchPanel';
-import { Skeleton } from '~/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import type { Reloadable } from '~/hooks/useLoaded';
 import { LoadState } from '~/hooks/useLoaded';
+import type { ResearchIndex } from '~/lib/book/research/researchIndex';
 
 export enum ResearchPanel {
     Documents = 'documents',
@@ -37,9 +36,8 @@ export interface ResearchBrowserProps {
 }
 
 const PANELS: ReadonlySet<string> = new Set(Object.values(ResearchPanel));
-const SKELETON_ROWS = 12;
 const PANEL_CLASS =
-    'relative flex min-h-0 flex-col focus-visible:ring-0 focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:z-20 focus-visible:after:rounded-lg focus-visible:after:ring-3 focus-visible:after:ring-focus focus-visible:after:ring-inset data-[state=inactive]:hidden';
+    'relative flex min-h-0 flex-col focus-visible:outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:z-20 focus-visible:after:rounded-lg focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-ring data-[state=inactive]:hidden';
 const ROOMY = '@max-xs:hidden';
 
 export function ResearchBrowser({
@@ -128,31 +126,4 @@ export function ResearchBrowser({
 
 function isPanel(value: string): value is ResearchPanel {
     return PANELS.has(value);
-}
-
-function LoadingDocuments() {
-    const t = useTranslations('research.archive');
-    return (
-        <div
-            aria-busy="true"
-            aria-label={t('loading')}
-            className="@container min-h-0 flex-1 overflow-hidden"
-            role="status"
-        >
-            <div className="flex gap-2 px-(--card-spacing) py-3">
-                <Skeleton className="h-8 w-full @2xl:w-64" />
-                <Skeleton className="hidden h-8 w-40 @2xl:block" />
-            </div>
-            {Array.from({ length: SKELETON_ROWS }, (_, row) => (
-                <div
-                    className="flex h-16 items-center gap-6 border-t px-(--card-spacing) @2xl:h-10"
-                    key={row}
-                >
-                    <Skeleton className="h-4 w-2/3 @2xl:w-1/3" />
-                    <Skeleton className="ms-auto hidden h-4 w-32 @2xl:block" />
-                    <Skeleton className="hidden h-4 w-12 @2xl:block" />
-                </div>
-            ))}
-        </div>
-    );
 }

@@ -1,15 +1,30 @@
-import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, Activity } from 'react';
+import {
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
+import { goTo, push } from '~tests/stubs/addressBar';
+import {
+    click,
+    mount,
+    type Mounted,
+    textOf,
+    type,
+} from '~tests/unit/components/dom';
 
+import { documentView } from '~/components/research/documentView';
 import { ResearchView } from '~/components/research/ResearchView';
 import { rememberedPlace, rememberPlace } from '~/lib/history/historyEntry';
 import { KeptPlace } from '~/lib/scroll/keptPlace';
 
-import { goTo, push } from '../../../stubs/addressBar';
-import { click, mount, type Mounted, textOf, type } from '../dom';
 import { sampleDocument, sampleIndex } from './researchSample';
 
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 const SEARCH_RESULT = { documents: [], isComplete: true, matchCount: 0 };
 const WIDE = 1200;
@@ -54,6 +69,8 @@ describe('ResearchView', () => {
     let view: Mounted | undefined;
     let width = WIDE;
     let indexStatus = 200;
+
+    beforeAll(() => documentView.load());
 
     beforeEach(() => {
         vi.useFakeTimers();
@@ -144,6 +161,38 @@ describe('ResearchView', () => {
         expect(tabNamed('Documents')?.getAttribute('aria-selected')).toBe(
             'true',
         );
+    });
+
+    it('comes back as it was left and follows the address it comes back to', async () => {
+        await open(`?q=${encodeURIComponent('باغبان')}`);
+        const page = (mode: 'hidden' | 'visible') => (
+            <Activity mode={mode}>
+                <ResearchView />
+            </Activity>
+        );
+        view?.rerender(page('visible'));
+        await settle(250);
+        const asked = vi.spyOn(globalThis, 'fetch');
+
+        view?.rerender(page('hidden'));
+        await settle(250);
+        view?.rerender(page('visible'));
+        await settle(250);
+        expect(asked).not.toHaveBeenCalled();
+        expect(searchBox()?.value).toBe('باغبان');
+
+        view?.rerender(page('hidden'));
+        act(() => {
+            goTo(`?q=${encodeURIComponent('باغچه')}`);
+        });
+        const place = { count: 1, key: 'line-11', offset: 4 };
+        rememberPlace(KeptPlace.ResearchSearch, place);
+        view?.rerender(page('visible'));
+        await settle(250);
+
+        expect(searchBox()?.value).toBe('باغچه');
+        expect(address()).toBe('?q=باغچه');
+        expect(rememberedPlace(KeptPlace.ResearchSearch)).toEqual(place);
     });
 
     it('shows one list on the page, and beside the text only when there is room', async () => {

@@ -5,8 +5,6 @@ import { fileSchema, revisionSchema } from '~/app/api/book/_editing/schemas';
 import { memberOnly } from '~/app/api/memberOnly';
 import { BookHistory } from '~/server/book/BookHistory';
 
-export const dynamic = 'force-dynamic';
-
 const querySchema = z.strictObject({
     before: revisionSchema.optional(),
     file: fileSchema,

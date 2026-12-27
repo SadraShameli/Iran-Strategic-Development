@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PointField } from '~/components/front/scene/PointField';
-
 import { StoryLoop } from '~/components/front/StoryLoop';
 import { StoryState } from '~/components/front/StoryState';
 
@@ -98,7 +97,6 @@ describe('StoryLoop', () => {
         loop.start();
         loop.use({
             dispose: vi.fn(),
-            prepare: vi.fn(),
             render,
             resize: vi.fn(),
             setLight: vi.fn(),
@@ -256,6 +254,58 @@ describe('StoryLoop', () => {
             }),
         );
     });
+
+    it('reads the places before it writes, so a frame lays the page out once', () => {
+        begin({ isReduced: true });
+        run(400);
+        const order: string[] = [];
+        const [digit] = root.querySelectorAll<HTMLElement>(
+            '[data-story="digit"]',
+        );
+        const [calm] = root.querySelectorAll<HTMLElement>(
+            '[data-story="calm"]',
+        );
+        if (!digit || !calm) throw new Error('no such part');
+        const { style } = digit;
+        const write = style.setProperty.bind(style);
+        vi.spyOn(style, 'setProperty').mockImplementation((name, value) => {
+            order.push('write');
+            write(name, value);
+        });
+        vi.spyOn(calm, 'getBoundingClientRect').mockImplementation(() => {
+            order.push('read');
+            return new DOMRect(0, 0, WIDTH, 100);
+        });
+        const [top, height] = BOXES.horizons;
+        scrollToPlace(top + (height - VIEWPORT) * 0.5);
+        run(FRAME_MS);
+
+        expect(order).toEqual(['read', 'write']);
+    });
+
+    it.each([true, false])(
+        'draws with the places of a year that has just changed (reduced: %s)',
+        (isReduced) => {
+            begin({ isReduced });
+            const [calm] = root.querySelectorAll<HTMLElement>(
+                '[data-story="calm"]',
+            );
+            if (!calm) throw new Error('no such part');
+            const [top, height] = BOXES.horizons;
+            vi.spyOn(calm, 'getBoundingClientRect').mockImplementation(
+                () => new DOMRect(0, 0, shownYear() === '2071' ? 90 : 100, 100),
+            );
+            scrollToPlace(top + height - VIEWPORT);
+            run(3000);
+
+            expect(shownYear()).toBe('2071');
+            expect(render).toHaveBeenLastCalledWith(
+                expect.objectContaining({
+                    calm: [expect.objectContaining({ right: 90 })],
+                }),
+            );
+        },
+    );
 
     it('lights no layer while every part is closed', () => {
         begin({ isReduced: true });

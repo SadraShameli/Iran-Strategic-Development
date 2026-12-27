@@ -13,7 +13,6 @@ import {
 import { useMemo } from 'react';
 
 import type { DataColumn } from '~/components/table/dataColumn';
-
 import { toAsciiDigits } from '~/lib/book/persian';
 import { textMatcher } from '~/lib/book/search/textMatcher';
 import {

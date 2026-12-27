@@ -11,8 +11,8 @@ import {
     CardHeader,
     CardTitle,
 } from '~/components/ui/card';
-import { type SnapshotCheck } from '~/lib/book/snapshot';
-import { type PlacedBook } from '~/lib/i18n/placeText';
+import type { SnapshotCheck } from '~/lib/book/snapshot';
+import type { PlacedBook } from '~/lib/i18n/placeText';
 
 export function BookChecks({
     book,

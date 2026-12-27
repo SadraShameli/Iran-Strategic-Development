@@ -5,14 +5,13 @@ import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import type { ThumbnailTask } from '~/components/book/viewer/types';
-import type { PageSpan } from '~/lib/book/snapshot';
-
 import { ThumbnailImages } from '~/components/book/viewer/ThumbnailImages';
 import { ThumbnailScheduler } from '~/components/book/viewer/ThumbnailScheduler';
+import type { ThumbnailTask } from '~/components/book/viewer/types';
 import { AspectRatio } from '~/components/ui/aspect-ratio';
 import { Button } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
+import type { PageSpan } from '~/lib/book/snapshot';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface ThumbnailRailProps {

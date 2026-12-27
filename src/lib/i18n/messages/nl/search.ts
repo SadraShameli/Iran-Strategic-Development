@@ -1,7 +1,6 @@
+import { isolated } from '~/lib/i18n/bidi';
 import type { searchMessages } from '~/lib/i18n/messages/en/search';
 import type { Translated } from '~/lib/i18n/messages/Translated';
-
-import { isolated } from '~/lib/i18n/bidi';
 
 export const dutchSearchMessages: Translated<typeof searchMessages> = {
     blockKinds: {

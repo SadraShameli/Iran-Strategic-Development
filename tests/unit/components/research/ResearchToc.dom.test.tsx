@@ -1,11 +1,16 @@
-import { act } from 'react';
+import { act, useLayoutEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import type { ResearchHeading } from '~/lib/book/research/researchLayout';
+import {
+    click,
+    focus,
+    mount,
+    type Mounted,
+    press,
+    textOf,
+} from '~tests/unit/components/dom';
 
 import { ResearchToc } from '~/components/research/ResearchToc';
-
-import { click, focus, mount, type Mounted, press, textOf } from '../dom';
+import type { ResearchHeading } from '~/lib/book/research/researchLayout';
 
 const VIEWPORT_HEIGHT = 300;
 const ROW_HEIGHT = 32;
@@ -30,6 +35,22 @@ function rows(): HTMLElement[] {
 
 function stops(): HTMLElement[] {
     return rows().filter((row) => row.tabIndex === 0);
+}
+
+function KeyAfterDrawing({ activeIndex }: Readonly<{ activeIndex: number }>) {
+    useLayoutEffect(() => {
+        if (activeIndex === 0) return;
+        document.activeElement?.dispatchEvent(
+            new KeyboardEvent('keydown', { bubbles: true, key: 'Home' }),
+        );
+    }, [activeIndex]);
+    return (
+        <ResearchToc
+            activeIndex={activeIndex}
+            headings={HEADINGS}
+            onSelect={vi.fn()}
+        />
+    );
 }
 
 describe('ResearchToc', () => {
@@ -150,6 +171,19 @@ describe('ResearchToc', () => {
         expect(textOf(document.activeElement)).toBe('بخش 1999');
 
         press(document.activeElement, 'Home');
+        await settleFrames();
+
+        expect(textOf(document.activeElement)).toBe('بخش 0');
+    });
+
+    it('keeps the focus when a key follows a drawing at once', async () => {
+        view = mount(<KeyAfterDrawing activeIndex={0} />);
+        focus(stops()[0]);
+        press(document.activeElement, 'End');
+        await settleFrames();
+        expect(textOf(document.activeElement)).toBe('بخش 1999');
+
+        view.rerender(<KeyAfterDrawing activeIndex={1} />);
         await settleFrames();
 
         expect(textOf(document.activeElement)).toBe('بخش 0');

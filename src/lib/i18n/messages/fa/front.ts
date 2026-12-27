@@ -7,6 +7,7 @@ export const persianFrontMessages: Translated<typeof frontMessages> = {
         contact: 'تماس',
         founder: 'مؤسس و مدیر: علی‌اکبر شاملی',
         members: 'ورود اعضا',
+        privacy: 'حریم خصوصی',
         quote: '<mark>آینده ایران</mark> در کیفیت انسان‌هایی شکل می‌گیرد که <mark>نظام آموزشی امروز</mark> پرورش می‌دهد.',
         rights: 'همه حقوق محفوظ است.',
         tagline: 'آموزش، نقطه آغاز توسعه ایران',

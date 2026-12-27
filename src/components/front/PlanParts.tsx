@@ -4,12 +4,6 @@ import { cn } from 'cn';
 import { useLocale, useTranslations } from 'next-intl';
 import { Fragment, useEffect } from 'react';
 
-import type {
-    LocalizedTitle,
-    ShownChapter,
-    ShownPlan,
-} from '~/lib/front/frontPlan';
-
 import { keepInPlace } from '~/components/front/keepInPlace';
 import { MARKS } from '~/components/front/marks';
 import { SectionHeading } from '~/components/front/SectionHeading';
@@ -21,6 +15,11 @@ import {
     AccordionItem,
     AccordionTrigger,
 } from '~/components/ui/accordion';
+import type {
+    LocalizedTitle,
+    ShownChapter,
+    ShownPlan,
+} from '~/lib/front/frontPlan';
 import { directionOf } from '~/lib/i18n/Locale';
 import { useFormat } from '~/lib/i18n/useFormat';
 

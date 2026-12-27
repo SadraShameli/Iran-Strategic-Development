@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
+import { LONG_RESEARCH_IDS } from '~tests/stubs/sampleBook';
 
-import { LONG_RESEARCH_IDS } from '../stubs/sampleBook';
-import { expect } from './support';
+import { expect, untilStill } from './support';
 
 const [LARGEST] = LONG_RESEARCH_IDS;
 const START_PX = 3000;
@@ -28,7 +28,7 @@ export async function keepTheLineWhileResizing(page: Page): Promise<void> {
     for (const width of WIDTHS) {
         await page.setViewportSize({ height: 900, width });
         await expect.poll(() => firstLine(reader)).toBe(line);
-        await page.waitForTimeout(300);
+        await untilStill(reader);
         expect(await firstLine(reader)).toBe(line);
     }
 }

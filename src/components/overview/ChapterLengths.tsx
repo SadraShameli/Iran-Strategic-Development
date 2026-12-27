@@ -1,20 +1,14 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Bar, LabelList } from 'recharts';
-
-import type { ChapterLength } from '~/lib/book/overview/chapterLengths';
 
 import { scopeHref } from '~/components/book/bookLocation';
-import { Persian } from '~/components/book/Persian';
-import { BarPlot } from '~/components/overview/BarPlot';
+import { BookText } from '~/components/book/BookText';
 import { ChartCard } from '~/components/overview/ChartCard';
 import { ChartRow } from '~/components/overview/ChartRow';
+import { LengthPlot } from '~/components/overview/LazyPlots';
+import type { ChapterLength } from '~/lib/book/overview/chapterLengths';
 import { useFormat } from '~/lib/i18n/useFormat';
-
-const WORDS_COLOR = { words: { color: 'var(--foreground)' } };
-const VALUE_SPACE = 56;
-const SHORTEST_BAR = 2;
 
 export function ChapterLengths({
     chapters,
@@ -34,34 +28,7 @@ export function ChapterLengths({
         >
             {chapters.map(({ key, pages, scope, title, words }) => (
                 <ChartRow
-                    bar={
-                        <BarPlot
-                            config={WORDS_COLOR}
-                            longest={longest}
-                            row={{ key, words }}
-                            tipSpace={VALUE_SPACE}
-                        >
-                            <Bar
-                                dataKey="words"
-                                fill="var(--color-words)"
-                                isAnimationActive={false}
-                                minPointSize={SHORTEST_BAR}
-                                radius={[0, 3, 3, 0]}
-                            >
-                                <LabelList
-                                    dataKey="words"
-                                    fill="var(--foreground)"
-                                    formatter={(value) =>
-                                        typeof value === 'number'
-                                            ? format.count(value)
-                                            : value
-                                    }
-                                    offset={8}
-                                    position="right"
-                                />
-                            </Bar>
-                        </BarPlot>
-                    }
+                    bar={<LengthPlot longest={longest} row={{ key, words }} />}
                     description={t('ofBook', {
                         pages: format.pageRange(pages),
                         share: format.percent(words / total),
@@ -73,7 +40,7 @@ export function ChapterLengths({
                         wordCount: words,
                         words: format.count(words),
                     })}
-                    title={<Persian className="ltr:text-end">{title}</Persian>}
+                    title={<BookText text={title} />}
                 />
             ))}
         </ChartCard>

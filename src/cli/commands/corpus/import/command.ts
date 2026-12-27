@@ -1,15 +1,15 @@
-import type { ArgsDef, ParsedArgs } from 'citty';
-
 import path from 'node:path';
+
+import type { ArgsDef, ParsedArgs } from 'citty';
 import { z } from 'zod';
 
-import type { ResearchImporter } from '~/server/book/ResearchImporter';
-
+import { withSpinner } from '~/cli/base/spinner';
+import { ui } from '~/cli/base/ui';
 import { CliCommand } from '~/cli/CliCommand';
-import { finishedIn, printResearchPlan, withSpinner } from '~/cli/importOutput';
-import { ui } from '~/cli/ui';
+import { finishedIn, printResearchPlan } from '~/cli/importOutput';
 import { withDatabase } from '~/cli/withDatabase';
 import { countOf, formatCount } from '~/lib/book/corpus/displayText';
+import type { ResearchImporter } from '~/server/book/ResearchImporter';
 
 const importArgs = {
     dryRun: {
@@ -21,6 +21,7 @@ const importArgs = {
             'Drive export folders or .zip downloads; they are only read',
         required: false,
         type: 'positional',
+        valueHint: 'inputs...',
     },
     titles: {
         description:
@@ -36,7 +37,7 @@ const importArgs = {
 } as const satisfies ArgsDef;
 
 const importInput = z.object({
-    canDelete: z.boolean(),
+    canReplace: z.boolean(),
     inputs: z
         .array(z.string().trim().min(1))
         .min(1, 'Give at least one export folder or .zip download'),
@@ -63,10 +64,10 @@ export class ImportCommand extends CliCommand<typeof importArgs> {
     protected async execute(
         args: ParsedArgs<typeof importArgs>,
     ): Promise<void> {
-        const { canDelete, inputs, isDryRun, titles } = this.parse(
+        const { canReplace, inputs, isDryRun, titles } = this.parse(
             importInput,
             {
-                canDelete: args.yes === true,
+                canReplace: args.yes === true,
                 inputs: args._,
                 isDryRun: args.dryRun === true,
                 titles: args.titles,
@@ -80,7 +81,7 @@ export class ImportCommand extends CliCommand<typeof importArgs> {
                 const importer = await this.openImporter();
                 return importer.run(
                     {
-                        canDelete,
+                        canReplace,
                         inputs: inputs.map((input) => path.resolve(input)),
                         isDryRun,
                         ...(titles !== undefined && {

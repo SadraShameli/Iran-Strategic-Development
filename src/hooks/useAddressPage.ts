@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef } from 'react';
 
 import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
-
 import { historyTarget } from '~/lib/history/historyEntry';
 
 export type AddressPageViewer = Pick<PdfViewerController, 'getState' | 'show'>;

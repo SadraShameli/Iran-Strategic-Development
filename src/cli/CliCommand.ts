@@ -1,5 +1,3 @@
-import type { z } from 'zod';
-
 import {
     type ArgsDef,
     type CommandDef,
@@ -7,22 +5,13 @@ import {
     defineCommand,
     type ParsedArgs,
 } from 'citty';
+import type { z } from 'zod';
 
-import { ui } from '~/cli/ui';
-import { describeError, isQueryError } from '~/server/describeError';
+import { attempt } from '~/cli/base/attempt';
 
 export abstract class CliCommand<A extends ArgsDef> {
     abstract readonly meta: CommandMeta;
     abstract readonly args: A;
-
-    private async run(args: ParsedArgs<A>): Promise<void> {
-        try {
-            await this.execute(args);
-        } catch (error) {
-            ui.fail(error instanceof Error ? messageOf(error) : String(error));
-            process.exitCode = 1;
-        }
-    }
 
     protected abstract execute(args: ParsedArgs<A>): Promise<void>;
 
@@ -30,7 +19,7 @@ export abstract class CliCommand<A extends ArgsDef> {
         return defineCommand<A>({
             args: this.args,
             meta: this.meta,
-            run: ({ args }) => this.run(args),
+            run: ({ args }) => attempt(() => this.execute(args)),
         });
     }
 
@@ -43,8 +32,4 @@ export abstract class CliCommand<A extends ArgsDef> {
         });
         throw new Error(issues.join('\n'));
     }
-}
-
-function messageOf(error: Error): string {
-    return isQueryError(error) ? describeError(error) : error.message;
 }

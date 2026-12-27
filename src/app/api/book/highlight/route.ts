@@ -9,11 +9,8 @@ import {
     HighlightService,
     TooManyMatchesError,
 } from '~/server/book/HighlightService';
-import { describeError } from '~/server/describeError';
+import { captureError, FaultPlace } from '~/server/captureError';
 
-export const dynamic = 'force-dynamic';
-
-const NO_STORE = 'no-store';
 const TOO_MANY_MATCHES = 422;
 
 const requestSchema = z.object({
@@ -47,24 +44,21 @@ async function handleGet(request: Request): Promise<Response> {
             return errorResponse(
                 409,
                 'Nothing to highlight: the query is empty or this version is no longer available.',
-                { cacheControl: NO_STORE },
             );
         }
         return Response.json(result, {
-            headers: { 'Cache-Control': NO_STORE },
+            headers: { 'Cache-Control': 'no-store' },
         });
     } catch (error) {
         if (request.signal.aborted) return leftResponse();
         if (error instanceof TooManyMatchesError) {
-            return errorResponse(TOO_MANY_MATCHES, error.message, {
-                cacheControl: NO_STORE,
-            });
+            return errorResponse(TOO_MANY_MATCHES, error.message);
         }
-        console.error(
-            `The book could not be highlighted: ${describeError(error)}`,
+        captureError(
+            error,
+            FaultPlace.Highlight,
+            'The book could not be highlighted',
         );
-        return errorResponse(500, 'The book could not be highlighted.', {
-            cacheControl: NO_STORE,
-        });
+        return errorResponse(500, 'The book could not be highlighted.');
     }
 }

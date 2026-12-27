@@ -2,10 +2,10 @@
 
 import { useMemo } from 'react';
 
-import type { DataColumn } from '~/components/table/dataColumn';
-
+import { MarkedText } from '~/components/book/MarkedText';
 import { ProblemLocation } from '~/components/overview/ProblemLocation';
 import { SEVERITY_ORDER, SeverityLabel } from '~/components/overview/severity';
+import type { DataColumn } from '~/components/table/dataColumn';
 import { DataTable } from '~/components/table/DataTable';
 import { RowDetails } from '~/components/table/TitleCell';
 import { Badge } from '~/components/ui/badge';
@@ -101,7 +101,7 @@ function columnsFor(
         {
             cell: ({ check, name, text }, { layout }) => (
                 <div className="flex flex-col gap-0.5">
-                    {text}
+                    <MarkedText text={text} />
                     {layout < TableLayout.Wide ? (
                         <RowDetails>
                             {layout === TableLayout.Compact ? (
@@ -160,7 +160,11 @@ function columnsFor(
                         (a, b) => placeOrder(a, book) - placeOrder(b, book),
                     )
                     .map((file) => ({
-                        label: placeChoice(file, book, language),
+                        label: (
+                            <MarkedText
+                                text={placeChoice(file, book, language)}
+                            />
+                        ),
                         value: file,
                     })),
                 valueOf: ({ check }) => check.file,
@@ -203,7 +207,7 @@ function rowsOf(
             key: `${String(index)}-${check.code}-${check.file}`,
             name: findingName(check.code, language.t),
             place: withoutDirectionMarks(placeText(check, book, language)),
-            text: findingText(check, language.t),
+            text: findingText(check, language.t, book),
         }))
         .toSorted(
             (a, b) =>

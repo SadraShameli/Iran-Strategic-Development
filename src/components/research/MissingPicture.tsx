@@ -1,7 +1,6 @@
-import type { ReactNode } from 'react';
-
 import { ImageOffIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { directionOf } from '~/lib/i18n/Locale';
 

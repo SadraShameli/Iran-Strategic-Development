@@ -1,5 +1,10 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted, textOf } from '~tests/unit/components/dom';
+import {
+    failedSnapshot,
+    sampleSnapshot,
+} from '~tests/unit/components/fixtures';
 
 import { BookApi, StructureOutcomeKind } from '~/components/editor/BookApi';
 import { BuildDiagnostics } from '~/components/overview/BuildDiagnostics';
@@ -12,9 +17,6 @@ import { parseManifest } from '~/lib/book/manifest';
 import { EntryKind } from '~/lib/book/snapshot';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
-
-import { mount, type Mounted, textOf } from '../dom';
-import { failedSnapshot, sampleSnapshot } from '../fixtures';
 
 const REF = { kind: EntryKind.Chapter, number: 45 };
 const views: Mounted[] = [];

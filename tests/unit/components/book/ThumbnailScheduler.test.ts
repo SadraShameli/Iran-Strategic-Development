@@ -1,8 +1,7 @@
 import { describe, expect, it, type Mock, vi } from 'vitest';
 
-import type { ThumbnailTask } from '~/components/book/viewer/types';
-
 import { ThumbnailScheduler } from '~/components/book/viewer/ThumbnailScheduler';
+import type { ThumbnailTask } from '~/components/book/viewer/types';
 
 interface FakeRender {
     readonly cancel: Mock<() => void>;

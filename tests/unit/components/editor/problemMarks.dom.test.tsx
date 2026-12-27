@@ -2,7 +2,6 @@ import { EditorView } from '@codemirror/view';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { CheckProblem } from '~/components/editor/BookApi';
-
 import { problemMarks, showProblems } from '~/components/editor/problemMarks';
 import { Severity } from '~/lib/book/checks/Check';
 

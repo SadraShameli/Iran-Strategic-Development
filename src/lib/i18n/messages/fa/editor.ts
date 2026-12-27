@@ -1,7 +1,6 @@
+import { isolated } from '~/lib/i18n/bidi';
 import type { editorMessages } from '~/lib/i18n/messages/en/editor';
 import type { Translated } from '~/lib/i18n/messages/Translated';
-
-import { isolated } from '~/lib/i18n/bidi';
 
 export const persianEditorMessages: Translated<typeof editorMessages> = {
     addEntry: {
@@ -52,6 +51,7 @@ export const persianEditorMessages: Translated<typeof editorMessages> = {
             '{added, plural, other {{addedLines} سطر افزوده}} و {removed, plural, other {{removedLines} سطر برداشته شد}}',
         hidden: '{count, plural, other {{lines} سطر بدون تغییر}}',
         inline: 'در یک ستون',
+        label: 'تفاوت‌ها',
         layout: 'چیدمان',
         onlyEmpty: 'فقط سطرهای خالی تغییر کرد',
         removed: '{removed, plural, other {{removedLines} سطر برداشته شد}}',
@@ -71,12 +71,19 @@ export const persianEditorMessages: Translated<typeof editorMessages> = {
             submit: 'دور ریختن',
             title: 'تغییرهای نگه‌داشته‌شده دور ریخته شود؟',
         },
+        forOther:
+            'عضو دیگری در این مرورگر تغییرهای ذخیره‌نشده‌ای برای این متن دارد. آن‌ها برای خود او نگه داشته شده است و اینجا نشان داده نمی‌شود.',
+        leave: 'بگذارید بماند',
         missing:
             'زمان این تغییرها: {when}. اگر آن‌ها را برگردانید و ذخیره کنید، متن دوباره ساخته می‌شود.',
         others: '{count, plural, one {یک پیش‌نویس قدیمی‌تر از این متن هم نگه داشته شده است.} other {{drafts} پیش‌نویس قدیمی‌تر از این متن هم نگه داشته شده است.}} بعدی را وقتی می‌بینید که این یکی را دور بریزید یا متن را دوباره باز کنید.',
         restore: 'برگرداندن',
         stale: 'بعد از نگه داشتن این تغییرها، متن دوباره ذخیره شده است. اگر آن‌ها را برگردانید، هنگام ذخیره از شما می‌خواهیم اول دو نسخه را مقایسه کنید.',
         title: 'تغییرهای ذخیره‌نشده شما در این مرورگر نگه داشته شده است',
+        unsigned:
+            'معلوم نیست این تغییرها را چه کسی نوشته است. فقط اگر نوشته خودتان است، آن‌ها را برگردانید. در غیر این صورت بگذارید برای نویسنده‌شان بماند.',
+        unsignedTitle:
+            'تغییرهای ذخیره‌نشده بدون نام در این مرورگر نگه داشته شده است',
     },
     edits: {
         added: `«${isolated('{title}')}» به کتاب افزوده شد.`,
@@ -122,7 +129,7 @@ export const persianEditorMessages: Translated<typeof editorMessages> = {
             description:
                 'جای تازه را انتخاب کنید. شماره فصل‌ها هم با آن عوض می‌شود.',
             submit: 'جابه‌جا کردن',
-            title: `جابه‌جا کردن «<entry>${isolated('{name}')}</entry>»`,
+            title: `جابه‌جا کردن «${isolated('{name}')}»`,
         },
         outdated:
             'وقتی این پنجره باز بود، کتاب تغییر کرد. چیزی از بین نرفته است: آنچه پر کرده‌اید هنوز همین‌جاست.',
@@ -130,11 +137,11 @@ export const persianEditorMessages: Translated<typeof editorMessages> = {
             description:
                 'متن همان‌طور که هست برمی‌گردد. تغییرهای بعدی کتاب سر جای خود می‌مانند.',
             submit: 'برگرداندن به کتاب',
-            title: `برگرداندن «<entry>${isolated('{name}')}</entry>» به کتاب`,
+            title: `برگرداندن «${isolated('{name}')}» به کتاب`,
         },
         remove: {
             submit: 'برداشتن از کتاب',
-            title: `«<entry>${isolated('{name}')}</entry>» از کتاب برداشته شود؟`,
+            title: `«${isolated('{name}')}» از کتاب برداشته شود؟`,
         },
         rename: {
             submit: 'تغییر نام',
@@ -146,10 +153,17 @@ export const persianEditorMessages: Translated<typeof editorMessages> = {
         start: {
             description:
                 'یک صفحه با همین عنوان ساخته می‌شود و ویرایشگر باز می‌شود. از آن پس این مورد نوشته‌شده به شمار می‌آید.',
-            title: `نوشتن «<entry>${isolated('{name}')}</entry>» شروع شود؟`,
+            title: `نوشتن «${isolated('{name}')}» شروع شود؟`,
         },
         title: 'عنوان',
         titleNeeded: 'نخست عنوان را بنویسید.',
+        translations: {
+            dutch: 'هلندی',
+            english: 'انگلیسی',
+            hint: 'صفحه‌های انگلیسی و هلندی وب‌سایت این‌ها را نشان می‌دهند. اگر خالی بمانند، همان عنوان فارسی دیده می‌شود.',
+            label: 'این نام به زبان‌های دیگر (اختیاری)',
+            title: 'عنوان به زبان‌های دیگر (اختیاری)',
+        },
         typed: {
             description: 'آنچه در این پنجره نوشته‌اید ذخیره نشده است.',
             keep: 'ادامه نوشتن',

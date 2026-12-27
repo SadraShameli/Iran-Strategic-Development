@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import {
+    failedSnapshot,
+    newInstallation,
+    sampleSnapshot,
+} from '~tests/unit/components/fixtures';
 
 import {
     type BuildDescription,
@@ -13,8 +18,6 @@ import { leftToRight } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 import { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { textIn } from '~/lib/i18n/textIn';
-
-import { failedSnapshot, newInstallation, sampleSnapshot } from '../fixtures';
 
 const NOW = Date.parse('2026-10-10T08:00:12.000Z');
 

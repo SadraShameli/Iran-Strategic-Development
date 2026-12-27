@@ -1,7 +1,6 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 
-import type { Place } from '~/components/front/scene/geography';
-
+import type { Place } from '~/components/front/scene/places';
 import { Shape } from '~/components/front/scene/shapes';
 import { Scene } from '~/components/front/scene/timeline';
 

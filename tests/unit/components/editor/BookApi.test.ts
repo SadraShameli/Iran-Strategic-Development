@@ -11,7 +11,7 @@ import {
     StructureOp,
 } from '~/lib/book/editing/structureEdits';
 import { RevisionKind } from '~/lib/book/revisionKind';
-import { BuildState, EntryKind } from '~/lib/book/snapshot';
+import { BuildState, EntryKind, MEMBER_HEADER } from '~/lib/book/snapshot';
 import { FailureKind } from '~/lib/request/requestFailure';
 
 interface Sent {
@@ -86,6 +86,46 @@ describe('BookApi', () => {
             current: opened,
             kind: SaveOutcomeKind.Conflict,
         });
+    });
+
+    it('reads a text again only when it is no longer the known one', async () => {
+        const known = { sha256: SHA, text: '# پشت‌بام\n' };
+        const answers = [
+            new Response(null, { status: 304 }),
+            json({ sha256: NEXT_SHA, text: '# باغ\n' }),
+            json(known),
+        ];
+        const asked: (null | string)[] = [];
+        const api = new BookApi((_url, init) => {
+            expect(init?.cache).toBe('no-store');
+            asked.push(new Headers(init?.headers).get('if-none-match'));
+            return Promise.resolve(answers.shift() ?? Response.error());
+        });
+
+        expect(await api.read(FILE, known)).toBe(known);
+        expect(await api.read(FILE, known)).toEqual({
+            sha256: NEXT_SHA,
+            text: '# باغ\n',
+        });
+        expect(await api.read(FILE)).toEqual(known);
+        expect(asked).toEqual([`"${SHA}"`, `"${SHA}"`, null]);
+    });
+
+    it('uses a text it asked for ahead once, and never after a save', async () => {
+        const { api, sent } = fakeServer(() =>
+            json({ sha256: SHA, text: '# باغ\n' }),
+        );
+        const asked = () =>
+            sent.filter(({ url }) => url.includes('content?file=')).length;
+
+        api.prepare(FILE);
+        await expect(api.read(FILE)).resolves.toMatchObject({ sha256: SHA });
+        expect(asked()).toBe(1);
+
+        api.prepare(FILE);
+        await api.save(FILE, '# باغ\n', SHA);
+        await api.read(FILE);
+        expect(asked()).toBe(3);
     });
 
     it('reads a missing file as nothing', async () => {
@@ -201,6 +241,38 @@ describe('BookApi', () => {
         expect(sent).toEqual([
             { body: {}, method: 'POST', url: '/api/book/build' },
         ]);
+    });
+
+    it('names the member of the page with every write', async () => {
+        const named: (null | string)[] = [];
+        const api = new BookApi((_input, init) => {
+            named.push(new Headers(init?.headers).get(MEMBER_HEADER));
+            return Promise.resolve(json({ sha256: NEXT_SHA }));
+        }, 'mina');
+
+        await api.save(FILE, 'متن', SHA);
+        await api.restore(FILE, '1', SHA);
+
+        expect(named).toEqual(['mina', 'mina']);
+    });
+
+    it('refuses an answer to another member', async () => {
+        const answers = ['mina', null, 'gardener'].map((member) =>
+            Response.json(
+                { sha256: SHA, text: '# باغ\n' },
+                { headers: member === null ? {} : { [MEMBER_HEADER]: member } },
+            ),
+        );
+        const api = new BookApi(
+            () => Promise.resolve(answers.shift() ?? Response.error()),
+            'mina',
+        );
+
+        await expect(api.read(FILE)).resolves.not.toBeNull();
+        await expect(api.read(FILE)).resolves.not.toBeNull();
+        await expect(api.read(FILE)).rejects.toMatchObject({
+            kind: FailureKind.OtherMember,
+        });
     });
 
     it('sends every change as JSON, the only kind the server accepts', async () => {

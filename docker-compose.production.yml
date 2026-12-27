@@ -13,9 +13,8 @@ x-service-defaults: &service-defaults
 
 x-app: &app
     <<: *service-defaults
-    build:
-        context: .
     image: localhost/iran-strategic-development/web:current
+    pull_policy: never
     init: true
     read_only: true
     cap_drop:
@@ -23,15 +22,28 @@ x-app: &app
     environment: &app-environment
         BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set a random secret of at least 32 characters}
         BETTER_AUTH_URL: https://${BOOK_HOST:?set the public host name, such as book.example.org}
-        DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?set a password of letters, digits, - and _ only}@iran-strategic-development-database:5432/iran_strategic_development
+        DATABASE_URL: postgresql://site:${SITE_DATABASE_PASSWORD:?set a password of letters and digits only}@iran-strategic-development-database:5432/iran_strategic_development
 
 services:
     migrate:
         <<: *app
-        command: ['node', 'server/migrate.js']
+        build:
+            context: .
+            args:
+                NEXT_PUBLIC_SENTRY_DSN: ${SENTRY_DSN:-}
+                SENTRY_ORG: ${SENTRY_ORG:-}
+                SENTRY_PROJECT: ${SENTRY_PROJECT:-}
+                SITE_ADDRESS: https://${BOOK_HOST:?set the public host name, such as book.example.org}
+            secrets:
+                - SENTRY_AUTH_TOKEN
+        command: ['bun', 'server/migrate.js']
+        environment:
+            <<: *app-environment
+            DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?set a password of letters, digits, - and _ only}@iran-strategic-development-database:5432/iran_strategic_development
+            SITE_DATABASE_PASSWORD: ${SITE_DATABASE_PASSWORD:?set a password of letters and digits only}
         restart: 'no'
         tmpfs:
-            - /tmp
+            - /tmp:size=16m
         depends_on:
             database:
                 condition: service_healthy
@@ -44,20 +56,19 @@ services:
                 limits:
                     cpus: '0.5'
                     memory: 256M
+                    pids: 256
 
     web:
         <<: *app
         environment:
             <<: *app-environment
-            CONTACT_FROM: ${CONTACT_FROM:-}
-            RESEND_API_KEY: ${RESEND_API_KEY:-}
+            EMAIL_FROM: ${EMAIL_FROM:-}
+            KEEP_ALIVE_TIMEOUT: '95000'
+            LETTERMINT_PROJECT_TOKEN: ${LETTERMINT_PROJECT_TOKEN:-}
         tmpfs:
             - /tmp:size=160m
-            - /app/.next/cache:size=32m
         volumes:
             - book_output:/data
-        expose:
-            - '3000'
         depends_on:
             migrate:
                 condition: service_completed_successfully
@@ -72,7 +83,7 @@ services:
             - traefik.http.routers.iran-strategic-development.rule=Host(`${BOOK_HOST:?set the public host name, such as book.example.org}`)
             - traefik.http.routers.iran-strategic-development.entrypoints=websecure
             - traefik.http.routers.iran-strategic-development.tls.certresolver=letsencrypt
-            - traefik.http.routers.iran-strategic-development.middlewares=iran-strategic-development-headers
+            - traefik.http.routers.iran-strategic-development.middlewares=iran-strategic-development-headers,iran-strategic-development-pack,iran-strategic-development-plain
             - traefik.http.routers.iran-strategic-development.service=iran-strategic-development
             - traefik.http.routers.iran-strategic-development-http.rule=Host(`${BOOK_HOST:?set the public host name, such as book.example.org}`)
             - traefik.http.routers.iran-strategic-development-http.entrypoints=web
@@ -80,8 +91,14 @@ services:
             - traefik.http.routers.iran-strategic-development-http.service=noop@internal
             - traefik.http.middlewares.iran-strategic-development-redirect.redirectscheme.scheme=https
             - traefik.http.middlewares.iran-strategic-development-redirect.redirectscheme.permanent=true
-            - traefik.http.middlewares.iran-strategic-development-headers.headers.contentSecurityPolicy=frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
-            - traefik.http.middlewares.iran-strategic-development-headers.headers.stsSeconds=86400
+            - traefik.http.middlewares.iran-strategic-development-pack.compress.encodings=br,gzip
+            - traefik.http.middlewares.iran-strategic-development-pack.compress.includedcontenttypes=text/html,text/css,text/javascript,application/javascript,text/x-component,application/json,application/manifest+json,application/xml,application/rss+xml,text/plain,image/svg+xml
+            - traefik.http.middlewares.iran-strategic-development-pack.compress.minresponsebodybytes=1
+            - traefik.http.middlewares.iran-strategic-development-plain.headers.customrequestheaders.Accept-Encoding=identity
+            - traefik.http.middlewares.iran-strategic-development-headers.headers.contentSecurityPolicy=script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; script-src-attr 'none'; worker-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
+            - traefik.http.middlewares.iran-strategic-development-headers.headers.stsSeconds=63072000
+            - traefik.http.middlewares.iran-strategic-development-headers.headers.stsIncludeSubdomains=true
+            - traefik.http.middlewares.iran-strategic-development-headers.headers.stsPreload=true
             - traefik.http.middlewares.iran-strategic-development-headers.headers.contentTypeNosniff=true
             - traefik.http.middlewares.iran-strategic-development-headers.headers.customFrameOptionsValue=SAMEORIGIN
             - traefik.http.middlewares.iran-strategic-development-headers.headers.referrerPolicy=strict-origin-when-cross-origin
@@ -90,15 +107,19 @@ services:
                 limits:
                     cpus: '2.0'
                     memory: 3584M
+                    pids: 256
 
     database:
         <<: *service-defaults
-        image: postgres:19.0-alpine
+        image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
+        extends:
+            file: docker-compose.database.yml
+            service: database
         environment:
             POSTGRES_DB: iran_strategic_development
             POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set a password of letters, digits, - and _ only}
         volumes:
-            - postgres19_data:/var/lib/postgresql
+            - database:/var/lib/postgresql
         cap_drop:
             - ALL
         cap_add:
@@ -131,6 +152,7 @@ services:
                 limits:
                     cpus: '0.5'
                     memory: 256M
+                    pids: 256
 
 networks:
     backend:
@@ -139,6 +161,12 @@ networks:
         external: true
         name: ${APP_NAME}
 
+secrets:
+    SENTRY_AUTH_TOKEN:
+        environment: SENTRY_AUTH_TOKEN
+
 volumes:
     book_output:
-    postgres19_data:
+    database:
+        external: true
+        name: iran-strategic-development-postgres19

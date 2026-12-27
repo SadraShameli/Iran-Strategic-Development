@@ -1,15 +1,22 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import type { ViewerState, ViewerTarget } from '~/components/book/viewer/types';
+import {
+    click,
+    mount,
+    type Mounted,
+    settle,
+    textOf,
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    controlledSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
 
 import { BookView } from '~/components/book/BookView';
 import { INITIAL_VIEWER_STATE } from '~/components/book/viewer/PdfViewerController';
+import type { ViewerState, ViewerTarget } from '~/components/book/viewer/types';
 import { ViewerStatus } from '~/components/book/viewer/types';
-
-import { click, mount, type Mounted, settle, textOf } from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { controlledSnapshotClient, WithSnapshot } from '../seededSnapshot';
 
 interface Hit {
     readonly page: number;
@@ -37,8 +44,8 @@ vi.mock('next/navigation', () => ({
 vi.mock('~/components/book/ViewerToolbar', () => ({
     ViewerToolbar: () => null,
 }));
-vi.mock('~/components/book/viewer/PdfJsEngine', () => ({
-    preloadPdfJs: () => Promise.resolve(),
+vi.mock('~/components/book/viewer/pdfJsRuntime', () => ({
+    pdfJsRuntime: { load: () => Promise.resolve() },
 }));
 vi.mock('~/hooks/usePdfViewer', async () => {
     const { useSyncExternalStore } = await import('react');
@@ -48,6 +55,7 @@ vi.mock('~/hooks/usePdfViewer', async () => {
             return {
                 controller: viewer,
                 hostRef: vi.fn(),
+                retry: vi.fn(),
                 state: useSyncExternalStore(viewer.subscribe, viewer.getState),
             };
         },

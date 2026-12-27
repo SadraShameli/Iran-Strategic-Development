@@ -1,17 +1,5 @@
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import { type FileVersion } from '~/components/editor/BookApi';
-import { EditingProvider } from '~/components/editor/EditingProvider';
-import {
-    HistorySheet,
-    type HistorySheetProps,
-} from '~/components/editor/HistorySheet';
-import { EVERY_MINUTE } from '~/hooks/useNow';
-import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
-import { RevisionKind } from '~/lib/book/revisionKind';
-import { Locale } from '~/lib/i18n/Locale';
-
 import {
     click,
     focus,
@@ -20,9 +8,23 @@ import {
     press,
     settle,
     textOf,
-} from '../dom';
-import { sampleSnapshot } from '../fixtures';
-import { seededSnapshotClient, WithSnapshot } from '../seededSnapshot';
+} from '~tests/unit/components/dom';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
+import {
+    seededSnapshotClient,
+    WithSnapshot,
+} from '~tests/unit/components/seededSnapshot';
+
+import type { FileVersion } from '~/components/editor/BookApi';
+import { EditingProvider } from '~/components/editor/EditingProvider';
+import {
+    HistorySheet,
+    type HistorySheetProps,
+} from '~/components/editor/HistorySheet';
+import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
+import { RevisionKind } from '~/lib/book/revisionKind';
+import { Locale } from '~/lib/i18n/Locale';
+
 import { fakeBookServer, type SentRequest } from './fakeBookServer';
 
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
@@ -416,13 +418,13 @@ describe('HistorySheet', () => {
     });
 
     it('runs one clock for the whole list', async () => {
-        const clocks = vi.spyOn(globalThis, 'setInterval');
+        const clocks = vi.spyOn(document, 'addEventListener');
 
         await render();
 
         expect(rows()).toHaveLength(VERSIONS.length);
         expect(
-            clocks.mock.calls.filter(([, every]) => every === EVERY_MINUTE),
+            clocks.mock.calls.filter(([name]) => name === 'visibilitychange'),
         ).toHaveLength(1);
         clocks.mockRestore();
     });

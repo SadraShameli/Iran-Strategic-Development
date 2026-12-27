@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test';
 
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { type BookSnapshot, BuildState } from '~/lib/book/snapshot';
-import { isolated } from '~/lib/i18n/bidi';
 
+import { MEMBER } from './sampleSite';
 import {
     editHref,
     expect,
@@ -175,7 +175,7 @@ test('a new title of a written chapter is undone from its message', async ({
     await openEntryMenu(page, title);
     await page.getByRole('menuitem', { name: 'Rename…' }).click();
     const rename = page.getByRole('dialog', { name: 'Rename' });
-    await rename.getByLabel('Title').fill(NEW_TITLE);
+    await rename.getByLabel('Title', { exact: true }).fill(NEW_TITLE);
     await rename.getByRole('button', { name: 'Rename' }).click();
     const message = page
         .locator('[data-sonner-toast]')
@@ -214,7 +214,7 @@ test('the history compares an earlier version and brings it back', async ({
         .getByRole('list', { name: 'Versions' })
         .getByRole('listitem');
     await expect(versions.first()).toContainText('Saved');
-    await expect(versions.first()).toContainText('writer unknown');
+    await expect(versions.first()).toContainText(MEMBER.name);
     await expect(versions.last()).toContainText('Original text');
     await versions.last().getByRole('button').click();
 
@@ -254,11 +254,11 @@ test('a new chapter is added, moved, renamed and removed', async ({
         .getByRole('button', { name: 'Add' })
         .click();
     const dialog = page.getByRole('dialog', { name: 'Add to the book' });
-    await dialog.getByLabel('Title').fill(NEW_TITLE);
+    await dialog.getByLabel('Title', { exact: true }).fill(NEW_TITLE);
     await dialog.getByRole('button', { name: 'Add' }).click();
     await expect(dialog).toBeHidden();
     await expect(
-        page.getByText(`Added “${isolated(NEW_TITLE)}” to the book.`),
+        page.getByText(`Added “${NEW_TITLE}” to the book.`),
     ).toBeVisible();
     await expect(entryRow(page, NEW_TITLE)).toHaveAttribute(
         'data-row',
@@ -277,7 +277,7 @@ test('a new chapter is added, moved, renamed and removed', async ({
     await openEntryMenu(page, NEW_TITLE);
     await page.getByRole('menuitem', { name: 'Rename…' }).click();
     const rename = page.getByRole('dialog', { name: 'Rename' });
-    await rename.getByLabel('Title').fill('باغ کنار پنجره');
+    await rename.getByLabel('Title', { exact: true }).fill('باغ کنار پنجره');
     await rename.getByRole('button', { name: 'Rename' }).click();
     await expect(entryRow(page, 'باغ کنار پنجره')).toBeVisible({
         timeout: REBUILD_TIMEOUT_MS,
@@ -295,6 +295,34 @@ test('a new chapter is added, moved, renamed and removed', async ({
     expect(titlesOf(await readSnapshot(request))).toEqual(titlesOf(book));
 });
 
+test('a translated title is shown on the pages in that language, and the PDF stays the same', async ({
+    book,
+    page,
+    request,
+}) => {
+    const { number, title } = writtenChapter(book);
+    const row = page.locator(`tbody tr[data-row="chapter-${String(number)}"]`);
+    await page.goto('/en/dashboard');
+    await openEntryMenu(page, title);
+    await page.getByRole('menuitem', { name: 'Rename…' }).click();
+    const rename = page.getByRole('dialog', { name: 'Rename' });
+    await rename.getByLabel('English').fill('Why a garden?');
+    await rename.getByRole('button', { name: 'Rename' }).click();
+
+    await expect(row).toContainText('Why a garden?', {
+        timeout: REBUILD_TIMEOUT_MS,
+    });
+    await expect(row).not.toContainText(title);
+    const translated = await readSnapshot(request);
+    expect(translated.version).toBe(book.version);
+    expect(titlesOf(translated)).toEqual(titlesOf(book));
+
+    await page.goto('/nl/overzicht');
+    await expect(row.locator('[lang="fa"]')).toHaveText(title);
+    await page.goto('/dashboard');
+    await expect(row).toContainText(title);
+});
+
 test('a move is undone from its message, which brings back the order of before', async ({
     book,
     page,
@@ -307,7 +335,7 @@ test('a move is undone from its message, which brings back the order of before',
     await page.getByRole('menuitem', { name: 'Move up' }).click();
     const message = page
         .locator('[data-sonner-toast]')
-        .filter({ hasText: `Moved “${isolated(title)}”.` });
+        .filter({ hasText: `Moved “${title}”.` });
     await expect(message).toBeVisible();
     const moved = await readStored(request, MANIFEST_FILE);
     expect(moved.text).not.toBe(before.text);
@@ -360,7 +388,7 @@ test('a chapter taken out of the book is put back with its text at the chosen pl
     await page.goto('/en/edit');
     await page
         .getByRole('option', {
-            name: `Put “${isolated(title)}” back in the book…`,
+            name: `Put “${title}” back in the book…`,
         })
         .click();
     const dialog = page.getByRole('dialog');
@@ -376,7 +404,7 @@ test('a chapter taken out of the book is put back with its text at the chosen pl
     await dialog.getByRole('button', { name: 'Put back' }).click();
 
     await expect(
-        page.getByText(`“${isolated(title)}” is back in the book.`),
+        page.getByText(`“${title}” is back in the book.`),
     ).toBeVisible();
     await expect(dialog).toBeHidden();
     await expect

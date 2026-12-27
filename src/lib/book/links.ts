@@ -1,5 +1,4 @@
 import type { MarkdownBlock } from '~/lib/book/markdown';
-
 import { BlockKind } from '~/lib/book/snapshot';
 
 export enum LinkKind {

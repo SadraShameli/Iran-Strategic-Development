@@ -1,16 +1,14 @@
 import { act, createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import type { ThumbnailTask } from '~/components/book/viewer/types';
+import { click, mount, type Mounted } from '~tests/unit/components/dom';
 
 import {
     ThumbnailRail,
     type ThumbnailRailProps,
     type ThumbnailRenderer,
 } from '~/components/book/ThumbnailRail';
+import type { ThumbnailTask } from '~/components/book/viewer/types';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { click, mount, type Mounted } from '../dom';
 
 vi.mock('next/image', () => ({
     default: ({

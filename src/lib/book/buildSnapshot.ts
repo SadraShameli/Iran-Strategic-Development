@@ -15,6 +15,7 @@ import {
 } from '~/lib/book/outline';
 import {
     BlockKind,
+    type BookInfo,
     type BookSnapshot,
     type BuildInfo,
     type Diagnostic,
@@ -44,7 +45,10 @@ export interface SnapshotResult {
 
 interface Content<T> {
     readonly blocks: SnapshotBlock[];
-    readonly entry: T & { readonly file?: string; readonly words: number };
+    readonly entry: T & {
+        readonly file?: string | undefined;
+        readonly words: number;
+    };
     readonly warnings: Diagnostic[];
 }
 
@@ -64,6 +68,22 @@ type Placed = Pick<OutlineChapter, 'pages' | 'sections'>;
 
 const TITLE_HEADING_LEVEL = 1;
 const MANIFEST_NAME = 'book.yml';
+
+export function bookInfoOf({
+    subtitle,
+    subtitles,
+    title,
+    titles,
+    volume,
+    volumes,
+}: BookManifest): Omit<BookInfo, 'pageCount' | 'pageLabels'> {
+    return {
+        ...(subtitle !== null && { subtitle, subtitles }),
+        title,
+        titles,
+        ...(volume !== null && { volume, volumes }),
+    };
+}
 
 export function buildSnapshot(input: SnapshotInput): SnapshotResult {
     const { outline, warnings } = Outline.fromBookmarks(
@@ -102,15 +122,9 @@ export function buildSnapshot(input: SnapshotInput): SnapshotResult {
         snapshot: {
             blocks,
             book: {
+                ...bookInfoOf(input.manifest),
                 pageCount: input.pdf.pageCount,
                 pageLabels: [...input.pdf.pageLabels],
-                ...(input.manifest.subtitle !== null && {
-                    subtitle: input.manifest.subtitle,
-                }),
-                title: input.manifest.title,
-                ...(input.manifest.volume !== null && {
-                    volume: input.manifest.volume,
-                }),
             },
             build: input.build,
             builtAt: input.builtAt,

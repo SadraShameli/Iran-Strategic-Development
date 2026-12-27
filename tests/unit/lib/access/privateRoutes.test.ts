@@ -37,8 +37,9 @@ describe('the page to open after the login', () => {
     it.each([
         ['/book?page=3', Locale.Persian, '/book?page=3'],
         ['/en/research', Locale.English, '/en/research'],
-        ['/nl/edit#x', Locale.Dutch, '/nl/edit#x'],
-        ['/book?page=3', Locale.Dutch, '/nl/book?page=3'],
+        ['/nl/bewerken#x', Locale.Dutch, '/nl/bewerken#x'],
+        ['/book?page=3', Locale.Dutch, '/nl/boek?page=3'],
+        ['/nl/boek?page=3', Locale.English, '/en/book?page=3'],
         ['/en/book?page=3', Locale.Persian, '/book?page=3'],
     ])(
         'opens %s in %s, the language of the login page',
@@ -60,6 +61,6 @@ describe('the page to open after the login', () => {
         '/',
     ])('falls back from %j', (next) => {
         expect(safeNextPath(next, Locale.Persian)).toBe('/dashboard');
-        expect(safeNextPath(next, Locale.Dutch)).toBe('/nl/dashboard');
+        expect(safeNextPath(next, Locale.Dutch)).toBe('/nl/overzicht');
     });
 });

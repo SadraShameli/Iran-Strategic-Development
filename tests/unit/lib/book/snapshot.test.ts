@@ -4,13 +4,14 @@ import { Severity } from '~/lib/book/checks/Check';
 import {
     BlockKind,
     type BookSnapshot,
-    bookSnapshotSchema,
     BuildState,
     emptySnapshot,
     EntryKind,
+    isCurrentSnapshot,
     SNAPSHOT_SCHEMA_VERSION,
     withBuild,
 } from '~/lib/book/snapshot';
+import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
 
 const VERSION = 'a'.repeat(64);
 const MANIFEST_SHA = 'd'.repeat(64);
@@ -234,6 +235,17 @@ describe('bookSnapshotSchema and older snapshots', () => {
         delete older.manifestSha;
 
         expect(bookSnapshotSchema.safeParse(older).success).toBe(true);
+    });
+});
+
+describe('isCurrentSnapshot', () => {
+    it('knows the snapshots this version of the site understands', () => {
+        expect(isCurrentSnapshot(sample())).toBe(true);
+        expect(isCurrentSnapshot({ ...sample(), schemaVersion: 1 })).toBe(
+            false,
+        );
+        expect(isCurrentSnapshot(null)).toBe(false);
+        expect(isCurrentSnapshot([sample()])).toBe(false);
     });
 });
 

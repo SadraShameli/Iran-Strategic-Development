@@ -6,8 +6,6 @@ import { errorResponse } from '~/app/api/book/http';
 import { memberOnly } from '~/app/api/memberOnly';
 import { BookHistory } from '~/server/book/BookHistory';
 
-export const dynamic = 'force-dynamic';
-
 const querySchema = z.strictObject({
     file: fileSchema,
     from: revisionSchema,

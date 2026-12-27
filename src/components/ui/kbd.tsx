@@ -2,8 +2,8 @@
 
 import { cn } from 'cn';
 
-import { keyLabel } from '~/lib/i18n/keyPress';
 import { useIsApplePlatform } from '~/hooks/useIsApplePlatform';
+import { keyLabel } from '~/lib/i18n/keyPress';
 
 function Kbd({ className, ...props }: React.ComponentProps<'kbd'>) {
     return (

@@ -1,9 +1,8 @@
-import type { Translated } from '~/lib/i18n/messages/Translated';
-
 import { Locale } from '~/lib/i18n/Locale';
 import { englishMessages } from '~/lib/i18n/messages/en';
 import { persianMessages } from '~/lib/i18n/messages/fa';
 import { dutchMessages } from '~/lib/i18n/messages/nl';
+import type { Translated } from '~/lib/i18n/messages/Translated';
 
 export type Messages = typeof englishMessages;
 

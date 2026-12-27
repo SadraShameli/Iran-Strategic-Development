@@ -1,9 +1,9 @@
 'use client';
 
-import * as React from 'react';
 import { cn } from 'cn';
 import { ChevronDownIcon } from 'lucide-react';
 import { Accordion as AccordionPrimitive } from 'radix-ui';
+import * as React from 'react';
 
 function Accordion({
     ...props
@@ -34,7 +34,7 @@ function AccordionTrigger({
             <AccordionPrimitive.Trigger
                 data-slot="accordion-trigger"
                 className={cn(
-                    'flex flex-1 items-start justify-between gap-4 rounded-md py-4 text-start text-sm font-medium transition-all outline-none hover:underline focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-focus disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-11 [&[data-state=open]>svg]:rotate-180',
+                    'flex flex-1 items-start justify-between gap-4 rounded-md py-4 text-start text-sm font-medium transition-all hover:underline focus-visible:border-ring focus-visible:outline-offset-0 disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-11 [&[data-state=open]>svg]:rotate-180',
                     className,
                 )}
                 {...props}

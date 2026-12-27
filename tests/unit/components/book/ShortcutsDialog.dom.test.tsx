@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import { ShortcutsDialog } from '~/components/book/ShortcutsDialog';
 import { Locale } from '~/lib/i18n/Locale';
-
-import { mount, type Mounted, textOf } from '../dom';
 
 describe('ShortcutsDialog', () => {
     let view: Mounted | undefined;

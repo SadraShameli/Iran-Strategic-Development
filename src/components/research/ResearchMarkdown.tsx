@@ -80,7 +80,8 @@ function GroupView({
 }: Readonly<{
     group: ResearchGroup;
     highlight: null | RegExp;
-    onHeading?: (heading: number, element: HTMLElement | null) => void;
+    onHeading?:
+        ((heading: number, element: HTMLElement | null) => void) | undefined;
     target: null | number;
 }>) {
     const anchor = (line: number) => ({
@@ -239,7 +240,8 @@ function HeadingView({
     heading: null | number;
     highlight: null | RegExp;
     level: number;
-    onHeading?: (heading: number, element: HTMLElement | null) => void;
+    onHeading?:
+        ((heading: number, element: HTMLElement | null) => void) | undefined;
     source: string;
 }>) {
     const register = useCallback(

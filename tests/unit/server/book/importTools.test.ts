@@ -10,6 +10,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { sha256File, writeFileAtomic } from '~/server/book/atomicFiles';
@@ -103,7 +104,7 @@ describe('BsdtarTool', () => {
     });
 
     it.runIf(process.platform === 'darwin')(
-        'uses the bsdtar that ships with macOS and never suggests a Homebrew keg',
+        'uses the bsdtar that ships with macOS and never suggests a Homebrew keg (needs macOS)',
         async () => {
             const bsdtar = new BsdtarTool('');
 

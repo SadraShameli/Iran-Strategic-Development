@@ -1,7 +1,6 @@
+import { isolated, leftToRight } from '~/lib/i18n/bidi';
 import type { dashboardMessages } from '~/lib/i18n/messages/en/dashboard';
 import type { Translated } from '~/lib/i18n/messages/Translated';
-
-import { isolated, leftToRight } from '~/lib/i18n/bidi';
 
 export const persianDashboardMessages: Translated<typeof dashboardMessages> = {
     buildStatus: {
