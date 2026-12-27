@@ -7,7 +7,7 @@ import { click, mount, textOf } from '../dom';
 import { sampleSnapshot } from '../fixtures';
 
 vi.mock('next/navigation', async () => ({
-    ...(await import('../../../stubs/addressBar')),
+    ...(await import('~tests/stubs/addressBar')),
     usePathname: () => '/dashboard',
 }));
 vi.mock('~/components/overview/OverviewPlots', () => {

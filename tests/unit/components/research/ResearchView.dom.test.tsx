@@ -8,17 +8,17 @@ import {
     it,
     vi,
 } from 'vitest';
+import { goTo, push } from '~tests/stubs/addressBar';
 
 import { documentView } from '~/components/research/documentView';
 import { ResearchView } from '~/components/research/ResearchView';
 import { rememberedPlace, rememberPlace } from '~/lib/history/historyEntry';
 import { KeptPlace } from '~/lib/scroll/keptPlace';
 
-import { goTo, push } from '../../../stubs/addressBar';
 import { click, mount, type Mounted, textOf, type } from '../dom';
 import { sampleDocument, sampleIndex } from './researchSample';
 
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 const SEARCH_RESULT = { documents: [], isComplete: true, matchCount: 0 };
 const WIDE = 1200;

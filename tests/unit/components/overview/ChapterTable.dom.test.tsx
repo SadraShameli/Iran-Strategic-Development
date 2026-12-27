@@ -8,6 +8,7 @@ import {
     it,
     vi,
 } from 'vitest';
+import { goTo } from '~tests/stubs/addressBar';
 
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { structureDialog } from '~/components/editor/LazyStructureDialog';
@@ -18,7 +19,6 @@ import { EntryKind } from '~/lib/book/snapshot';
 import { withoutDirectionMarks } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
 
-import { goTo } from '../../../stubs/addressBar';
 import { click, mount, type Mounted, settle, textOf, type } from '../dom';
 import { fakeBookServer, NEXT_MANIFEST_SHA } from '../editor/fakeBookServer';
 import { sampleSnapshot, withChapterBefore } from '../fixtures';
@@ -28,7 +28,7 @@ import {
     WithSnapshot,
 } from '../seededSnapshot';
 
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 
 const NOW = Date.parse('2026-10-10T08:00:00.000Z');
 

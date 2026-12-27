@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { goTo } from '~tests/stubs/addressBar';
 
 import type { ResearchDocumentView } from '~/components/research/ResearchDocumentView';
 
@@ -7,7 +8,6 @@ import { documentView } from '~/components/research/documentView';
 import { ResearchReader } from '~/components/research/ResearchReader';
 import { ResearchView } from '~/components/research/ResearchView';
 
-import { goTo } from '../../../stubs/addressBar';
 import { click, mount, type Mounted, settle, textOf } from '../dom';
 import { sampleDocument, sampleIndex } from './researchSample';
 
@@ -16,7 +16,7 @@ const code = vi.hoisted(() => ({
     asked: 0,
 }));
 
-vi.mock('next/navigation', async () => import('../../../stubs/addressBar'));
+vi.mock('next/navigation', async () => import('~tests/stubs/addressBar'));
 vi.mock('~/lib/request/LazyPart', async (original) => {
     const actual = await original<typeof import('~/lib/request/LazyPart')>();
     return {

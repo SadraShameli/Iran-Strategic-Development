@@ -1,5 +1,10 @@
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+    type SampleDatabase,
+    startEmptyDatabase,
+} from '~tests/stubs/sampleBook';
+import { ThrowawayPostgres } from '~tests/stubs/ThrowawayPostgres';
 
 import { compareText } from '~/lib/book/compareText';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
@@ -34,11 +39,6 @@ import { BookHistory } from '~/server/book/BookHistory';
 import { ContentStore } from '~/server/book/ContentStore';
 import { bookFiles, bookRevisions } from '~/server/db/schema';
 
-import {
-    type SampleDatabase,
-    startEmptyDatabase,
-} from '../../../stubs/sampleBook';
-import { ThrowawayPostgres } from '../../../stubs/ThrowawayPostgres';
 import {
     DATABASE_TIMEOUT_MS,
     emptyTables,

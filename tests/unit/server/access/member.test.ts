@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getSession, SIGNED_IN } from '~tests/stubs/betterAuth';
 
 import { Access, authorOf, entryFor } from '~/server/access/member';
-
-import { getSession, SIGNED_IN } from '../../../stubs/betterAuth';
 
 const HEADERS = new Headers({ cookie: 'session=1' });
 

@@ -237,6 +237,20 @@
     -webkit-text-fill-color: var(--foreground);
 }
 
+@supports (scrollbar-gutter: stable) {
+    html {
+        scrollbar-gutter: stable;
+    }
+
+    html body[data-scroll-locked] {
+        margin-right: 0 !important;
+    }
+}
+
+:root:has([data-slot='sidebar-wrapper']) {
+    background-color: var(--sidebar);
+}
+
 :root:lang(fa) {
     --font-geist-sans: var(--font-vazirmatn);
 }
@@ -259,4 +273,13 @@
     box-shadow:
         0 1px 2px oklch(0 0 0 / 8%),
         0 12px 32px -16px oklch(0 0 0 / 35%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *:not([data-slot='spinner']),
+    *::before,
+    *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+    }
 }

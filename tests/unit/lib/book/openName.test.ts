@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { fileName } from '~/lib/book/openName';
-
-import { sampleSnapshot } from '../../components/fixtures';
 
 const snapshot = sampleSnapshot();
 const LOOSE = 'content/book/loose-notes.md';

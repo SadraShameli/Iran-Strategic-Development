@@ -10,6 +10,7 @@ import {
     it,
     vi,
 } from 'vitest';
+import { sampleSnapshot, VERSION_A } from '~tests/unit/components/fixtures';
 
 import { GET as getPdf } from '~/app/api/book/pdf/[version]/route';
 import {
@@ -19,8 +20,6 @@ import {
 import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
 import { BookBuilder } from '~/server/book/BookBuilder';
 import { ContentStore } from '~/server/book/ContentStore';
-
-import { sampleSnapshot, VERSION_A } from '../../../components/fixtures';
 
 const SNAPSHOT_URL = 'http://localhost/api/book/snapshot';
 const PDF_BYTES = '%PDF-1.7 fake book';
