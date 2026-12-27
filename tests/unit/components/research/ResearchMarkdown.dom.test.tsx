@@ -255,7 +255,6 @@ describe('ResearchGroups', () => {
         view?.unmount();
         view = undefined;
         width.mockReturnValue(900);
-        vi.stubGlobal('ResizeObserver', undefined);
         render();
 
         expect(document.querySelector('[role="region"]')).toBeNull();

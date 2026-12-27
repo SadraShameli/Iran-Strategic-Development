@@ -49,7 +49,7 @@ export function SideScroller({
     const isWide = hidden.before || hidden.after;
 
     const watch = useCallback((box: HTMLDivElement | null) => {
-        if (!box || typeof ResizeObserver === 'undefined') return;
+        if (!box) return;
         const update = (): void => {
             const next = hiddenBeside(box);
             setHidden((current) =>
