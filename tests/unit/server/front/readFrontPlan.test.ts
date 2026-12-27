@@ -10,11 +10,14 @@ const MANIFEST = `title: باغ
 contents:
     - start.md
     - planned: تقویم باغبان
+      titles: { en: Calendar }
     - note: یادداشت
       file: note.md
     - part: خاک و آب
+      titles: { nl: Grond en water }
       chapters:
-          - soil.md
+          - file: soil.md
+            titles: { en: Leaf mould }
           - planned: آبیاری
           - planned: true
           - untitled.md
@@ -31,16 +34,26 @@ const PLAN = {
     ...COUNTS,
     looseChapters: [
         { isWritten: true, partsBefore: 0, title: 'پیش از کاشت' },
-        { isWritten: false, partsBefore: 0, title: 'تقویم باغبان' },
+        {
+            isWritten: false,
+            partsBefore: 0,
+            title: 'تقویم باغبان',
+            titles: { en: 'Calendar' },
+        },
         { isWritten: false, partsBefore: 1, title: 'پس از برداشت' },
     ],
     parts: [
         {
             chapters: [
-                { isWritten: true, title: 'خاک برگ' },
+                {
+                    isWritten: true,
+                    title: 'خاک برگ',
+                    titles: { en: 'Leaf mould' },
+                },
                 { isWritten: false, title: 'آبیاری' },
             ],
             title: 'خاک و آب',
+            titles: { nl: 'Grond en water' },
         },
     ],
 };
