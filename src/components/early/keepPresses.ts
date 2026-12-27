@@ -17,7 +17,7 @@ export function keepPresses({
     const SITE_SCRIPTS = '/_next/';
     const WAITING = '[aria-busy="true"]';
     const HARMLESS = 'pointercancel';
-    const ASK_AGAIN_MS = 50;
+    const ASK_AGAIN_MS = 100;
     const LONGEST_WAIT_MS = 20_000;
 
     let kept: Element[] = [];
@@ -53,7 +53,7 @@ export function keepPresses({
             hasArrived = true;
         };
         control.addEventListener(HARMLESS, arrive, { capture: true });
-        control.dispatchEvent(new PointerEvent(HARMLESS));
+        control.dispatchEvent(new PointerEvent(HARMLESS, { pointerId: -1 }));
         control.removeEventListener(HARMLESS, arrive, { capture: true });
         return hasArrived;
     };

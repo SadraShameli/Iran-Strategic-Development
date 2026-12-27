@@ -125,6 +125,22 @@ describe('presses before the page has its code', () => {
             );
         });
 
+        it('ask without the number of a real pointer', () => {
+            const asked: number[] = [];
+            document.addEventListener(
+                'pointercancel',
+                ({ pointerId }) => {
+                    asked.push(pointerId);
+                },
+                { capture: true },
+            );
+            start();
+
+            press(part('<button id="search">Search</button>'));
+
+            expect(new Set(asked)).toEqual(new Set([-1]));
+        });
+
         it('wait for that part', () => {
             press(part('<button id="search">Search</button>'));
 
