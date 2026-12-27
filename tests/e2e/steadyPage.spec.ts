@@ -98,6 +98,7 @@ for (const [name, { holdsPage, open, window }] of OPENINGS) {
         const bar = await barOf(page);
         expect(bar.isShown).toBe(true);
         expect(bar.room).toBeGreaterThan(0);
+        const place = await page.evaluate(() => scrollY);
 
         await opened.evaluate((element) => {
             const button = element.querySelector<HTMLElement>(
@@ -111,11 +112,11 @@ for (const [name, { holdsPage, open, window }] of OPENINGS) {
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await turnWheel(page);
         if (holdsPage) {
-            await page.mouse.move(590, 690);
+            await page.mouse.move(560, 690);
             await turnWheel(page);
         }
 
-        expect(await page.evaluate(() => scrollY)).toBe(0);
+        expect(await page.evaluate(() => scrollY)).toBe(place);
     });
 }
 

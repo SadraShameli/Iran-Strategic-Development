@@ -317,6 +317,10 @@ test('coming back to a text starts it again and keeps what is typed then', async
     await typeInEditor(page, '\nنوشته یکم');
     await leaveAndReturn();
     await page.getByRole('button', { name: 'Discard' }).click();
+    await page
+        .getByRole('alertdialog', { name: 'Discard the kept changes?' })
+        .getByRole('button', { name: 'Discard' })
+        .click();
     await expect(page.locator('.cm-content')).not.toContainText('نوشته یکم');
     await typeInEditor(page, '\nنوشته دوم');
 
