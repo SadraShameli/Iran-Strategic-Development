@@ -1,5 +1,6 @@
 export const problemMessages = {
     errorHint: 'Try again. If it keeps happening, come back later.',
+    errorNumber: 'Error number: {number}',
     errorTitle: 'Something went wrong',
     home: 'Go to the front page',
     missingHint:

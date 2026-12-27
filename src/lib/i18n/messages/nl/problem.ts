@@ -3,6 +3,7 @@ import type { Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchProblemMessages: Translated<typeof problemMessages> = {
     errorHint: 'Probeer het opnieuw. Blijft het misgaan, kom dan later terug.',
+    errorNumber: 'Foutnummer: {number}',
     errorTitle: 'Er is iets misgegaan',
     home: 'Naar de startpagina',
     missingHint:

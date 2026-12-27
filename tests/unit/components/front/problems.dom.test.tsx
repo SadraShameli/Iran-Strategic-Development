@@ -22,6 +22,9 @@ vi.mock('~/lib/access/loginRequests', () => ({
     readMemberId: () => Promise.resolve(session.memberId),
 }));
 
+const BROKEN = new Error('gone');
+const BROKEN_ON_SERVER = Object.assign(new Error('gone'), { digest: '4521' });
+
 describe('pages for what went wrong', () => {
     let view: Mounted | undefined;
 
@@ -67,7 +70,10 @@ describe('pages for what went wrong', () => {
         async (locale) => {
             const retry = vi.fn();
             const t = textIn(locale, 'common.problem');
-            view = mount(<BrokenPage retry={retry} />, locale);
+            view = mount(
+                <BrokenPage error={BROKEN_ON_SERVER} retry={retry} />,
+                locale,
+            );
             await settle();
 
             expect(document.title).toContain(t('errorTitle'));
@@ -96,8 +102,27 @@ describe('pages for what went wrong', () => {
         ['/dashboard', '/'],
     ])('lead from a broken %s to %s', (pathname, way) => {
         address.pathname = pathname;
-        view = mount(<BrokenWorkspacePage retry={vi.fn()} />);
+        view = mount(
+            <BrokenWorkspacePage error={BROKEN_ON_SERVER} retry={vi.fn()} />,
+        );
 
         expect(ways()).toEqual([way]);
     });
+
+    it.each([BrokenPage, BrokenWorkspacePage])(
+        'report what broke here, and show the number of what broke on the server',
+        (Page) => {
+            const report = vi.fn();
+            vi.stubGlobal('reportError', report);
+            const text = () => textOf(view?.container ?? null);
+
+            view = mount(<Page error={BROKEN_ON_SERVER} retry={vi.fn()} />);
+            expect(text()).toContain('Error number: 4521');
+            expect(report).not.toHaveBeenCalled();
+
+            view.rerender(<Page error={BROKEN} retry={vi.fn()} />);
+            expect(text()).not.toContain('Error number');
+            expect(report).toHaveBeenCalledExactlyOnceWith(BROKEN);
+        },
+    );
 });

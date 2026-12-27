@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import { geist } from '~/app/fonts';
 import { Logo } from '~/components/brand/Logo';
 import { Button } from '~/components/ui/button';
+import { type PageError, useErrorNumber } from '~/hooks/useErrorNumber';
 import { directionOf, Locale } from '~/lib/i18n/Locale';
 import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
 import { problemMessages } from '~/lib/i18n/messages/en/problem';
@@ -20,7 +21,11 @@ const TEXTS = {
     [Locale.Persian]: persianProblemMessages,
 };
 
-export default function BrokenSite({ retry }: Readonly<{ retry: () => void }>) {
+export default function BrokenSite({
+    error,
+    retry,
+}: Readonly<{ error: PageError; retry: () => void }>) {
+    const number = useErrorNumber(error);
     const { locale } = splitLocale(usePathname());
     const texts = TEXTS[locale];
     return (
@@ -45,6 +50,11 @@ export default function BrokenSite({ retry }: Readonly<{ retry: () => void }>) {
                         <p className="text-lg/loose text-balance text-muted-foreground">
                             {texts.errorHint}
                         </p>
+                        {number === null ? null : (
+                            <p className="text-sm text-muted-foreground">
+                                {texts.errorNumber.replace('{number}', number)}
+                            </p>
+                        )}
                         <div className="mt-5 flex flex-wrap justify-center gap-3">
                             <Button onClick={retry} size="pill">
                                 {texts.retry}

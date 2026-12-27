@@ -19,7 +19,12 @@ describe('the page for a broken site', () => {
         'speaks the language of %s',
         (pathname, language, direction, title, retry, home) => {
             address.pathname = pathname;
-            const markup = renderToStaticMarkup(<BrokenSite retry={vi.fn()} />);
+            const markup = renderToStaticMarkup(
+                <BrokenSite
+                    error={Object.assign(new Error('gone'), { digest: '4521' })}
+                    retry={vi.fn()}
+                />,
+            );
             const page = new DOMParser().parseFromString(markup, 'text/html');
             const [opening = ''] = /<html[^>]*>/u.exec(markup) ?? [];
 
@@ -28,6 +33,7 @@ describe('the page for a broken site', () => {
             expect(page.querySelector('h1')?.textContent).toBe(title);
             expect(page.querySelector('button')?.textContent).toBe(retry);
             expect(page.querySelector('a')?.getAttribute('href')).toBe(home);
+            expect(page.querySelector('main')?.textContent).toContain('4521');
         },
     );
 });
