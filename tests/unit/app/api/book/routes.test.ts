@@ -181,6 +181,20 @@ describe('book API routes', () => {
                 vi.unstubAllGlobals();
             },
         );
+
+        it('still names a build that ended while the answer was put together', async () => {
+            await writeSnapshot(sampleSnapshot());
+            const queue = { isBusy: true };
+            vi.stubGlobal('bookBuildQueue', queue);
+            storedOrder.mockImplementation(() => {
+                queue.isBusy = false;
+                return Promise.resolve(VERSION_A);
+            });
+
+            const response = await getSnapshot(request(SNAPSHOT_URL));
+
+            expect(response.headers.get(BUILDING_HEADER)).toBe('true');
+        });
     });
 
     describe('GET /api/book/snapshot and the order of the book', () => {

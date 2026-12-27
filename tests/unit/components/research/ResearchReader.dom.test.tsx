@@ -189,11 +189,12 @@ describe('ResearchReader', () => {
             return Response.json(FINLAND, { status: status.document });
         });
         const client = new SnapshotClient({
+            buildingIntervalMs: 3_600_000,
             fetch: () =>
                 Promise.resolve(
                     new Response(null, { status: status.snapshot }),
                 ),
-            intervalMs: 3_600_000,
+            idleIntervalMs: 3_600_000,
             url: '/api/book/snapshot',
             visibility: { isHidden: () => true, onChange: () => vi.fn() },
         });

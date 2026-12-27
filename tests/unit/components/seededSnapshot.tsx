@@ -25,13 +25,14 @@ export async function controlledSnapshotClient(first: BookSnapshot): Promise<{
 }> {
     const server = { snapshot: first, stored: first.manifestSha };
     const client = new SnapshotClient({
+        buildingIntervalMs: 3_600_000,
         fetch: () =>
             Promise.resolve(
                 Response.json(server.snapshot, {
                     headers: orderHeader(server.stored),
                 }),
             ),
-        intervalMs: 3_600_000,
+        idleIntervalMs: 3_600_000,
         url: '/api/book/snapshot',
         visibility: NEVER_HIDDEN,
     });
@@ -61,6 +62,7 @@ export async function seededSnapshotClient(
     isBuilding = false,
 ): Promise<SnapshotClient> {
     const client = new SnapshotClient({
+        buildingIntervalMs: 3_600_000,
         fetch: () =>
             Promise.resolve(
                 Response.json(snapshot, {
@@ -70,7 +72,7 @@ export async function seededSnapshotClient(
                     },
                 }),
             ),
-        intervalMs: 3_600_000,
+        idleIntervalMs: 3_600_000,
         url: '/api/book/snapshot',
         visibility: NEVER_HIDDEN,
     });

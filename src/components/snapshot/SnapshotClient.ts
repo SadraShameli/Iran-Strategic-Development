@@ -14,8 +14,9 @@ export enum SnapshotStatus {
 }
 
 export interface SnapshotClientOptions {
+    readonly buildingIntervalMs: number;
     readonly fetch: typeof globalThis.fetch;
-    readonly intervalMs: number;
+    readonly idleIntervalMs: number;
     readonly url: string;
     readonly visibility: VisibilitySource;
 }
@@ -135,9 +136,13 @@ export class SnapshotClient {
     #schedule(): void {
         clearTimeout(this.#timer);
         if (!this.#isRunning || this.#options.visibility.isHidden()) return;
-        this.#timer = setTimeout(() => {
-            void this.refresh();
-        }, this.#options.intervalMs);
+        const { buildingIntervalMs, idleIntervalMs } = this.#options;
+        this.#timer = setTimeout(
+            () => {
+                void this.refresh();
+            },
+            this.#state.isBuilding ? buildingIntervalMs : idleIntervalMs,
+        );
     }
 
     async orderSaved(storedOrder: string): Promise<void> {

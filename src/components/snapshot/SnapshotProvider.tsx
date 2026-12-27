@@ -8,7 +8,8 @@ import {
 } from '~/components/snapshot/SnapshotClient';
 
 const SNAPSHOT_URL = '/api/book/snapshot';
-const POLL_INTERVAL_MS = 1000;
+const POLL_WHILE_BUILDING_MS = 1000;
+const POLL_WHILE_IDLE_MS = 5000;
 
 const documentVisibility: VisibilitySource = {
     isHidden: () => document.visibilityState === 'hidden',
@@ -28,8 +29,9 @@ export function SnapshotProvider({
     const [client] = useState(
         () =>
             new SnapshotClient({
+                buildingIntervalMs: POLL_WHILE_BUILDING_MS,
                 fetch: (input, init) => fetch(input, init),
-                intervalMs: POLL_INTERVAL_MS,
+                idleIntervalMs: POLL_WHILE_IDLE_MS,
                 url: SNAPSHOT_URL,
                 visibility: documentVisibility,
             }),

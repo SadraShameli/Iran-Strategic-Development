@@ -11,7 +11,8 @@ import { BUILDING_HEADER, ORDER_HEADER } from '~/lib/book/snapshot';
 import { sampleSnapshot, VERSION_B } from '../fixtures';
 
 const URL = '/api/book/snapshot';
-const INTERVAL = 1000;
+const INTERVAL = 5000;
+const BUILDING_INTERVAL = 1000;
 const ETAG = '"v1"';
 
 class FakeVisibility implements VisibilitySource {
@@ -69,8 +70,9 @@ describe('SnapshotClient', () => {
         fetchMock = vi.fn<typeof fetch>();
         visibility = new FakeVisibility();
         client = new SnapshotClient({
+            buildingIntervalMs: BUILDING_INTERVAL,
             fetch: fetchMock,
-            intervalMs: INTERVAL,
+            idleIntervalMs: INTERVAL,
             url: URL,
             visibility,
         });
@@ -169,9 +171,34 @@ describe('SnapshotClient', () => {
         await vi.advanceTimersByTimeAsync(INTERVAL);
         expect(client.getState().isBuilding).toBe(true);
         expect(client.getState().snapshot).not.toBeNull();
-        await vi.advanceTimersByTimeAsync(INTERVAL);
+        await vi.advanceTimersByTimeAsync(BUILDING_INTERVAL);
 
         expect(client.getState().isBuilding).toBe(false);
+    });
+
+    it('asks often while a build runs and seldom when nothing happens', async () => {
+        const server = { isBuilding: true };
+        fetchMock.mockImplementation(() =>
+            Promise.resolve(
+                unchanged({ [BUILDING_HEADER]: String(server.isBuilding) }),
+            ),
+        );
+        fetchMock.mockResolvedValueOnce(json(sampleSnapshot(), ETAG));
+        client.start();
+        await vi.advanceTimersByTimeAsync(INTERVAL - 1);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(1);
+        await vi.advanceTimersByTimeAsync(BUILDING_INTERVAL * 3);
+        expect(fetchMock).toHaveBeenCalledTimes(5);
+
+        server.isBuilding = false;
+        await vi.advanceTimersByTimeAsync(BUILDING_INTERVAL);
+        expect(fetchMock).toHaveBeenCalledTimes(6);
+        await vi.advanceTimersByTimeAsync(INTERVAL - 1);
+        expect(fetchMock).toHaveBeenCalledTimes(6);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(fetchMock).toHaveBeenCalledTimes(7);
     });
 
     it('asks again at once on a reload and drops the answer it was waiting for', async () => {

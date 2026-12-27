@@ -23,12 +23,16 @@ function handleHead(request: Request): Promise<Response> {
 
 async function respond(request: Request, hasBody: boolean): Promise<Response> {
     buildWhenOutdated();
+    const wasBuilding = isBookBuilding();
     try {
         const [response, storedOrder] = await Promise.all([
             snapshotResponse(request, hasBody),
             new ContentStore().shaOf(MANIFEST_FILE),
         ]);
-        response.headers.set(BUILDING_HEADER, String(isBookBuilding()));
+        response.headers.set(
+            BUILDING_HEADER,
+            String(wasBuilding || isBookBuilding()),
+        );
         response.headers.set(ORDER_HEADER, storedOrder ?? '');
         return response;
     } catch (error) {
