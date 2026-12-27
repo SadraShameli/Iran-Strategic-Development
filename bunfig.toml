@@ -45,7 +45,6 @@ plugins = [
 ]
 inlineConfig = false
 maxWarnings = 0
-threads = 2
 typeAware = true
 
 [lint.rules]
