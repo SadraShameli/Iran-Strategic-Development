@@ -70,12 +70,19 @@ export const editorMessages = {
             submit: 'Discard',
             title: 'Discard the kept changes?',
         },
+        forOther:
+            'Another member has unsaved changes to this text in this browser. They stay kept for that member and are not shown here.',
+        leave: 'Leave them',
         missing:
             'Kept {when}. If you restore them and save, the text is created again.',
         others: '{count, plural, one {One older draft of this text is kept as well.} other {{drafts} older drafts of this text are kept as well.}} You see the next one when you discard this one, or when you open the text again.',
         restore: 'Restore',
         stale: 'The text was saved again after these changes were kept. If you restore them, saving will ask you to compare the two versions first.',
         title: 'Unsaved changes were kept in this browser',
+        unsigned:
+            'It is not known who wrote these changes. Restore them only if they are yours. Otherwise leave them for the member who wrote them.',
+        unsignedTitle:
+            'Unsaved changes without a name were kept in this browser',
     },
     edits: {
         added: `Added “${isolated('{title}')}” to the book.`,
@@ -167,6 +174,8 @@ export const editorMessages = {
             'This browser cannot keep a draft of your changes, because its storage is full or blocked. Save before you close this page.',
         notSaved:
             'The text was not saved, but what you wrote is still on this page.',
+        otherMember:
+            'Another member has logged in with this browser, so nothing on this page can be saved now. The text here is from the member who opened the page. That member can log in again in another tab, then save here.',
         signedOut:
             'Your login has ended, so nothing can be saved now. Your text is still on this page. Log in again, then save here.',
         untouched: 'Nothing was changed in your saved text.',

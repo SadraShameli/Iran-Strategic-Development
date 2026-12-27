@@ -26,6 +26,7 @@ interface EditingContextValue {
     readonly changedEntry: null | string;
     readonly drafts: EditorDrafts;
     readonly isBusy: boolean;
+    readonly memberId: null | string;
     readonly openedTitle: null | string;
     readonly openText: Readonly<RefObject<null | OpenText>>;
     readonly publishOpenText: (text: null | OpenText) => void;
@@ -41,6 +42,7 @@ const EditingContext = createContext<EditingContextValue>({
     changedEntry: null,
     drafts: new EditorDrafts(null),
     isBusy: false,
+    memberId: null,
     openedTitle: null,
     openText: { current: null },
     publishOpenText: ignore,
@@ -62,7 +64,7 @@ export function EditingProvider({
         () => givenApi ?? new BookApi(undefined, memberId),
         [givenApi, memberId],
     );
-    const [drafts] = useState(() => EditorDrafts.browser());
+    const [drafts] = useState(() => EditorDrafts.browser(memberId));
     const [openedTitle, setOpenedTitle] = useState<null | string>(null);
     const [changedEntry, setChangedEntry] = useState<null | string>(null);
     const openText = useRef<null | OpenText>(null);
@@ -101,6 +103,7 @@ export function EditingProvider({
             changedEntry,
             drafts,
             isBusy,
+            memberId,
             openedTitle,
             openText,
             publishOpenText,
@@ -113,6 +116,7 @@ export function EditingProvider({
             changedEntry,
             drafts,
             isBusy,
+            memberId,
             openedTitle,
             publishOpenText,
             runAlone,

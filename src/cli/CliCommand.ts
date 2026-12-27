@@ -7,21 +7,12 @@ import {
 } from 'citty';
 import type { z } from 'zod';
 
-import { ui } from '~/cli/ui';
+import { attempt } from '~/cli/base/attempt';
 import { describeError, isQueryError } from '~/server/describeError';
 
 export abstract class CliCommand<A extends ArgsDef> {
     abstract readonly meta: CommandMeta;
     abstract readonly args: A;
-
-    private async run(args: ParsedArgs<A>): Promise<void> {
-        try {
-            await this.execute(args);
-        } catch (error) {
-            ui.fail(error instanceof Error ? messageOf(error) : String(error));
-            process.exitCode = 1;
-        }
-    }
 
     protected abstract execute(args: ParsedArgs<A>): Promise<void>;
 
@@ -29,7 +20,7 @@ export abstract class CliCommand<A extends ArgsDef> {
         return defineCommand<A>({
             args: this.args,
             meta: this.meta,
-            run: ({ args }) => this.run(args),
+            run: ({ args }) => attempt(() => this.execute(args), textOf),
         });
     }
 
@@ -44,6 +35,7 @@ export abstract class CliCommand<A extends ArgsDef> {
     }
 }
 
-function messageOf(error: Error): string {
+function textOf(error: unknown): string {
+    if (!(error instanceof Error)) return String(error);
     return isQueryError(error) ? describeError(error) : error.message;
 }

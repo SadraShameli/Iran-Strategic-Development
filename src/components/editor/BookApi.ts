@@ -25,6 +25,7 @@ import {
     shape,
 } from '~/lib/guards';
 import {
+    FailureKind,
     type Fetcher,
     reach,
     RequestError,
@@ -128,7 +129,6 @@ const CONFLICT = 409;
 const NOT_FOUND = 404;
 const NOT_MODIFIED = 304;
 const REFUSED = 400;
-const UNAUTHORIZED = 401;
 const SAVE_TIMEOUT_MS = 60_000;
 const LINE_BREAK = /\r\n?/gu;
 
@@ -222,7 +222,7 @@ export class BookApi {
             if (memberId === null || (answered ?? memberId) === memberId) {
                 return response;
             }
-            throw RequestError.answered(UNAUTHORIZED, 'another login');
+            throw new RequestError('another login', FailureKind.OtherMember);
         };
         this.#writeHeaders = {
             'Content-Type': 'application/json',

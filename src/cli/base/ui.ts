@@ -1,5 +1,4 @@
 import chalk from 'chalk';
-import ora, { type Ora } from 'ora';
 
 export const ui = {
     fail(message: string): void {
@@ -16,9 +15,6 @@ export const ui = {
     },
     note(message: string): void {
         process.stdout.write(`${chalk.cyan('•')} ${message}\n`);
-    },
-    spinner(text: string): Ora {
-        return ora({ stream: process.stdout, text });
     },
     success(message: string): void {
         process.stdout.write(`${chalk.green('✓')} ${message}\n`);

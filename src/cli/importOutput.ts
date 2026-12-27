@@ -1,6 +1,4 @@
-import type { Ora } from 'ora';
-
-import { ui } from '~/cli/ui';
+import { ui } from '~/cli/base/ui';
 import { formatCount } from '~/lib/book/corpus/displayText';
 import { FileChange, type ImportPlan } from '~/lib/book/corpus/researchArchive';
 
@@ -28,22 +26,6 @@ export function printResearchPlan(plan: ImportPlan): void {
     );
     for (const { change, path } of plan.changes) {
         ui.muted(`  ${CHANGE_MARKS[change]} ${path}`);
-    }
-}
-
-export async function withSpinner<T>(
-    text: string,
-    failure: string,
-    work: (spinner: Ora) => Promise<T>,
-): Promise<T> {
-    const spinner = ui.spinner(text).start();
-    try {
-        const result = await work(spinner);
-        spinner.stop();
-        return result;
-    } catch (error) {
-        spinner.fail(failure);
-        throw error;
     }
 }
 

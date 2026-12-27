@@ -27,7 +27,7 @@ import {
 } from '~/components/ui/popover';
 import { IconTooltip } from '~/components/ui/tooltip';
 import { useAnchorNavigation } from '~/hooks/useAnchorNavigation';
-import { EVERY_FEW_SECONDS, useNow } from '~/hooks/useNow';
+import { useNow } from '~/hooks/useNow';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { Link } from '~/lib/i18n/navigation';
 import { useFormat } from '~/lib/i18n/useFormat';
@@ -59,7 +59,9 @@ export function BuildStatusBadge() {
     const tDashboard = useTranslations('dashboard');
     const format = useFormat();
     const state = useSnapshot();
-    const now = useNow(EVERY_FEW_SECONDS);
+    const now = useNow(
+        state.snapshot === null ? [] : [state.snapshot.build.finishedAt],
+    );
     const titleId = useId();
     const goToAnchor = useAnchorNavigation();
     const [isOpen, setIsOpen] = useState(false);

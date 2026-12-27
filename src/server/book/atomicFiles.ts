@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -35,7 +35,7 @@ export async function writeFileAtomic(
     await mkdir(path.dirname(file), { recursive: true });
     const temporary = path.join(
         path.dirname(file),
-        `.${path.basename(file)}.${randomUUID()}${TEMPORARY_EXTENSION}`,
+        `.${path.basename(file)}.${crypto.randomUUID()}${TEMPORARY_EXTENSION}`,
     );
     try {
         await writeFile(temporary, text);

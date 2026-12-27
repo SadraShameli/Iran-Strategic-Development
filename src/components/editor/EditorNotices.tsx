@@ -11,18 +11,21 @@ import {
 import { FailureMessage } from '~/components/failure/FailureMessage';
 
 export interface EditorNoticesProps {
+    readonly isForOther: boolean;
     readonly state: Pick<
         SessionState,
         'error' | 'isDirty' | 'isKept' | 'isSignedOut' | 'save'
     >;
 }
 
-export function EditorNotices({ state }: EditorNoticesProps) {
+export function EditorNotices({ isForOther, state }: EditorNoticesProps) {
     const t = useTranslations('editor');
     const { error, isDirty, isKept, isSignedOut, save } = state;
     return (
         <>
-            {isSignedOut ? (
+            {isForOther ? (
+                <Notice>{t('file.otherMember')}</Notice>
+            ) : isSignedOut ? (
                 <Notice slotName="ended-login">
                     {t('file.signedOut')} <LoginLink />
                 </Notice>

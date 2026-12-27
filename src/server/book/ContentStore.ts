@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-
 import { and, desc, eq, sql } from 'drizzle-orm';
 import 'server-only';
 
@@ -235,5 +233,5 @@ async function lockedFile(
 }
 
 function newRevisionId(): string {
-    return randomUUID().replaceAll('-', '');
+    return crypto.randomUUID().replaceAll('-', '');
 }

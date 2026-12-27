@@ -22,6 +22,7 @@ import { EditingProvider } from '~/components/editor/EditingProvider';
 import { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 import { toast } from '~/components/ui/toast';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
+import { MEMBER_HEADER } from '~/lib/book/snapshot';
 
 import { fakeBookServer, type SentRequest } from './fakeBookServer';
 
@@ -924,6 +925,132 @@ describe('ChapterEditor', () => {
 
         expect(editor().state.doc.toString()).toBe('دیگر');
         expect(document.activeElement).toBe(editor().contentDOM);
+    });
+
+    describe('when another member logs in', () => {
+        const page = { member: 'mina' };
+        let client: SnapshotClient;
+
+        afterEach(() => {
+            client.stop();
+        });
+
+        async function openAsMina(
+            respond: (request: SentRequest) => null | Response = () => null,
+        ): Promise<void> {
+            page.member = 'mina';
+            client = new SnapshotClient({
+                buildingIntervalMs: 3_600_000,
+                fetch: () =>
+                    Promise.resolve(
+                        Response.json(sampleSnapshot(), {
+                            headers: { [MEMBER_HEADER]: page.member },
+                        }),
+                    ),
+                idleIntervalMs: 3_600_000,
+                url: '/api/book/snapshot',
+                visibility: { isHidden: () => false, onChange: () => vi.fn() },
+            });
+            client.start();
+            const { api } = fakeBookServer(
+                (request) =>
+                    respond(request) ??
+                    Response.json(
+                        request.url.endsWith('/check')
+                            ? { problems: [] }
+                            : { sha256: SHA, text: SAVED },
+                    ),
+            );
+            view = mount(
+                <WithSnapshot client={client}>
+                    <EditingProvider api={api} memberId="mina">
+                        <ChapterEditor file={FILE} line={null} />
+                    </EditingProvider>
+                </WithSnapshot>,
+            );
+            await settle(10);
+        }
+
+        async function logIn(member: string): Promise<void> {
+            page.member = member;
+            await act(() => client.refresh());
+        }
+
+        it('keeps the unsaved text, says whose it is and lets nobody else change it', async () => {
+            await openAsMina();
+            typeText(MINE);
+
+            await logIn('omid');
+
+            expect(editor().state.doc.toString()).toBe(MINE + SAVED);
+            expect(editor().state.readOnly).toBe(true);
+            expect(textOf(document.body)).toContain(
+                'Another member has logged in with this browser',
+            );
+            await logIn('mina');
+            expect(editor().state.readOnly).toBe(false);
+            expect(textOf(document.body)).not.toContain('Another member');
+        });
+
+        it('asks nobody else to choose between two versions', async () => {
+            await openAsMina(({ method }) =>
+                method === 'PUT'
+                    ? Response.json(
+                          { current: { sha256: OLDER_SHA, text: 'دیگر' } },
+                          { status: 409 },
+                      )
+                    : null,
+            );
+            typeText(MINE);
+            pressInText('s');
+            await settle();
+            expect(byName('Use the saved version')).not.toBeNull();
+
+            await logIn('omid');
+            await settle(20);
+
+            expect(byName('Use the saved version')).toBeNull();
+            expect(editor().state.doc.toString()).toBe(MINE + SAVED);
+        });
+
+        it('lets nobody else discard a draft that is still on offer', async () => {
+            const key = `${DRAFT_KEY}#tab`;
+            const kept = JSON.stringify({
+                baseSha: SHA,
+                member: 'mina',
+                savedAt: '2026-05-01T08:00:00.000Z',
+                text: MINE,
+            });
+            localStorage.setItem(key, kept);
+            await openAsMina();
+            expect(byName('Discard')).not.toBeNull();
+
+            await logIn('omid');
+
+            expect(byName('Restore')).toBeNull();
+            expect(byName('Discard')).toBeNull();
+            expect(localStorage.getItem(key)).toBe(kept);
+        });
+
+        it('says that a draft of another is kept, without showing it', async () => {
+            localStorage.setItem(
+                `${DRAFT_KEY}#tab`,
+                JSON.stringify({
+                    baseSha: SHA,
+                    member: 'omid',
+                    savedAt: '2026-05-01T08:00:00.000Z',
+                    text: MINE,
+                }),
+            );
+
+            await openAsMina();
+
+            expect(textOf(document.body)).toContain(
+                'Another member has unsaved changes to this text',
+            );
+            expect(byName('Restore')).toBeNull();
+            expect(editor().state.readOnly).toBe(false);
+        });
     });
 
     describe('the order of the book', () => {
