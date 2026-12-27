@@ -3,7 +3,15 @@ import { once } from 'node:events';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { E2E_DIST_DIR, READING_SITE, repositoryRoot } from './isolation';
+import { dsnAt } from '~tests/stubs/ReportReceiver';
+
+import {
+    E2E_DIST_DIR,
+    READING_SITE,
+    RELEASE,
+    REPORTS_PORT,
+    repositoryRoot,
+} from './isolation';
 import { siteEnvironment } from './sampleSite';
 
 const NEXT_ENV = path.join(repositoryRoot, 'next-env.d.ts');
@@ -17,7 +25,10 @@ try {
             ...siteEnvironment(UNUSED_DATABASE),
             BETTER_AUTH_URL: READING_SITE.address,
             NEXT_DIST_DIR: E2E_DIST_DIR,
+            NEXT_PUBLIC_SENTRY_DSN: dsnAt(REPORTS_PORT),
             NODE_ENV: 'production',
+            SENTRY_AUTH_TOKEN: '',
+            SENTRY_RELEASE: RELEASE,
         },
         stdio: 'inherit',
     });

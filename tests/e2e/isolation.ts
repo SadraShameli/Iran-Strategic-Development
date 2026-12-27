@@ -16,17 +16,21 @@ export const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url));
 
 const FIRST_PORT = 20_000;
 const CHECKOUTS = 5000;
-const SITES_PER_CHECKOUT = 2;
+const PORTS_PER_CHECKOUT = 4;
 
 const port = Number(process.env.E2E_PORT ?? portOfCheckout());
 
 export const READING_SITE = siteAt('reading', port);
 export const CHANGING_SITE = siteAt('changing', port + 1);
+export const BREAKING_SITE = siteAt('breaking', port + 2);
+export const SITES = [READING_SITE, CHANGING_SITE, BREAKING_SITE];
+export const REPORTS_PORT = port + 3;
+export const RELEASE = '20261227-invented';
 
 function portOfCheckout(): number {
     const digest = createHash('sha256').update(repositoryRoot).digest();
     const place = digest.readUInt32BE() % CHECKOUTS;
-    return FIRST_PORT + SITES_PER_CHECKOUT * place;
+    return FIRST_PORT + PORTS_PER_CHECKOUT * place;
 }
 
 function siteAt(name: string, ownPort: number): Site {
