@@ -12,11 +12,13 @@ describe('fetching a part before the press', () => {
 
     beforeEach(() => {
         idle.length = 0;
+        vi.spyOn(document, 'readyState', 'get').mockReturnValue('complete');
     });
 
     afterEach(() => {
         view?.unmount();
         view = undefined;
+        vi.restoreAllMocks();
     });
 
     function open() {
