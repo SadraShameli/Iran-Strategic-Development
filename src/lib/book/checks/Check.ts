@@ -24,7 +24,6 @@ export interface FindingLocation {
     readonly line?: number;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
 export abstract class Check<S, C extends string> {
     abstract readonly code: C;
     abstract readonly severity: Severity;

@@ -2,6 +2,7 @@
     "$schema": "https://unpkg.com/knip@6/schema.json",
     "entry": [
         "lint/plugin.ts",
+        "scripts/prepareRuntime.ts",
         "src/cli/accounts.ts",
         "src/cli/content.ts",
         "src/components/ui/**/*.tsx",

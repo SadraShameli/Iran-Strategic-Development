@@ -1,35 +1,58 @@
-import { execFile } from 'node:child_process';
-import { cp } from 'node:fs/promises';
+import { build, Glob } from 'bun';
+import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { promisify } from 'node:util';
 
-const run = promisify(execFile);
-
-const LOG_BYTES = 16 * 1024 * 1024;
+import { isReadByServer } from './siteFiles';
 
 const output = process.env.NEXT_DIST_DIR ?? '.next';
+const project = process.cwd();
 const standalone = path.join(output, 'standalone');
+const staging = await mkdtemp(path.join(project, output, 'aot-'));
 
-await Promise.all([
-    cp(path.join(output, 'static'), path.join(standalone, output, 'static'), {
+async function filesIn(pattern: string): Promise<string[]> {
+    return Array.fromAsync(new Glob(pattern).scan({ cwd: staging, dot: true }));
+}
+
+async function stage(source: string, destination = source): Promise<void> {
+    await cp(path.join(project, source), path.join(staging, destination), {
         recursive: true,
-    }),
-    cp('public', path.join(standalone, 'public'), { recursive: true }),
-]);
+        verbatimSymlinks: true,
+    });
+}
 
-const { stderr, stdout } = await run(
-    'bun',
-    [
-        'compile',
-        './server.js',
-        `${output}/server/**/*.js`,
-        '--asset',
-        output,
-        '--asset',
-        'public',
-        '--outfile',
-        path.resolve(output, 'site'),
-    ],
-    { cwd: standalone, maxBuffer: LOG_BYTES },
-);
-console.log(stdout, stderr);
+try {
+    await stage(path.join(standalone, output), output);
+    await Promise.all([
+        stage(path.join(standalone, 'node_modules'), 'node_modules'),
+        stage(path.join(standalone, 'server.js'), 'server.js'),
+        stage(path.join(output, 'static')),
+        stage('public'),
+        stage('scripts/prepareRuntime.ts', 'prepareRuntime.ts'),
+        writeFile(
+            path.join(staging, 'launch.mjs'),
+            "import './prepareRuntime.ts';\nimport './server.js';\n",
+        ),
+    ]);
+    const [chunks, files] = await Promise.all([
+        filesIn(`${output}/server/**/*.js`),
+        filesIn(`${output}/**/*`),
+    ]);
+    process.chdir(staging);
+    const { logs } = await build({
+        compile: {
+            aot: true,
+            assets: [
+                ...files.filter((file) => isReadByServer(file, output)),
+                'public',
+            ],
+            outfile: path.join(project, output, 'site'),
+        },
+        entrypoints: ['./launch.mjs', ...chunks],
+        root: staging,
+        target: 'bun',
+    });
+    for (const log of logs) console.warn(log);
+} finally {
+    process.chdir(project);
+    await rm(staging, { recursive: true });
+}

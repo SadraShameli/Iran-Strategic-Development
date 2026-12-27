@@ -9,8 +9,8 @@ import { DocumentKind } from '~/lib/book/corpus/enums';
 
 export enum FileChange {
     Create = 'create',
-    Update = 'update',
     Delete = 'delete',
+    Update = 'update',
 }
 
 export interface IdClash {

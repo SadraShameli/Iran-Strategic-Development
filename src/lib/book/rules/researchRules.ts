@@ -18,12 +18,12 @@ import {
 import { Rule, type RuleOutcome } from '~/lib/book/rules/Rule';
 
 enum HeadingFate {
-    Drop = 'drop',
     Bold = 'bold',
+    Drop = 'drop',
+    Keep = 'keep',
     PartTitle = 'part-title',
     Section = 'section',
     Subsection = 'subsection',
-    Keep = 'keep',
 }
 
 const THEMATIC_BREAK = '---';

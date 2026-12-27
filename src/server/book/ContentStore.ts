@@ -10,8 +10,8 @@ import { db, type Queries } from '~/server/db';
 import { bookFiles, bookRevisions } from '~/server/db/schema';
 
 export enum SaveStatus {
-    Saved = 'saved',
     Conflict = 'conflict',
+    Saved = 'saved',
 }
 
 export interface Change {

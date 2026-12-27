@@ -1,6 +1,6 @@
 export enum Tool {
-    Typst = 'typst',
     Pandoc = 'pandoc',
+    Typst = 'typst',
 }
 
 export interface ToolRequirement {

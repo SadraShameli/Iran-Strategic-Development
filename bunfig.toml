@@ -43,6 +43,8 @@ plugins = [
     { name = "@next/next-js", specifier = "@next/eslint-plugin-next" },
     { name = "unicorn-js", specifier = "eslint-plugin-unicorn" },
 ]
+inlineConfig = false
+maxWarnings = 0
 threads = 2
 typeAware = true
 
@@ -380,6 +382,7 @@ typeAware = true
 "no-var" = "error"
 "perfectionist/sort-array-includes" = ["error", { type = "natural", order = "asc" }]
 "perfectionist/sort-decorators" = ["error", { type = "natural", order = "asc" }]
+"perfectionist/sort-enums" = ["error", { type = "natural", order = "asc" }]
 "perfectionist/sort-export-attributes" = ["error", { type = "natural", order = "asc" }]
 "perfectionist/sort-exports" = ["error", { type = "natural", order = "asc" }]
 "perfectionist/sort-heritage-clauses" = ["error", { type = "natural", order = "asc" }]
@@ -496,6 +499,7 @@ typeAware = true
 "unicorn-js/no-array-splice" = "error"
 "unicorn-js/no-asterisk-prefix-in-documentation-comments" = "error"
 "unicorn-js/no-async-iterator-callback" = "error"
+"unicorn-js/no-async-promise-finally" = "error"
 "unicorn-js/no-await-expression-member" = "error"
 "unicorn-js/no-await-in-promise-methods" = "error"
 "unicorn-js/no-blob-to-file" = "error"
@@ -1009,7 +1013,6 @@ files = ["**/*.{js,mjs,cjs}"]
 "no-unsafe-negation" = ["error", { enforceForOrderingRelations = false }]
 "no-var" = "off"
 "no-with" = "error"
-"perfectionist/sort-enums" = ["error", { type = "natural", order = "asc" }]
 "prefer-const" = "off"
 "prefer-rest-params" = "off"
 "prefer-spread" = "off"
@@ -1293,3 +1296,33 @@ files = ["src/components/ui/**/*.{ts,tsx}"]
 "perfectionist/*" = "off"
 "unicorn-js/*" = "off"
 "unicorn/*" = "off"
+
+[[lint.overrides]]
+files = ["src/components/ui/input-group.tsx"]
+
+[lint.overrides.rules]
+"jsx-a11y/click-events-have-key-events" = "off"
+"jsx-a11y/no-noninteractive-element-interactions" = "off"
+
+[[lint.overrides]]
+files = ["src/lib/book/checks/Check.ts"]
+
+[lint.overrides.rules]
+"@typescript-eslint/no-unnecessary-type-parameters" = "off"
+
+[[lint.overrides]]
+files = ["src/lib/book/cyrb53.ts"]
+
+[lint.overrides.rules]
+"unicorn/prefer-code-point" = "off"
+
+[[lint.overrides]]
+files = [
+    "src/lib/book/checks/Check.ts",
+    "src/lib/book/corpus/enums.ts",
+    "src/lib/book/snapshot.ts",
+    "src/lib/table/tableLayout.ts",
+]
+
+[lint.overrides.rules]
+"perfectionist/sort-enums" = "off"
