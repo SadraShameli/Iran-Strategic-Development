@@ -8,11 +8,7 @@ import { MENU_PANEL, MENU_ROW } from '~/components/access/menuLook';
 import { Wordmark } from '~/components/brand/Wordmark';
 import { HeaderButton, PLAIN } from '~/components/front/HeaderButton';
 import { LightTrail } from '~/components/front/LightTrail';
-import {
-    type FrontSectionName,
-    SECTION_LINKS,
-    SectionLink,
-} from '~/components/front/SectionLink';
+import { SECTION_LINKS, SectionLink } from '~/components/front/SectionLink';
 import { useStoryValue } from '~/components/front/StoryProvider';
 import { type PlanPresence, WhenPlanned } from '~/components/front/WhenPlanned';
 import { Button } from '~/components/ui/button';
@@ -55,7 +51,7 @@ function Header({
         ? UNDER_THE_LINE_ON_TOUCH
         : UNDER_THE_LINE;
     const hasStory = section !== undefined;
-    const presenceOf = (label: FrontSectionName): PlanPresence =>
+    const presenceOf = (label: string): PlanPresence =>
         label === 'plan' ? hasPlan : true;
     return (
         <header className="fixed inset-x-0 top-0 z-20 border-b bg-background">

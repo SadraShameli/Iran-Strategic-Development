@@ -2,15 +2,14 @@
 
 import type { ComponentProps } from 'react';
 
+import type { MessageKey } from '~/lib/i18n/Translator';
+
 import { FrontSection } from '~/components/front/sections';
 import { Link } from '~/lib/i18n/navigation';
 
-export type FrontSectionName =
-    'horizons' | 'lands' | 'plan' | 'problem' | 'school';
-
 export const SECTION_LINKS: readonly {
     readonly id: string;
-    readonly label: FrontSectionName;
+    readonly label: MessageKey<'front.nav'>;
 }[] = [
     { id: FrontSection.Problem, label: 'problem' },
     { id: FrontSection.School, label: 'school' },
