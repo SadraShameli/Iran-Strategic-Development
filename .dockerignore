@@ -11,6 +11,7 @@
 .vercel
 .vitest
 .vscode
+*.dump
 *.md
 *.pem
 *.tsbuildinfo

@@ -78,7 +78,7 @@ describe('corpus import', () => {
         expect(process.exitCode).toBeUndefined();
         expect(importer.requests).toEqual([
             {
-                canDelete: false,
+                canReplace: false,
                 inputs: ['/exports/a', path.resolve('downloads/b.zip')],
                 isDryRun: false,
             },
@@ -98,7 +98,7 @@ describe('corpus import', () => {
         });
 
         expect(importer.requests[0]).toEqual({
-            canDelete: false,
+            canReplace: false,
             inputs: ['/exports/a'],
             isDryRun: true,
         });
@@ -112,7 +112,7 @@ describe('corpus import', () => {
             rawArgs: ['/exports/a', '--yes'],
         });
 
-        expect(importer.requests[0]?.canDelete).toBe(true);
+        expect(importer.requests[0]?.canReplace).toBe(true);
     });
 
     it('passes on the file with known titles, which is no input itself', async () => {
@@ -123,7 +123,7 @@ describe('corpus import', () => {
         });
 
         expect(importer.requests[0]).toEqual({
-            canDelete: false,
+            canReplace: false,
             inputs: ['/exports/a'],
             isDryRun: false,
             titles: path.resolve('my/titles.json'),

@@ -35,7 +35,7 @@ const importArgs = {
 } as const satisfies ArgsDef;
 
 const importInput = z.object({
-    canDelete: z.boolean(),
+    canReplace: z.boolean(),
     inputs: z
         .array(z.string().trim().min(1))
         .min(1, 'Give at least one export folder or .zip download'),
@@ -62,10 +62,10 @@ export class ImportCommand extends CliCommand<typeof importArgs> {
     protected async execute(
         args: ParsedArgs<typeof importArgs>,
     ): Promise<void> {
-        const { canDelete, inputs, isDryRun, titles } = this.parse(
+        const { canReplace, inputs, isDryRun, titles } = this.parse(
             importInput,
             {
-                canDelete: args.yes === true,
+                canReplace: args.yes === true,
                 inputs: args._,
                 isDryRun: args.dryRun === true,
                 titles: args.titles,
@@ -79,7 +79,7 @@ export class ImportCommand extends CliCommand<typeof importArgs> {
                 const importer = await this.openImporter();
                 return importer.run(
                     {
-                        canDelete,
+                        canReplace,
                         inputs: inputs.map((input) => path.resolve(input)),
                         isDryRun,
                         ...(titles !== undefined && {

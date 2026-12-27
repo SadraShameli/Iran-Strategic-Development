@@ -4,7 +4,8 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 
-const IMAGE = 'postgres:19.0-alpine';
+const IMAGE =
+    'postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8';
 const PORT = '5432/tcp';
 const POLL_MS = 250;
 const READY_TIMEOUT_MS = 60_000;

@@ -1,5 +1,5 @@
 ARG BUN_IMAGE=oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d
-ARG TYPST_IMAGE=ghcr.io/typst/typst:0.15.1
+ARG TYPST_IMAGE=ghcr.io/typst/typst:0.15.1@sha256:032e292249bcd378480cc7c142cfa324b63ef8aadeb88d7e7230320c4c9c422f
 
 FROM ${TYPST_IMAGE} AS typst
 
@@ -19,7 +19,7 @@ RUN grep --no-filename '^#import "@preview/' typst/*.typ \
 COPY . .
 ARG SITE_ADDRESS
 RUN : "${SITE_ADDRESS:?set the public address of the site, such as https://book.example.org}"
-RUN --mount=type=cache,target=/app/.next/cache \
+RUN --mount=type=cache,id=iran-strategic-development-next,sharing=locked,target=/app/.next/cache \
     BETTER_AUTH_SECRET="$(head -c 32 /dev/urandom | base64)" \
     BETTER_AUTH_URL="$SITE_ADDRESS" \
     DATABASE_URL=postgresql://build@localhost/build \
