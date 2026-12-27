@@ -10,6 +10,7 @@ interface Fault {
 }
 
 const QUIET_MS = 10 * 60 * 1000;
+const MOST_KINDS = 100;
 
 const faults = new Map<string, Fault>();
 
@@ -23,6 +24,9 @@ export function tellOnce(error: unknown, place: string, tell: Tell): void {
     if (known) {
         known.tell = tellThere;
         known.times += 1;
+        return;
+    }
+    if (faults.size >= MOST_KINDS) {
         return;
     }
     const fault = { tell: tellThere, times: 1 };

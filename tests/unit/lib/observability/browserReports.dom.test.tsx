@@ -6,6 +6,7 @@ const sdk = vi.hoisted(() => ({
     captureRouterTransitionStart: vi.fn(),
     getClient: vi.fn(),
     init: vi.fn(),
+    setUser: vi.fn(),
 }));
 
 vi.mock('@sentry/nextjs', () => sdk);
@@ -52,6 +53,9 @@ it('leaves Sentry out of the way until the page has loaded', async () => {
     expect(sdk.init).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
             dsn: DSN,
+            transportOptions: {
+                fetchOptions: { referrerPolicy: 'same-origin' },
+            },
             tunnel: { path: '/monitoring' },
         }),
     );
@@ -98,6 +102,17 @@ it('sends what it kept once Sentry can load after all', async () => {
             [second, uncaught],
         ]);
     });
+});
+
+it('says for whom the page was made, before and after Sentry has loaded', async () => {
+    const { nameVisitor, startBrowserReports } = await reports();
+    nameVisitor('mina');
+    const started = startBrowserReports();
+    window.dispatchEvent(new Event('load'));
+    await started;
+    nameVisitor(null);
+
+    expect(sdk.setUser.mock.calls).toEqual([[{ id: 'mina' }], [null]]);
 });
 
 it('hands over its client once, with the address the visitor is going to', async () => {

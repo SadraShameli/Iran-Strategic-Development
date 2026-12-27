@@ -67,6 +67,12 @@ it.each([
     expect(tell).toHaveBeenCalledTimes(2);
 });
 
+it('keeps no more than a hundred kinds in memory', () => {
+    for (let kind = 0; kind < 150; kind += 1) breaks(`kind ${String(kind)}`);
+
+    expect(tell).toHaveBeenCalledTimes(100);
+});
+
 it('takes the same fault with other words for the same one', () => {
     for (const name of ['mina', 'omid']) {
         breaks('words', new Error(`no reader\n    at ${name} (a.js:1:1)`));

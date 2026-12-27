@@ -11,8 +11,10 @@ import { releaseSiteLeave, takeSiteLeave } from '~/lib/access/siteLeave';
 import { MEMBER_HEADER } from '~/lib/book/snapshot';
 
 const reload = vi.hoisted(() => vi.fn());
+const nameVisitor = vi.hoisted(() => vi.fn());
 const place = vi.hoisted(() => ({ pathname: '/research' }));
 
+vi.mock('~/lib/observability/browser-reports', () => ({ nameVisitor }));
 vi.mock('~/lib/request/reloadPage', () => ({ reloadPage: reload }));
 vi.mock('next/navigation', () => ({
     usePathname: () => place.pathname,
@@ -105,6 +107,12 @@ describe('a private page whose login has ended', () => {
         expectLeft();
         await poll();
         expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('says in reports for whom it was made', async () => {
+        await open();
+
+        expect(nameVisitor).toHaveBeenLastCalledWith(MEMBER);
     });
 
     it('stays without a connection, because offline is not logged out', async () => {

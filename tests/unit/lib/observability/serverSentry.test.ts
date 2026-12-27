@@ -4,8 +4,8 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { flush, getCurrentScope } from '@sentry/nextjs';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { flush, getCurrentScope, startSpan } from '@sentry/nextjs';
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { ReportReceiver, type SentItem } from '~tests/stubs/ReportReceiver';
 
 import {
@@ -64,7 +64,6 @@ async function answer(address: string, headers = {}): Promise<void> {
 
 beforeAll(async () => {
     receiver = await ReportReceiver.start();
-    startServerReports(receiver.dsn);
     site = createServer((request, response) => {
         void answer(request.url ?? '/', request.headers).then(() => {
             response.end();
@@ -79,6 +78,11 @@ afterAll(async () => {
     site.closeAllConnections();
     site.close();
     await receiver.stop();
+});
+
+beforeEach(() => {
+    getCurrentScope().setClient(undefined);
+    startServerReports(receiver.dsn);
 });
 
 async function visitAll(path: string): Promise<readonly SentItem[]> {
@@ -244,6 +248,69 @@ it('names nobody for work that outlives the visit that began it', async () => {
         ip_address: '192.0.2.1',
     });
     expect(userOf('shared work')).toEqual({});
+});
+
+it('has the number of every page that broke, also of the same fault', async () => {
+    const before = receiver.errors.length;
+    for (const digest of ['1001', '1002', '1002']) {
+        await delay(1);
+        await reportRequestError(
+            Object.assign(new Error('no chapter'), { digest }),
+            { headers: {}, method: 'GET', path: '/book' },
+            {
+                renderSource: 'react-server-components',
+                revalidateReason: undefined,
+                routePath: '/[locale]/numbers',
+                routerKind: 'App Router',
+                routeType: 'render',
+            },
+        );
+    }
+    const errors = await newErrors(before, 2);
+
+    expect(errors.map(({ tags }) => tags)).toMatchObject([
+        { request: '1001' },
+        { request: '1002' },
+    ]);
+});
+
+it('sends no mark of Sentry to others, and lets nobody choose to be measured', async () => {
+    const heard: unknown[] = [];
+    const other = createServer((request, response) => {
+        heard.push(request.headers);
+        response.end();
+    }).listen(0, '127.0.0.1');
+    await once(other, 'listening');
+    const { port } = other.address() as AddressInfo;
+    const isSampled: boolean[] = [];
+    const visited = createServer((_, response) => {
+        void startSpan({ name: 'visit' }, async (span) => {
+            isSampled.push(span.isRecording());
+            await fetch(`http://127.0.0.1:${String(port)}`);
+            response.end();
+        });
+    }).listen(0, '127.0.0.1');
+    await once(visited, 'listening');
+    const { port: site } = visited.address() as AddressInfo;
+    const chance = vi.spyOn(Math, 'random').mockReturnValue(0.9);
+    const trace = 'a'.repeat(32);
+    for (const sampled of ['-1', '']) {
+        await fetch(`http://127.0.0.1:${String(site)}`, {
+            headers: {
+                baggage: `sentry-trace_id=${trace},sentry-sample_rand=0,sentry-sample_rate=1,sentry-sampled=true`,
+                'sentry-trace': `${trace}-${'b'.repeat(16)}${sampled}`,
+            },
+        });
+    }
+    chance.mockRestore();
+    for (const server of [other, visited]) {
+        server.closeAllConnections();
+        server.close();
+    }
+
+    expect(isSampled).toEqual([false, false]);
+    expect(heard).toHaveLength(2);
+    expect(JSON.stringify(heard)).not.toMatch(/sentry|baggage/u);
 });
 
 it('names nobody outside of a request', async () => {
