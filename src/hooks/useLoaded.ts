@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useEffectEvent, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useEffectEvent,
+    useRef,
+    useState,
+} from 'react';
 
 import { failureOf, type RequestFailure } from '~/lib/request/requestFailure';
 
@@ -21,6 +27,11 @@ type Loaded<T> =
     | { readonly state: LoadState.Missing }
     | { readonly state: LoadState.Ready; readonly value: T };
 
+interface Asked<T> {
+    readonly attempt: number;
+    readonly load: Load<T> | null;
+}
+
 interface Settled<T> {
     readonly attempt: number;
     readonly load: Load<T>;
@@ -32,6 +43,7 @@ const LOADING = { state: LoadState.Loading } as const;
 export function useLoaded<T>(load: Load<T> | null): Reloadable<T> {
     const [settled, setSettled] = useState<null | Settled<T>>(null);
     const [attempt, setAttempt] = useState(0);
+    const asked = useRef<Asked<T> | null>(null);
     const reload = useCallback(() => {
         setAttempt((current) => current + 1);
     }, []);
@@ -45,7 +57,10 @@ export function useLoaded<T>(load: Load<T> | null): Reloadable<T> {
     );
 
     useEffect(() => {
-        if (!load || hasAnswer()) return;
+        const before = asked.current;
+        asked.current = { attempt, load };
+        const isSame = before?.load === load && before.attempt === attempt;
+        if (!load || (isSame && hasAnswer())) return;
         const request = new AbortController();
         const settle = (loaded: Loaded<T>): void => {
             if (!request.signal.aborted) setSettled({ attempt, load, loaded });
