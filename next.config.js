@@ -51,7 +51,6 @@ const config = {
     },
     headers: () => Promise.resolve(LASTING_FONTS),
     images: { unoptimized: true },
-    logging: isProduction ? undefined : { browserToTerminal: true },
     outputFileTracingExcludes: {
         'next-server': ['**/node_modules/@img/**', '**/node_modules/sharp/**'],
     },
@@ -59,6 +58,7 @@ const config = {
     poweredByHeader: false,
     reactCompiler: true,
     rewrites: () => Promise.resolve({ afterFiles: FILES }),
+    ...(!isProduction && { logging: { browserToTerminal: true } }),
     ...(process.env.NEXT_STANDALONE === '1' && { output: 'standalone' }),
 };
 

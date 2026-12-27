@@ -19,7 +19,7 @@ export enum ContentLabel {
 export interface SideScrollerProps {
     readonly children: ReactNode;
     readonly className?: string;
-    readonly 'data-opened'?: true;
+    readonly 'data-opened'?: true | undefined;
     readonly direction: TextDirection;
     readonly id?: string;
     readonly label: ContentLabel;

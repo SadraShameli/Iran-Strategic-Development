@@ -275,7 +275,7 @@ function ToolbarChoice({
     label: string;
     onChoose: (value: null | string) => void;
     options: readonly Choice[];
-    value?: string;
+    value?: string | undefined;
 }>) {
     return (
         <Select

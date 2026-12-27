@@ -45,7 +45,7 @@ const Toaster = ({
 
     return (
         <Sonner
-            theme={theme as ToasterProps['theme']}
+            theme={theme as NonNullable<ToasterProps['theme']>}
             className="toaster group max-[600px]:w-auto!"
             closeButton
             duration={READING_TIME_MS}

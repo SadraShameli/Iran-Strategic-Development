@@ -23,7 +23,7 @@ export function SectionLink({
     hasStory,
     id,
     ...anchor
-}: Omit<ComponentProps<'a'>, 'href' | 'id'> & {
+}: Pick<ComponentProps<'a'>, 'aria-current' | 'children'> & {
     readonly hasStory: boolean;
     readonly id: string;
 }) {

@@ -29,7 +29,7 @@ const UNDER_THE_LINE_ON_TOUCH = { alignOffset: 14, sideOffset: 18 };
 
 interface HeaderProps {
     readonly contentId: string;
-    readonly hasPlan?: PlanPresence;
+    readonly hasPlan?: PlanPresence | undefined;
 }
 
 export function FrontHeader({
