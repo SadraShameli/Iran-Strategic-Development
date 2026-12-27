@@ -1,6 +1,6 @@
 import { useIsScreen } from '~/hooks/useIsScreen';
 
-const NARROW_SCREEN = '(max-width: 767px)';
+export const NARROW_SCREEN = '(max-width: 767px)';
 
 export function useIsMobile(): boolean {
     return useIsScreen(NARROW_SCREEN);

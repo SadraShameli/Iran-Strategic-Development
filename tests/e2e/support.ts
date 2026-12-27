@@ -99,6 +99,15 @@ export function editHref(file: string, line?: number): string {
     return `/en/edit?${params.toString()}`;
 }
 
+export async function holdCode(page: Page) {
+    const code = Promise.withResolvers<undefined>();
+    await page.route('**/_next/static/**/*.js', async (route) => {
+        await code.promise;
+        await route.continue();
+    });
+    return code;
+}
+
 export async function openBook(page: Page, query: string): Promise<void> {
     await page.goto(`/en/book${query}`);
     await expect(

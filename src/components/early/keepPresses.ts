@@ -10,6 +10,7 @@ export function keepPresses({
     const SUBMIT = 'form[method="post" i] [type="submit"]';
     const SCRIPTED = `button:not([type="submit"]), ${SUBMIT}, [role="button"], [role="checkbox"], [role="option"], [role="radio"], [role="switch"], [role="tab"]`;
     const FOLLOWERS = 'a[href], [type="submit"]';
+    const OPENERS = '[aria-haspopup], [role="combobox"]';
     const COUNTING = '[data-slot="button-group"] button';
     const WRITTEN =
         'input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [contenteditable="true"]';
@@ -40,9 +41,18 @@ export function keepPresses({
 
     const isWriting = () => document.activeElement?.matches(WRITTEN) ?? false;
 
+    const isOpener = (control: Element) => {
+        if (control.matches(OPENERS)) return true;
+        const screen = control.getAttribute('data-opens');
+        return screen !== null && matchMedia(screen).matches;
+    };
+
     const press = (control: Element) => {
         if (!(control instanceof HTMLElement) || !control.isConnected) return;
         if (isWriting() && !control.matches(SUBMIT)) return;
+        if (isOpener(control)) {
+            control.scrollIntoView({ behavior: 'instant', block: 'nearest' });
+        }
         const { height, left, top, width } = control.getBoundingClientRect();
         const init = {
             bubbles: true,
@@ -132,7 +142,13 @@ export function keepPresses({
         isReady = true;
         const message = missingPart();
         if (message) message.hidden = true;
-        pressInTurn(takeKept());
+        const waiting = takeKept();
+        const opener = waiting.findLast((control) => isOpener(control));
+        pressInTurn(
+            waiting.filter(
+                (control) => control === opener || !isOpener(control),
+            ),
+        );
     };
 
     document.addEventListener(readyEvent, start);

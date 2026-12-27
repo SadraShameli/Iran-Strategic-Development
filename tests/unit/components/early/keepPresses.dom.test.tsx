@@ -103,6 +103,40 @@ describe('presses before the page has its code', () => {
         expect(done.mock.calls.flat()).toEqual(['theme', 'plan']);
     });
 
+    it('open only the last of what opens, in sight, and lose no other press', () => {
+        const shown = vi
+            .spyOn(HTMLElement.prototype, 'scrollIntoView')
+            .mockImplementation(function show(this: HTMLElement) {
+                done(`${this.id} in sight`);
+            });
+        vi.stubGlobal('matchMedia', (screen: string) => ({
+            matches: screen === '(phone)',
+        }));
+        for (const markup of [
+            '<button aria-haspopup="menu" id="menu">Menu</button>',
+            '<button data-opens="(phone)" id="drawer">Sidebar</button>',
+            '<button data-opens="(desk)" id="sidebar">Sidebar</button>',
+            '<button id="theme">Theme</button>',
+            '<button aria-haspopup="menu" id="account">Account</button>',
+            '<button id="part" role="combobox">Part</button>',
+        ]) {
+            press(part(markup));
+        }
+
+        start();
+
+        expect(done.mock.calls.flat()).toEqual([
+            'sidebar',
+            'theme',
+            'part in sight',
+            'part',
+        ]);
+        expect(shown).toHaveBeenCalledExactlyOnceWith({
+            behavior: 'instant',
+            block: 'nearest',
+        });
+    });
+
     it('leave a link alone while nothing waits', () => {
         press(part('<a href="#plan" id="plan">Plan</a>'));
 

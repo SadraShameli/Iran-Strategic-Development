@@ -68,6 +68,7 @@ export function OutlineNavigator() {
         <>
             <IconTooltip label={t('openOutline')} shortcut="Control+J">
                 <Button
+                    aria-haspopup="dialog"
                     className="size-8 gap-2 px-2 font-normal text-muted-foreground @3xl/bar:w-auto @3xl/bar:justify-between @3xl/bar:border @3xl/bar:border-input @3xl/bar:px-2.5 @4xl/bar:pe-1.5 pointer-coarse:min-w-11"
                     onClick={({ currentTarget }) => {
                         currentTarget.focus({ focusVisible: false });

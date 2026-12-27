@@ -114,6 +114,7 @@ export function SearchButton({ className }: Readonly<{ className?: string }>) {
     return (
         <IconTooltip label={t('label')} shortcut="Control+K">
             <Button
+                aria-haspopup="dialog"
                 aria-label={t('label')}
                 className={className}
                 onClick={({ currentTarget }) => {
@@ -137,6 +138,7 @@ export function SearchField() {
     return (
         <SidebarMenuItem>
             <SidebarMenuButton
+                aria-haspopup="dialog"
                 className="rounded-lg text-muted-foreground"
                 onClick={({ currentTarget }) => {
                     currentTarget.focus({ focusVisible: false });

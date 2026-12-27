@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { MEMBER } from './sampleSite';
-import { expect, test, VISITOR } from './support';
+import { expect, holdCode, test, VISITOR } from './support';
 
 const LIGHT = 230;
 const DARK = 40;
@@ -146,11 +146,7 @@ test('the canvas follows the system when it changes under the system theme', asy
 test('a press before the page has its code opens the menu once it has', async ({
     page,
 }) => {
-    const code = Promise.withResolvers<undefined>();
-    await page.route('**/_next/static/**/*.js', async (route) => {
-        await code.promise;
-        await route.continue();
-    });
+    const code = await holdCode(page);
     await page.goto('/en', { waitUntil: 'commit' });
     const opener = page.getByRole('button', { name: 'Account and settings' });
     await opener.click();
@@ -161,6 +157,25 @@ test('a press before the page has its code opens the menu once it has', async ({
     await expect(
         page.getByRole('menu', { name: 'Account and settings' }),
     ).toBeVisible();
+});
+
+test('an early press opens its menu in sight, wherever the page is by then', async ({
+    page,
+}) => {
+    const code = await holdCode(page);
+    await page.goto('/en/contact', { waitUntil: 'commit' });
+    await page
+        .getByRole('contentinfo')
+        .getByRole('button', { name: /^Language/u })
+        .click();
+    await page.evaluate(() => {
+        globalThis.scrollTo({ behavior: 'instant', top: 0 });
+    });
+
+    code.resolve(undefined);
+
+    const choice = page.getByRole('menuitemradio', { name: 'Nederlands' });
+    await expect(choice).toBeInViewport({ ratio: 1 });
 });
 
 test('the login page of a narrow window draws only once there is room for it', async ({

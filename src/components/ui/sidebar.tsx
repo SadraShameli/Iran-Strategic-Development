@@ -26,7 +26,7 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '~/components/ui/tooltip';
-import { useIsMobile } from '~/hooks/use-mobile';
+import { NARROW_SCREEN, useIsMobile } from '~/hooks/use-mobile';
 import { useIsHydrated } from '~/hooks/useIsHydrated';
 import { useIsScreen } from '~/hooks/useIsScreen';
 import { isModShortcut } from '~/lib/i18n/keyPress';
@@ -300,6 +300,7 @@ function SidebarTrigger({
         >
             <Button
                 aria-label={t('toggle')}
+                data-opens={NARROW_SCREEN}
                 data-sidebar="trigger"
                 data-slot="sidebar-trigger"
                 variant="ghost"

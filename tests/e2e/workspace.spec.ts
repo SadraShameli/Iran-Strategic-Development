@@ -1,4 +1,4 @@
-import { chooseLanguage, expect, test } from './support';
+import { chooseLanguage, expect, holdCode, test } from './support';
 
 const VIEWPORT = { height: 900, width: 1440 };
 
@@ -29,6 +29,27 @@ test('a dashboard page shows its shape before the server answers', async ({
     await expect(
         page.locator('main a[href*="doc=countries/japan"]').first(),
     ).toBeVisible();
+});
+
+test('of two early presses on what opens only the last one opens', async ({
+    page,
+}) => {
+    await page.setViewportSize({ height: 844, width: 390 });
+    const code = await holdCode(page);
+    await page.goto('/en/dashboard', { waitUntil: 'commit' });
+    await page
+        .getByRole('button', { name: 'Show or hide the sidebar' })
+        .click();
+    await page.getByRole('button', { name: 'Search the book' }).click();
+
+    code.resolve(undefined);
+
+    await expect(
+        page.getByRole('dialog', { name: 'Search the book' }),
+    ).toBeVisible();
+    await expect(page.locator('[data-mobile="true"]')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[role="dialog"]')).toHaveCount(0);
 });
 
 test('a missing page of the dashboard says so inside the dashboard', async ({
