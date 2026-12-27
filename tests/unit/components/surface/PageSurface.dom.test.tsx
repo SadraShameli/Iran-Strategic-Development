@@ -66,6 +66,16 @@ describe('the page the whole document is styled for', () => {
             'utf8',
         );
 
+        const styles = readFileSync(path.join(STYLES, 'globals.css'), 'utf8');
+        const variants =
+            styles.match(/@custom-variant with-(?:ended|failed)-.*/gu) ?? [];
+
+        expect(variants).toHaveLength(2);
+        for (const variant of variants) {
+            expect(variant).toContain(
+                ":not([style*='display: none'], [style*='display: none'] *)",
+            );
+        }
         expect(layout).toContain('with-failed-load:');
         expect(layout).not.toMatch(
             /has-data-\[slot=(?:ended-login|failed-load)\]/u,

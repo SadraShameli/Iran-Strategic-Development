@@ -21,8 +21,8 @@
     }
 }
 
-@custom-variant with-ended-login (&:has([data-slot='ended-login']:not([style*='display: none'] *)));
-@custom-variant with-failed-load (&:has([data-slot='failed-load']:not([style*='display: none'] *)));
+@custom-variant with-ended-login (&:has([data-slot='ended-login']:not([style*='display: none'], [style*='display: none'] *)));
+@custom-variant with-failed-load (&:has([data-slot='failed-load']:not([style*='display: none'], [style*='display: none'] *)));
 
 @custom-variant data-active {
     &:where([data-state='active']),
