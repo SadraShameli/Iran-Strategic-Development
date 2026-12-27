@@ -2,7 +2,6 @@ import { connection } from 'next/server';
 import 'server-only';
 
 import type { FrontPlan } from '~/lib/front/frontPlan';
-
 import { readFrontPlan } from '~/server/front/readFrontPlan';
 
 export async function hasRequestedPlan(): Promise<boolean> {

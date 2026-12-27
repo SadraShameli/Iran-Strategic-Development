@@ -13,12 +13,11 @@ import {
     WithSnapshot,
 } from '~tests/unit/components/seededSnapshot';
 
-import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
-
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { EntryActions } from '~/components/editor/EntryActions';
 import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
+import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 import { Button } from '~/components/ui/button';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { type BookNode, bookStructure } from '~/lib/book/editing/bookStructure';

@@ -1,10 +1,9 @@
-import type { BookSnapshot, SnapshotBlock } from '~/lib/book/snapshot';
-
 import {
     BookSearch,
     type SearchRequest,
     type SearchResult,
 } from '~/lib/book/search/BookSearch';
+import type { BookSnapshot, SnapshotBlock } from '~/lib/book/snapshot';
 
 export interface ScopedSearchRequest extends SearchRequest {
     readonly note?: number;

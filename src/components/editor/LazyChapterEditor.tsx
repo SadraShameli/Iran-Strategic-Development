@@ -3,7 +3,6 @@
 import dynamic from 'next/dynamic';
 
 import type { ChapterEditorProps } from '~/components/editor/ChapterEditor';
-
 import { OpeningEditor } from '~/components/editor/OpeningEditor';
 import { FailedFile } from '~/components/editor/UnopenedFile';
 import { retryPart } from '~/hooks/retryPart';

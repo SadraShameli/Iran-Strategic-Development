@@ -10,9 +10,6 @@ import {
 import { useTranslations } from 'next-intl';
 import { type RefCallback, useCallback } from 'react';
 
-import type { PickerRow } from '~/lib/book/outlinePicker';
-import type { MessageKey } from '~/lib/i18n/Translator';
-
 import { Persian } from '~/components/book/Persian';
 import { FIT_WIDTH, OutlineOption } from '~/components/dashboard/OutlineOption';
 import { Button } from '~/components/ui/button';
@@ -24,7 +21,9 @@ import {
 } from '~/components/ui/empty';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { entryTitle } from '~/lib/book/labels';
+import type { PickerRow } from '~/lib/book/outlinePicker';
 import { NavKind, type NavNode } from '~/lib/book/outlineTree';
+import type { MessageKey } from '~/lib/i18n/Translator';
 
 export const SECTIONS_ID = 'outline-sections';
 

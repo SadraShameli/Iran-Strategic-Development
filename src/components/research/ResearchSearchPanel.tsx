@@ -11,15 +11,6 @@ import {
     useState,
 } from 'react';
 
-import type { ResearchSearchState } from '~/hooks/useResearchSearch';
-import type {
-    ResearchHit,
-    ResearchMatches,
-    ResearchSearchResult,
-} from '~/lib/book/research/researchSearch';
-import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
-import type { Translator } from '~/lib/i18n/Translator';
-
 import { Persian } from '~/components/book/Persian';
 import {
     ListPlace,
@@ -49,10 +40,18 @@ import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { useKeptPlace } from '~/hooks/useKeptPlace';
 import { LoadState } from '~/hooks/useLoaded';
 import { useMoreLines } from '~/hooks/useMoreLines';
+import type { ResearchSearchState } from '~/hooks/useResearchSearch';
 import { researchHref } from '~/lib/book/research/researchLocation';
+import type {
+    ResearchHit,
+    ResearchMatches,
+    ResearchSearchResult,
+} from '~/lib/book/research/researchSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { isMatchMode, LONGEST_QUERY } from '~/lib/book/search/searchQuery';
+import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { Link } from '~/lib/i18n/navigation';
+import type { Translator } from '~/lib/i18n/Translator';
 import { useFormat } from '~/lib/i18n/useFormat';
 import { KeptPlace } from '~/lib/scroll/keptPlace';
 

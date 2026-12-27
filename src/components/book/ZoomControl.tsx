@@ -4,8 +4,6 @@ import { cn } from 'cn';
 import { ChevronDownIcon, ZoomInIcon, ZoomOutIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { MessageKey } from '~/lib/i18n/Translator';
-
 import { type Zoom, ZoomPreset } from '~/components/book/viewer/types';
 import {
     MAX_SCALE,
@@ -30,6 +28,7 @@ import {
     DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
 import { IconTooltip } from '~/components/ui/tooltip';
+import type { MessageKey } from '~/lib/i18n/Translator';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface ZoomControlProps {

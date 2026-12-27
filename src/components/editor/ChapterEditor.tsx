@@ -1,9 +1,8 @@
 'use client';
 
+import { redo, redoDepth, undo } from '@codemirror/commands';
 import type { Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-
-import { redo, redoDepth, undo } from '@codemirror/commands';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import {

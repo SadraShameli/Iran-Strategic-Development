@@ -13,8 +13,6 @@ import {
 } from 'react';
 
 import type { FrozenTarget } from '~/components/editor/frozenTarget';
-import type { BookNode } from '~/lib/book/editing/bookStructure';
-
 import { FailureMessage } from '~/components/failure/FailureMessage';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import {
@@ -41,6 +39,7 @@ import { Label } from '~/components/ui/label';
 import { Spinner } from '~/components/ui/spinner';
 import { useUnsavedWork } from '~/hooks/unsavedWork';
 import { type EditProblem, EditProblemKind } from '~/hooks/useBookEdits';
+import type { BookNode } from '~/lib/book/editing/bookStructure';
 import { reloadPage } from '~/lib/request/reloadPage';
 import { failureOf } from '~/lib/request/requestFailure';
 

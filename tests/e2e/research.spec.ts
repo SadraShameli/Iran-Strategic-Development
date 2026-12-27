@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test';
-
 import { LONG_RESEARCH_IDS } from '~tests/stubs/sampleBook';
 
 import { readingLine } from '~/lib/scroll/readingLine';

@@ -1,6 +1,5 @@
-import type * as React from 'react';
-
 import { cn } from 'cn';
+import type * as React from 'react';
 
 function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
     return (

@@ -14,8 +14,6 @@ import {
     useState,
 } from 'react';
 
-import type { Searcher } from '~/components/search/createSearcher';
-
 import {
     bookHref,
     parsePageInput,
@@ -27,6 +25,7 @@ import {
     isCurrentRoute,
 } from '~/components/dashboard/navigation';
 import { LeafBadge, PlannedBadge } from '~/components/entry/EntryBadges';
+import type { Searcher } from '~/components/search/createSearcher';
 import { HighlightedSnippet } from '~/components/search/HighlightedSnippet';
 import { matchLeaves } from '~/components/search/matchLeaves';
 import { useSearcher } from '~/components/search/SearcherProvider';

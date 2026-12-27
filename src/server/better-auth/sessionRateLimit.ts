@@ -1,10 +1,9 @@
-import type { BetterAuthPlugin } from 'better-auth';
-
-import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { createHash } from 'node:crypto';
 
-import type { SessionLimit } from '~/server/better-auth/SessionLimit';
+import type { BetterAuthPlugin } from 'better-auth';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 
+import type { SessionLimit } from '~/server/better-auth/SessionLimit';
 import { clientAddress } from '~/server/contact/clientAddress';
 
 const SESSION_PATH = '/get-session';

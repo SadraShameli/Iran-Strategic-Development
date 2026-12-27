@@ -3,7 +3,6 @@
 import { useEffect } from 'react';
 
 import type { LazyPart } from '~/lib/request/LazyPart';
-
 import { whenQuiet } from '~/lib/request/whenQuiet';
 
 const PRESSED = 'a, button, tr, [role="option"]';

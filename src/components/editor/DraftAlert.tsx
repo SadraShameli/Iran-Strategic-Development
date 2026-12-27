@@ -4,7 +4,6 @@ import { HistoryIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import type { EditorDraft } from '~/components/editor/EditorDrafts';
-
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
 import {
     AlertDialog,

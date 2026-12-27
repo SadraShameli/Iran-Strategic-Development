@@ -3,8 +3,6 @@
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 
-import type { MessageKey } from '~/lib/i18n/Translator';
-
 import { Persian } from '~/components/book/Persian';
 import { LeafSign } from '~/components/entry/EntryBadges';
 import { EVERYWHERE } from '~/components/search/searchChoices';
@@ -35,6 +33,7 @@ import {
 } from '~/lib/book/editing/bookStructure';
 import { entryName, entryTitle } from '~/lib/book/labels';
 import { EntryKind } from '~/lib/book/snapshot';
+import type { MessageKey } from '~/lib/i18n/Translator';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 const SCOPE_LABELS: Readonly<Record<BookScope['kind'], MessageKey<'search'>>> =

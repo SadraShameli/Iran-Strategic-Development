@@ -1,13 +1,13 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
 
-import type { Manuscript } from '~/server/book/Manuscript';
+import { afterAll, describe, expect, it } from 'vitest';
 
 import { Severity } from '~/lib/book/checks/Check';
 import { BuildState, emptySnapshot } from '~/lib/book/snapshot';
 import { sha256Of } from '~/server/book/atomicFiles';
+import type { Manuscript } from '~/server/book/Manuscript';
 import { PdfReader } from '~/server/book/PdfReader';
 import { SnapshotBuilder } from '~/server/book/SnapshotBuilder';
 import { SnapshotStore } from '~/server/book/SnapshotStore';

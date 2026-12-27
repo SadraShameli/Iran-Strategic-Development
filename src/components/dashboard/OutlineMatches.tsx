@@ -3,13 +3,12 @@
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 
-import type { PickerHit } from '~/lib/book/outlinePicker';
-import type { NavNode } from '~/lib/book/outlineTree';
-
 import { FIT_WIDTH, OutlineOption } from '~/components/dashboard/OutlineOption';
 import { HighlightedSnippet } from '~/components/search/HighlightedSnippet';
 import { NothingFound } from '~/components/state/NothingFound';
 import { ScrollArea } from '~/components/ui/scroll-area';
+import type { PickerHit } from '~/lib/book/outlinePicker';
+import type { NavNode } from '~/lib/book/outlineTree';
 
 export const MATCHES_ID = 'outline-results';
 

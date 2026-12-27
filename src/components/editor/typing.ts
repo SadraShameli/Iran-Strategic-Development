@@ -1,5 +1,4 @@
 import type { Extension } from '@codemirror/state';
-
 import { EditorView } from '@codemirror/view';
 
 export const typing: Extension = EditorView.domEventHandlers({

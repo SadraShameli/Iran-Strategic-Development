@@ -1,3 +1,4 @@
+import { DocumentKind } from '~/lib/book/corpus/enums';
 import type { ResearchDocument } from '~/lib/book/research/researchDocument';
 import type {
     ResearchIndex,
@@ -11,8 +12,6 @@ import type {
     ResearchSearchResult,
 } from '~/lib/book/research/researchSearch';
 import type { SnippetSegment } from '~/lib/book/search/snippets';
-
-import { DocumentKind } from '~/lib/book/corpus/enums';
 import {
     type Guard,
     isCount,

@@ -1,5 +1,4 @@
 import type { ArgsDef, ParsedArgs } from 'citty';
-
 import { z } from 'zod';
 
 import { CliCommand } from '~/cli/CliCommand';

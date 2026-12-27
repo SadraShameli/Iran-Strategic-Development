@@ -1,11 +1,11 @@
 'use client';
 
-import * as React from 'react';
 import { cn } from 'cn';
 import { Tooltip as TooltipPrimitive } from 'radix-ui';
+import * as React from 'react';
 
-import { keysOfShortcut } from '~/lib/i18n/keyPress';
 import { ShortcutKeys } from '~/components/ui/kbd';
+import { keysOfShortcut } from '~/lib/i18n/keyPress';
 
 function TooltipProvider({
     delayDuration = 0,

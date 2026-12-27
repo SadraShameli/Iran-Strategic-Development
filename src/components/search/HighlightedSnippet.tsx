@@ -1,11 +1,10 @@
 import { cn } from 'cn';
 import { Fragment } from 'react';
 
-import type { SnippetSegment } from '~/lib/book/search/BookSearch';
-
 import { Persian } from '~/components/book/Persian';
 import { FoundWord } from '~/components/search/FoundWord';
 import { snippetDirection } from '~/components/search/snippetDirection';
+import type { SnippetSegment } from '~/lib/book/search/BookSearch';
 
 export function HighlightedSnippet({
     className,

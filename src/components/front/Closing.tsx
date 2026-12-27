@@ -1,9 +1,8 @@
 import { useTranslations } from 'next-intl';
 import { Children, type ReactNode } from 'react';
 
-import type { PlanPresence } from '~/components/front/WhenPlanned';
-
 import { FrontFooter } from '~/components/front/FrontFooter';
+import type { PlanPresence } from '~/components/front/WhenPlanned';
 import { tieLastWords } from '~/lib/front/tieLastWords';
 
 export function Closing({ hasPlan }: Readonly<{ hasPlan?: PlanPresence }>) {

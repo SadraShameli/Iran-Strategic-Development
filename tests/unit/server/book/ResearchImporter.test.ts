@@ -2,11 +2,8 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
 
-import type { ArchiveExtractor } from '~/server/book/BsdtarTool';
-import type { DocxToMarkdown } from '~/server/book/PandocMarkdown';
-import type { ResearchArchive } from '~/server/book/ResearchArchive';
+import { afterAll, describe, expect, it } from 'vitest';
 
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import {
@@ -18,7 +15,10 @@ import {
     researchFingerprint,
     type ResearchRecord,
 } from '~/lib/book/research/researchRecord';
+import type { ArchiveExtractor } from '~/server/book/BsdtarTool';
 import { MarkdownCache } from '~/server/book/MarkdownCache';
+import type { DocxToMarkdown } from '~/server/book/PandocMarkdown';
+import type { ResearchArchive } from '~/server/book/ResearchArchive';
 import {
     type ImportRequest,
     ResearchImporter,

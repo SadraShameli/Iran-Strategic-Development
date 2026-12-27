@@ -1,9 +1,8 @@
 'use client';
 
-import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
-
 import { GripVerticalIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { useRef, useState, useSyncExternalStore } from 'react';
 
 import {

@@ -1,6 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
-
 import { useTranslations } from 'next-intl';
+import type { CSSProperties, ReactNode } from 'react';
 import { Children, Fragment } from 'react';
 
 import { tieLastWords } from '~/lib/front/tieLastWords';

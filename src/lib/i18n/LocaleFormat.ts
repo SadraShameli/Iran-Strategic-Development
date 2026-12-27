@@ -1,6 +1,5 @@
-import type { Translator } from '~/lib/i18n/Translator';
-
 import { Locale } from '~/lib/i18n/Locale';
+import type { Translator } from '~/lib/i18n/Translator';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
+
 import { z } from 'zod';
 
 import { budgetOf, bundleProblems, type RouteBundle } from './weightBudget';
@@ -34,7 +35,9 @@ const chunks = new Map(
     ),
 );
 const routes = stats.map(({ firstLoadChunkPaths, route }): RouteBundle => {
-    const loaded = firstLoadChunkPaths.flatMap((file) => chunks.get(file) ?? []);
+    const loaded = firstLoadChunkPaths.flatMap(
+        (file) => chunks.get(file) ?? [],
+    );
     return {
         kilobytes: loaded.reduce((sum, { bytes }) => sum + bytes, 0) / 1000,
         route: route.replace('/[locale]', '') || '/',

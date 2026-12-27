@@ -1,9 +1,8 @@
 'use client';
 
-import type { ReactNode } from 'react';
-
 import { FolderOpenIcon, TriangleAlertIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { FailedLoad } from '~/components/failure/FailedLoad';
 import { StateMessage } from '~/components/state/StateMessage';

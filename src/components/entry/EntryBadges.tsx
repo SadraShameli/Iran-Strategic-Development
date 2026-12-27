@@ -4,9 +4,8 @@ import { cn } from 'cn';
 import { NotebookTextIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { BookLeaf } from '~/lib/book/editing/bookStructure';
-
 import { Badge } from '~/components/ui/badge';
+import type { BookLeaf } from '~/lib/book/editing/bookStructure';
 import { EntryKind } from '~/lib/book/snapshot';
 import { useFormat } from '~/lib/i18n/useFormat';
 

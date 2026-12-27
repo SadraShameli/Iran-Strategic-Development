@@ -2,8 +2,6 @@
 
 import { useMemo } from 'react';
 
-import type { BookSnapshot } from '~/lib/book/snapshot';
-
 import { FailedLoad } from '~/components/failure/FailedLoad';
 import { ChapterLengths } from '~/components/overview/ChapterLengths';
 import { overviewPlots } from '~/components/overview/LazyPlots';
@@ -12,6 +10,7 @@ import { retryPart } from '~/hooks/retryPart';
 import { useLazyPart } from '~/hooks/useLazyPart';
 import { chapterLengths } from '~/lib/book/overview/chapterLengths';
 import { partProgress } from '~/lib/book/overview/partProgress';
+import type { BookSnapshot } from '~/lib/book/snapshot';
 import { PartState } from '~/lib/request/LazyPart';
 
 export function OverviewCharts({

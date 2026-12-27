@@ -10,10 +10,6 @@ import {
 import { useTranslations } from 'next-intl';
 import { type MouseEvent, useMemo } from 'react';
 
-import type { CellPlace, DataColumn } from '~/components/table/dataColumn';
-import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
-import type { Translator } from '~/lib/i18n/Translator';
-
 import { scopeHref } from '~/components/book/bookLocation';
 import { Persian } from '~/components/book/Persian';
 import { AddEntryButton } from '~/components/editor/AddEntryButton';
@@ -36,6 +32,7 @@ import {
     PART_COLUMN,
     partFilterValue,
 } from '~/components/overview/chapterFilter';
+import type { CellPlace, DataColumn } from '~/components/table/dataColumn';
 import {
     DataTable,
     type TableEntry,
@@ -75,7 +72,9 @@ import {
     type SnapshotNote,
     type SnapshotPart,
 } from '~/lib/book/snapshot';
+import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { Link } from '~/lib/i18n/navigation';
+import type { Translator } from '~/lib/i18n/Translator';
 import { useFormat } from '~/lib/i18n/useFormat';
 import { TableLayout } from '~/lib/table/tableLayout';
 

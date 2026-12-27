@@ -11,9 +11,8 @@ import {
     useState,
 } from 'react';
 
-import type { DataColumn } from '~/components/table/dataColumn';
-
 import { NothingFound } from '~/components/state/NothingFound';
+import type { DataColumn } from '~/components/table/dataColumn';
 import { TablePager } from '~/components/table/TablePager';
 import { TableToolbar } from '~/components/table/TableToolbar';
 import { useTableRows } from '~/components/table/useTableRows';

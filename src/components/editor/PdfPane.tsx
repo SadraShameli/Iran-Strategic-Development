@@ -5,13 +5,12 @@ import { ExternalLinkIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useEffectEvent } from 'react';
 
-import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
-
 import { bookHref, pdfUrl } from '~/components/book/bookLocation';
 import { PagePlaceholder } from '~/components/book/PagePlaceholder';
 import { NoPdfYet, PdfFailed } from '~/components/book/PdfStates';
 import { ReaderMemory } from '~/components/book/ReaderMemory';
 import { StalePdfNotice } from '~/components/book/StalePdfNotice';
+import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import {
     ViewerStatus,
     ViewMode,

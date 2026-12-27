@@ -340,15 +340,17 @@ html body[data-scroll-locked] {
 }
 
 :root:has(
-        [data-slot$='-overlay'][data-state='open']:not([style*='display: none'])
-    ) {
+    [data-slot$='-overlay'][data-state='open']:not([style*='display: none'])
+) {
     background-color: color-mix(in srgb, black var(--scrim), var(--ground));
 }
 
 :root:has(
-        [data-slot$='-overlay'][data-state='open']:not([style*='display: none'])
-            ~ [data-slot$='-overlay'][data-state='open']:not([style*='display: none'])
-    ) {
+    [data-slot$='-overlay'][data-state='open']:not([style*='display: none'])
+        ~ [data-slot$='-overlay'][data-state='open']:not(
+            [style*='display: none']
+        )
+) {
     background-color: color-mix(
         in srgb,
         black var(--scrim-twice),

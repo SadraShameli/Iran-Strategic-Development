@@ -2,11 +2,10 @@ import { act, useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type Mounted } from '~tests/unit/components/dom';
 
-import type { ResearchMatch } from '~/lib/book/research/researchMatches';
-
 import { type ReaderScroll, useReaderScroll } from '~/hooks/useReaderScroll';
 import { layoutResearchDocument } from '~/lib/book/research/researchLayout';
 import { lineAnchor } from '~/lib/book/research/researchLocation';
+import type { ResearchMatch } from '~/lib/book/research/researchMatches';
 
 const CHUNKS = 6;
 const DRAWN = 500;

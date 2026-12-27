@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -263,13 +264,16 @@ describe('addresses with a broken percent code', () => {
         ['/en/%', '/en/missing'],
         ['/nl/foo%zz.html', '/nl/missing'],
         ['/dashboard/%E0%A4%A', '/fa/missing'],
-    ])('show at their own place that there is no such page: %s', (path, page) => {
-        vi.stubEnv('NODE_ENV', 'production');
-        const response = call(path, { host: 'book.example' });
+    ])(
+        'show at their own place that there is no such page: %s',
+        (path, page) => {
+            vi.stubEnv('NODE_ENV', 'production');
+            const response = call(path, { host: 'book.example' });
 
-        expect(response.headers.get('location')).toBeNull();
-        expect(shownPage(response)).toBe(page);
-    });
+            expect(response.headers.get('location')).toBeNull();
+            expect(shownPage(response)).toBe(page);
+        },
+    );
 
     it('leave a sound code alone', () => {
         vi.stubEnv('NODE_ENV', 'production');

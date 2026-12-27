@@ -1,6 +1,4 @@
 import type { englishMessages } from '~/lib/i18n/messages/en';
-import type { Translated } from '~/lib/i18n/messages/Translated';
-
 import { dutchAccessMessages } from '~/lib/i18n/messages/nl/access';
 import { dutchBookMessages } from '~/lib/i18n/messages/nl/book';
 import { dutchChecksMessages } from '~/lib/i18n/messages/nl/checks';
@@ -14,6 +12,7 @@ import { dutchResearchMessages } from '~/lib/i18n/messages/nl/research';
 import { dutchSearchMessages } from '~/lib/i18n/messages/nl/search';
 import { dutchSnapshotMessages } from '~/lib/i18n/messages/nl/snapshot';
 import { dutchTableMessages } from '~/lib/i18n/messages/nl/table';
+import type { Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchMessages: Translated<typeof englishMessages> = {
     access: dutchAccessMessages,

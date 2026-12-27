@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+
 import { expect, it } from 'vitest';
 
 const TESTS = path.join(process.cwd(), 'tests');

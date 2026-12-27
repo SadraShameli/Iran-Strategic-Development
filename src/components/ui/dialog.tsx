@@ -1,10 +1,10 @@
 'use client';
 
-import * as React from 'react';
 import { cn } from 'cn';
 import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Dialog as DialogPrimitive } from 'radix-ui';
+import * as React from 'react';
 
 import { Button } from '~/components/ui/button';
 import { keepOpenForToasts } from '~/components/ui/keepOpenForToasts';

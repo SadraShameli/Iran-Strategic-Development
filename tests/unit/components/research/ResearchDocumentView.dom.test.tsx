@@ -2,14 +2,13 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
-import type { ResearchDocument } from '~/lib/book/research/researchDocument';
-import type * as InlineModule from '~/lib/book/research/researchInline';
-
 import {
     type ReaderTarget,
     ResearchDocumentView,
 } from '~/components/research/ResearchDocumentView';
 import { DocumentKind } from '~/lib/book/corpus/enums';
+import type { ResearchDocument } from '~/lib/book/research/researchDocument';
+import type * as InlineModule from '~/lib/book/research/researchInline';
 import { inlineLines } from '~/lib/book/research/researchInline';
 import {
     chunkOfLine,

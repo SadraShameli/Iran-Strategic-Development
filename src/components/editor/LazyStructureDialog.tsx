@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 
 import type { StructureDialogProps } from '~/components/editor/StructureDialog';
-
 import { Button } from '~/components/ui/button';
 import {
     Dialog,

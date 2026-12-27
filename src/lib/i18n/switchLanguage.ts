@@ -1,6 +1,5 @@
-import type { Locale } from '~/lib/i18n/Locale';
-
 import { keepPage } from '~/lib/i18n/keptPage';
+import type { Locale } from '~/lib/i18n/Locale';
 import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
 
 export function languageUrl(

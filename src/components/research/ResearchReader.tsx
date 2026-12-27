@@ -4,10 +4,6 @@ import { FileQuestionIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Profiler, type ProfilerOnRenderCallback, useMemo } from 'react';
 
-import type { ReaderTarget } from '~/components/research/ResearchDocumentView';
-import type { Neighbours } from '~/lib/book/research/researchBrowse';
-import type { ResearchIndexEntry } from '~/lib/book/research/researchIndex';
-
 import { FailedLoad } from '~/components/failure/FailedLoad';
 import { documentView } from '~/components/research/documentView';
 import {
@@ -15,6 +11,7 @@ import {
     type BackLink,
     ReaderBar,
 } from '~/components/research/ReaderBar';
+import type { ReaderTarget } from '~/components/research/ResearchDocumentView';
 import { RESEARCH_KIND_LABELS } from '~/components/research/researchKindLabels';
 import {
     ResearchFailure,
@@ -25,6 +22,8 @@ import { retryPart } from '~/hooks/retryPart';
 import { useLazyPart } from '~/hooks/useLazyPart';
 import { LoadState } from '~/hooks/useLoaded';
 import { useResearchDocument } from '~/hooks/useResearchDocument';
+import type { Neighbours } from '~/lib/book/research/researchBrowse';
+import type { ResearchIndexEntry } from '~/lib/book/research/researchIndex';
 import {
     type MatchMode,
     PersianPattern,

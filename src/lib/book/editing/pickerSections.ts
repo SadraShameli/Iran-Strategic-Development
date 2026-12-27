@@ -1,5 +1,3 @@
-import type { Translator } from '~/lib/i18n/Translator';
-
 import {
     bookGroups,
     type BookNode,
@@ -10,6 +8,7 @@ import {
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
 import { entryName } from '~/lib/book/labels';
 import { EntryKind } from '~/lib/book/snapshot';
+import type { Translator } from '~/lib/i18n/Translator';
 
 export enum PickerItemKind {
     File = 'file',

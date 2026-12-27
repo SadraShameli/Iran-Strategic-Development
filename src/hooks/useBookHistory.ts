@@ -2,9 +2,8 @@
 
 import { type RefCallback, useCallback, useEffect, useRef } from 'react';
 
-import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
-
 import { BookParam, pageHref } from '~/components/book/bookLocation';
+import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import { parseWholeNumber } from '~/lib/book/editing/wholeNumber';
 import { historyState, historyTarget } from '~/lib/history/historyEntry';
 

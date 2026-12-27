@@ -1,5 +1,3 @@
-import type { z } from 'zod';
-
 import {
     type ArgsDef,
     type CommandDef,
@@ -7,6 +5,7 @@ import {
     defineCommand,
     type ParsedArgs,
 } from 'citty';
+import type { z } from 'zod';
 
 import { ui } from '~/cli/ui';
 import { describeError, isQueryError } from '~/server/describeError';

@@ -1,7 +1,6 @@
+import { leftToRight } from '~/lib/i18n/bidi';
 import type { bookMessages } from '~/lib/i18n/messages/en/book';
 import type { Translated } from '~/lib/i18n/messages/Translated';
-
-import { leftToRight } from '~/lib/i18n/bidi';
 
 export const persianBookMessages: Translated<typeof bookMessages> = {
     download: {

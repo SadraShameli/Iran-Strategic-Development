@@ -1,14 +1,12 @@
+import { COUNTRY_PLACES } from '~/components/front/countries';
+import { type Milestone, trailPosition } from '~/components/front/milestones';
+import { approach, clamp, mix, smooth } from '~/components/front/scene/easing';
+import { IRAN_CENTRE, type Place } from '~/components/front/scene/places';
 import type {
     CalmPlace,
     PointField,
 } from '~/components/front/scene/PointField';
 import type { PointerPlace, Stage } from '~/components/front/scene/poses';
-import type { StoryState } from '~/components/front/StoryState';
-
-import { COUNTRY_PLACES } from '~/components/front/countries';
-import { type Milestone, trailPosition } from '~/components/front/milestones';
-import { approach, clamp, mix, smooth } from '~/components/front/scene/easing';
-import { IRAN_CENTRE, type Place } from '~/components/front/scene/places';
 import {
     type Beat,
     claimBeats,
@@ -28,6 +26,7 @@ import {
     wholeYearsAt,
     yearDigits,
 } from '~/components/front/scene/timeline';
+import type { StoryState } from '~/components/front/StoryState';
 
 enum Trail {
     Horizons = 'horizon-trail',

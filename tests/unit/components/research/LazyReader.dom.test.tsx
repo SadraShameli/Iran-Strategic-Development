@@ -9,12 +9,11 @@ import {
     textOf,
 } from '~tests/unit/components/dom';
 
-import type { ResearchDocumentView } from '~/components/research/ResearchDocumentView';
-import type * as LazyPartModule from '~/lib/request/LazyPart';
-
 import { documentView } from '~/components/research/documentView';
+import type { ResearchDocumentView } from '~/components/research/ResearchDocumentView';
 import { ResearchReader } from '~/components/research/ResearchReader';
 import { ResearchView } from '~/components/research/ResearchView';
+import type * as LazyPartModule from '~/lib/request/LazyPart';
 
 import { sampleDocument, sampleIndex } from './researchSample';
 

@@ -16,9 +16,8 @@ import {
     textOf,
 } from '~tests/unit/components/dom';
 
-import type { ReaderTarget } from '~/components/research/ResearchDocumentView';
-
 import { documentView } from '~/components/research/documentView';
+import type { ReaderTarget } from '~/components/research/ResearchDocumentView';
 import {
     FIRST_RENDER_MEASURE,
     ResearchReader,

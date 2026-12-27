@@ -10,14 +10,13 @@ import {
     textOf,
 } from '~tests/unit/components/dom';
 
-import type { StoryState } from '~/components/front/StoryState';
-
 import { Closing } from '~/components/front/Closing';
 import { FrontFooter } from '~/components/front/FrontFooter';
 import { FrontHeader } from '~/components/front/FrontHeader';
 import { LightTrail } from '~/components/front/LightTrail';
 import { FrontSection } from '~/components/front/sections';
 import { StoryProvider, useStory } from '~/components/front/StoryProvider';
+import type { StoryState } from '~/components/front/StoryState';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import { CONTACT_PATH, INSTAGRAM_URL } from '~/lib/site/contact';

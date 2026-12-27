@@ -1,18 +1,12 @@
 'use client';
 
-import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
 import { PanelLeftIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Slot } from 'radix-ui';
+import * as React from 'react';
 
-import { useIsMobile } from '~/hooks/use-mobile';
-import { useIsHydrated } from '~/hooks/useIsHydrated';
-import { useIsScreen } from '~/hooks/useIsScreen';
-import { isModShortcut } from '~/lib/i18n/keyPress';
-import { TextDirection } from '~/lib/i18n/Locale';
-import { useDirection } from '~/lib/i18n/useDirection';
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { ScrollArea } from '~/components/ui/scroll-area';
@@ -32,6 +26,12 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '~/components/ui/tooltip';
+import { useIsMobile } from '~/hooks/use-mobile';
+import { useIsHydrated } from '~/hooks/useIsHydrated';
+import { useIsScreen } from '~/hooks/useIsScreen';
+import { isModShortcut } from '~/lib/i18n/keyPress';
+import { TextDirection } from '~/lib/i18n/Locale';
+import { useDirection } from '~/lib/i18n/useDirection';
 
 const SIDEBAR_COOKIE_NAME = 'sidebar_state';
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;

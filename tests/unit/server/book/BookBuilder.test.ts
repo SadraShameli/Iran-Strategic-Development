@@ -9,6 +9,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import {
     afterAll,
     afterEach,
@@ -20,8 +21,6 @@ import {
     vi,
 } from 'vitest';
 
-import type { Manuscript } from '~/server/book/Manuscript';
-
 import { Severity } from '~/lib/book/checks/Check';
 import { BuildState } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
@@ -29,6 +28,7 @@ import { sha256Of } from '~/server/book/atomicFiles';
 import { BookBuilder } from '~/server/book/BookBuilder';
 import { BookWorkspace } from '~/server/book/BookWorkspace';
 import { ContentStore } from '~/server/book/ContentStore';
+import type { Manuscript } from '~/server/book/Manuscript';
 import { PdfReader } from '~/server/book/PdfReader';
 import { SnapshotBuilder } from '~/server/book/SnapshotBuilder';
 import { SnapshotStore } from '~/server/book/SnapshotStore';

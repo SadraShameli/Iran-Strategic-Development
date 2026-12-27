@@ -11,7 +11,6 @@ import {
 import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import type { SearchFilters } from '~/components/search/searchLocation';
-
 import {
     SearchResults,
     type SearchResultsProps,

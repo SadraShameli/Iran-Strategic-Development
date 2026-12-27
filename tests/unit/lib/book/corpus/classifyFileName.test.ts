@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { DRIVE_EXPORT_FILE_NAMES } from '~tests/fixtures/driveExportFileNames';
 import { FINAL_EXPORT_FILE_NAMES } from '~tests/fixtures/finalExportFileNames';
 
-import type { KnownTitle } from '~/lib/book/corpus/knownTitles';
-
 import { classifyFileName } from '~/lib/book/corpus/classifyFileName';
 import { DocumentKind } from '~/lib/book/corpus/enums';
+import type { KnownTitle } from '~/lib/book/corpus/knownTitles';
 
 const { Manuscript, Protocol } = DocumentKind;
 const KNOWN_TITLES: readonly KnownTitle[] = [

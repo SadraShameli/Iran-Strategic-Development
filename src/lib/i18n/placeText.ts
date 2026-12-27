@@ -1,6 +1,3 @@
-import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
-import type { Translator } from '~/lib/i18n/Translator';
-
 import {
     CONTENT_DIRECTORY,
     contentPathOf,
@@ -11,6 +8,8 @@ import { entryTitle, persianOrdinal } from '~/lib/book/labels';
 import { type BookSnapshot, EntryKind } from '~/lib/book/snapshot';
 import { leftToRight } from '~/lib/i18n/bidi';
 import { Locale } from '~/lib/i18n/Locale';
+import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import type { Translator } from '~/lib/i18n/Translator';
 
 export type PlacedBook = Pick<
     BookSnapshot,

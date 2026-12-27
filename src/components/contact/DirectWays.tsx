@@ -1,7 +1,6 @@
-import type { ReactNode } from 'react';
-
 import { ExternalLinkIcon, MailIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { InstagramIcon } from '~/components/brand/InstagramIcon';
 import { BreakableAddress } from '~/components/contact/BreakableAddress';

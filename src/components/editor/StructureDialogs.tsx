@@ -9,21 +9,20 @@ import {
     useState,
 } from 'react';
 
-import type { LooseEntry } from '~/components/editor/PlaceDialogs';
-import type { PlacementPosition } from '~/lib/book/editing/structureEdits';
-import type { EntryKind } from '~/lib/book/snapshot';
-
 import { freeze, type FrozenTarget } from '~/components/editor/frozenTarget';
 import {
     LazyStructureDialog,
     structureDialog,
 } from '~/components/editor/LazyStructureDialog';
+import type { LooseEntry } from '~/components/editor/PlaceDialogs';
 import { useAhead } from '~/hooks/useAhead';
 import { useBookEdits } from '~/hooks/useBookEdits';
 import { useReturnFocus } from '~/hooks/useReturnFocus';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { bookStructure } from '~/lib/book/editing/bookStructure';
+import type { PlacementPosition } from '~/lib/book/editing/structureEdits';
 import { BookPlaces } from '~/lib/book/editing/structurePlaces';
+import type { EntryKind } from '~/lib/book/snapshot';
 
 export enum StructureDialogKind {
     Insert = 'insert',

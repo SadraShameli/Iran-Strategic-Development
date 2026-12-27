@@ -3,9 +3,6 @@
 import { CircleCheckIcon, TriangleAlertIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { SnapshotCheck } from '~/lib/book/snapshot';
-import type { PlacedBook } from '~/lib/i18n/placeText';
-
 import { FindingsTable } from '~/components/overview/FindingsTable';
 import {
     Card,
@@ -14,6 +11,8 @@ import {
     CardHeader,
     CardTitle,
 } from '~/components/ui/card';
+import type { SnapshotCheck } from '~/lib/book/snapshot';
+import type { PlacedBook } from '~/lib/i18n/placeText';
 
 export function BookChecks({
     book,

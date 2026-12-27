@@ -1,11 +1,9 @@
-import type { ReactNode } from 'react';
-
 import { cn } from 'cn';
-
-import type { PlanPresence } from '~/components/front/WhenPlanned';
+import type { ReactNode } from 'react';
 
 import { FrontFooter } from '~/components/front/FrontFooter';
 import { FrontHeader } from '~/components/front/FrontHeader';
+import type { PlanPresence } from '~/components/front/WhenPlanned';
 
 export function PublicPage({
     aside,

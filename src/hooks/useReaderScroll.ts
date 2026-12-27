@@ -9,14 +9,13 @@ import {
     useState,
 } from 'react';
 
-import type { ResearchMatch } from '~/lib/book/research/researchMatches';
-
 import { chunkAt } from '~/hooks/useReadHeading';
 import {
     chunkOfLine,
     type ResearchLayout,
 } from '~/lib/book/research/researchLayout';
 import { lineAnchor } from '~/lib/book/research/researchLocation';
+import type { ResearchMatch } from '~/lib/book/research/researchMatches';
 import { holdPlace, type PlaceHold } from '~/lib/scroll/holdPlace';
 import {
     keepInView,

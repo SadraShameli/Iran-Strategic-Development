@@ -5,7 +5,6 @@ import type {
     TextEdit,
     TextSelection,
 } from '~/lib/book/editing/markdownCommands';
-
 import {
     hasSignFirst,
     isPutAfterSigns,

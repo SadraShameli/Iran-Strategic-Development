@@ -1,8 +1,6 @@
 import type * as PdfJs from 'pdfjs-dist';
 import type * as PdfJsViewer from 'pdfjs-dist/web/pdf_viewer.mjs';
 
-import type { PageSpan } from '~/lib/book/snapshot';
-
 import {
     markedRect,
     type MarkRect,
@@ -22,6 +20,7 @@ import {
     type ViewSettings,
     type Zoom,
 } from '~/components/book/viewer/types';
+import type { PageSpan } from '~/lib/book/snapshot';
 import { reach, RequestError } from '~/lib/request/requestFailure';
 
 type PageLabel = (page: number) => string;

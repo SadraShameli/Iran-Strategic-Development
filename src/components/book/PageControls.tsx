@@ -4,10 +4,9 @@ import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { type KeyboardEvent, useEffect, useId, useState } from 'react';
 
-import type { ViewMode } from '~/components/book/viewer/types';
-
 import { parsePageInput } from '~/components/book/bookLocation';
 import { usePageSteps } from '~/components/book/usePageSteps';
+import type { ViewMode } from '~/components/book/viewer/types';
 import {
     END_WITHOUT_CHAPTERS,
     START_WITHOUT_CHAPTERS,

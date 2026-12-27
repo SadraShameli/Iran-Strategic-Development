@@ -17,8 +17,7 @@ type LinkProps = Omit<
 > & {
     readonly href: string;
     readonly onNavigate?:
-        | ((event: { preventDefault: () => void }) => void)
-        | undefined;
+        ((event: { preventDefault: () => void }) => void) | undefined;
 };
 
 type Router = ReturnType<typeof useNextRouter>;

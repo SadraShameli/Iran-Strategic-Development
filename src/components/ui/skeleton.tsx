@@ -1,5 +1,5 @@
-import * as React from 'react';
 import { cn } from 'cn';
+import * as React from 'react';
 
 const ROW_WIDTHS = ['72%', '58%', '80%', '64%', '76%'];
 const LINE_WIDTHS = [

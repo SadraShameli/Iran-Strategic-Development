@@ -4,9 +4,6 @@ import { cn } from 'cn';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { OutlineLocation } from '~/lib/book/outline';
-import type { SnapshotSection } from '~/lib/book/snapshot';
-
 import { BookLink } from '~/components/book/BookLink';
 import { bookHref, scopeHref } from '~/components/book/bookLocation';
 import { Persian } from '~/components/book/Persian';
@@ -26,7 +23,9 @@ import {
 } from '~/components/ui/dropdown-menu';
 import { IconTooltip } from '~/components/ui/tooltip';
 import { entryName } from '~/lib/book/labels';
+import type { OutlineLocation } from '~/lib/book/outline';
 import { NavKind, type NavNode } from '~/lib/book/outlineTree';
+import type { SnapshotSection } from '~/lib/book/snapshot';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface LocationCrumbsProps {

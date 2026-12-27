@@ -9,14 +9,13 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
-import type { Translator } from '~/lib/i18n/Translator';
-
 import { Persian } from '~/components/book/Persian';
 import { ControlButton } from '~/components/toolbar/ControlButton';
 import { ButtonGroup, ButtonGroupText } from '~/components/ui/button-group';
 import { Spinner } from '~/components/ui/spinner';
 import { HighlightStatus } from '~/hooks/useHighlight';
+import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import type { Translator } from '~/lib/i18n/Translator';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface HighlightBarProps {

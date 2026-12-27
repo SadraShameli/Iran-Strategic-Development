@@ -1,11 +1,10 @@
 import type { SnapshotState } from '~/components/snapshot/SnapshotClient';
-import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
-import type { Translator } from '~/lib/i18n/Translator';
-
 import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { Severity } from '~/lib/book/checks/Check';
 import { hasNoBook } from '~/lib/book/newBook';
 import { BuildState, type Diagnostic } from '~/lib/book/snapshot';
+import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import type { Translator } from '~/lib/i18n/Translator';
 
 export enum BuildTone {
     Empty = 'empty',

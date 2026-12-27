@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl';
 
 import type { ViewMode } from '~/components/book/viewer/types';
-
 import { isViewMode } from '~/components/book/viewer/viewMode';
 import {
     TOOL_PLACE,

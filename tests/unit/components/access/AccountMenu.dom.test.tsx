@@ -10,9 +10,8 @@ import {
     textOf,
 } from '~tests/unit/components/dom';
 
-import type { DashboardAccount } from '~/components/access/dashboardAccount';
-
 import { AccountMenu } from '~/components/access/AccountMenu';
+import type { DashboardAccount } from '~/components/access/dashboardAccount';
 import { FrontFooter } from '~/components/front/FrontFooter';
 import { Locale } from '~/lib/i18n/Locale';
 import { RequestError } from '~/lib/request/requestFailure';

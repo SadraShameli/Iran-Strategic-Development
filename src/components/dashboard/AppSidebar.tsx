@@ -1,11 +1,9 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { ComponentProps, MouseEvent } from 'react';
 
-import { useTranslations } from 'next-intl';
-
 import type { DashboardAccount } from '~/components/access/dashboardAccount';
-
 import { ViewerStatus } from '~/components/book/viewer/types';
 import { useViewerSelector } from '~/components/book/ViewerProvider';
 import { Logo } from '~/components/brand/Logo';

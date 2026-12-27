@@ -3,10 +3,9 @@
 import { FileWarningIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { RequestFailure } from '~/lib/request/requestFailure';
-
 import { FailedLoad } from '~/components/failure/FailedLoad';
 import { StateMessage } from '~/components/state/StateMessage';
+import type { RequestFailure } from '~/lib/request/requestFailure';
 
 export function NoPdfYet() {
     const t = useTranslations('book.viewer');

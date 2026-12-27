@@ -8,10 +8,9 @@ import {
     vi,
 } from 'vitest';
 
-import type * as HighlightModule from '~/server/book/HighlightService';
-
 import { GET } from '~/app/api/book/highlight/route';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
+import type * as HighlightModule from '~/server/book/HighlightService';
 import { TooManyMatchesError } from '~/server/book/HighlightService';
 
 const service = vi.hoisted(() => ({

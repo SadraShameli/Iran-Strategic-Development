@@ -16,7 +16,6 @@ import {
 } from '~tests/unit/components/seededSnapshot';
 
 import type { FileVersion } from '~/components/editor/BookApi';
-
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import {
     HistorySheet,

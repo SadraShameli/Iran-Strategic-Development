@@ -1,6 +1,5 @@
-import type { MessageKey } from '~/lib/i18n/Translator';
-
 import { DocumentKind } from '~/lib/book/corpus/enums';
+import type { MessageKey } from '~/lib/i18n/Translator';
 
 export const RESEARCH_KIND_LABELS: Readonly<
     Record<DocumentKind, MessageKey<'research'>>

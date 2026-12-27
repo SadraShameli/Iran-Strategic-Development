@@ -4,8 +4,6 @@ import { SendIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
-import type { ContactMessage } from '~/lib/site/contactMessage';
-
 import { EmailLink } from '~/components/contact/EmailLink';
 import { MessageSent } from '~/components/contact/MessageSent';
 import {
@@ -23,6 +21,7 @@ import { Spinner } from '~/components/ui/spinner';
 import { Textarea } from '~/components/ui/textarea';
 import { useFormat } from '~/lib/i18n/useFormat';
 import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactLimits';
+import type { ContactMessage } from '~/lib/site/contactMessage';
 
 type Excesses = ReadonlyMap<FieldName, number>;
 type FieldName = 'email' | 'message' | 'name';

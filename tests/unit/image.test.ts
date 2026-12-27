@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+
 import { beforeAll, describe, expect, it } from 'vitest';
 
 describe('the image of the site', () => {

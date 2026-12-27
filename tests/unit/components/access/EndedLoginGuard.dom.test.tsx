@@ -56,7 +56,10 @@ describe('a private page whose login has ended', () => {
         document.documentElement.hidden = false;
     });
 
-    const page = (isUnsaved = false, mode: 'hidden' | 'visible' = 'visible') => (
+    const page = (
+        isUnsaved = false,
+        mode: 'hidden' | 'visible' = 'visible',
+    ) => (
         <WithSnapshot client={client}>
             <EndedLoginGuard memberId={MEMBER} />
             <Activity mode={mode}>

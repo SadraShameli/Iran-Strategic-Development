@@ -19,7 +19,6 @@ import {
 } from '~tests/unit/components/seededSnapshot';
 
 import type { DashboardAccount } from '~/components/access/dashboardAccount';
-
 import { ViewerProvider } from '~/components/book/ViewerProvider';
 import { AppSidebar } from '~/components/dashboard/AppSidebar';
 import {

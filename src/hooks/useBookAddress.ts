@@ -1,21 +1,19 @@
 'use client';
 
-import type { useSearchParams } from 'next/navigation';
-
 import { useTranslations } from 'next-intl';
+import type { useSearchParams } from 'next/navigation';
 import { useEffect, useEffectEvent } from 'react';
-
-import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
-import type { BookSnapshot } from '~/lib/book/snapshot';
 
 import {
     BookParam,
     isUnknownPlace,
     plainPageHref,
 } from '~/components/book/bookLocation';
+import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import { type ViewerState, ViewerStatus } from '~/components/book/viewer/types';
 import { toast } from '~/components/ui/toast';
 import { useAddressPage } from '~/hooks/useAddressPage';
+import type { BookSnapshot } from '~/lib/book/snapshot';
 import { replaceAddress } from '~/lib/history/historyEntry';
 import { useFormat } from '~/lib/i18n/useFormat';
 

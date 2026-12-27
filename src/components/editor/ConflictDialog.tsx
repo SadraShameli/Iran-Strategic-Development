@@ -4,10 +4,8 @@ import { ArrowLeftIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ComponentProps, useId, useRef, useState } from 'react';
 
-import type { Conflict } from '~/components/editor/EditorSession';
-import type { RequestFailure } from '~/lib/request/requestFailure';
-
 import { DiffView } from '~/components/editor/DiffView';
+import type { Conflict } from '~/components/editor/EditorSession';
 import { FailureMessage } from '~/components/failure/FailureMessage';
 import { Button } from '~/components/ui/button';
 import {
@@ -19,6 +17,7 @@ import {
     DialogTitle,
 } from '~/components/ui/dialog';
 import { Spinner } from '~/components/ui/spinner';
+import type { RequestFailure } from '~/lib/request/requestFailure';
 
 export interface ConflictDialogProps {
     readonly conflict: Conflict | null;

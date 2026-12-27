@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
 import type { CheckProblem } from '~/components/editor/BookApi';
-
 import { FindingsList } from '~/components/editor/FindingsList';
 import { Severity } from '~/lib/book/checks/Check';
 import { isolated } from '~/lib/i18n/bidi';

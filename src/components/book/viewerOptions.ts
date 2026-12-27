@@ -7,11 +7,10 @@ import {
     RectangleVerticalIcon,
 } from 'lucide-react';
 
-import type { ZoomPlace } from '~/components/book/ZoomControl';
-import type { MessageKey } from '~/lib/i18n/Translator';
-
 import { ViewMode } from '~/components/book/viewer/types';
+import type { ZoomPlace } from '~/components/book/ZoomControl';
 import { PageScope } from '~/lib/book/pageScope';
+import type { MessageKey } from '~/lib/i18n/Translator';
 
 export enum ViewerTool {
     Chapters = 'chapters',

@@ -9,9 +9,8 @@ import {
     textOf,
 } from '~tests/unit/components/dom';
 
-import type { ResearchHeading } from '~/lib/book/research/researchLayout';
-
 import { ResearchToc } from '~/components/research/ResearchToc';
+import type { ResearchHeading } from '~/lib/book/research/researchLayout';
 
 const VIEWPORT_HEIGHT = 300;
 const ROW_HEIGHT = 32;

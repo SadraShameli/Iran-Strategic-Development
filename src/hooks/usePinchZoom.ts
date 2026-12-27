@@ -2,12 +2,11 @@
 
 import { type RefCallback, useCallback } from 'react';
 
-import type { ClientPoint } from '~/components/book/viewer/types';
-
 import {
     animationFrames,
     PinchBatcher,
 } from '~/components/book/viewer/PinchBatcher';
+import type { ClientPoint } from '~/components/book/viewer/types';
 import { pinchFactor, wheelUnitOf } from '~/components/book/viewer/zoom';
 
 export interface PinchTarget {

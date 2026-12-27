@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { SnapshotChapter, SnapshotPart } from '~/lib/book/snapshot';
-
 import { partProgress } from '~/lib/book/overview/partProgress';
+import type { SnapshotChapter, SnapshotPart } from '~/lib/book/snapshot';
 
 const SOIL: SnapshotPart = {
     label: 'بخش نخست',

@@ -11,14 +11,13 @@ import {
 import { sampleSnapshot } from '~tests/unit/components/fixtures';
 
 import type { Searcher } from '~/components/search/createSearcher';
-import type { SearchHit } from '~/lib/book/search/BookSearch';
-
 import {
     SearchPaletteDialog,
     type SearchPaletteDialogProps,
 } from '~/components/search/SearchPalette';
 import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { bookStructure } from '~/lib/book/editing/bookStructure';
+import type { SearchHit } from '~/lib/book/search/BookSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { BlockKind } from '~/lib/book/snapshot';
 

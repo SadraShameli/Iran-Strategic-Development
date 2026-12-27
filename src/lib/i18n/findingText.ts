@@ -1,5 +1,3 @@
-import type { MessageKey, Translator } from '~/lib/i18n/Translator';
-
 import {
     BookCheckCode,
     BookFindingVariant,
@@ -8,6 +6,7 @@ import {
 import { type FindingDetail, Severity } from '~/lib/book/checks/Check';
 import { ManifestIssueCode } from '~/lib/book/checks/manifestIssueCodes';
 import { EditRefusalCode } from '~/lib/book/editing/editRefusals';
+import type { MessageKey, Translator } from '~/lib/i18n/Translator';
 
 export interface ReportedFinding {
     readonly code: string;

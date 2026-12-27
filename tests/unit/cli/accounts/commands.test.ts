@@ -9,10 +9,9 @@ import {
     vi,
 } from 'vitest';
 
-import type { AccountBook } from '~/server/access/AccountBook';
-
 import group from '~/cli/commands/accounts/group';
 import { readNewPassword } from '~/cli/readNewPassword';
+import type { AccountBook } from '~/server/access/AccountBook';
 
 const PASSWORD = 'a long enough password';
 

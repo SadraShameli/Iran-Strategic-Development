@@ -35,7 +35,7 @@ export function LoadingDocuments() {
 
 export function OpeningResearch() {
     return (
-        <div className="flex appear-late h-[calc(100svh-var(--header-height))] flex-col overflow-hidden bg-background [--card-spacing:--spacing(4)] md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl lg:[--card-spacing:--spacing(6)]">
+        <div className="flex h-[calc(100svh-var(--header-height))] appear-late flex-col overflow-hidden bg-background [--card-spacing:--spacing(4)] md:h-[calc(100svh-var(--header-height)-1rem)] md:rounded-b-xl lg:[--card-spacing:--spacing(6)]">
             <div className="shrink-0 px-(--card-spacing) pt-4 lg:pt-6">
                 <Skeleton className="h-8 w-full sm:w-64" />
             </div>

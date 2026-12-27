@@ -1,9 +1,8 @@
 import { runCommand } from 'citty';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { DoctorFacts } from '~/lib/book/toolchainDoctor';
-
 import { DoctorCommand } from '~/cli/commands/tools/doctor/command';
+import type { DoctorFacts } from '~/lib/book/toolchainDoctor';
 
 const HEALTHY: DoctorFacts = {
     bsdtar: '/usr/bin/bsdtar',

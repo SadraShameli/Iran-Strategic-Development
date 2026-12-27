@@ -1,14 +1,8 @@
-import type { ReactNode } from 'react';
-
 import { cn } from 'cn';
+import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 
 import type { LineAnchor } from '~/components/research/ResearchMarkdown';
-import type {
-    GroupKind,
-    ResearchGroup,
-} from '~/lib/book/research/researchLayout';
-
 import { ContentLabel, SideScroller } from '~/components/research/SideScroller';
 import {
     Table,
@@ -19,6 +13,10 @@ import {
     TableRow,
 } from '~/components/ui/table';
 import { columnWidths } from '~/lib/book/research/columnWidths';
+import type {
+    GroupKind,
+    ResearchGroup,
+} from '~/lib/book/research/researchLayout';
 
 export interface ResearchTableProps {
     readonly anchor: (line: number) => LineAnchor;

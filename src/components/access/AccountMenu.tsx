@@ -1,7 +1,5 @@
 'use client';
 
-import type { ComponentProps, ReactNode } from 'react';
-
 import {
     AtSignIcon,
     GlobeIcon,
@@ -11,9 +9,9 @@ import {
     MailIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ComponentProps, ReactNode } from 'react';
 
 import type { DashboardAccount } from '~/components/access/dashboardAccount';
-
 import { LanguageChoice } from '~/components/access/LanguageChoice';
 import { Membership } from '~/components/access/MembershipCheck';
 import { MENU_PANEL, MENU_ROW } from '~/components/access/menuLook';
@@ -48,7 +46,10 @@ export function AccountMenu({
 }: Pick<
     ComponentProps<typeof DropdownMenuContent>,
     'align' | 'alignOffset' | 'side' | 'sideOffset'
-> & { readonly account?: DashboardAccount | undefined; readonly children: ReactNode }) {
+> & {
+    readonly account?: DashboardAccount | undefined;
+    readonly children: ReactNode;
+}) {
     const t = useTranslations('access');
     const asked = useMembership(account === undefined);
     const pathname = usePathname();

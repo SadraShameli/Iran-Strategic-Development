@@ -1,9 +1,8 @@
-import type { FindingDetail, Severity } from '~/lib/book/checks/Check';
-import type { Diagnostic } from '~/lib/book/snapshot';
-
 import { MANIFEST_CODE } from '~/lib/book/checks/bookCheckCodes';
 import { BOOK_CHECKS, type BookUnderCheck } from '~/lib/book/checks/bookChecks';
+import type { FindingDetail, Severity } from '~/lib/book/checks/Check';
 import { parseManifest } from '~/lib/book/manifest';
+import type { Diagnostic } from '~/lib/book/snapshot';
 
 export interface Draft {
     readonly file: string;

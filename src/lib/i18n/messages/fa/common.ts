@@ -1,8 +1,7 @@
-import type { commonMessages } from '~/lib/i18n/messages/en/common';
-import type { Translated } from '~/lib/i18n/messages/Translated';
-
 import { signOnTheLeft } from '~/lib/i18n/bidi';
+import type { commonMessages } from '~/lib/i18n/messages/en/common';
 import { persianProblemMessages } from '~/lib/i18n/messages/fa/problem';
+import type { Translated } from '~/lib/i18n/messages/Translated';
 
 export const persianCommonMessages: Translated<typeof commonMessages> = {
     close: 'بستن',

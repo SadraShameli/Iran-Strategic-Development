@@ -1,7 +1,6 @@
+import { isolated } from '~/lib/i18n/bidi';
 import type { editorMessages } from '~/lib/i18n/messages/en/editor';
 import type { Translated } from '~/lib/i18n/messages/Translated';
-
-import { isolated } from '~/lib/i18n/bidi';
 
 export const dutchEditorMessages: Translated<typeof editorMessages> = {
     addEntry: {

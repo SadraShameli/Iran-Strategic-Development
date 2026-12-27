@@ -1,7 +1,6 @@
 import type { commonMessages } from '~/lib/i18n/messages/en/common';
-import type { Translated } from '~/lib/i18n/messages/Translated';
-
 import { dutchProblemMessages } from '~/lib/i18n/messages/nl/problem';
+import type { Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchCommonMessages: Translated<typeof commonMessages> = {
     close: 'Sluiten',

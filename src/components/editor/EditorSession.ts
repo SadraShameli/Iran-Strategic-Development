@@ -1,9 +1,3 @@
-import type {
-    EditorDraft,
-    EditorDrafts,
-    KeptDraft,
-} from '~/components/editor/EditorDrafts';
-
 import {
     type BookApi,
     type CheckProblem,
@@ -11,6 +5,11 @@ import {
     SaveOutcomeKind,
     type StoredFile,
 } from '~/components/editor/BookApi';
+import type {
+    EditorDraft,
+    EditorDrafts,
+    KeptDraft,
+} from '~/components/editor/EditorDrafts';
 import {
     FailureKind,
     failureOf,

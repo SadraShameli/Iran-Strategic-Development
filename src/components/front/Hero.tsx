@@ -1,7 +1,6 @@
-import type { ReactNode } from 'react';
-
 import { ArrowDownIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { GridCells } from '~/components/front/GridCells';
 import { FrontSection } from '~/components/front/sections';

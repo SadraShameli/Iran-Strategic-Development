@@ -16,11 +16,7 @@
         "noUnusedLocals": true,
         "noUnusedParameters": true,
         "checkJs": true,
-        "lib": [
-            "dom",
-            "dom.iterable",
-            "ESNext"
-        ],
+        "lib": ["dom", "dom.iterable", "ESNext"],
         "noEmit": true,
         "module": "ESNext",
         "moduleResolution": "Bundler",
@@ -32,12 +28,8 @@
         ],
         "incremental": true,
         "paths": {
-            "~/*": [
-                "./src/*"
-            ],
-            "~tests/*": [
-                "./tests/*"
-            ]
+            "~/*": ["./src/*"],
+            "~tests/*": ["./tests/*"]
         },
         "exactOptionalPropertyTypes": true,
         "noImplicitReturns": true,
@@ -54,10 +46,5 @@
         ".next-e2e/types/**/*.ts",
         ".next-e2e/dev/types/**/*.ts"
     ],
-    "exclude": [
-        "node_modules",
-        "generated",
-        "scripts",
-        ".next-e2e"
-    ]
+    "exclude": ["node_modules", "generated", "scripts", ".next-e2e"]
 }

@@ -4,14 +4,13 @@ import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 
-import type { PartProgress } from '~/lib/book/overview/partProgress';
-
 import { Persian } from '~/components/book/Persian';
 import { partChaptersHref } from '~/components/overview/chapterFilter';
 import { ChartCard } from '~/components/overview/ChartCard';
 import { ChartRow } from '~/components/overview/ChartRow';
 import { ProgressPlot } from '~/components/overview/LazyPlots';
 import { useAnchorNavigation } from '~/hooks/useAnchorNavigation';
+import type { PartProgress } from '~/lib/book/overview/partProgress';
 import { usePathname } from '~/lib/i18n/navigation';
 import { useFormat } from '~/lib/i18n/useFormat';
 

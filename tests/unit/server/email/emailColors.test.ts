@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+
 import { describe, expect, it } from 'vitest';
 
 import { EMAIL_COLORS } from '~/server/email/emailColors';

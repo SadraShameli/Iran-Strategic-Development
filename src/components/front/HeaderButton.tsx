@@ -1,6 +1,5 @@
-import type { ComponentProps } from 'react';
-
 import { cn } from 'cn';
+import type { ComponentProps } from 'react';
 
 import { Button } from '~/components/ui/button';
 import { IconTooltip } from '~/components/ui/tooltip';

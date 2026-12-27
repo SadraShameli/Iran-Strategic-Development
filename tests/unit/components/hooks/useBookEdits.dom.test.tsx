@@ -25,13 +25,12 @@ import {
     WithSnapshot,
 } from '~tests/unit/components/seededSnapshot';
 
-import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
-
 import { AddEntryButton } from '~/components/editor/AddEntryButton';
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { EntryActions } from '~/components/editor/EntryActions';
 import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
+import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 import { bookStructure } from '~/lib/book/editing/bookStructure';
 
 const push = vi.hoisted(() => vi.fn());

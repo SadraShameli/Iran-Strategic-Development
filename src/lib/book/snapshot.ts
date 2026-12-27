@@ -1,7 +1,6 @@
 import type { z } from 'zod';
 
 import type { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
-
 import { isRecord } from '~/lib/guards';
 
 export enum BlockKind {

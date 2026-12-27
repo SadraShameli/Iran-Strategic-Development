@@ -12,8 +12,6 @@ import {
 } from 'react';
 
 import type { ChapterSteps } from '~/components/book/bookLocation';
-import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
-
 import {
     chapterSteps,
     parseBookRequest,
@@ -31,6 +29,7 @@ import { StalePdfNotice } from '~/components/book/StalePdfNotice';
 import { ThumbnailRail } from '~/components/book/ThumbnailRail';
 import { ThumbnailSheet } from '~/components/book/ThumbnailSheet';
 import { preloadPdfJs } from '~/components/book/viewer/PdfJsEngine';
+import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import { ViewerCommand } from '~/components/book/viewer/shortcuts';
 import {
     type PageWindows,

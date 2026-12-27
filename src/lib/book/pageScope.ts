@@ -1,6 +1,5 @@
 import type { OutlineLocation } from '~/lib/book/outline';
 import type { PageSpan } from '~/lib/book/snapshot';
-
 import { oneOf } from '~/lib/guards';
 
 export enum PageScope {

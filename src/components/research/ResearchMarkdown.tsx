@@ -81,8 +81,7 @@ function GroupView({
     group: ResearchGroup;
     highlight: null | RegExp;
     onHeading?:
-        | ((heading: number, element: HTMLElement | null) => void)
-        | undefined;
+        ((heading: number, element: HTMLElement | null) => void) | undefined;
     target: null | number;
 }>) {
     const anchor = (line: number) => ({
@@ -242,8 +241,7 @@ function HeadingView({
     highlight: null | RegExp;
     level: number;
     onHeading?:
-        | ((heading: number, element: HTMLElement | null) => void)
-        | undefined;
+        ((heading: number, element: HTMLElement | null) => void) | undefined;
     source: string;
 }>) {
     const register = useCallback(

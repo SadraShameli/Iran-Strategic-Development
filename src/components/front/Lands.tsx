@@ -1,8 +1,7 @@
 'use client';
 
-import type { ReactNode } from 'react';
-
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { COUNTRIES } from '~/components/front/countries';
 import { CountrySteps } from '~/components/front/CountrySteps';

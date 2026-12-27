@@ -1,3 +1,4 @@
+import { type FindingDetail, Severity } from '~/lib/book/checks/Check';
 import type { ChangeSummary } from '~/lib/book/editing/diffRows';
 import type {
     EntryRef,
@@ -6,10 +7,8 @@ import type {
     TextChange,
 } from '~/lib/book/editing/structureEdits';
 import type { NewBook } from '~/lib/book/newBook';
-import type { BuildInfo, Diagnostic } from '~/lib/book/snapshot';
-
-import { type FindingDetail, Severity } from '~/lib/book/checks/Check';
 import { RevisionKind } from '~/lib/book/revisionKind';
+import type { BuildInfo, Diagnostic } from '~/lib/book/snapshot';
 import { BuildState } from '~/lib/book/snapshot';
 import {
     type Guard,

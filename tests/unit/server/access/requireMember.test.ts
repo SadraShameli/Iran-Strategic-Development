@@ -64,11 +64,7 @@ describe('a cookie that is no longer valid', () => {
             '/en/book?page=3',
             '/en/login?next=%2Fen%2Fbook%3Fpage%3D3',
         ],
-        [
-            Locale.Dutch,
-            '/nl/bewerken',
-            '/nl/inloggen?next=%2Fnl%2Fbewerken',
-        ],
+        [Locale.Dutch, '/nl/bewerken', '/nl/inloggen?next=%2Fnl%2Fbewerken'],
     ])(
         'leads to the login in %s and remembers %s',
         async (locale, address, login) => {

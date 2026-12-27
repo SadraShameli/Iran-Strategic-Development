@@ -1,7 +1,5 @@
 import 'server-only';
 
-import type { NewBook } from '~/lib/book/newBook';
-
 import {
     CONTENT_DIRECTORY,
     MANIFEST_FILE,
@@ -54,6 +52,7 @@ import {
     writtenEntries,
 } from '~/lib/book/manifest';
 import { headingTitle } from '~/lib/book/markdown';
+import type { NewBook } from '~/lib/book/newBook';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import { EntryKind } from '~/lib/book/snapshot';
 import {

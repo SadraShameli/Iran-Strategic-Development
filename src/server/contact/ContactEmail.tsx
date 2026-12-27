@@ -1,8 +1,7 @@
 import { Heading, Hr, Link, render, Text } from 'react-email';
 
-import type { ContactMessage } from '~/lib/site/contactMessage';
-
 import { persianContactMessages } from '~/lib/i18n/messages/fa/contact';
+import type { ContactMessage } from '~/lib/site/contactMessage';
 import { BaseEmail } from '~/server/email/BaseEmail';
 
 const HEADING = 'پیام تازه';

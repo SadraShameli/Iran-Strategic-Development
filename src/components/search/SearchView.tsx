@@ -5,7 +5,6 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ScopedSearchRequest } from '~/components/search/createSearcher';
-
 import { useSearcher } from '~/components/search/SearcherProvider';
 import {
     parseSearchParams,

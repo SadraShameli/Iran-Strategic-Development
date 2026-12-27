@@ -17,13 +17,12 @@ import {
     WithSnapshot,
 } from '~tests/unit/components/seededSnapshot';
 
-import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
-
 import { AddEntryButton } from '~/components/editor/AddEntryButton';
 import { EditingProvider } from '~/components/editor/EditingProvider';
 import { EntryActions } from '~/components/editor/EntryActions';
 import { structureDialog } from '~/components/editor/LazyStructureDialog';
 import { StructureDialogsProvider } from '~/components/editor/StructureDialogs';
+import type { SnapshotClient } from '~/components/snapshot/SnapshotClient';
 import { useSnapshot } from '~/hooks/useSnapshot';
 import { bookLeaves, bookStructure } from '~/lib/book/editing/bookStructure';
 import { manifestChanged } from '~/lib/book/editing/editRefusals';

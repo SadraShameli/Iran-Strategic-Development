@@ -4,9 +4,6 @@ import { CircleAlertIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Fragment } from 'react';
 
-import type { BuildInfo, Diagnostic } from '~/lib/book/snapshot';
-import type { PlacedBook } from '~/lib/i18n/placeText';
-
 import { FailureDetails } from '~/components/failure/FailureDetails';
 import { ProblemLocation } from '~/components/overview/ProblemLocation';
 import { RebuildButton } from '~/components/overview/RebuildButton';
@@ -30,7 +27,9 @@ import {
 import { MANIFEST_CODE } from '~/lib/book/checks/bookCheckCodes';
 import { Severity } from '~/lib/book/checks/Check';
 import { contentPathOf } from '~/lib/book/editing/contentPath';
+import type { BuildInfo, Diagnostic } from '~/lib/book/snapshot';
 import { findingText } from '~/lib/i18n/findingText';
+import type { PlacedBook } from '~/lib/i18n/placeText';
 
 export function BuildDiagnostics({
     book,

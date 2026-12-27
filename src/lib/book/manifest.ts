@@ -1,10 +1,9 @@
 import { type Document, isNode, LineCounter, parseDocument } from 'yaml';
 import { z } from 'zod';
 
-import type { Diagnostic } from '~/lib/book/snapshot';
-
 import { type FindingDetail, Severity } from '~/lib/book/checks/Check';
 import { ManifestIssueCode } from '~/lib/book/checks/manifestIssueCodes';
+import type { Diagnostic } from '~/lib/book/snapshot';
 import { EntryKind } from '~/lib/book/snapshot';
 import { isRecord } from '~/lib/guards';
 

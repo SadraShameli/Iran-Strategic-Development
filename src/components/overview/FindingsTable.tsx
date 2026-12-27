@@ -2,10 +2,9 @@
 
 import { useMemo } from 'react';
 
-import type { DataColumn } from '~/components/table/dataColumn';
-
 import { ProblemLocation } from '~/components/overview/ProblemLocation';
 import { SEVERITY_ORDER, SeverityLabel } from '~/components/overview/severity';
+import type { DataColumn } from '~/components/table/dataColumn';
 import { DataTable } from '~/components/table/DataTable';
 import { RowDetails } from '~/components/table/TitleCell';
 import { Badge } from '~/components/ui/badge';

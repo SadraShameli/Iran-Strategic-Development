@@ -4,7 +4,6 @@ import { WandSparklesIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import type { CheckProblem } from '~/components/editor/BookApi';
-
 import { SeverityLabel } from '~/components/overview/severity';
 import { Button } from '~/components/ui/button';
 import { ScrollHint } from '~/components/ui/scroll-hint';

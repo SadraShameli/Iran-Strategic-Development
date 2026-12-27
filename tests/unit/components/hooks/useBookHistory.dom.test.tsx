@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type Mounted } from '~tests/unit/components/dom';
 
 import type { ViewerTarget } from '~/components/book/viewer/types';
-
 import { type BookHistoryViewer, useBookHistory } from '~/hooks/useBookHistory';
 
 class FakeViewer implements BookHistoryViewer {

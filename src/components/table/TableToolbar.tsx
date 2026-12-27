@@ -1,16 +1,13 @@
 'use client';
 
-import type { ReactNode, Ref, RefObject } from 'react';
-
 import { cn } from 'cn';
 import { ArrowDownIcon, ArrowUpIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ReactNode, Ref, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
-import type { DataColumn } from '~/components/table/dataColumn';
-import type { TableSort, TableView } from '~/lib/table/tableView';
-
 import { typedDirection } from '~/components/search/typedDirection';
+import type { DataColumn } from '~/components/table/dataColumn';
 import { Button } from '~/components/ui/button';
 import {
     InputGroup,
@@ -28,6 +25,7 @@ import {
 } from '~/components/ui/select';
 import { IconTooltip } from '~/components/ui/tooltip';
 import { LONGEST_QUERY } from '~/lib/book/search/searchQuery';
+import type { TableSort, TableView } from '~/lib/table/tableView';
 
 export interface TableToolbarProps<Row> {
     readonly action?: ReactNode;

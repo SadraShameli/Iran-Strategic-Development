@@ -1,5 +1,4 @@
 import type { Locale } from '~/lib/i18n/Locale';
-
 import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
 
 export const LOGIN_PATH = '/login';
@@ -7,7 +6,13 @@ export const HOME_PATH = '/dashboard';
 export const NEXT_PARAM = 'next';
 export const REQUESTED_ADDRESS_HEADER = 'x-requested-address';
 
-export const PRIVATE_PATHS: readonly string[] = ['/book', HOME_PATH, '/edit', '/research', '/search'];
+export const PRIVATE_PATHS: readonly string[] = [
+    '/book',
+    HOME_PATH,
+    '/edit',
+    '/research',
+    '/search',
+];
 const PLACEHOLDER_ORIGIN = 'http://site.invalid';
 
 export function isPrivatePath(pathname: string): boolean {

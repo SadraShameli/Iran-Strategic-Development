@@ -2,10 +2,9 @@
 
 import type { ComponentProps } from 'react';
 
-import type { MessageKey } from '~/lib/i18n/Translator';
-
 import { FrontSection } from '~/components/front/sections';
 import { Link } from '~/lib/i18n/navigation';
+import type { MessageKey } from '~/lib/i18n/Translator';
 
 export const SECTION_LINKS: readonly {
     readonly id: string;

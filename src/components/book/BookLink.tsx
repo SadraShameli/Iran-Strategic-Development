@@ -3,7 +3,6 @@
 import type { ComponentProps, MouseEvent } from 'react';
 
 import type { ViewerTarget } from '~/components/book/viewer/types';
-
 import { useViewerController } from '~/components/book/ViewerProvider';
 import { Link } from '~/lib/i18n/navigation';
 

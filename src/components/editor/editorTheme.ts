@@ -1,12 +1,10 @@
-import type { Extension } from '@codemirror/state';
-
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 
-import type { TextDirection } from '~/lib/i18n/Locale';
-
 import { Severity } from '~/lib/book/checks/Check';
+import type { TextDirection } from '~/lib/i18n/Locale';
 
 const LINE_HEIGHT = '2.25rem';
 

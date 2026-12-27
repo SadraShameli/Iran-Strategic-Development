@@ -1,7 +1,6 @@
-import type { ComponentProps } from 'react';
-
 import { EyeIcon, EyeOffIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ComponentProps } from 'react';
 
 import {
     InputGroup,

@@ -3,11 +3,10 @@
 import { useTranslations } from 'next-intl';
 
 import type { FileVersion } from '~/components/editor/BookApi';
-import type { MessageKey } from '~/lib/i18n/Translator';
-
 import { Badge } from '~/components/ui/badge';
 import { LOCAL_AUTHOR } from '~/lib/access/localAuthor';
 import { RevisionKind } from '~/lib/book/revisionKind';
+import type { MessageKey } from '~/lib/i18n/Translator';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export const VERSION_LABELS = {

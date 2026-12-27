@@ -4,9 +4,8 @@ import { FileClockIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useCallback, useState } from 'react';
 
-import type { FileVersion, HistoryPage } from '~/components/editor/BookApi';
-
 import { Persian } from '~/components/book/Persian';
+import type { FileVersion, HistoryPage } from '~/components/editor/BookApi';
 import { changeText } from '~/components/editor/changeText';
 import { useEditing } from '~/components/editor/EditingProvider';
 import {

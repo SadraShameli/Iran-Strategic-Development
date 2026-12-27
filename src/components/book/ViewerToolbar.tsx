@@ -11,11 +11,6 @@ import {
 import { useTranslations } from 'next-intl';
 
 import type { ChapterSteps } from '~/components/book/bookLocation';
-import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
-import type { FullscreenHandle } from '~/hooks/useFullscreen';
-import type { SectionSteps } from '~/lib/book/outlineTree';
-import type { PageScope } from '~/lib/book/pageScope';
-
 import {
     DownloadMenu,
     type DownloadMenuProps,
@@ -26,6 +21,7 @@ import { PageControls } from '~/components/book/PageControls';
 import { PageScopeToggle } from '~/components/book/PageScopeToggle';
 import { printPdf } from '~/components/book/printPdf';
 import { usePageSteps } from '~/components/book/usePageSteps';
+import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import {
     type ViewerState,
     ViewerStatus,
@@ -44,6 +40,9 @@ import { Button } from '~/components/ui/button';
 import { ButtonGroup, ButtonGroupText } from '~/components/ui/button-group';
 import { Toggle } from '~/components/ui/toggle';
 import { IconTooltip } from '~/components/ui/tooltip';
+import type { FullscreenHandle } from '~/hooks/useFullscreen';
+import type { SectionSteps } from '~/lib/book/outlineTree';
+import type { PageScope } from '~/lib/book/pageScope';
 import { Link } from '~/lib/i18n/navigation';
 
 export interface ViewerToolbarProps {

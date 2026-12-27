@@ -9,16 +9,15 @@ import {
     textOf,
 } from '~tests/unit/components/dom';
 
-import type { ResearchSearchState } from '~/hooks/useResearchSearch';
-import type { ResearchSearchResult } from '~/lib/book/research/researchSearch';
-
 import { ListPlace } from '~/components/research/ResearchDocuments';
 import {
     ResearchSearchPanel,
     type ResearchSearchPanelProps,
 } from '~/components/research/ResearchSearchPanel';
 import { LoadState } from '~/hooks/useLoaded';
+import type { ResearchSearchState } from '~/hooks/useResearchSearch';
 import { DocumentKind } from '~/lib/book/corpus/enums';
+import type { ResearchSearchResult } from '~/lib/book/research/researchSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { FailureKind } from '~/lib/request/requestFailure';
 

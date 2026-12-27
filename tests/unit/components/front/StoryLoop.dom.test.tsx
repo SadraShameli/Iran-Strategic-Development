@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PointField } from '~/components/front/scene/PointField';
-
 import { StoryLoop } from '~/components/front/StoryLoop';
 import { StoryState } from '~/components/front/StoryState';
 

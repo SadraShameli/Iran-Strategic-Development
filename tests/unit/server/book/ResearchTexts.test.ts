@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { researchFixture } from '~tests/unit/lib/book/research/researchFixtures';
 
-import type { Queries } from '~/server/db';
-
 import { ResearchTexts } from '~/server/book/ResearchTexts';
+import type { Queries } from '~/server/db';
 
 const LINES = 2000;
 const LONG = researchFixture(

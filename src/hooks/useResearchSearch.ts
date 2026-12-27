@@ -2,12 +2,11 @@
 
 import { useMemo } from 'react';
 
-import type { ResearchSearchResult } from '~/lib/book/research/researchSearch';
-import type { MatchMode } from '~/lib/book/search/PersianPattern';
-
 import { useDebouncedValue } from '~/hooks/useDebouncedValue';
 import { type Reloadable, useLoaded } from '~/hooks/useLoaded';
 import { parseSearchResponse } from '~/lib/book/research/researchAnswers';
+import type { ResearchSearchResult } from '~/lib/book/research/researchSearch';
+import type { MatchMode } from '~/lib/book/search/PersianPattern';
 import { readJson } from '~/lib/request/readJson';
 
 export type ResearchSearchState = Reloadable<ResearchSearchResult> & {

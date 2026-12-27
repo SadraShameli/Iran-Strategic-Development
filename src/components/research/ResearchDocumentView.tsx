@@ -1,16 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import {
-    useCallback,
-    useEffect,
-    useEffectEvent,
-    useMemo,
-    useRef,
-} from 'react';
-
-import type { Neighbours } from '~/lib/book/research/researchBrowse';
-import type { ResearchDocument } from '~/lib/book/research/researchDocument';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from 'react';
 
 import { HighlightBar } from '~/components/book/HighlightBar';
 import { Persian } from '~/components/book/Persian';
@@ -32,6 +23,8 @@ import { HighlightStatus } from '~/hooks/useHighlight';
 import { lineOf, useReaderScroll } from '~/hooks/useReaderScroll';
 import { useReadHeading } from '~/hooks/useReadHeading';
 import { chunkHeight, TEXT_COLUMN_PX } from '~/lib/book/research/chunkHeight';
+import type { Neighbours } from '~/lib/book/research/researchBrowse';
+import type { ResearchDocument } from '~/lib/book/research/researchDocument';
 import {
     anchorLine,
     chunkOfLine,

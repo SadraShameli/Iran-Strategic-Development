@@ -2,8 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 
-import type { SearchHit } from '~/lib/book/search/BookSearch';
-
 import { Persian } from '~/components/book/Persian';
 import { HighlightedSnippet } from '~/components/search/HighlightedSnippet';
 import { BLOCK_KIND_LABELS } from '~/components/search/searchChoices';
@@ -11,6 +9,7 @@ import { snippetDirection } from '~/components/search/snippetDirection';
 import { Badge } from '~/components/ui/badge';
 import { Item, ItemContent, ItemHeader } from '~/components/ui/item';
 import { type BookLeaf, leafEntry } from '~/lib/book/editing/bookStructure';
+import type { SearchHit } from '~/lib/book/search/BookSearch';
 import { Link } from '~/lib/i18n/navigation';
 import { useFormat } from '~/lib/i18n/useFormat';
 

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ResearchChunk } from '~/lib/book/research/researchLayout';
-
 import { chunkHeight } from '~/lib/book/research/chunkHeight';
+import type { ResearchChunk } from '~/lib/book/research/researchLayout';
 import { layoutResearchDocument } from '~/lib/book/research/researchLayout';
 
 function chunkOf(body: string): ResearchChunk {

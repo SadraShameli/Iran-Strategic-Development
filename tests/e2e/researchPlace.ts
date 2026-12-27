@@ -1,5 +1,4 @@
 import type { Locator, Page } from '@playwright/test';
-
 import { LONG_RESEARCH_IDS } from '~tests/stubs/sampleBook';
 
 import { expect } from './support';

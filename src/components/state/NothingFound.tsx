@@ -1,9 +1,8 @@
 'use client';
 
-import type { ReactNode } from 'react';
-
 import { SearchXIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { StateMessage } from '~/components/state/StateMessage';
 

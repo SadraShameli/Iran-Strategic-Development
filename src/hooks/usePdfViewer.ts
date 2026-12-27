@@ -8,18 +8,17 @@ import {
     useSyncExternalStore,
 } from 'react';
 
-import type {
-    PdfEngine,
-    ViewerState,
-    ViewSettings,
-} from '~/components/book/viewer/types';
-
 import { PdfJsEngine } from '~/components/book/viewer/PdfJsEngine';
 import {
     DEFAULT_VIEW_SETTINGS,
     INITIAL_VIEWER_STATE,
     PdfViewerController,
 } from '~/components/book/viewer/PdfViewerController';
+import type {
+    PdfEngine,
+    ViewerState,
+    ViewSettings,
+} from '~/components/book/viewer/types';
 import { subscribeNever } from '~/hooks/subscribeNever';
 import { useFormat } from '~/lib/i18n/useFormat';
 

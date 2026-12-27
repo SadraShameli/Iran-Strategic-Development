@@ -1,9 +1,8 @@
 import 'server-only';
 
-import type { ContactMessage } from '~/lib/site/contactMessage';
-
 import { env } from '~/env';
 import { CONTACT_EMAIL } from '~/lib/site/contact';
+import type { ContactMessage } from '~/lib/site/contactMessage';
 import { contactEmailHtml } from '~/server/contact/ContactEmail';
 
 export enum Delivery {

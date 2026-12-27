@@ -3,7 +3,6 @@
 import { type RefObject, useCallback, useEffect, useState } from 'react';
 
 import type { ResearchLayout } from '~/lib/book/research/researchLayout';
-
 import { visibleTop } from '~/lib/scroll/keepInView';
 import { readingLine } from '~/lib/scroll/readingLine';
 

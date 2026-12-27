@@ -12,7 +12,6 @@ import {
 } from '~tests/unit/components/dom';
 
 import type { DataColumn } from '~/components/table/dataColumn';
-
 import { DataTable } from '~/components/table/DataTable';
 import { Locale } from '~/lib/i18n/Locale';
 import { TableLayout } from '~/lib/table/tableLayout';

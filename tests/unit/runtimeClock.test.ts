@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const NativeDate = Date;

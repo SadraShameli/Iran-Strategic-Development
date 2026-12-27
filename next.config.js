@@ -1,5 +1,6 @@
-import createNextIntlPlugin from 'next-intl/plugin';
 import { availableParallelism, totalmem } from 'node:os';
+
+import createNextIntlPlugin from 'next-intl/plugin';
 
 import './src/env.js';
 

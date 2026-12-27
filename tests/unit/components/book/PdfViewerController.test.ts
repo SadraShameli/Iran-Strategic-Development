@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { PageSpan } from '~/lib/book/snapshot';
-
 import { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import {
     type ClientPoint,
@@ -16,6 +14,7 @@ import {
     type ViewSettings,
     ZoomPreset,
 } from '~/components/book/viewer/types';
+import type { PageSpan } from '~/lib/book/snapshot';
 import { FailureKind, RequestError } from '~/lib/request/requestFailure';
 
 class FakeEngine implements PdfEngine {

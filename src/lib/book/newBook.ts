@@ -1,6 +1,5 @@
-import type { BookSnapshot } from '~/lib/book/snapshot';
-
 import { ManifestIssueCode } from '~/lib/book/checks/manifestIssueCodes';
+import type { BookSnapshot } from '~/lib/book/snapshot';
 
 export interface NewBook {
     readonly chapter: string;

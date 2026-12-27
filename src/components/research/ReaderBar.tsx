@@ -1,8 +1,7 @@
 'use client';
 
-import type { ReactNode } from 'react';
-
 import { ArrowLeftIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { Button } from '~/components/ui/button';
 import { Link } from '~/lib/i18n/navigation';

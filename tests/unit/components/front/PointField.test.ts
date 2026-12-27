@@ -1,5 +1,4 @@
-import type { Line, ShaderMaterial, Scene as ThreeScene } from 'three';
-
+import type { Line, Scene as ThreeScene, ShaderMaterial } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {

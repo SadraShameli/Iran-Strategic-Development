@@ -3,10 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
-import type { FrozenTarget } from '~/components/editor/frozenTarget';
-import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
-import type { Translator } from '~/lib/i18n/Translator';
-
 import { Persian } from '~/components/book/Persian';
 import {
     type EntryDialogProps,
@@ -16,6 +12,7 @@ import {
     type NodeDialogProps,
     useEntryEdit,
 } from '~/components/editor/EntryWindow';
+import type { FrozenTarget } from '~/components/editor/frozenTarget';
 import { KindChoice } from '~/components/editor/KindChoice';
 import { standingPlace } from '~/components/editor/standingPlace';
 import { Button } from '~/components/ui/button';
@@ -36,6 +33,8 @@ import {
 import { refOf } from '~/lib/book/editing/structurePlacement';
 import { nameOf, titleOf } from '~/lib/book/editing/structurePlaces';
 import { EntryKind } from '~/lib/book/snapshot';
+import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import type { Translator } from '~/lib/i18n/Translator';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export interface InsertEntryDialogProps extends EntryDialogProps {

@@ -3,8 +3,6 @@ import path from 'node:path';
 import 'server-only';
 
 import type { BookUnderCheck } from '~/lib/book/checks/bookChecks';
-import type { Diagnostic } from '~/lib/book/snapshot';
-
 import { Severity } from '~/lib/book/checks/Check';
 import { ManifestIssueCode } from '~/lib/book/checks/manifestIssueCodes';
 import { compareText } from '~/lib/book/compareText';
@@ -18,6 +16,7 @@ import {
     parseManifest,
     writtenEntries,
 } from '~/lib/book/manifest';
+import type { Diagnostic } from '~/lib/book/snapshot';
 import { sha256Of } from '~/server/book/atomicFiles';
 
 export interface BookCheckInput {

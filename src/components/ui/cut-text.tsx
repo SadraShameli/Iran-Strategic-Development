@@ -1,7 +1,7 @@
 'use client';
 
-import * as React from 'react';
 import { cn } from 'cn';
+import * as React from 'react';
 
 import { IconTooltip } from '~/components/ui/tooltip';
 import { textDirection } from '~/lib/book/textDirection';

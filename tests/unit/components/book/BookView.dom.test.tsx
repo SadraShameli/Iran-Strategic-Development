@@ -13,10 +13,9 @@ import {
     WithSnapshot,
 } from '~tests/unit/components/seededSnapshot';
 
-import type { ViewerState, ViewerTarget } from '~/components/book/viewer/types';
-
 import { BookView } from '~/components/book/BookView';
 import { INITIAL_VIEWER_STATE } from '~/components/book/viewer/PdfViewerController';
+import type { ViewerState, ViewerTarget } from '~/components/book/viewer/types';
 import { ViewerStatus } from '~/components/book/viewer/types';
 
 interface Hit {

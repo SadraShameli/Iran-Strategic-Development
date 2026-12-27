@@ -3,7 +3,6 @@ import type {
     BookNode,
     BookPartNode,
 } from '~/lib/book/editing/bookStructure';
-
 import { EntryKind } from '~/lib/book/snapshot';
 
 export function pageInBookOrder(

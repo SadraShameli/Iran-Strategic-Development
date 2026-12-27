@@ -3,8 +3,6 @@ import { mkdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import 'server-only';
 
-import type { BookSnapshot, PageSpan } from '~/lib/book/snapshot';
-
 import { Outline } from '~/lib/book/outline';
 import {
     type BookSelector,
@@ -13,6 +11,7 @@ import {
     resolveSelector,
     SelectorKind,
 } from '~/lib/book/selector';
+import type { BookSnapshot, PageSpan } from '~/lib/book/snapshot';
 import { BookWorkspace } from '~/server/book/BookWorkspace';
 import { isFile, modifiedAt, pathsIn } from '~/server/book/files';
 import { fixPdfText } from '~/server/book/PdfTextFixer';

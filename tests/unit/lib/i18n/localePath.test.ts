@@ -2,11 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DUTCH_WORDS } from '~/lib/i18n/addressWords';
 import { directionOf, Locale, TextDirection } from '~/lib/i18n/Locale';
-import {
-    hasOwnWords,
-    localizedPath,
-    splitLocale,
-} from '~/lib/i18n/localePath';
+import { hasOwnWords, localizedPath, splitLocale } from '~/lib/i18n/localePath';
 
 describe('localized paths', () => {
     it.each([

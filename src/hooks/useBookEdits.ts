@@ -3,9 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
-import type { NewBook } from '~/lib/book/newBook';
-import type { MessageKey, Translator } from '~/lib/i18n/Translator';
-
 import {
     type StructureOutcome,
     StructureOutcomeKind,
@@ -24,9 +21,11 @@ import {
     type StructureOperation,
     type TextChange,
 } from '~/lib/book/editing/structureEdits';
+import type { NewBook } from '~/lib/book/newBook';
 import { BuildState } from '~/lib/book/snapshot';
 import { refusalText } from '~/lib/i18n/findingText';
 import { useRouter } from '~/lib/i18n/navigation';
+import type { MessageKey, Translator } from '~/lib/i18n/Translator';
 import { reloadPage } from '~/lib/request/reloadPage';
 
 export enum EditProblemKind {

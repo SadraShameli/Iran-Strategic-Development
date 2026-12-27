@@ -1,6 +1,5 @@
-import type { z } from 'zod';
-
 import { describe, expectTypeOf, it } from 'vitest';
+import type { z } from 'zod';
 
 import type { HighlightResult as ShownHighlight } from '~/components/book/highlights';
 import type { HistoryPage as ShownHistory } from '~/components/editor/BookApi';

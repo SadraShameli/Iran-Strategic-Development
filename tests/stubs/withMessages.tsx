@@ -1,6 +1,5 @@
-import type { ReactNode } from 'react';
-
 import { NextIntlClientProvider } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { DirectionProvider } from '~/components/ui/direction';
 import { directionOf, Locale } from '~/lib/i18n/Locale';

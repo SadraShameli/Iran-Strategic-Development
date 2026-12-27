@@ -1,6 +1,4 @@
 import type { englishMessages } from '~/lib/i18n/messages/en';
-import type { Translated } from '~/lib/i18n/messages/Translated';
-
 import { persianAccessMessages } from '~/lib/i18n/messages/fa/access';
 import { persianBookMessages } from '~/lib/i18n/messages/fa/book';
 import { persianChecksMessages } from '~/lib/i18n/messages/fa/checks';
@@ -14,6 +12,7 @@ import { persianResearchMessages } from '~/lib/i18n/messages/fa/research';
 import { persianSearchMessages } from '~/lib/i18n/messages/fa/search';
 import { persianSnapshotMessages } from '~/lib/i18n/messages/fa/snapshot';
 import { persianTableMessages } from '~/lib/i18n/messages/fa/table';
+import type { Translated } from '~/lib/i18n/messages/Translated';
 
 export const persianMessages: Translated<typeof englishMessages> = {
     access: persianAccessMessages,

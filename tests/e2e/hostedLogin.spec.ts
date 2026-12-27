@@ -1,7 +1,8 @@
-import { expect, type Page, test } from '@playwright/test';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
+import { expect, type Page, test } from '@playwright/test';
 
 import { LOGIN_PATH } from '~/lib/access/privateRoutes';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
@@ -204,7 +205,9 @@ test('a dashboard page shows its shape before the server answers', async ({
     ).toBeVisible();
 });
 
-test('a missing page of the dashboard says so inside the dashboard', async ({ page }) => {
+test('a missing page of the dashboard says so inside the dashboard', async ({
+    page,
+}) => {
     await page.goto('/en/login');
     await logIn(page);
     await expect(page).toHaveURL(/\/en\/dashboard$/u);

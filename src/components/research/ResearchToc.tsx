@@ -3,11 +3,10 @@
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 
-import type { ResearchHeading } from '~/lib/book/research/researchLayout';
-
 import { Persian } from '~/components/book/Persian';
 import { Button } from '~/components/ui/button';
 import { useResearchRows } from '~/hooks/useResearchRows';
+import type { ResearchHeading } from '~/lib/book/research/researchLayout';
 import { textDirection } from '~/lib/book/textDirection';
 import { TextDirection } from '~/lib/i18n/Locale';
 

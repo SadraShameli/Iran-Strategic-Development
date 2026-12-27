@@ -7,11 +7,7 @@ import {
     REQUESTED_ADDRESS_HEADER,
 } from '~/lib/access/privateRoutes';
 import { isRefusedRead, READ_REFUSAL } from '~/lib/book/localAccess';
-import {
-    hasOwnWords,
-    localizedPath,
-    splitLocale,
-} from '~/lib/i18n/localePath';
+import { hasOwnWords, localizedPath, splitLocale } from '~/lib/i18n/localePath';
 
 const FORBIDDEN = 403;
 const API_PREFIX = '/api/';

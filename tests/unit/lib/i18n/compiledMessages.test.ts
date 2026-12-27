@@ -1,5 +1,4 @@
 import type { CompiledMessage } from '@eloqnt/icu-minify/format';
-
 import formatCompiled from '@eloqnt/icu-minify/format';
 import { describe, expect, it } from 'vitest';
 

@@ -1,7 +1,6 @@
 import compile from '@eloqnt/icu-minify/compile';
 
 import type { Locale } from '~/lib/i18n/Locale';
-
 import { type Messages, messagesIn } from '~/lib/i18n/messages';
 
 const compiled = new Map<Locale, Messages>();

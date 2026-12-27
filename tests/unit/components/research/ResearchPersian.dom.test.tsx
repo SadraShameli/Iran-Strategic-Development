@@ -2,14 +2,13 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { click, mount, type Mounted, textOf } from '~tests/unit/components/dom';
 
-import type { ResearchSearchState } from '~/hooks/useResearchSearch';
-
 import { CopyCitationButton } from '~/components/research/CopyCitationButton';
 import { ListPlace } from '~/components/research/ResearchDocuments';
 import { RESEARCH_KIND_LABELS } from '~/components/research/researchKindLabels';
 import { ResearchReader } from '~/components/research/ResearchReader';
 import { ResearchSearchPanel } from '~/components/research/ResearchSearchPanel';
 import { LoadState } from '~/hooks/useLoaded';
+import type { ResearchSearchState } from '~/hooks/useResearchSearch';
 import { DocumentKind } from '~/lib/book/corpus/enums';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';

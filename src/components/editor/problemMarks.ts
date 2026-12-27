@@ -14,9 +14,8 @@ import {
 } from '@codemirror/view';
 
 import type { CheckProblem } from '~/components/editor/BookApi';
-import type { Severity } from '~/lib/book/checks/Check';
-
 import { worstOf } from '~/components/overview/severity';
+import type { Severity } from '~/lib/book/checks/Check';
 import { problemSpans } from '~/lib/book/editing/problemSpans';
 
 interface LineProblems {

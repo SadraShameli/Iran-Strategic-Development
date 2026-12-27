@@ -4,8 +4,6 @@ import { ListTreeIcon, SearchIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type KeyboardEvent, useEffect, useRef } from 'react';
 
-import type { NavNode } from '~/lib/book/outlineTree';
-
 import {
     CHAPTERS_ID,
     OutlineChapters,
@@ -42,6 +40,7 @@ import { useIsMobile } from '~/hooks/use-mobile';
 import { useIsScreen } from '~/hooks/useIsScreen';
 import { useReturnFocus } from '~/hooks/useReturnFocus';
 import { PickerMove, PickerPane } from '~/lib/book/outlinePicker';
+import type { NavNode } from '~/lib/book/outlineTree';
 import { TextDirection } from '~/lib/i18n/Locale';
 import { useDirection } from '~/lib/i18n/useDirection';
 

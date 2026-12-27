@@ -1,6 +1,5 @@
-import type { EditorState } from '@codemirror/state';
-
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
+import type { EditorState } from '@codemirror/state';
 
 import { toPersianDigits } from '~/lib/book/persian';
 

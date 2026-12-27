@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import {
     afterAll,
     afterEach,
@@ -11,10 +12,9 @@ import {
     vi,
 } from 'vitest';
 
-import type * as ExporterModule from '~/server/book/Exporter';
-
 import { POST as build } from '~/app/api/book/build/route';
 import { GET as exportPdf } from '~/app/api/book/export/route';
+import type * as ExporterModule from '~/server/book/Exporter';
 
 const services = vi.hoisted(() => ({
     exportPdf: vi.fn(),

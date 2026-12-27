@@ -8,10 +8,9 @@ import {
     Rectangle,
 } from 'recharts';
 
+import { BarPlot } from '~/components/overview/BarPlot';
 import type { ChapterLength } from '~/lib/book/overview/chapterLengths';
 import type { PartProgress } from '~/lib/book/overview/partProgress';
-
-import { BarPlot } from '~/components/overview/BarPlot';
 import { TextDirection } from '~/lib/i18n/Locale';
 import { useDirection } from '~/lib/i18n/useDirection';
 import { useFormat } from '~/lib/i18n/useFormat';

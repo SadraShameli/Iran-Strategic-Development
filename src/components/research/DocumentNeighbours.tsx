@@ -3,11 +3,10 @@
 import { ArrowLeftIcon, ArrowRightIcon, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { Neighbours } from '~/lib/book/research/researchBrowse';
-import type { ResearchIndexEntry } from '~/lib/book/research/researchIndex';
-
 import { useListHref } from '~/components/research/ResearchDocuments';
 import { Item, ItemContent } from '~/components/ui/item';
+import type { Neighbours } from '~/lib/book/research/researchBrowse';
+import type { ResearchIndexEntry } from '~/lib/book/research/researchIndex';
 import { researchHref } from '~/lib/book/research/researchLocation';
 import { Link } from '~/lib/i18n/navigation';
 

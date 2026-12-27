@@ -1,8 +1,7 @@
 'use client';
 
-import type { ReactNode } from 'react';
-
 import { NextIntlClientProvider, useLocale, useMessages } from 'next-intl';
+import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 
 import type { SomeTexts } from '~/lib/i18n/textGroups';

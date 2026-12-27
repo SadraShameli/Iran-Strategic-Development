@@ -1,14 +1,12 @@
 'use client';
 
-import type { ReactNode } from 'react';
-
 import { cn } from 'cn';
-
-import type { NavNode } from '~/lib/book/outlineTree';
+import type { ReactNode } from 'react';
 
 import { Persian } from '~/components/book/Persian';
 import { HERE_MARK } from '~/components/dashboard/hereMark';
 import { Button } from '~/components/ui/button';
+import type { NavNode } from '~/lib/book/outlineTree';
 
 export interface OutlineOptionProps {
     readonly children: ReactNode;

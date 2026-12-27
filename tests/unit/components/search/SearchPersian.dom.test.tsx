@@ -14,7 +14,6 @@ import {
 } from '~tests/unit/components/seededSnapshot';
 
 import type { SearchFilters } from '~/components/search/searchLocation';
-
 import { SearchPaletteDialog } from '~/components/search/SearchPalette';
 import {
     SearchResults,

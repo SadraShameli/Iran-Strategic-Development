@@ -1,6 +1,5 @@
-import type { KnownTitle } from '~/lib/book/corpus/knownTitles';
-
 import { DocumentKind } from '~/lib/book/corpus/enums';
+import type { KnownTitle } from '~/lib/book/corpus/knownTitles';
 import { cyrb53 } from '~/lib/book/cyrb53';
 import {
     parsePersianOrdinal,

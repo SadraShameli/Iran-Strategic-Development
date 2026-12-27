@@ -1,9 +1,8 @@
 'use client';
 
-import type { ComponentProps } from 'react';
-
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
+import type { ComponentProps } from 'react';
 
 import { Button } from '~/components/ui/button';
 import { LOGIN_PATH } from '~/lib/access/privateRoutes';

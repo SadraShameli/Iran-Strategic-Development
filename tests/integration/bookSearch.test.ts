@@ -7,10 +7,9 @@ import {
     startProject,
 } from '~tests/stubs/bookProject';
 
-import type { BookSnapshot } from '~/lib/book/snapshot';
-
 import { BookSearch } from '~/lib/book/search/BookSearch';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
+import type { BookSnapshot } from '~/lib/book/snapshot';
 import { HighlightService } from '~/server/book/HighlightService';
 import { PdfReader } from '~/server/book/PdfReader';
 

@@ -1,9 +1,12 @@
+import { Severity } from '~/lib/book/checks/Check';
+import { chapterLabel, partLabel } from '~/lib/book/labels';
 import type {
     BookManifest,
     ManifestChapter,
     ManifestNote,
     ManifestPart,
 } from '~/lib/book/manifest';
+import { type PageMap, PageRange } from '~/lib/book/selector';
 import type {
     Diagnostic,
     PageSpan,
@@ -13,10 +16,6 @@ import type {
     SnapshotPart,
     SnapshotSection,
 } from '~/lib/book/snapshot';
-
-import { Severity } from '~/lib/book/checks/Check';
-import { chapterLabel, partLabel } from '~/lib/book/labels';
-import { type PageMap, PageRange } from '~/lib/book/selector';
 import { EntryKind } from '~/lib/book/snapshot';
 
 export interface Bookmark {

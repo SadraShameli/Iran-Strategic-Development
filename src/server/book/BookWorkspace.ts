@@ -3,11 +3,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import 'server-only';
 
-import type { TypstProjectOptions } from '~/server/book/TypstTool';
-
 import { compareText } from '~/lib/book/compareText';
 import { readTextIfPresent, sha256Of } from '~/server/book/atomicFiles';
 import { projectRoot } from '~/server/book/projectRoot';
+import type { TypstProjectOptions } from '~/server/book/TypstTool';
 
 const DEFAULT_OUTPUT = 'iran-strategic-development';
 const TEMPLATES_FOLDER = 'typst';

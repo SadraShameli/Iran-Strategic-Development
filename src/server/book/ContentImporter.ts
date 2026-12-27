@@ -2,8 +2,6 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import 'server-only';
 
-import type { ResearchRecord } from '~/lib/book/research/researchRecord';
-
 import { countOf } from '~/lib/book/corpus/displayText';
 import { type ImportPlan, INDEX_FILE } from '~/lib/book/corpus/researchArchive';
 import {
@@ -12,6 +10,7 @@ import {
     MANIFEST_FILE,
 } from '~/lib/book/editing/contentPath';
 import { parseResearchIndex } from '~/lib/book/research/researchIndex';
+import type { ResearchRecord } from '~/lib/book/research/researchRecord';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import { mapWithConcurrency } from '~/lib/mapWithConcurrency';
 import { sha256Of } from '~/server/book/atomicFiles';

@@ -8,8 +8,6 @@ import {
     useState,
 } from 'react';
 
-import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
-
 import { pdfUrl } from '~/components/book/bookLocation';
 import {
     type HighlightHit,
@@ -18,6 +16,7 @@ import {
     planHitJump,
     steppedHitIndex,
 } from '~/components/book/highlights';
+import type { PdfViewerController } from '~/components/book/viewer/PdfViewerController';
 import { type HighlightState, HighlightStatus } from '~/hooks/useHighlight';
 
 export interface HighlightJump {

@@ -1,7 +1,6 @@
 import 'server-only';
 
 import type { BuildInfo } from '~/lib/book/snapshot';
-
 import { BookBuilder } from '~/server/book/BookBuilder';
 import { BuildQueue } from '~/server/book/BuildQueue';
 import { describeError } from '~/server/describeError';

@@ -1,7 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
-
 import { cn } from 'cn';
 import {
     BookTextIcon,
@@ -11,6 +9,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import {
     Card,

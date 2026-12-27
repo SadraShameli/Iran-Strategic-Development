@@ -12,7 +12,6 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { BookFiles } from '~/components/editor/BookApi';
-
 import { useEditing } from '~/components/editor/EditingProvider';
 import { freeze } from '~/components/editor/frozenTarget';
 import { chapterEditor } from '~/components/editor/LazyChapterEditor';

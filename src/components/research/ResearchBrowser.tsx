@@ -4,9 +4,6 @@ import { cn } from 'cn';
 import { FilesIcon, TextSearchIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import type { Reloadable } from '~/hooks/useLoaded';
-import type { ResearchIndex } from '~/lib/book/research/researchIndex';
-
 import { LoadingDocuments } from '~/components/research/OpeningResearch';
 import {
     type DocumentList,
@@ -19,7 +16,9 @@ import {
     type ResearchSearchPanelProps,
 } from '~/components/research/ResearchSearchPanel';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import type { Reloadable } from '~/hooks/useLoaded';
 import { LoadState } from '~/hooks/useLoaded';
+import type { ResearchIndex } from '~/lib/book/research/researchIndex';
 
 export enum ResearchPanel {
     Documents = 'documents',

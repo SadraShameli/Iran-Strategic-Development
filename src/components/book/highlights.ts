@@ -1,5 +1,4 @@
 import type { HitMark, ViewerTarget } from '~/components/book/viewer/types';
-
 import { isNumber, isPosition, isText, listOf, shape } from '~/lib/guards';
 
 const PDF_ID_PATTERN = /^(?:[\da-f]{40}|[\da-f]{64})$/u;

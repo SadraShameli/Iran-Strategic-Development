@@ -2,13 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 
-import type { ChapterLength } from '~/lib/book/overview/chapterLengths';
-
 import { scopeHref } from '~/components/book/bookLocation';
 import { Persian } from '~/components/book/Persian';
 import { ChartCard } from '~/components/overview/ChartCard';
 import { ChartRow } from '~/components/overview/ChartRow';
 import { LengthPlot } from '~/components/overview/LazyPlots';
+import type { ChapterLength } from '~/lib/book/overview/chapterLengths';
 import { useFormat } from '~/lib/i18n/useFormat';
 
 export function ChapterLengths({

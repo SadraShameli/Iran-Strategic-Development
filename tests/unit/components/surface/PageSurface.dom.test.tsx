@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
 import { Activity } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mount, type Mounted } from '~tests/unit/components/dom';
@@ -10,10 +11,7 @@ const STYLES = 'src/styles';
 
 function Pages({ open }: Readonly<{ open: Surface }>) {
     return Object.values(Surface).map((surface) => (
-        <Activity
-            key={surface}
-            mode={surface === open ? 'visible' : 'hidden'}
-        >
+        <Activity key={surface} mode={surface === open ? 'visible' : 'hidden'}>
             <PageSurface surface={surface} />
         </Activity>
     ));

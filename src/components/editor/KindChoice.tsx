@@ -2,10 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 
-import type { MessageKey } from '~/lib/i18n/Translator';
-
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { EntryKind } from '~/lib/book/snapshot';
+import type { MessageKey } from '~/lib/i18n/Translator';
 
 const KIND_LABELS = {
     [EntryKind.Chapter]: 'entry.kinds.chapter',

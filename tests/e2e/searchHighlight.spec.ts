@@ -1,12 +1,11 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 
-import type { BookSnapshot } from '~/lib/book/snapshot';
-
 import {
     firstHitIndex,
     type HighlightHit,
     parseHighlightResponse,
 } from '~/components/book/highlights';
+import type { BookSnapshot } from '~/lib/book/snapshot';
 
 import { expect, pageInput, required, test } from './support';
 

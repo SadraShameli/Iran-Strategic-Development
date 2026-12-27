@@ -1,9 +1,6 @@
 import type { Metadata } from 'next';
-
 import { getLocale } from 'next-intl/server';
 import { Suspense } from 'react';
-
-import type { FrontPlan } from '~/lib/front/frontPlan';
 
 import { Claim } from '~/components/front/Claim';
 import { Closing } from '~/components/front/Closing';
@@ -18,6 +15,7 @@ import { Evening, School } from '~/components/front/School';
 import { FrontSection } from '~/components/front/sections';
 import { StoryCanvas } from '~/components/front/StoryCanvas';
 import { PageTexts } from '~/components/i18n/PageTexts';
+import type { FrontPlan } from '~/lib/front/frontPlan';
 import { shownPlan } from '~/lib/front/frontPlan';
 import { pageAlternates } from '~/server/front/pageAlternates';
 import { hasRequestedPlan, requestedPlan } from '~/server/front/requestedPlan';

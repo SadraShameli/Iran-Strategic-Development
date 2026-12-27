@@ -1,13 +1,12 @@
 'use client';
 
-import type { EntryDialogProps } from '~/components/editor/EntryWindow';
-
 import {
     InsertEntryDialog,
     RemoveEntryDialog,
     RenameEntryDialog,
     StartWritingDialog,
 } from '~/components/editor/EntryDialogs';
+import type { EntryDialogProps } from '~/components/editor/EntryWindow';
 import {
     MoveEntryDialog,
     PutBackDialog,

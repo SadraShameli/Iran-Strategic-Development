@@ -1,6 +1,5 @@
 import type { Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-
 import { useTranslations } from 'next-intl';
 import {
     useCallback,

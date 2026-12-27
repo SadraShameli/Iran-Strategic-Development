@@ -1,7 +1,6 @@
+import { type Zoom, ZoomPreset } from '~/components/book/viewer/types';
 import type { LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import type { MessageKey, Translator } from '~/lib/i18n/Translator';
-
-import { type Zoom, ZoomPreset } from '~/components/book/viewer/types';
 
 export enum WheelUnit {
     Line = 'line',

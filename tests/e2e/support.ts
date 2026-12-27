@@ -1,9 +1,9 @@
 import {
     type APIRequestContext,
-    test as base,
     expect,
     type Locator,
     type Page,
+    test as base,
 } from '@playwright/test';
 import { STALE_REFERENCE } from '~tests/stubs/sampleBook';
 

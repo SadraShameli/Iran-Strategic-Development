@@ -1,6 +1,7 @@
-import { defineCommand } from 'citty';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+
+import { defineCommand } from 'citty';
 import { describe, expect, it } from 'vitest';
 
 import { main } from '~/cli/index';

@@ -1,7 +1,6 @@
+import { isolated } from '~/lib/i18n/bidi';
 import type { overviewMessages } from '~/lib/i18n/messages/en/overview';
 import type { Translated } from '~/lib/i18n/messages/Translated';
-
-import { isolated } from '~/lib/i18n/bidi';
 import { unbroken } from '~/lib/i18n/unbroken';
 
 export const dutchOverviewMessages: Translated<typeof overviewMessages> = {
