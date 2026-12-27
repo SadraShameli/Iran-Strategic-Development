@@ -314,16 +314,16 @@ test('coming back to a text starts it again and keeps what is typed then', async
         await expect(kept).toBeVisible();
     };
     await page.goto(editHref(writtenChapter(book).file));
-    await typeInEditor(page, '\nنخست');
+    await typeInEditor(page, '\nنوشته یکم');
     await leaveAndReturn();
     await page.getByRole('button', { name: 'Discard' }).click();
-    await expect(page.locator('.cm-content')).not.toContainText('نخست');
-    await typeInEditor(page, '\nدوم');
+    await expect(page.locator('.cm-content')).not.toContainText('نوشته یکم');
+    await typeInEditor(page, '\nنوشته دوم');
 
     await leaveAndReturn();
 
     await page.getByRole('button', { name: 'Restore' }).click();
-    await expect(page.locator('.cm-content')).toContainText('دوم');
+    await expect(page.locator('.cm-content')).toContainText('نوشته دوم');
 });
 
 test('the picker lists every chapter and note file in book order', async ({

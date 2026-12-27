@@ -101,9 +101,9 @@ test('an ended login keeps an unsaved text on the page', async ({
 
     await endLogin(context, site);
 
-    await expect(
-        page.locator('[data-slot="connection-bar"][role="alert"]'),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-slot="ended-login"]')).toBeVisible({
+        timeout: 15_000,
+    });
     await page.waitForResponse(isRefusedPoll);
     await page.waitForResponse(isRefusedPoll);
     await expect(page.locator('.cm-content')).toContainText('not saved yet');
