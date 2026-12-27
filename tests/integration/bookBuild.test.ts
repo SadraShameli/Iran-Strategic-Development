@@ -14,7 +14,9 @@ import { REPOSITORY, STALE_REFERENCE } from '~tests/stubs/sampleBook';
 
 import { BookCheckCode } from '~/lib/book/checks/bookCheckCodes';
 import { MANIFEST_FILE } from '~/lib/book/editing/contentPath';
+import { fillTranslations } from '~/lib/book/editing/manifestEdits';
 import { partLabel, persianOrdinal } from '~/lib/book/labels';
+import { parseManifest } from '~/lib/book/manifest';
 import { RevisionKind } from '~/lib/book/revisionKind';
 import { BuildState } from '~/lib/book/snapshot';
 import { bookSnapshotSchema } from '~/lib/book/snapshotSchema';
@@ -150,6 +152,52 @@ describe.skipIf(!(await canBuildBooks()))('building the sample book', () => {
         const names = await readdir(path.join(project.output, 'versions'));
 
         expect(names).toEqual([`${version ?? ''}.pdf`]);
+    });
+
+    it('gives the same PDF for a book with translated titles, and tells the page about them', async () => {
+        const good = await buildSuccessfully(project);
+        const current = await project.content.read(MANIFEST_FILE);
+        const { manifest } = parseManifest(current?.text ?? '', MANIFEST_FILE);
+        const titles = { en: 'English', nl: 'Nederlands' };
+        const names = [
+            manifest?.title ?? '',
+            ...good.chapters.map(({ title }) => title),
+            ...good.parts.map(({ title }) => title),
+            ...good.notes.flatMap(({ label, title }) => [label, title]),
+        ];
+        await saveManifest((text) => {
+            const result = fillTranslations(
+                text,
+                new Map(
+                    good.chapters
+                        .concat(
+                            good.notes.map((note) => ({ ...note, part: null })),
+                        )
+                        .map(({ file = '', title }) => [
+                            file.replace('content/book/', ''),
+                            title,
+                        ]),
+                ),
+                new Map(names.map((name) => [name, titles])),
+            );
+            if (!result.ok) throw new Error(result.error);
+            return result.text;
+        });
+
+        const translated = await buildSuccessfully(project);
+
+        expect(translated.version).toBe(good.version);
+        expect(translated.manifestSha).not.toBe(good.manifestSha);
+        expect(translated.book.titles).toEqual(titles);
+        for (const entry of [
+            ...translated.chapters,
+            ...translated.parts,
+            ...translated.notes,
+        ]) {
+            expect(entry.titles).toEqual(titles);
+        }
+        expect(translated.notes[0]?.labels).toEqual(titles);
+        await saveManifest(() => current?.text ?? '');
     });
 
     it('uses the same Persian ordinals in Typst and TypeScript', async () => {

@@ -3,7 +3,7 @@ const ISOLATE_LEFT_TO_RIGHT = '\u{2066}';
 const ISOLATE_RIGHT_TO_LEFT = '\u{2067}';
 const END_ISOLATE = '\u{2069}';
 const RIGHT_TO_LEFT_MARK = '\u{200F}';
-const DIRECTION_MARKS = /[\u{200E}\u{200F}\u{2066}-\u{2069}]/gu;
+export const DIRECTION_MARKS = /[\u{200E}\u{200F}\u{2066}-\u{2069}]/gu;
 
 export function isolated(text: string): string {
     return `${ISOLATE_BY_CONTENT}${text}${END_ISOLATE}`;

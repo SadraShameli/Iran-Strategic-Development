@@ -207,6 +207,40 @@ export function sampleSnapshot(
     };
 }
 
+export function translatedSnapshot(
+    snapshot: BookSnapshot = sampleSnapshot(),
+): BookSnapshot {
+    const named = (en: string, nl: string) => ({ titles: { en, nl } });
+    return {
+        ...snapshot,
+        book: {
+            ...snapshot.book,
+            ...named('Gardening in the city', 'Tuinieren in de stad'),
+            subtitles: { en: 'A guide', nl: 'Een gids' },
+            volumes: { en: 'Volume one', nl: 'Deel een' },
+        },
+        chapters: snapshot.chapters.map((chapter) => ({
+            ...chapter,
+            ...named(
+                `Garden ${String(chapter.number)}`,
+                `Tuin ${String(chapter.number)}`,
+            ),
+        })),
+        notes: snapshot.notes.map((note) => ({
+            ...note,
+            ...named('From soil to pot', 'Van grond tot pot'),
+            labels: { en: 'Botanical note', nl: 'Botanische notitie' },
+        })),
+        parts: snapshot.parts.map((part) => ({
+            ...part,
+            ...named(
+                `Bed ${String(part.number)}`,
+                `Perk ${String(part.number)}`,
+            ),
+        })),
+    };
+}
+
 export function withChapterBefore(
     snapshot: BookSnapshot,
     number: number,

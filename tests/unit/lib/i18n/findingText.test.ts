@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { shownIn } from '~tests/stubs/shownIn';
+import {
+    sampleSnapshot,
+    translatedSnapshot,
+} from '~tests/unit/components/fixtures';
 
 import {
     BookCheckCode,
@@ -7,6 +12,7 @@ import {
 } from '~/lib/book/checks/bookCheckCodes';
 import { BOOK_CHECKS } from '~/lib/book/checks/bookChecks';
 import { parseManifest } from '~/lib/book/manifest';
+import type { SnapshotChapter } from '~/lib/book/snapshot';
 import { isolated } from '~/lib/i18n/bidi';
 import { findingName, findingText } from '~/lib/i18n/findingText';
 import { Locale } from '~/lib/i18n/Locale';
@@ -93,6 +99,31 @@ describe('findingText', () => {
         );
         expect(persianTextOf(BookFindingVariant.FileMissing)[0]).toContain(
             isolated('gone.md'),
+        );
+    });
+
+    it('names in the language of the page what a reference means now, and quotes the text', () => {
+        const finding = everyFinding().find(
+            ({ detail }) => detail?.variant === BookFindingVariant.ReferenceNow,
+        );
+        if (finding === undefined) throw new Error('no reference');
+        const numbered = {
+            chapters: [
+                {
+                    ...translatedSnapshot().chapters[0],
+                    number: 2,
+                    title: 'دوم',
+                    titles: { en: 'The second' },
+                } as SnapshotChapter,
+            ],
+        };
+        const book = shownIn(Locale.English, sampleSnapshot(numbered));
+
+        expect(findingText(finding, english, book)).toContain(
+            `mentions “${isolated('فصل دوم')}”, which is now “${isolated('Chapter 2: The second')}”`,
+        );
+        expect(findingText(finding, english)).toContain(
+            isolated('فصل دوم: عنوان'),
         );
     });
 

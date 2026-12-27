@@ -19,7 +19,7 @@ import {
     parsePageInput,
     scopeHref,
 } from '~/components/book/bookLocation';
-import { Persian } from '~/components/book/Persian';
+import { BookText } from '~/components/book/BookText';
 import {
     DashboardRoute,
     isCurrentRoute,
@@ -83,7 +83,6 @@ import { parseWholeNumber } from '~/lib/book/editing/wholeNumber';
 import { entryName, entryTitle } from '~/lib/book/labels';
 import { MatchMode } from '~/lib/book/search/PersianPattern';
 import { isModShortcut, MOD_KEY } from '~/lib/i18n/keyPress';
-import { TextDirection } from '~/lib/i18n/Locale';
 import { usePathname, useRouter } from '~/lib/i18n/navigation';
 import { useFormat } from '~/lib/i18n/useFormat';
 
@@ -294,9 +293,10 @@ export function SearchPaletteDialog({
                                   <CommandGroup
                                       heading={
                                           group.part ? (
-                                              <Persian className="block">
-                                                  {entryName(group.part)}
-                                              </Persian>
+                                              <BookText
+                                                  className="block"
+                                                  text={entryName(group.part)}
+                                              />
                                           ) : undefined
                                       }
                                       key={group.key}
@@ -367,9 +367,13 @@ export function SearchPaletteDialog({
                                         >
                                             <span className="flex w-24 shrink-0 flex-col gap-0.5 pt-1 text-xs text-muted-foreground">
                                                 {leaf ? (
-                                                    <Persian className="max-w-full self-start wrap-anywhere">
-                                                        {leafEntry(leaf).label}
-                                                    </Persian>
+                                                    <BookText
+                                                        className="max-w-full self-start wrap-anywhere"
+                                                        text={
+                                                            leafEntry(leaf)
+                                                                .label
+                                                        }
+                                                    />
                                                 ) : null}
                                                 <bdi className="self-start">
                                                     {format.pageRange(
@@ -467,7 +471,6 @@ function LeafCommand({
     const entry = leafEntry(leaf);
     return (
         <CommandItem
-            dir={TextDirection.RightToLeft}
             onSelect={() => {
                 onNavigate(scopeHref(leafScope(leaf)));
             }}
@@ -477,14 +480,13 @@ function LeafCommand({
                 className="min-w-6 group-data-[selected=true]/command-item:bg-card"
                 leaf={leaf}
             />
-            <Persian
+            <BookText
                 className={cn(
                     'min-w-0 wrap-anywhere',
                     entry.planned && 'text-muted-foreground',
                 )}
-            >
-                {entryTitle(entry)}
-            </Persian>
+                text={entryTitle(entry)}
+            />
             {entry.planned ? <PlannedBadge className="ms-auto" /> : null}
         </CommandItem>
     );

@@ -1,13 +1,5 @@
+import type { Translations } from '~/lib/book/translations';
 import { Locale } from '~/lib/i18n/Locale';
-import { ENGLISH_BOOK_TITLES } from '~/lib/i18n/messages/en/bookTitles';
-import { DUTCH_BOOK_TITLES } from '~/lib/i18n/messages/nl/bookTitles';
-
-type TitleTranslations = ReadonlyMap<string, string>;
-
-const BOOK_TITLES: Readonly<Partial<Record<Locale, TitleTranslations>>> = {
-    [Locale.Dutch]: new Map(Object.entries(DUTCH_BOOK_TITLES)),
-    [Locale.English]: new Map(Object.entries(ENGLISH_BOOK_TITLES)),
-};
 
 export interface FrontPlan {
     readonly countries: number;
@@ -21,9 +13,13 @@ export interface LocalizedTitle {
     readonly text: string;
 }
 
-export interface PlanChapter {
+export interface PlanChapter extends PlanTitle {
     readonly isWritten: boolean;
+}
+
+export interface PlanTitle {
     readonly title: string;
+    readonly titles?: Translations | undefined;
 }
 
 export interface PlanTotals {
@@ -52,13 +48,15 @@ interface LooseChapter extends PlanChapter {
     readonly partsBefore: number;
 }
 
-interface PlanPart {
+interface PlanPart extends PlanTitle {
     readonly chapters: readonly PlanChapter[];
-    readonly title: string;
 }
 
-export function localizedTitle(title: string, locale: Locale): LocalizedTitle {
-    const translated = BOOK_TITLES[locale]?.get(title);
+export function localizedTitle(
+    { title, titles }: PlanTitle,
+    locale: Locale,
+): LocalizedTitle {
+    const translated = titles?.[locale];
     return translated === undefined
         ? { locale: Locale.Persian, text: title }
         : { locale, text: translated };
@@ -81,18 +79,18 @@ export function shownPlan(
     { looseChapters, parts }: Pick<FrontPlan, 'looseChapters' | 'parts'>,
     locale: Locale,
 ): ShownPlan {
-    const shown = ({ isWritten, title }: PlanChapter): ShownChapter => ({
-        isWritten,
-        title: localizedTitle(title, locale),
+    const shown = (chapter: PlanChapter): ShownChapter => ({
+        isWritten: chapter.isWritten,
+        title: localizedTitle(chapter, locale),
     });
     return {
         looseChapters: looseChapters.map((chapter) => ({
             ...shown(chapter),
             partsBefore: chapter.partsBefore,
         })),
-        parts: parts.map(({ chapters, title }) => ({
-            chapters: chapters.map(shown),
-            title: localizedTitle(title, locale),
+        parts: parts.map((part) => ({
+            chapters: part.chapters.map(shown),
+            title: localizedTitle(part, locale),
         })),
     };
 }

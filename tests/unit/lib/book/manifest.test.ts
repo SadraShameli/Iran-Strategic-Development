@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Severity } from '~/lib/book/checks/Check';
+import { ManifestIssueCode } from '~/lib/book/checks/manifestIssueCodes';
 import {
     manifestChapters,
     manifestNotes,
@@ -265,5 +266,96 @@ describe('manifest helpers', () => {
             'part-2/goals.md',
             'notes/closing.md',
         ]);
+    });
+});
+
+describe('translated names', () => {
+    const TRANSLATED = `title: باغ
+titles: { en: Garden, nl: Tuin }
+subtitle: راهنما
+subtitles: { en: Guide }
+volume: جلد نخست
+volumes: { nl: Deel een }
+contents:
+    - file: soil.md
+      titles: { en: Soil }
+    - part: آب
+      titles: { en: Water, nl: Water }
+      chapters:
+          - file: part-1/rain.md
+            titles: { nl: Regen }
+          - planned: جوی
+            titles: { en: Streams }
+          - part-1/well.md
+    - note: یادداشت
+      labels: { en: Note }
+      file: note.md
+      titles: { en: Method }
+`;
+
+    it('belong to the entry they translate', () => {
+        const manifest = manifestOf(TRANSLATED);
+
+        expect(manifest).toMatchObject({
+            subtitles: { en: 'Guide' },
+            titles: { en: 'Garden', nl: 'Tuin' },
+            volumes: { nl: 'Deel een' },
+        });
+        expect(manifestChapters(manifest)).toMatchObject([
+            { file: 'soil.md', titles: { en: 'Soil' } },
+            { file: 'part-1/rain.md', titles: { nl: 'Regen' } },
+            { planned: true, title: 'جوی', titles: { en: 'Streams' } },
+            { file: 'part-1/well.md' },
+        ]);
+        expect(manifestParts(manifest)[0]?.titles).toEqual({
+            en: 'Water',
+            nl: 'Water',
+        });
+        expect(manifestNotes(manifest)[0]).toMatchObject({
+            labels: { en: 'Note' },
+            titles: { en: 'Method' },
+        });
+    });
+
+    it('change nothing in a book that has none', () => {
+        const chapters = manifestChapters(manifestOf(SEED));
+
+        expect(chapters.map(({ titles }) => titles)).toEqual(
+            chapters.map(() => undefined),
+        );
+    });
+
+    it.each([
+        ['titles: { de: Garten }', ManifestIssueCode.FieldUnknown],
+        ['titles: { en: "" }', ManifestIssueCode.FieldEmpty],
+        ['titles: Garden', ManifestIssueCode.FieldWrong],
+    ])('are checked where they stand: %s', (titles, variant) => {
+        for (const text of [
+            `title: باغ\n${titles}\ncontents: [a.md]`,
+            `title: باغ\ncontents:\n    - file: a.md\n      ${titles}`,
+            `title: باغ\ncontents:\n    - part: خاک\n      chapters:\n          - file: a.md\n            ${titles}`,
+            `title: باغ\ncontents:\n    - note: آب\n      file: a.md\n      ${titles}`,
+        ]) {
+            const issues = issuesOf(text);
+
+            expect(issues.map(({ detail }) => detail?.variant)).toEqual([
+                variant,
+            ]);
+            expect(issues[0]?.line).toBe(
+                text.split('\n').findIndex((line) => line.includes(titles)) + 1,
+            );
+        }
+    });
+
+    it('do not hide a text that is listed twice', () => {
+        const [issue] = issuesOf(
+            'title: باغ\ncontents:\n    - a.md\n    - { file: a.md, titles: { en: A } }',
+        );
+
+        expect(issue?.detail).toEqual({
+            values: { file: 'a.md' },
+            variant: ManifestIssueCode.FileRepeated,
+        });
+        expect(issue?.line).toBe(4);
     });
 });

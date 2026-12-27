@@ -1,8 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { STALE_REFERENCE } from '~tests/stubs/sampleBook';
 
-import { isolated } from '~/lib/i18n/bidi';
-
 import { SAMPLE_DOCUMENTS } from './sampleArchive';
 import { editHref, expect, required, staleChapter, test } from './support';
 
@@ -78,7 +76,7 @@ test('the chapters filter by part and state, and removing the filters shows them
         book.chapters.filter(({ planned }) => planned).length,
     );
     await card.getByRole('combobox', { exact: true, name: 'Part' }).click();
-    await page.getByRole('option', { name: 'بخش دوم' }).click();
+    await page.getByRole('option', { name: 'Part 2' }).click();
     await expect(rows).toHaveCount(2);
 
     await page.reload();
@@ -123,7 +121,7 @@ test('the one stale reference is listed and opens in the editor at its line', as
 
     await expect(checks.locator('tbody tr[data-severity]')).toHaveCount(1);
     await expect(checks).toContainText(
-        `The text mentions “${isolated('فصل سوم')}”, which is now “${isolated('فصل سوم: نور و سایه در حیاط کوچک')}”`,
+        'The text mentions “فصل سوم”, which is now “Chapter 3: نور و سایه در حیاط کوچک”',
     );
     const location = checks.getByRole('link', {
         name: `line ${String(line)}`,

@@ -5,7 +5,9 @@ import type { Translated } from '~/lib/i18n/messages/Translated';
 export const dutchCommonMessages: Translated<typeof commonMessages> = {
     close: 'Sluiten',
     entry: {
+        chapterNumber: 'Hoofdstuk {number}',
         note: 'Notitie',
+        partNumber: 'Deel {number}',
         planned: 'Gepland',
     },
     failure: {

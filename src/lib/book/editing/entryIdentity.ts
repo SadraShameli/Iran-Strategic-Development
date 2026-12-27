@@ -1,6 +1,6 @@
 import { type BookNode, leafEntry } from '~/lib/book/editing/bookStructure';
-import { entryTitle } from '~/lib/book/labels';
 import { EntryKind } from '~/lib/book/snapshot';
+import { ownLabel, ownTitle } from '~/lib/book/translations';
 
 export function fileIdentity(file: string): string {
     return `file:${file}`;
@@ -27,10 +27,10 @@ export function identityKeys(
 }
 
 export function identityOf(node: BookNode): string {
-    if (node.kind === EntryKind.Part) return partIdentity(node.part.title);
+    if (node.kind === EntryKind.Part) return partIdentity(ownTitle(node.part));
     const entry = leafEntry(node);
     return entry.planned || entry.file === undefined
-        ? plannedIdentity(node.kind, entryTitle(entry))
+        ? plannedIdentity(node.kind, ownTitle(entry) || ownLabel(entry))
         : fileIdentity(entry.file);
 }
 

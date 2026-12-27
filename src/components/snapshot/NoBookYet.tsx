@@ -9,6 +9,7 @@ import {
     EntryWindow,
     useEntryEdit,
 } from '~/components/editor/EntryWindow';
+import { TranslationFields } from '~/components/editor/TranslationFields';
 import { SnapshotStatus } from '~/components/snapshot/SnapshotClient';
 import { SnapshotEmptyState } from '~/components/snapshot/SnapshotEmptyState';
 import { Button } from '~/components/ui/button';
@@ -23,6 +24,7 @@ import {
 import { useBookEdits } from '~/hooks/useBookEdits';
 import { useReturnFocus } from '~/hooks/useReturnFocus';
 import { useSnapshot } from '~/hooks/useSnapshot';
+import { givenTranslations, type Translations } from '~/lib/book/translations';
 
 export function NoBookYet() {
     const t = useTranslations('snapshot.newBook');
@@ -85,11 +87,18 @@ function StartBookWindow({
     const { startBook } = useBookEdits();
     const edit = useEntryEdit(onClose);
     const [title, setTitle] = useState('');
+    const [titles, setTitles] = useState<Translations>({});
     const [chapter, setChapter] = useState('');
+    const [chapterTitles, setChapterTitles] = useState<Translations>({});
     const [isAsked, setIsAsked] = useState(false);
     const titleRef = useRef<HTMLInputElement>(null);
     const chapterRef = useRef<HTMLInputElement>(null);
-    const names = { chapter: chapter.trim(), title: title.trim() };
+    const names = {
+        chapter: chapter.trim(),
+        chapterTitles: givenTranslations(chapterTitles),
+        title: title.trim(),
+        titles: givenTranslations(titles),
+    };
     const errorOf = (name: string) =>
         isAsked && name === '' ? editor('entry.titleNeeded') : null;
 
@@ -111,7 +120,9 @@ function StartBookWindow({
             description={t('dialogHint')}
             edit={edit}
             firstField={titleRef}
-            isTyped={names.title !== '' || names.chapter !== ''}
+            isTyped={Object.values(names).some(
+                (name) => name !== undefined && name !== '',
+            )}
             onClose={onClose}
             onCloseAutoFocus={onCloseAutoFocus}
             onSubmit={submit}
@@ -125,12 +136,23 @@ function StartBookWindow({
                 ref={titleRef}
                 value={title}
             />
+            <TranslationFields
+                label={editor('entry.translations.title')}
+                onChange={setTitles}
+                translations={titles}
+            />
             <EntryField
                 error={errorOf(names.chapter)}
                 label={t('chapterTitle')}
                 onValueChange={setChapter}
                 ref={chapterRef}
                 value={chapter}
+            />
+            <TranslationFields
+                hint={editor('entry.translations.hint')}
+                label={editor('entry.translations.title')}
+                onChange={setChapterTitles}
+                translations={chapterTitles}
             />
         </EntryWindow>
     );

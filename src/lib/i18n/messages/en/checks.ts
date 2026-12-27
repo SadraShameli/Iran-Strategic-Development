@@ -82,7 +82,6 @@ export const checksMessages = {
         singleChapterHeading: 'Chapter title',
     },
     place: {
-        chapter: 'Chapter {number}',
         chapterTitle: `${isolated('{place}')}: ${isolated('{title}')}`,
         line: '{place}, line {line}',
         note: `Note “${isolated('{title}')}”`,

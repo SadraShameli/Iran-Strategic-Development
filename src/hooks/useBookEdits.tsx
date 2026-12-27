@@ -1,8 +1,9 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
+import { MarkedText } from '~/components/book/MarkedText';
 import {
     type StructureOutcome,
     StructureOutcomeKind,
@@ -25,6 +26,7 @@ import type { NewBook } from '~/lib/book/newBook';
 import { BuildState } from '~/lib/book/snapshot';
 import { refusalText } from '~/lib/i18n/findingText';
 import { useRouter } from '~/lib/i18n/navigation';
+import { shownText } from '~/lib/i18n/shownBook';
 import type { MessageKey, Translator } from '~/lib/i18n/Translator';
 import { reloadPage } from '~/lib/request/reloadPage';
 
@@ -87,6 +89,7 @@ export function useBookEdits(): BookEdits {
     const hasFailed =
         !state.isBuilding && state.snapshot?.build.state === BuildState.Failed;
     const router = useRouter();
+    const locale = useLocale();
     const t = useTranslations('editor');
     const tChecks = useTranslations('checks');
     const showFailure = useFailureToast();
@@ -183,8 +186,10 @@ export function useBookEdits(): BookEdits {
                     done.place ??
                     (text === null ? undefined : t('edits.outlineFollows'));
                 setChangedEntry(done.entry);
-                toast.success(done.message, {
-                    ...(description !== undefined && { description }),
+                toast.success(<MarkedText text={done.message} />, {
+                    ...(description !== undefined && {
+                        description: <MarkedText text={description} />,
+                    }),
                     ...(canUndo && {
                         action: {
                             label: t('edits.undo'),
@@ -224,7 +229,15 @@ export function useBookEdits(): BookEdits {
                     () => api.startBook(book),
                     ({ file }) => {
                         toast.success(
-                            t('edits.added', { title: book.chapter }),
+                            <MarkedText
+                                text={t('edits.added', {
+                                    title: shownText(
+                                        book.chapter,
+                                        book.chapterTitles,
+                                        locale,
+                                    ).text,
+                                })}
+                            />,
                         );
                         if (file !== null) router.push(editHref(file));
                     },
@@ -248,6 +261,7 @@ export function useBookEdits(): BookEdits {
         drafts,
         hasFailed,
         isBusy,
+        locale,
         manifestSha,
         openText,
         router,

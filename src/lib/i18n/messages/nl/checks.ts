@@ -85,7 +85,6 @@ export const dutchChecksMessages: Translated<typeof checksMessages> = {
         singleChapterHeading: 'Titel van het hoofdstuk',
     },
     place: {
-        chapter: 'Hoofdstuk {number}',
         chapterTitle: `${isolated('{place}')}: ${isolated('{title}')}`,
         line: '{place}, regel {line}',
         note: `Notitie “${isolated('{title}')}”`,

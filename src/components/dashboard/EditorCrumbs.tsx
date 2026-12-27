@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 
+import { MarkedText } from '~/components/book/MarkedText';
 import { TabTitle } from '~/components/dashboard/TabTitle';
 import { useEditing } from '~/components/editor/EditingProvider';
 import {
@@ -32,18 +33,18 @@ export function EditorCrumbs() {
                 <CutTextTooltip text={name}>
                     <BreadcrumbPage className="flex min-w-0">
                         <CutText
-                            className="line-clamp-2 font-persian text-sm/tight whitespace-normal @2xl/bar:line-clamp-1 @2xl/bar:text-base"
+                            className="line-clamp-2 text-sm/tight whitespace-normal @2xl/bar:line-clamp-1 @2xl/bar:text-base"
                             text={name}
                         >
                             {entry?.label && entry.title ? (
                                 <>
                                     <span className="@max-lg/bar:sr-only">
-                                        {entry.label}:{' '}
+                                        <MarkedText text={entry.label} />:{' '}
                                     </span>
-                                    {entry.title}
+                                    <MarkedText text={entry.title} />
                                 </>
                             ) : (
-                                name
+                                <MarkedText text={name} />
                             )}
                         </CutText>
                     </BreadcrumbPage>

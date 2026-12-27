@@ -199,7 +199,7 @@ describe('EntryActions', () => {
         click(menuItem('Rename'));
         const [label, title] = [
             ...document.body.querySelectorAll<HTMLInputElement>(
-                ':scope [role="dialog"] input',
+                ':scope [role="dialog"] input[lang="fa"]',
             ),
         ];
         expect(label?.value).toBe('یادداشت گیاه‌شناختی');
