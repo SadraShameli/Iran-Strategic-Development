@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type JSHandle, type Page } from '@playwright/test';
 
 const LEVELS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const WHOLE_PAGE = [...LEVELS, 'best-practice'];
+const STILL_LOADING = '[aria-busy="true"]:visible';
 const LONGEST_MOVEMENT_MS = 5000;
 const MOST_STEPS = 400;
 const NAMED = /^- '?\w+ "[^"]/;
@@ -55,8 +57,11 @@ export async function expectAccessible(
     page: Page,
     { within }: Scope = {},
 ): Promise<void> {
+    await expect(page.locator(STILL_LOADING)).toHaveCount(0);
     await waitForMovement(page);
-    const builder = new AxeBuilder({ page }).withTags(LEVELS);
+    const builder = new AxeBuilder({ page }).withTags(
+        within === undefined ? WHOLE_PAGE : LEVELS,
+    );
     const { violations } = await (
         within === undefined ? builder : builder.include(within)
     ).analyze();
@@ -134,11 +139,12 @@ function lookAtFocus(
             const isRinged = (part: Element | null, levels: number): boolean =>
                 part !== null &&
                 levels > 0 &&
-                (hasOutline(part) || isRinged(part.parentElement, levels - 1));
+                (hasOutline(part) ||
+                    hasOutline(part, '::before') ||
+                    hasOutline(part, '::after') ||
+                    isRinged(part.parentElement, levels - 1));
             const hasVisibleFocus =
                 isRinged(element, 4) ||
-                hasOutline(element, '::before') ||
-                hasOutline(element, '::after') ||
                 hasShadow(element.closest('[data-slot=input-group]'));
 
             const { bottom, left, right, top } =
