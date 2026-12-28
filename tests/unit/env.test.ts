@@ -23,7 +23,7 @@ async function settingsWith(
 ): Promise<Record<string, unknown>> {
     const { stdout } = await run(
         process.execPath,
-        ['--input-type=module', '--eval', PRINT_SETTINGS],
+        ['--no-env-file', '--input-type=module', '--eval', PRINT_SETTINGS],
         {
             env: {
                 BETTER_AUTH_SECRET: 'x'.repeat(32),
