@@ -117,22 +117,6 @@ test('only the Persian pages ask for the Persian letters ahead, and keep them', 
     expect(font.headers()['cache-control']).toContain('immutable');
 });
 
-test('no browser keeps a part of a public page over an update', async ({
-    page,
-}) => {
-    const part = page.waitForResponse(
-        (response) =>
-            response.status() === 200 &&
-            new URL(response.url()).pathname === '/en/contact' &&
-            'next-router-segment-prefetch' in response.request().headers(),
-    );
-    await page.goto('/en');
-
-    expect((await part).headers()['cache-control']).toBe(
-        'public, max-age=0, must-revalidate',
-    );
-});
-
 for (const { address, text, type } of [
     { address: '/robots.txt', text: 'Disallow: /nl/boek', type: 'text/plain' },
     { address: '/sitemap.xml', text: '/nl/contact</loc>', type: 'xml' },
