@@ -391,16 +391,26 @@ export function cleanAddress(
     words: readonly string[] = [],
 ): string {
     const known = new Set<string>([...PATTERN_WORDS, ...words]);
+    return keepParts(
+        address,
+        (part) => PATTERN_PART.test(part) || known.has(part),
+    );
+}
+
+export function cleanTypedAddress(
+    address: string,
+    words: readonly string[] = [],
+): string {
+    return keepParts(address, (part) => words.includes(part));
+}
+
+function keepParts(address: string, isKept: (part: string) => boolean): string {
     const path = address
         .replace(/^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i, '')
         .replace(/[?#].*$/s, '');
     const clean = path
         .split('/')
-        .map((part) =>
-            part === '' || PATTERN_PART.test(part) || known.has(part)
-                ? part
-                : HIDDEN,
-        )
+        .map((part) => (part === '' || isKept(part) ? part : HIDDEN))
         .join('/');
     return clean === '' ? '/' : clean;
 }

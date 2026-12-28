@@ -4,6 +4,7 @@ const sdk = vi.hoisted(() => ({
     browserTracingIntegration: vi.fn(),
     captureException: vi.fn(),
     captureRouterTransitionStart: vi.fn(),
+    createUrlRouteProvider: vi.fn(),
     getClient: vi.fn(),
     init: vi.fn(),
     setUser: vi.fn(),
