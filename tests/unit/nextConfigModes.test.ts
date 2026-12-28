@@ -1,16 +1,4 @@
-import type * as OperatingSystem from 'node:os';
-
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-const GIGABYTE = 1024 ** 3;
-
-const machine = vi.hoisted(() => ({ cores: 1, memory: 0 }));
-
-vi.mock('node:os', async (importOriginal) => ({
-    ...(await importOriginal<typeof OperatingSystem>()),
-    availableParallelism: () => machine.cores,
-    totalmem: () => machine.memory,
-}));
 
 afterEach(() => {
     vi.unstubAllEnvs();
@@ -25,19 +13,7 @@ async function configIn(mode: 'development' | 'production') {
     return config;
 }
 
-describe('next.config on this machine', () => {
-    it.each([
-        ['memory', 32, 16, 4],
-        ['cores', 2, 64, 2],
-        ['at least one worker', 8, 2, 1],
-    ])('is limited by %s', async (_, cores, gigabytes, workers) => {
-        Object.assign(machine, { cores, memory: gigabytes * GIGABYTE });
-
-        const { experimental } = await configIn('production');
-
-        expect(experimental?.cpus).toBe(workers);
-    });
-
+describe('next.config', () => {
     it.each(['development', 'production'] as const)(
         'uses the Rust compiler of React only with the compiler itself in %s',
         async (mode) => {

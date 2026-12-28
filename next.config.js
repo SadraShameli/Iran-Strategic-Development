@@ -1,5 +1,3 @@
-import { availableParallelism, totalmem } from 'node:os';
-
 import { withSentryConfig } from '@sentry/nextjs/config';
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -28,13 +26,7 @@ const LASTING_FONTS = [
     },
 ];
 
-const MEMORY_PER_WORKER = 4 * 1024 ** 3;
-
 const isProduction = process.env.NODE_ENV === 'production';
-const workers = Math.min(
-    availableParallelism(),
-    Math.floor(totalmem() / MEMORY_PER_WORKER),
-);
 
 /**
 @type {import("next").NextConfig}
@@ -45,7 +37,6 @@ const config = {
     distDir: process.env.NEXT_DIST_DIR ?? '.next',
     experimental: {
         agentUpgrade: false,
-        cpus: Math.max(1, workers),
         devMemoryThresholdRestart: false,
         isrFlushToDisk: false,
         staleTimes: { static: 30 },
