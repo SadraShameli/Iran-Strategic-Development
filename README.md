@@ -44,7 +44,7 @@ The image holds the site as one program, which `bun run build` compiles to machi
 
     ```sh
     docker network create --attachable <app>
-    docker network connect <app> dokploy-traefik
+    docker network connect --gw-priority -1 <app> dokploy-traefik
     docker volume create iran-strategic-development-postgres19
     ```
 
@@ -55,7 +55,7 @@ The image holds the site as one program, which `bun run build` compiles to machi
 4. Set the command of the service under **Advanced**. It changes the database before it touches the running site, so a build or a `migrate` that fails leaves the old site as it is. The database is left alone until `migrate` has succeeded. When its image or settings changed, the last step replaces it together with the site, so make such a change on purpose, at a quiet hour. Dokploy keeps its own copy of the command, and nothing renews it. So the first step names a file whose name is a digest of all steps: when they change, an old copy stops there with "couldn't find env file", and the old site keeps running. Then paste the new command just before the merge:
 
     ```
-    compose -p <app> --env-file deploy-steps-a2dae9ec8cfb.env --env-file .env -f docker-compose.dokploy.yml build && docker compose -p <app> -f docker-compose.dokploy.yml up -d --wait --wait-timeout 300 --no-recreate database && docker compose -p <app> -f docker-compose.dokploy.yml run --rm --no-deps -T migrate && docker compose -p <app> -f docker-compose.dokploy.yml up -d --wait --wait-timeout 600 --remove-orphans
+    compose -p <app> --env-file docker/deploy-command-a2dae9ec8cfb.env --env-file .env -f docker-compose.dokploy.yml build && docker compose -p <app> -f docker-compose.dokploy.yml up -d --wait --wait-timeout 300 --no-recreate database && docker compose -p <app> -f docker-compose.dokploy.yml run --rm --no-deps -T migrate && docker compose -p <app> -f docker-compose.dokploy.yml up -d --wait --wait-timeout 600 --remove-orphans
     ```
 
 5. Fill in the **Environment** tab. A deploy stops with a message when a value is missing.

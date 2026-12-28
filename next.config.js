@@ -28,6 +28,19 @@ const LASTING_FONTS = [
     },
 ];
 
+const ASKED_EACH_TIME = [
+    {
+        has: [{ key: 'next-router-segment-prefetch', type: 'header' }],
+        headers: [
+            {
+                key: 'Cache-Control',
+                value: 'public, max-age=0, must-revalidate',
+            },
+        ],
+        source: '/:locale(en|nl)?/:page(contact|privacy)?',
+    },
+];
+
 const MEMORY_PER_WORKER = 4 * 1024 ** 3;
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -52,7 +65,7 @@ const config = {
         turbopackPluginRuntimeStrategy: 'childProcesses',
         turbopackRustReactCompiler: true,
     },
-    headers: () => Promise.resolve(LASTING_FONTS),
+    headers: () => Promise.resolve([...ASKED_EACH_TIME, ...LASTING_FONTS]),
     images: { unoptimized: true },
     outputFileTracingExcludes: {
         'next-server': ['**/node_modules/@img/**', '**/node_modules/sharp/**'],
