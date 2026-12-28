@@ -115,7 +115,7 @@ describe.each(['docker-compose.yml', 'docker-compose.production.yml'])(
 );
 
 describe('the command of a deploy', () => {
-    const MARK = /--env-file (deploy-steps-\w+\.env) /u;
+    const MARK = /--env-file docker\/(deploy-command-\w+\.env) /u;
     let command = '';
 
     beforeAll(async () => {
@@ -130,13 +130,13 @@ describe('the command of a deploy', () => {
         const steps = createHash('sha256')
             .update(command.replace(MARK, ''))
             .digest('hex');
-        const name = `deploy-steps-${steps.slice(0, 12)}.env`;
-        const files = await readdir(process.cwd());
+        const name = `deploy-command-${steps.slice(0, 12)}.env`;
+        const files = await readdir(path.join(process.cwd(), 'docker'));
 
         expect(MARK.exec(command.split(' && ')[0] ?? '')?.[1]).toBe(name);
-        expect(files.filter((file) => file.startsWith('deploy-steps'))).toEqual(
-            [name],
-        );
+        expect(
+            files.filter((file) => file.startsWith('deploy-command')),
+        ).toEqual([name]);
     });
 
     it('is one that Dokploy accepts', () => {
