@@ -14,6 +14,7 @@ const composeSchema = z.object({
             extends: z
                 .object({ file: z.string(), service: z.string() })
                 .optional(),
+            oom_score_adj: z.number().optional(),
         }),
     ),
 });
@@ -67,6 +68,22 @@ describe('the service on the server', () => {
         expect(service.match(/^ +image: localhost\//gmu)).toHaveLength(1);
         expect(service).toContain('pull_policy: never');
     });
+
+    it.each([
+        ['migrate', 1000],
+        ['web', 1000],
+        ['database', 500],
+    ])(
+        'gives %s up before other programs when the server is out of memory',
+        async (name, order) => {
+            const { oom_score_adj } = await serviceIn(
+                'docker-compose.production.yml',
+                name,
+            );
+
+            expect(oom_score_adj).toBe(order);
+        },
+    );
 
     it('lets only the migration in as the owner of the database', () => {
         expect(service.match(/postgresql:\/\/postgres:/gu)).toHaveLength(1);
