@@ -1,9 +1,9 @@
 import { CHOICES } from './choices.ts';
 import {
     BROWSER,
-    cleanAddress,
     cleanReport,
     cleanSpan,
+    cleanTypedAddress,
     limitOf,
     visitorAddress,
 } from './scrub.ts';
@@ -139,8 +139,7 @@ async function personOf(
 }
 
 function pageOf(headers: Headers): string {
-    const page = URL.parse(headers.get('referer') ?? '')?.pathname ?? '';
-    return cleanAddress(page, CHOICES.addressWords);
+    return URL.parse(headers.get('referer') ?? '')?.pathname ?? '';
 }
 
 function versionOf(claimed: unknown, { release }: OwnSite): string | undefined {
@@ -195,15 +194,18 @@ async function cleanError(said: string, sender: Sender): Promise<string[]> {
     if (!isOurs(clean) || !sender.hasRoomForErrors(senderOf(sender.address))) {
         return [];
     }
+    const page = pageOf(sender.headers);
+    const door = cleanTypedAddress(page, CHOICES.addressWords);
     return [
         '{"type":"event"}',
         JSON.stringify({
             ...clean,
+            ...(report.transaction === page && { transaction: door }),
             environment: sender.own.environment,
             release: versionOf(report.release, sender.own),
             tags: {
                 ...clean.tags,
-                door: pageOf(sender.headers),
+                door,
                 program: BROWSER,
             },
             user: await personOf(report, sender),

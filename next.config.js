@@ -89,6 +89,7 @@ export default reportsTo === ''
     : withSentryConfig(nextConfig, {
           buildTimeInstrumentation: false,
           release: { inject: false, setCommits: false },
+          routeManifestInjection: false,
           sourcemaps: { delete: true },
           telemetry: false,
       });

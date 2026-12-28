@@ -140,6 +140,30 @@ describe('a report of a visitor', () => {
         }
     });
 
+    it.each(['/[omid]', '/:omid', '/(omid)', '/nl/[...omid]'])(
+        'keeps an address typed as %s, like the name of a folder, to itself',
+        async (typed) => {
+            const hidden = typed.replace(/[^/]+$/u, '*');
+            await post(envelope({ ...BROKEN, transaction: typed }), {
+                referer: `${SITE}${typed}`,
+            });
+            const { items } = await passedOn();
+
+            expect(items[2]).toMatchObject({
+                tags: { door: hidden },
+                transaction: hidden,
+            });
+            expect(JSON.stringify(items)).not.toContain('omid');
+        },
+    );
+
+    it('keeps the folder of its page', async () => {
+        const transaction = '/[locale]/book';
+        await post(envelope({ ...BROKEN, transaction }));
+
+        expect((await passedOn()).items[2]).toMatchObject({ transaction });
+    });
+
     it('keeps the version of a page that was open during a deploy', async () => {
         await post(envelope({ ...BROKEN, release: '20261226-older' }));
         const { items } = await passedOn();
