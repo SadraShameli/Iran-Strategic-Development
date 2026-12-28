@@ -177,7 +177,7 @@ test('an error in the browser is reported, and Sentry comes after the page', asy
     expect(error).toMatchObject({
         release: RELEASE,
         tags: { door: '/en/dashboard', program: 'browser' },
-        transaction: '/:locale/dashboard',
+        transaction: '/[locale]/dashboard',
         user: { id, ip_address: VISITOR },
     });
     expect(early).toEqual([]);
