@@ -9,10 +9,9 @@ const WORD_OR_QUOTED = /"[^"]*"|'[^']*'|\S+/gu;
 const QUOTED = /^(["'])(.*)\1$/u;
 const FLAG_DASHES = /^-{1,2}/u;
 const NAME_SEPARATORS = /[-_]/gu;
-const PLACEHOLDER = /^(?:<[^>]+>|\*)$/u;
+const PLACEHOLDER = /^<[^>]+>$/u;
 const ALTERNATIVE = '|';
 const NEGATION = 'no-';
-const WILDCARD = '*';
 
 export function commandLinesIn(text: string): string[] {
     return (text.match(COMMAND_LINE) ?? []).map((line) => line.trim());
@@ -32,7 +31,6 @@ export async function problemsWithCommandLine(
         if (subCommands === undefined || Object.keys(subCommands).length === 0)
             break;
         const name = tokens[index];
-        if (name === WILDCARD) return [];
         if (name === undefined || name.startsWith('-')) {
             return [
                 `"${commandPath}" needs one of its subcommands: ${Object.keys(subCommands).join(', ')}`,
@@ -89,15 +87,12 @@ function argumentProblems(
 ): string[] {
     const problems: string[] = [];
     const positionals: string[] = [];
-    let isOpenEnded = false;
     for (let index = 0; index < tokens.length; index += 1) {
         const token = tokens[index] ?? '';
         if (token === ALTERNATIVE) {
             continue;
         }
-        if (token === WILDCARD) {
-            isOpenEnded = true;
-        } else if (token.startsWith('-')) {
+        if (token.startsWith('-')) {
             const [flag, inlineValue] = splitFlag(token);
             const def = declaredFlag(args, flag.replace(FLAG_DASHES, ''));
             if (def === undefined) continue;
@@ -113,7 +108,6 @@ function argumentProblems(
                 continue;
             }
             if (inlineValue === undefined) index += 1;
-            if (value === WILDCARD) isOpenEnded = true;
             if (def.type === 'enum') {
                 problems.push(...choiceProblems(flag, value, def.options));
             }
@@ -123,13 +117,13 @@ function argumentProblems(
     }
     return [
         ...problems,
-        ...positionalProblems(positionals, isOpenEnded, args, commandPath),
+        ...positionalProblems(positionals, args, commandPath),
     ];
 }
 
 function argvOf(tokens: readonly string[]): string[] {
     return tokens
-        .filter((token) => token !== WILDCARD && token !== ALTERNATIVE)
+        .filter((token) => token !== ALTERNATIVE)
         .map((token) => token.split(ALTERNATIVE, 1)[0] ?? token);
 }
 
@@ -168,7 +162,6 @@ function declaredFlag(args: ArgsDef, name: string): ArgDef | undefined {
 
 function positionalProblems(
     positionals: readonly string[],
-    isOpenEnded: boolean,
     args: ArgsDef,
     commandPath: string,
 ): string[] {
@@ -181,15 +174,12 @@ function positionalProblems(
                 `"${commandPath}" takes no arguments, but this line passes "${word}"`,
         );
     }
-    return isOpenEnded
-        ? []
-        : declared
-              .filter(
-                  ([, def]) =>
-                      def.required !== false && def.default === undefined,
-              )
-              .slice(positionals.length)
-              .map(([name]) => `"${commandPath}" needs <${name}>`);
+    return declared
+        .filter(
+            ([, def]) => def.required !== false && def.default === undefined,
+        )
+        .slice(positionals.length)
+        .map(([name]) => `"${commandPath}" needs <${name}>`);
 }
 
 async function resolved<T>(

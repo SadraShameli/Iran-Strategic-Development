@@ -42,12 +42,8 @@ const root = defineCommand({
 });
 
 describe('commandLinesIn', () => {
-    it('finds command lines in code spans, permission patterns and code blocks', () => {
+    it('finds command lines in code spans and code blocks', () => {
         const markdown = [
-            '---',
-            'allowed-tools:',
-            '    - Bash(bun run cli book find *)',
-            '---',
             'Run `bun run cli book find "<phrase>" --mode fast`, then `bun run cli book open`.',
             '',
             '```sh',
@@ -56,7 +52,6 @@ describe('commandLinesIn', () => {
         ].join('\n');
 
         expect(commandLinesIn(markdown)).toEqual([
-            'bun run cli book find *',
             'bun run cli book find "<phrase>" --mode fast',
             'bun run cli book open',
             'bun run cli book open --open',
@@ -77,10 +72,6 @@ describe('problemsWithCommandLine', () => {
         'bun run cli book find "<phrase>" --mode <mode> --report=out.md',
         'bun run cli book open [--open]',
         'bun run cli book find | open',
-        'bun run cli *',
-        'bun run cli book *',
-        'bun run cli book find *',
-        'bun run cli book find --mode *',
     ])('accepts %j', async (commandLine) => {
         await expect(
             problemsWithCommandLine(commandLine, root),
@@ -139,7 +130,7 @@ describe('problemsWithCommandLine', () => {
 
 const REPOSITORY = path.join(import.meta.dirname, '../../..');
 
-const documents = ['CLAUDE.md', 'README.md', '.claude/settings.json'];
+const documents = ['CLAUDE.md', 'README.md'];
 
 const linesPerDocument = await Promise.all(
     documents.map(async (document) =>
@@ -158,7 +149,7 @@ const checked = await Promise.all(
     })),
 );
 
-describe('the command lines in CLAUDE.md, the README and the Claude settings', () => {
+describe('the command lines in CLAUDE.md and the README', () => {
     it('are found in every document', () => {
         expect(new Set(documented.map((entry) => entry.document))).toEqual(
             new Set(documents),
