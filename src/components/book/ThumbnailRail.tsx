@@ -223,6 +223,7 @@ const Thumbnail = memo(function Thumbnail({
                     {url ? (
                         <Image
                             alt=""
+                            className="animate-in duration-450 fade-in motion-reduce:animate-none"
                             fill
                             onLoad={() => {
                                 onLoaded(url);
