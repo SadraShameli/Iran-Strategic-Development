@@ -115,10 +115,7 @@ function argumentProblems(
             positionals.push(token);
         }
     }
-    return [
-        ...problems,
-        ...positionalProblems(positionals, args, commandPath),
-    ];
+    return [...problems, ...positionalProblems(positionals, args, commandPath)];
 }
 
 function argvOf(tokens: readonly string[]): string[] {
