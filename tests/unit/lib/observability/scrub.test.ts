@@ -11,11 +11,11 @@ import {
     holdsData,
     limitOf,
     reportOptions,
-    visitorAddress,
     withAbsoluteFilename,
 } from '~/lib/observability/scrub';
 
 type SpanReport = Parameters<NonNullable<BunOptions['beforeSendSpan']>>[0];
+import { fullClientAddress } from '~/server/contact/clientAddress';
 
 const PRIVATE = {
     address: 'Verzonnenstraat 12',
@@ -197,30 +197,19 @@ describe('a report', () => {
     });
 
     it('knows a person by the account and the address, and by nothing else', () => {
-        expect(cleanReport(FULL, { hasWords: true }).user).toEqual({
-            id: 'k3Jx0Zq',
-            ip_address: VISITOR,
-        });
+        expect(
+            cleanReport(FULL, {
+                addressOf: fullClientAddress,
+                hasWords: true,
+            }).user,
+        ).toEqual({ id: 'k3Jx0Zq', ip_address: VISITOR });
         expect(cleanReport(reportWith(), { hasWords: true }).user).toEqual({});
     });
 
-    it('reads the address from the one header its project names', () => {
-        const { user } = cleanReport(
-            {
-                ...FULL,
-                sdkProcessingMetadata: {
-                    normalizedRequest: {
-                        headers: {
-                            'x-forwarded-for': '198.51.100.1',
-                            'x-visitor-ip': VISITOR,
-                        },
-                    },
-                },
-            },
-            { addressHeader: 'x-visitor-ip', hasWords: true },
-        );
-
-        expect(user?.ip_address).toBe(VISITOR);
+    it('knows no address when its project cannot tell which one to trust', () => {
+        expect(cleanReport(FULL, { hasWords: true }).user).toEqual({
+            id: 'k3Jx0Zq',
+        });
     });
 
     it('has no words and no address of a page where words stay here', () => {
@@ -579,18 +568,6 @@ describe('an address', () => {
         expect(
             cleanText('No https://x.test/klant/noor or /klant/noor?q=1', WORDS),
         ).toBe('No /*/* or /*/*');
-    });
-});
-
-describe('the address of a visitor', () => {
-    it.each([
-        [VISITOR, VISITOR],
-        [`198.51.100.1, ${VISITOR}`, VISITOR],
-        ['', null],
-        [null, null],
-        [undefined, null],
-    ])('is the last one the proxy names: %s', (forwarded, address) => {
-        expect(visitorAddress(forwarded)).toBe(address);
     });
 });
 

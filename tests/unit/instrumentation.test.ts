@@ -52,7 +52,10 @@ it('builds the book and sends what waits when the site starts', async () => {
 it('ends by itself before Docker ends it by force', async () => {
     await startOn('nodejs');
 
-    const compose = await readFile('docker/docker-compose.production.yml', 'utf8');
+    const compose = await readFile(
+        'docker/docker-compose.production.yml',
+        'utf8',
+    );
     const { services } = composeSchema.parse(parse(compose, { merge: true }));
     const [endsWithinMs = 0] = endWithoutWaiting.mock.calls[0] ?? [];
     expect(endsWithinMs).toBeGreaterThan(0);
@@ -89,7 +92,10 @@ it('starts the reports first and passes on what breaks', async () => {
     await startOn('nodejs');
     await breakOn('nodejs');
 
-    expect(reports.startServerReports).toHaveBeenCalledExactlyOnceWith(DSN);
+    expect(reports.startServerReports).toHaveBeenCalledExactlyOnceWith(
+        DSN,
+        expect.any(Function),
+    );
     expect(reports.startServerReports).toHaveBeenCalledBefore(
         buildInBackground,
     );

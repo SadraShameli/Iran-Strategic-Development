@@ -5,7 +5,6 @@ import {
     cleanSpan,
     cleanTypedAddress,
     limitOf,
-    visitorAddress,
 } from './scrub.ts';
 
 type ErrorReport = Parameters<typeof cleanReport>[0];
@@ -13,6 +12,7 @@ type SpanReport = Parameters<typeof cleanSpan>[0];
 type HasRoom = ReturnType<typeof limitOf>;
 
 interface Door {
+    readonly addressOf?: (headers: Headers) => null | string;
     readonly hasRecordings?: boolean;
     readonly visitorOf?: (headers: Headers) => Promise<null | string>;
 }
@@ -309,6 +309,7 @@ async function tooSlow(): Promise<Response> {
 }
 
 export function takeReports({
+    addressOf = () => null,
     hasRecordings = false,
     visitorOf = () => Promise.resolve(null),
 }: Door = {}): (request: Request) => Promise<Response> {
@@ -367,7 +368,7 @@ export function takeReports({
         if (bytes > (hasRecordings ? MOST_BYTES_OF_RECORDING : MOST_BYTES)) {
             return answer(Status.TooLarge);
         }
-        const address = visitorAddress(headers.get('x-forwarded-for'));
+        const address = addressOf(headers);
         if (!hasRoom(senderOf(address))) {
             return answer(Status.TooMany, COME_BACK);
         }

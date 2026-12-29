@@ -23,7 +23,12 @@ export async function register(): Promise<void> {
     if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
         const { startServerReports } =
             await import('~/lib/observability/server-sentry');
-        startServerReports(process.env.NEXT_PUBLIC_SENTRY_DSN);
+        const { fullClientAddress } =
+            await import('~/server/contact/clientAddress');
+        startServerReports(
+            process.env.NEXT_PUBLIC_SENTRY_DSN,
+            fullClientAddress,
+        );
     }
     const { buildInBackground } = await import('~/server/book/bookBuilds');
     buildInBackground();

@@ -4,7 +4,10 @@ import { promisify } from 'node:util';
 
 import { describe, expect, it } from 'vitest';
 
-import { clientAddress } from '~/server/contact/clientAddress';
+import {
+    clientAddress,
+    fullClientAddress,
+} from '~/server/contact/clientAddress';
 
 const run = promisify(execFile);
 const PROCESS_TIMEOUT_MS = 30_000;
@@ -50,6 +53,37 @@ describe('clientAddress', () => {
         ).toEqual(Array.from({ length: 5 }, () => '203.0.113.5'));
     });
 
+    it.each([
+        ['over IPv4', '203.0.113.5, 173.245.48.1'],
+        ['over IPv6', '203.0.113.5, 2606:4700::6810:84e5'],
+        [
+            'with a forged address in front',
+            '198.51.100.7, 203.0.113.5, 104.16.0.9',
+        ],
+        ['and an own proxy', '203.0.113.5, 172.64.0.1, 10.0.1.4'],
+    ])(
+        'finds the visitor who came through Cloudflare %s',
+        (_, forwardedFor) => {
+            expect(addressFrom(forwardedFor)).toBe('203.0.113.5');
+        },
+    );
+
+    it('does not believe a visitor who came directly and forged the header', () => {
+        expect(addressFrom('198.51.100.7, 173.245.48.1, 203.0.113.5')).toBe(
+            '203.0.113.5',
+        );
+    });
+
+    it('gives the whole IPv6 address to whoever asks for it', () => {
+        const headers = new Headers({
+            'x-forwarded-for': '2001:db8:1:2::1, 2400:cb00::1',
+        });
+
+        expect(fullClientAddress(headers)).toBe(
+            '2001:0db8:0001:0002:0000:0000:0000:0001',
+        );
+    });
+
     it('takes a whole IPv6 network for one visitor', () => {
         expect(addressFrom('2001:db8:1:2::1')).toBe(
             addressFrom('2001:db8:1:2:ffff::9'),
@@ -69,9 +103,15 @@ describe('clientAddress', () => {
                     { 'x-forwarded-for': '203.0.113.5, nonsense' },
                     { 'x-forwarded-for': '10.0.0.1' },
                     { 'x-real-ip': '203.0.113.5' },
+                    { 'cf-connecting-ip': '203.0.113.5' },
+                    { 'x-forwarded-for': '' },
+                    { 'x-forwarded-for': '173.245.48.1' },
                     { 'x-forwarded-for': '203.0.113.5' },
                 ]),
-            ).resolves.toEqual([null, null, null, null, '203.0.113.5']);
+            ).resolves.toEqual([
+                ...Array.from({ length: 7 }, () => null),
+                '203.0.113.5',
+            ]);
         },
     );
 });
