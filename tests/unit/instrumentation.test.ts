@@ -64,6 +64,17 @@ it('ends by itself before Docker ends it by force', async () => {
     );
 });
 
+it('ends the site at once when a setting is wrong', async () => {
+    const exit = vi.spyOn(process, 'exit').mockReturnValue(undefined as never);
+    vi.stubEnv('TURNSTILE_SITE_KEY', 'alone');
+    vi.spyOn(console, 'error').mockReturnValue();
+
+    await startOn('nodejs');
+
+    expect(exit).toHaveBeenCalledExactlyOnceWith(1);
+    exit.mockRestore();
+});
+
 it('does nothing on another runtime', async () => {
     await startOn('edge');
 

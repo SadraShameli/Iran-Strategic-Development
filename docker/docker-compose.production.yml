@@ -24,6 +24,8 @@ x-app: &app
         BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set a random secret of at least 32 characters}
         BETTER_AUTH_URL: https://${BOOK_HOST:?set the public host name, such as book.example.org}
         DATABASE_URL: postgresql://site:${SITE_DATABASE_PASSWORD:?set a password of letters and digits only}@iran-strategic-development-database:5432/iran_strategic_development
+        TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+        TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
 
 services:
     migrate:
@@ -67,8 +69,6 @@ services:
             EMAIL_FROM: ${EMAIL_FROM:-}
             KEEP_ALIVE_TIMEOUT: '95000'
             LETTERMINT_PROJECT_TOKEN: ${LETTERMINT_PROJECT_TOKEN:-}
-            TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
-            TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
         tmpfs:
             - /tmp:size=160m
         volumes:
