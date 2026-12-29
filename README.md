@@ -48,7 +48,7 @@ The image holds the site as one program, which `bun run build` compiles to machi
     | Path         | `/`                                                                                                                        |
     | Port         | `3000`                                                                                                                     |
     | HTTPS        | On, with the certificate **Let's Encrypt**                                                                                 |
-    | Middlewares  | `iran-strategic-development-headers`, `iran-strategic-development-pack` and `iran-strategic-development-plain`, in this order |
+    | Middlewares  | `<app>-headers`, `<app>-pack` and `<app>-plain`, in this order; `<app>` is the application name Dokploy shows               |
 
     Dokploy writes the route of this domain, with the redirect from HTTP, into [docker-compose.dokploy.yml](docker-compose.dokploy.yml) at every deploy, so a change counts from the next one. That file alone starts nothing: [docker-compose.production.yml](docker-compose.production.yml) holds the services and the middlewares, and the command of step 4 reads both. Traefik also packs the pages, in Brotli with gzip for old browsers; the labels are meant for Traefik 3.8.3, so look at the version of an older server first.
 3. On the server, make the network that the site shares with Traefik alone, and the volume of the database. `<app>` is the application name Dokploy shows. Both are made by hand, so that nothing Dokploy does with the service can remove the book:
