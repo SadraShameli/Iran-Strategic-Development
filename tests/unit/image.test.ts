@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto';
-import { readdir, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -210,7 +209,6 @@ describe.each([
 });
 
 describe('the command of a deploy', () => {
-    const MARK = /--env-file docker\/(deploy-command-\w+\.env) /u;
     let command = '';
 
     beforeAll(async () => {
@@ -219,19 +217,6 @@ describe('the command of a deploy', () => {
             'utf8',
         );
         command = /^ *(compose -p .+)$/mu.exec(guide)?.[1] ?? '';
-    });
-
-    it('stops at its first step when it is an old one', async () => {
-        const steps = createHash('sha256')
-            .update(command.replace(MARK, ''))
-            .digest('hex');
-        const name = `deploy-command-${steps.slice(0, 12)}.env`;
-        const files = await readdir(path.join(process.cwd(), 'docker'));
-
-        expect(MARK.exec(command.split(' && ')[0] ?? '')?.[1]).toBe(name);
-        expect(
-            files.filter((file) => file.startsWith('deploy-command')),
-        ).toEqual([name]);
     });
 
     it('is one that Dokploy accepts', () => {
@@ -244,7 +229,6 @@ describe('the command of a deploy', () => {
 
     it('reads the same files in every step', () => {
         const files = command
-            .replace(MARK, '')
             .split(' && ')
             .map((step) =>
                 step.match(/(?:-p|--env-file|--project-directory|-f) \S+/gu),

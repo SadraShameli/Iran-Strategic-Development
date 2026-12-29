@@ -11,7 +11,6 @@ Every file for Docker lives in this folder. The build context is the root of the
 | `docker-compose.dokploy.yml`  | The **Compose Path** of Dokploy, which writes its domain into this file    |
 | `docker-compose.database.yml` | What both databases share                                                  |
 | `web/Dockerfile`              | The image of the site; `Dockerfile.dockerignore` beside it says what stays out |
-| `deploy-command-*.env`        | Stops a deploy command that is out of date                                 |
 
 ## Names
 
@@ -32,7 +31,7 @@ Everything on the server carries `<app>`, the application name Dokploy shows, so
 ## Command
 
 ```
-compose -p <app> --env-file docker/deploy-command-dbfee66a55eb.env --env-file docker/.env -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml build && docker compose -p <app> --env-file docker/.env -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml up -d --wait --wait-timeout 300 --no-recreate database && docker compose -p <app> --env-file docker/.env -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml run --rm --no-deps -T migrate && docker compose -p <app> --env-file docker/.env -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml up -d --wait --wait-timeout 600 --remove-orphans
+compose -p <app> --env-file docker/.env -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml build && docker compose -p <app> --env-file docker/.env -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml up -d --wait --wait-timeout 300 --no-recreate database && docker compose -p <app> --env-file docker/.env -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml run --rm --no-deps -T migrate && docker compose -p <app> --env-file docker/.env -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml up -d --wait --wait-timeout 600 --remove-orphans
 ```
 
 ## Steps
@@ -42,7 +41,7 @@ compose -p <app> --env-file docker/deploy-command-dbfee66a55eb.env --env-file do
 3. Run `migrate`, which updates the tables.
 4. Start the site, and replace what has changed.
 
-The database is changed before the running site is touched, so a build or a `migrate` that fails leaves the old site as it is. When the image or the settings of the database changed, the last step replaces it together with the site, so make such a change on purpose, at a quiet hour. Dokploy keeps its own copy of the command, and nothing renews it. So the first step names a file whose name is a digest of all steps: when they change, an old copy stops there with "couldn't find env file", and the old site keeps running. Then paste the new command just before the merge.
+The database is changed before the running site is touched, so a build or a `migrate` that fails leaves the old site as it is. When the image or the settings of the database changed, the last step replaces it together with the site, so make such a change on purpose, at a quiet hour. Dokploy keeps its own copy of the command, and nothing renews it: when the steps change, paste the new command just before the merge.
 
 ## Host on Dokploy
 
