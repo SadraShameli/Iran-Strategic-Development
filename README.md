@@ -56,10 +56,10 @@ The image holds the site as one program, which `bun run build` compiles to machi
     ```sh
     docker network create --attachable <app>
     docker network connect --gw-priority -1 <app> dokploy-traefik
-    docker volume create iran-strategic-development-postgres19
+    docker volume create <app>_postgres19_data
     ```
 
-    A service that already holds a book gets this volume only in the same step that copies its data, with the site stopped: an empty volume would start the site without its book. Never run `docker volume prune --all`, or Dokploy's clean-up of volumes, while the database is stopped; that removes the volume.
+    A service whose book is still in the volume `iran-strategic-development-postgres19` follows **Move the database** below instead: an empty volume would start the site without its book. Never run `docker volume prune --all`, or Dokploy's clean-up of volumes, while the database is stopped; that removes the volume.
 
 4. Set the command of the service under **Advanced**. It changes the database before it touches the running site, so a build or a `migrate` that fails leaves the old site as it is. The database is left alone until `migrate` has succeeded. When its image or settings changed, the last step replaces it together with the site, so make such a change on purpose, at a quiet hour. Dokploy keeps its own copy of the command, and nothing renews it. So the first step names a file whose name is a digest of all steps: when they change, an old copy stops there with "couldn't find env file", and the old site keeps running. Then paste the new command just before the merge:
 
@@ -159,6 +159,19 @@ docker exec "$database" pg_dump --username=postgres --format=custom iran_strateg
 ```
 
 Only a file that is called complete is a backup. Every run writes a new file, so a run that fails never touches an earlier one.
+
+**Move the database** once, on a server where the book is still in the volume `iran-strategic-development-postgres19`. Merging deploys, so do this first, with the domain of step 2 added and the command of step 4 pasted. The site is offline from here until the deploy has ended. Make a backup, then stop and remove the containers of the service: a stopped database container would be started again with the old volume. Removing a container keeps its volumes.
+
+```sh
+containers="$(docker ps -aq --filter label=com.docker.compose.project=<app>)"
+docker stop $containers && docker rm $containers
+docker volume create <app>_postgres19_data
+docker run --rm -v iran-strategic-development-postgres19:/from:ro -v <app>_postgres19_data:/to postgres:19.0-alpine sh -c '
+    list() { cd "$1" && find . -exec stat -c "%a %u:%g %n" {} + | sort; }
+    cp -a /from/. /to/ && diff -r /from /to && [ "$(list /from)" = "$(list /to)" ] && echo "the copy is complete"'
+```
+
+Only after "the copy is complete": merge, and check that the site shows the book. Then remove the old volume with `docker volume rm iran-strategic-development-postgres19`. Until then it stays as it was, and no container uses it, so let nothing clean up volumes. To go back, restore the old volume name in the compose file and the old command; what was written after the move is only in the new volume.
 
 **Restore a backup** only when the present book may go: this replaces all of it, with its history, the research and the accounts. Make a backup of the present state first.
 

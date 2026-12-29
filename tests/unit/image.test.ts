@@ -59,7 +59,7 @@ describe('the service on the server', () => {
 
     it('keeps the book in a volume that no deploy can remove', () => {
         expect(service).toMatch(
-            /^ {4}database:\n {8}external: true\n {8}name: iran-strategic-development-postgres19$/mu,
+            /^ {4}database:\n {8}external: true\n {8}name: \$\{APP_NAME\}_postgres19_data$/mu,
         );
     });
 

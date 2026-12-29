@@ -159,4 +159,4 @@ volumes:
     book_output:
     database:
         external: true
-        name: iran-strategic-development-postgres19
+        name: ${APP_NAME}_postgres19_data
