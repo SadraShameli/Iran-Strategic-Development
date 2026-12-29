@@ -168,7 +168,7 @@ docker stop $containers && docker rm $containers
 docker volume create <app>_postgres19_data
 docker run --rm -v iran-strategic-development-postgres19:/from:ro -v <app>_postgres19_data:/to postgres:19.0-alpine sh -c '
     list() { cd "$1" && find . -exec stat -c "%a %u:%g %n" {} + | sort; }
-    cp -a /from/. /to/ && diff -r /from /to && [ "$(list /from)" = "$(list /to)" ] && echo "the copy is complete"'
+    [ -z "$(ls -A /to)" ] && cp -a /from/. /to/ && diff -r /from /to && [ "$(list /from)" = "$(list /to)" ] && echo "the copy is complete"'
 ```
 
 Only after "the copy is complete": merge, and check that the site shows the book. Then remove the old volume with `docker volume rm iran-strategic-development-postgres19`. Until then it stays as it was, and no container uses it, so let nothing clean up volumes. To go back, restore the old volume name in the compose file and the old command; what was written after the move is only in the new volume.
