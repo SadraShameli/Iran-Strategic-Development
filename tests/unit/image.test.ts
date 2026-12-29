@@ -91,6 +91,17 @@ describe('the service on the server', () => {
     });
 });
 
+describe('the file Dokploy writes the domains into', () => {
+    it('starts nothing when the command of the deploy is missing', async () => {
+        const file = await readFile(
+            path.join(process.cwd(), 'docker-compose.dokploy.yml'),
+            'utf8',
+        );
+
+        expect(parse(file)).toEqual({ services: { web: { labels: [] } } });
+    });
+});
+
 describe.each(['docker-compose.yml', 'docker-compose.production.yml'])(
     'the database of %s',
     (file) => {

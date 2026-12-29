@@ -39,7 +39,18 @@ The front page is public. The dashboard, the book and the research archive need 
 The image holds the site as one program, which `bun run build` compiles to machine code. This Bun compiler is still experimental and builds only for the kind of computer it runs on. Bun itself stays in the image for the migrations and the commands below.
 
 1. Point the DNS A record of the host name at the server. Add no AAAA record: Docker often hides the address of IPv6 visitors, and the limits on logins and contact messages then count them all as one visitor. Ports 80 and 443 must reach Dokploy's Traefik.
-2. In Dokploy, create a **Compose** service of type **Docker Compose** (not Stack), connect this repository and set **Compose Path** to `./docker-compose.dokploy.yml`. Leave the **Domains** tab empty, because [docker-compose.production.yml](docker-compose.production.yml) holds the routes. Traefik also packs the pages, in Brotli with gzip for old browsers; the labels are meant for Traefik 3.8.3, so look at the version of an older server first.
+2. In Dokploy, create a **Compose** service of type **Docker Compose** (not Stack), connect this repository and set **Compose Path** to `./docker-compose.dokploy.yml`, and turn on **Isolated Deployments** under **Advanced**. In the **Domains** tab add one domain, the public host name, and another one only together with `BOOK_HOST`:
+
+    | Field        | Value                                                                                                                      |
+    | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
+    | Service      | `web`                                                                                                                      |
+    | Host         | The value of `BOOK_HOST`                                                                                                   |
+    | Path         | `/`                                                                                                                        |
+    | Port         | `3000`                                                                                                                     |
+    | HTTPS        | On, with the certificate **Let's Encrypt**                                                                                 |
+    | Middlewares  | `iran-strategic-development-headers`, `iran-strategic-development-pack` and `iran-strategic-development-plain`, in this order |
+
+    Dokploy writes the route of this domain, with the redirect from HTTP, into [docker-compose.dokploy.yml](docker-compose.dokploy.yml) at every deploy, so a change counts from the next one. That file alone starts nothing: [docker-compose.production.yml](docker-compose.production.yml) holds the services and the middlewares, and the command of step 4 reads both. Traefik also packs the pages, in Brotli with gzip for old browsers; the labels are meant for Traefik 3.8.3, so look at the version of an older server first.
 3. On the server, make the network that the site shares with Traefik alone, and the volume of the database. `<app>` is the application name Dokploy shows. Both are made by hand, so that nothing Dokploy does with the service can remove the book:
 
     ```sh
@@ -50,12 +61,10 @@ The image holds the site as one program, which `bun run build` compiles to machi
 
     A service that already holds a book gets this volume only in the same step that copies its data, with the site stopped: an empty volume would start the site without its book. Never run `docker volume prune --all`, or Dokploy's clean-up of volumes, while the database is stopped; that removes the volume.
 
-    An older service that was made with **Isolated Deployments** has the network already; the switch can be turned off after a deploy.
-
 4. Set the command of the service under **Advanced**. It changes the database before it touches the running site, so a build or a `migrate` that fails leaves the old site as it is. The database is left alone until `migrate` has succeeded. When its image or settings changed, the last step replaces it together with the site, so make such a change on purpose, at a quiet hour. Dokploy keeps its own copy of the command, and nothing renews it. So the first step names a file whose name is a digest of all steps: when they change, an old copy stops there with "couldn't find env file", and the old site keeps running. Then paste the new command just before the merge:
 
     ```
-    compose -p <app> --env-file docker/deploy-command-a2dae9ec8cfb.env --env-file .env -f docker-compose.dokploy.yml build && docker compose -p <app> -f docker-compose.dokploy.yml up -d --wait --wait-timeout 300 --no-recreate database && docker compose -p <app> -f docker-compose.dokploy.yml run --rm --no-deps -T migrate && docker compose -p <app> -f docker-compose.dokploy.yml up -d --wait --wait-timeout 600 --remove-orphans
+    compose -p <app> --env-file docker/deploy-command-f2affeba9b8b.env --env-file .env -f docker-compose.production.yml -f docker-compose.dokploy.yml build && docker compose -p <app> -f docker-compose.production.yml -f docker-compose.dokploy.yml up -d --wait --wait-timeout 300 --no-recreate database && docker compose -p <app> -f docker-compose.production.yml -f docker-compose.dokploy.yml run --rm --no-deps -T migrate && docker compose -p <app> -f docker-compose.production.yml -f docker-compose.dokploy.yml up -d --wait --wait-timeout 600 --remove-orphans
     ```
 
 5. Fill in the **Environment** tab. A deploy stops with a message when a value is missing.

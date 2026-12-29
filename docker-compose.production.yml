@@ -80,18 +80,6 @@ services:
         labels:
             - traefik.enable=true
             - traefik.docker.network=${APP_NAME:?Dokploy sets the name of the service}
-            - traefik.http.services.iran-strategic-development.loadbalancer.server.port=3000
-            - traefik.http.routers.iran-strategic-development.rule=Host(`${BOOK_HOST:?set the public host name, such as book.example.org}`)
-            - traefik.http.routers.iran-strategic-development.entrypoints=websecure
-            - traefik.http.routers.iran-strategic-development.tls.certresolver=letsencrypt
-            - traefik.http.routers.iran-strategic-development.middlewares=iran-strategic-development-headers,iran-strategic-development-pack,iran-strategic-development-plain
-            - traefik.http.routers.iran-strategic-development.service=iran-strategic-development
-            - traefik.http.routers.iran-strategic-development-http.rule=Host(`${BOOK_HOST:?set the public host name, such as book.example.org}`)
-            - traefik.http.routers.iran-strategic-development-http.entrypoints=web
-            - traefik.http.routers.iran-strategic-development-http.middlewares=iran-strategic-development-redirect
-            - traefik.http.routers.iran-strategic-development-http.service=noop@internal
-            - traefik.http.middlewares.iran-strategic-development-redirect.redirectscheme.scheme=https
-            - traefik.http.middlewares.iran-strategic-development-redirect.redirectscheme.permanent=true
             - traefik.http.middlewares.iran-strategic-development-pack.compress.encodings=br,gzip
             - traefik.http.middlewares.iran-strategic-development-pack.compress.includedcontenttypes=text/html,text/css,text/javascript,application/javascript,text/x-component,application/json,application/manifest+json,application/xml,application/rss+xml,text/plain,image/svg+xml
             - traefik.http.middlewares.iran-strategic-development-pack.compress.minresponsebodybytes=1
