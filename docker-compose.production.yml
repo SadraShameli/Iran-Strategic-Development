@@ -1,4 +1,4 @@
-name: iran-strategic-development-production
+name: ${APP_NAME}
 
 x-service-defaults: &service-defaults
     restart: unless-stopped
