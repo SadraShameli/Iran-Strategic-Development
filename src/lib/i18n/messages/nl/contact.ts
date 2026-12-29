@@ -31,6 +31,8 @@ export const dutchContactMessages: Translated<typeof contactMessages> = {
         sending: 'Bezig met verzenden…',
         tooMany:
             'Er zijn te veel berichten verzonden. Probeer het over een uur opnieuw of schrijf naar <address></address>.',
+        unchecked:
+            'De veiligheidscontrole is niet gelukt. Wacht tot die klaar is of laad de pagina opnieuw, en probeer het dan nog eens. U kunt ook schrijven naar <address></address>.',
         unavailable:
             'Het formulier kan nu geen berichten verzenden. Schrijf naar <address></address>.',
         website: 'Laat dit veld leeg',

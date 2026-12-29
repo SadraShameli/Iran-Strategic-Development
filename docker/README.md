@@ -75,6 +75,15 @@ The image holds the site as one program, which `bun run build` compiles to machi
 
     The contact form needs two more values, both optional: `EMAIL_FROM`, the sender on a domain that is verified at [Lettermint](https://app.lettermint.co), such as `Website <contact@example.org>`, and `LETTERMINT_PROJECT_TOKEN`, the key of the project there. See **Mail** below. Messages go to the address in `src/lib/site/contact.ts`, and a reply goes to the visitor. Without these values the page still works and asks visitors to write to that address themselves.
 
+    Cloudflare's captcha, [Turnstile](https://developers.cloudflare.com/turnstile/), stands before the contact form and the login with two more values, both or neither: with only one the site does not start. Make a widget in mode **Managed** for the public host name.
+
+    | Variable               | Value                       |
+    | ---------------------- | --------------------------- |
+    | `TURNSTILE_SITE_KEY`   | The site key of the widget  |
+    | `TURNSTILE_SECRET_KEY` | The secret key of the widget |
+
+    When Cloudflare cannot be asked about a token, the contact form sends nothing and names the address to write to, and the login goes on with its limits, so that no member is locked out. The log of `web` says when the secret key is wrong. A login that is refused for every member usually means another host name in the widget or a wrong site key; remove both values and deploy to get in.
+
     Error reports go to [Sentry](https://sentry.io) with four more values, all optional. They count from the next deploy, because the build writes them into the site. Without `SENTRY_DSN` nothing of Sentry is in the site.
 
     | Variable                       | Value                                                                                                  |

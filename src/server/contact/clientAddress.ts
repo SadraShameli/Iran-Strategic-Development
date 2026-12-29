@@ -21,7 +21,12 @@ export function clientAddress(
     ipv6Subnet?: number,
 ): null | string {
     return getIP(new Headers({ [VISITOR_HEADER]: forwardedVisitor(headers) }), {
-        advanced: { ipAddress: { ...CLIENT_ADDRESS, ipv6Subnet } },
+        advanced: {
+            ipAddress: {
+                ...CLIENT_ADDRESS,
+                ...(ipv6Subnet !== undefined && { ipv6Subnet }),
+            },
+        },
     });
 }
 

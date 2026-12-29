@@ -16,6 +16,12 @@ const MESSAGE = {
     name: 'خواننده',
 };
 
+const PASSED = {
+    action: 'contact',
+    hostname: 'localhost',
+    success: true,
+};
+
 const complaints: string[] = [];
 const route: { post?: (request: Request) => Promise<Response> } = {};
 
@@ -205,6 +211,42 @@ describe('POST /api/contact', () => {
             'A contact message could not be kept: Error: A database query failed; caused by Error: connection refused',
         ]);
     });
+});
+
+describe('POST /api/contact behind the security check', () => {
+    const KEYS = {
+        TURNSTILE_SECRET_KEY: 'secret',
+        TURNSTILE_SITE_KEY: 'site',
+    };
+
+    async function statusWith(
+        answer: () => Promise<Response>,
+    ): Promise<number> {
+        await load(KEYS);
+        vi.stubGlobal('fetch', answer);
+        return statusOf({ headers: { 'x-turnstile-token': 'a-token' } });
+    }
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it.each([
+        ['passed', () => Promise.resolve(Response.json(PASSED)), 200, 1],
+        [
+            'failed',
+            () => Promise.resolve(Response.json({ success: false })),
+            403,
+            0,
+        ],
+        ['cannot be done', () => Promise.reject(new Error('offline')), 503, 0],
+    ])(
+        'keeps a message only when the check has %s',
+        async (_, answer, status, kept) => {
+            await expect(statusWith(answer)).resolves.toBe(status);
+            expect(keepMail).toHaveBeenCalledTimes(kept);
+        },
+    );
 });
 
 describe('POST /api/contact and its limits', () => {

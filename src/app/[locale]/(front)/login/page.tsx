@@ -11,6 +11,7 @@ import { NEXT_PARAM, safeNextPath } from '~/lib/access/privateRoutes';
 import { Access } from '~/server/access/member';
 import { currentEntry } from '~/server/access/requireMember';
 import { hasRequestedPlan } from '~/server/front/requestedPlan';
+import { requestedHumanCheckKey } from '~/server/humanCheck';
 
 export const instant = false;
 
@@ -55,7 +56,10 @@ export default async function LoginPage({
                     <span className="text-foreground">{t('title')}</span>
                 </PublicHeading>
                 <PublicLead>{t('intro')}</PublicLead>
-                <LoginForm nextPath={nextPath} />
+                <LoginForm
+                    nextPath={nextPath}
+                    siteKey={requestedHumanCheckKey()}
+                />
             </PublicPage>
         </>
     );

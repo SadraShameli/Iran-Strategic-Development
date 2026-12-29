@@ -82,6 +82,25 @@ describe('the settings in production', () => {
         });
     });
 
+    it.each(['TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY'])(
+        'refuse %s without its other half',
+        async (name) => {
+            await expect(
+                settingsWith({ BETTER_AUTH_URL: SITE, [name]: 'key' }),
+            ).rejects.toThrow(REFUSAL);
+        },
+    );
+
+    it('take both keys of the security check, or neither', async () => {
+        await expect(
+            settingsWith({
+                BETTER_AUTH_URL: SITE,
+                TURNSTILE_SECRET_KEY: 'secret',
+                TURNSTILE_SITE_KEY: 'site',
+            }),
+        ).resolves.toMatchObject({ TURNSTILE_SITE_KEY: 'site' });
+    });
+
     it('refuse a short secret', async () => {
         await expect(
             addressWith({ BETTER_AUTH_SECRET: 'short', BETTER_AUTH_URL: SITE }),

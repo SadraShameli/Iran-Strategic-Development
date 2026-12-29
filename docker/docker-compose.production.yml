@@ -67,6 +67,8 @@ services:
             EMAIL_FROM: ${EMAIL_FROM:-}
             KEEP_ALIVE_TIMEOUT: '95000'
             LETTERMINT_PROJECT_TOKEN: ${LETTERMINT_PROJECT_TOKEN:-}
+            TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+            TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
         tmpfs:
             - /tmp:size=160m
         volumes:
@@ -85,7 +87,7 @@ services:
             - traefik.http.middlewares.${APP_NAME}-pack.compress.includedcontenttypes=text/html,text/css,text/javascript,application/javascript,text/x-component,application/json,application/manifest+json,application/xml,application/rss+xml,text/plain,image/svg+xml
             - traefik.http.middlewares.${APP_NAME}-pack.compress.minresponsebodybytes=1
             - traefik.http.middlewares.${APP_NAME}-plain.headers.customrequestheaders.Accept-Encoding=identity
-            - traefik.http.middlewares.${APP_NAME}-headers.headers.contentSecurityPolicy=script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; script-src-attr 'none'; worker-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
+            - traefik.http.middlewares.${APP_NAME}-headers.headers.contentSecurityPolicy=script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com/turnstile/; script-src-attr 'none'; worker-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
             - traefik.http.middlewares.${APP_NAME}-headers.headers.stsSeconds=63072000
             - traefik.http.middlewares.${APP_NAME}-headers.headers.stsIncludeSubdomains=true
             - traefik.http.middlewares.${APP_NAME}-headers.headers.stsPreload=true

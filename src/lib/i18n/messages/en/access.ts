@@ -38,5 +38,7 @@ export const accessMessages = {
     submitting: 'Logging in…',
     title: 'Log in',
     tooMany: 'Too many attempts. Wait 15 minutes and try again.',
+    unchecked:
+        'The security check was not passed. Wait until it has finished, or reload the page, then try again.',
     wrong: 'The email or password is not correct.',
 };

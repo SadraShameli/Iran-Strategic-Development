@@ -200,6 +200,7 @@ describe('the login form', () => {
         expect(signIn).toHaveBeenCalledWith(
             'reader@example.org',
             ' spaces stay ',
+            '',
         );
         expect(assign).toHaveBeenCalledWith('/book?page=3');
     });
@@ -208,6 +209,10 @@ describe('the login form', () => {
         [401, 'ایمیل یا گذرواژه درست نیست.'],
         [429, 'تلاش‌ها بیش از حد بود. ۱۵ دقیقه صبر کنید و دوباره تلاش کنید.'],
         [500, 'ورود انجام نشد. کمی بعد دوباره تلاش کنید.'],
+        [
+            403,
+            'بررسی امنیتی تأیید نشد. صبر کنید تا تمام شود یا صفحه را تازه کنید و دوباره تلاش کنید.',
+        ],
     ])('explains status %i', async (status, text) => {
         signIn.mockResolvedValue({ ok: false, status });
         field('email').value = 'reader@example.org';

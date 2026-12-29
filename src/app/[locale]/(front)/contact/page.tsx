@@ -10,6 +10,7 @@ import { PublicPage } from '~/components/front/PublicPage';
 import { CONTACT_PATH } from '~/lib/site/contact';
 import { pageAlternates } from '~/server/front/pageAlternates';
 import { hasRequestedPlan } from '~/server/front/requestedPlan';
+import { requestedHumanCheckKey } from '~/server/humanCheck';
 
 const CONTENT_ID = 'contact';
 
@@ -30,7 +31,7 @@ export default async function ContactPage() {
             hasPlan={hasRequestedPlan()}
         >
             <PublicHeading>{t.rich('heading', MARKS)}</PublicHeading>
-            <ContactForm />
+            <ContactForm siteKey={requestedHumanCheckKey()} />
         </PublicPage>
     );
 }
