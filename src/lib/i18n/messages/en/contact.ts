@@ -27,6 +27,8 @@ export const contactMessages = {
         sending: 'Sending…',
         tooMany:
             'Too many messages have been sent. Try again in an hour, or write to <address></address>.',
+        unchecked:
+            'The security check was not passed. Wait until it has finished, or reload the page, then try again. You can also write to <address></address>.',
         unavailable:
             'The form cannot send messages right now. Please write to <address></address>.',
         website: 'Leave this field empty',

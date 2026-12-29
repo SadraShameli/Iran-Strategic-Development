@@ -54,6 +54,30 @@ describe('safeAuthHandler', () => {
     });
 
     it.each([
+        ['198.51.100.7, 203.0.113.5, 104.16.0.9', '203.0.113.5'],
+        [null, null],
+    ])(
+        'names the visitor to the login, whatever the browser claims: %s',
+        async (forwardedFor, visitor) => {
+            const answer = safeAuthHandler(
+                (request) =>
+                    Promise.resolve(
+                        Response.json(request.headers.get('x-visitor-address')),
+                    ),
+                nobody,
+            );
+            const headers = new Headers({ 'x-visitor-address': '192.0.2.99' });
+            if (forwardedFor !== null) {
+                headers.set('x-forwarded-for', forwardedFor);
+            }
+
+            const response = await answer(new Request(LOGIN, { headers }));
+
+            expect(await response.json()).toBe(visitor);
+        },
+    );
+
+    it.each([
         ['sign-out', 200, '"cache"'],
         ['sign-out', 401, null],
         ['sign-in/email', 200, null],

@@ -314,6 +314,11 @@ describe('ContactForm', () => {
         ],
         [
             Locale.English,
+            403,
+            `The security check was not passed. Wait until it has finished, or reload the page, then try again. You can also write to ${CONTACT_EMAIL}.`,
+        ],
+        [
+            Locale.English,
             503,
             `The form cannot send messages right now. Please write to ${CONTACT_EMAIL}.`,
         ],

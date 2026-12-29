@@ -11,6 +11,7 @@ import {
     type SendProblem,
 } from '~/components/contact/sendMessage';
 import { FormProblem } from '~/components/front/FormProblem';
+import { HumanCheck } from '~/components/front/HumanCheck';
 import { PUBLIC_INPUT, PublicField } from '~/components/front/PublicField';
 import { focusField, formText } from '~/components/front/publicForm';
 import { PublicLead } from '~/components/front/PublicHeading';
@@ -25,6 +26,7 @@ import { useFormat } from '~/lib/i18n/useFormat';
 import { PRIVACY_PATH } from '~/lib/site/contact';
 import { MESSAGE_LIMIT, NAME_LIMIT } from '~/lib/site/contactLimits';
 import type { ContactMessage } from '~/lib/site/contactMessage';
+import { HUMAN_TOKEN_FIELD } from '~/lib/site/humanCheck';
 
 type Excesses = ReadonlyMap<FieldName, number>;
 type FieldName = 'email' | 'message' | 'name';
@@ -37,7 +39,9 @@ const LIMITS: ReadonlyMap<FieldName, number> = new Map([
 const NOTHING_WRONG: Excesses = new Map();
 const WRITTEN = 'ltr:[unicode-bidi:plaintext]';
 
-export function ContactForm() {
+export function ContactForm({
+    siteKey,
+}: Readonly<{ siteKey?: Promise<null | string> }>) {
     const t = useTranslations('contact.form');
     const lead = useTranslations('contact')('lead');
     const format = useFormat();
@@ -45,6 +49,7 @@ export function ContactForm() {
     const [wrong, setWrong] = useState(NOTHING_WRONG);
     const [problem, setProblem] = useState<null | SendProblem>(null);
     const [isBusy, setIsBusy] = useState(false);
+    const [spentTokens, setSpentTokens] = useState(0);
     const [sentFrom, setSentFrom] = useState<null | string>(null);
 
     const messageId = useRef<null | string>(null);
@@ -104,12 +109,17 @@ export function ContactForm() {
         setWrong(NOTHING_WRONG);
         const message = parsed?.data ?? writtenIn(data);
         messageId.current ??= crypto.randomUUID();
-        const found = await sendMessage({
-            ...message,
-            id: messageId.current,
-            website: formText(data, 'website'),
-        });
+        const token = formText(data, HUMAN_TOKEN_FIELD);
+        const found = await sendMessage(
+            {
+                ...message,
+                id: messageId.current,
+                website: formText(data, 'website'),
+            },
+            token,
+        );
         setIsBusy(false);
+        if (token !== '') setSpentTokens((spent) => spent + 1);
         setProblem(found);
         if (found !== null) return;
         messageId.current = null;
@@ -235,6 +245,11 @@ export function ContactForm() {
                         tabIndex={-1}
                     />
                 </div>
+                <HumanCheck
+                    form="contact"
+                    key={spentTokens}
+                    siteKey={siteKey}
+                />
                 <Button
                     aria-disabled={isBusy}
                     className="aria-disabled:opacity-60 sm:justify-self-start"

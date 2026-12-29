@@ -2,6 +2,8 @@ import 'server-only';
 
 import { isPageOf } from '~/server/access/member';
 import { captureError, FaultPlace } from '~/server/captureError';
+import { VISITOR_HEADER } from '~/server/clientAddressSource';
+import { fullClientAddress } from '~/server/contact/clientAddress';
 import { readLimitedText } from '~/server/contact/readLimitedText';
 
 const BODY_LIMIT_BYTES = 32 * 1024;
@@ -25,7 +27,7 @@ export function safeAuthHandler(handler: Handler, memberOf: MemberOf): Handler {
             const answer = await handler(
                 new Request(request.url, {
                     body: text === '' ? null : text,
-                    headers: request.headers,
+                    headers: withVisitor(request.headers),
                     method: request.method,
                 }),
             );
@@ -62,4 +64,12 @@ function withoutKept(answer: Response): Response {
     const headers = new Headers(answer.headers);
     headers.set('Clear-Site-Data', '"cache"');
     return new Response(answer.body, { headers, status: answer.status });
+}
+
+function withVisitor(headers: Headers): Headers {
+    const passed = new Headers(headers);
+    const address = fullClientAddress(headers);
+    if (address === null) passed.delete(VISITOR_HEADER);
+    else passed.set(VISITOR_HEADER, address);
+    return passed;
 }

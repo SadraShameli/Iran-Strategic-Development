@@ -41,5 +41,7 @@ export const persianAccessMessages: Translated<typeof accessMessages> = {
     submitting: 'در حال ورود…',
     title: 'ورود',
     tooMany: 'تلاش‌ها بیش از حد بود. ۱۵ دقیقه صبر کنید و دوباره تلاش کنید.',
+    unchecked:
+        'بررسی امنیتی تأیید نشد. صبر کنید تا تمام شود یا صفحه را تازه کنید و دوباره تلاش کنید.',
     wrong: 'ایمیل یا گذرواژه درست نیست.',
 };

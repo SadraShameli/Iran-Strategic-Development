@@ -74,9 +74,9 @@ const namesSchema = z.object({
 });
 
 describe.each([
-    'docker-compose.database.yml',
-    'docker-compose.dokploy.yml',
-    'docker-compose.production.yml',
+    'docker/docker-compose.database.yml',
+    'docker/docker-compose.dokploy.yml',
+    'docker/docker-compose.production.yml',
 ])('the names in %s', (file) => {
     it('cannot meet those of another project on the server', async () => {
         const text = await readFile(path.join(process.cwd(), file), 'utf8');
@@ -90,7 +90,10 @@ describe('the image of the site', () => {
     let image = '';
 
     beforeAll(async () => {
-        image = await readFile(path.join(process.cwd(), 'Dockerfile'), 'utf8');
+        image = await readFile(
+            path.join(process.cwd(), 'docker/web/Dockerfile'),
+            'utf8',
+        );
     });
 
     it('is never built for an address nobody chose', () => {
@@ -119,7 +122,7 @@ describe('the service on the server', () => {
 
     beforeAll(async () => {
         service = await readFile(
-            path.join(process.cwd(), 'docker-compose.production.yml'),
+            path.join(process.cwd(), 'docker/docker-compose.production.yml'),
             'utf8',
         );
     });
@@ -144,7 +147,7 @@ describe('the service on the server', () => {
         'gives %s up before other programs when the server is out of memory',
         async (name, order) => {
             const { oom_score_adj } = await serviceIn(
-                'docker-compose.production.yml',
+                'docker/docker-compose.production.yml',
                 name,
             );
 
@@ -161,7 +164,7 @@ describe('the service on the server', () => {
 describe('the file Dokploy writes the domains into', () => {
     it('starts nothing when the command of the deploy is missing', async () => {
         const file = await readFile(
-            path.join(process.cwd(), 'docker-compose.dokploy.yml'),
+            path.join(process.cwd(), 'docker/docker-compose.dokploy.yml'),
             'utf8',
         );
 
@@ -169,28 +172,31 @@ describe('the file Dokploy writes the domains into', () => {
     });
 });
 
-describe.each(['docker-compose.yml', 'docker-compose.production.yml'])(
-    'the database of %s',
-    (file) => {
-        it('writes nothing a person typed into its log', async () => {
-            const database = await serviceIn(file, 'database');
-            const shared = database.extends;
-            const { command } =
-                shared === undefined
-                    ? database
-                    : await serviceIn(shared.file, shared.service);
+describe.each([
+    'docker/docker-compose.yml',
+    'docker/docker-compose.production.yml',
+])('the database of %s', (file) => {
+    it('writes nothing a person typed into its log', async () => {
+        const database = await serviceIn(file, 'database');
+        const shared = database.extends;
+        const { command } =
+            shared === undefined
+                ? database
+                : await serviceIn(
+                      path.join('docker', path.basename(shared.file)),
+                      shared.service,
+                  );
 
-            expect(command).toEqual(
-                expect.arrayContaining([
-                    'log_min_error_statement=panic',
-                    'log_error_verbosity=terse',
-                    'log_parameter_max_length=0',
-                    'log_parameter_max_length_on_error=0',
-                ]),
-            );
-        });
-    },
-);
+        expect(command).toEqual(
+            expect.arrayContaining([
+                'log_min_error_statement=panic',
+                'log_error_verbosity=terse',
+                'log_parameter_max_length=0',
+                'log_parameter_max_length_on_error=0',
+            ]),
+        );
+    });
+});
 
 describe('the command of a deploy', () => {
     const MARK = /--env-file docker\/(deploy-command-\w+\.env) /u;
@@ -198,7 +204,7 @@ describe('the command of a deploy', () => {
 
     beforeAll(async () => {
         const guide = await readFile(
-            path.join(process.cwd(), 'README.md'),
+            path.join(process.cwd(), 'docker/README.md'),
             'utf8',
         );
         command = /^ *(compose -p .+)$/mu.exec(guide)?.[1] ?? '';
@@ -223,6 +229,23 @@ describe('the command of a deploy', () => {
         expect(command).not.toMatch(/[;|`$(){}\\]/u);
         expect(later).toHaveLength(3);
         for (const step of later) expect(step).toMatch(/^docker compose /u);
+    });
+
+    it('reads the same files in every step', () => {
+        const files = command
+            .replace(MARK, '')
+            .split(' && ')
+            .map((step) =>
+                step.match(/(?:-p|--env-file|--project-directory|-f) \S+/gu),
+            );
+
+        expect(files).toEqual(Array.from({ length: 4 }, () => files[0]));
+        expect(files[0]).toEqual([
+            '-p <app>',
+            '--env-file docker/.env',
+            '-f docker/docker-compose.production.yml',
+            '-f docker/docker-compose.dokploy.yml',
+        ]);
     });
 });
 

@@ -51,10 +51,14 @@ export function reportCaught(error: unknown, tag: string): void {
     });
 }
 
-export function startServerReports(dsn: string): void {
+export function startServerReports(
+    dsn: string,
+    addressOf: (headers: Headers) => null | string,
+): void {
     init(
         reportOptions({
             ...CHOICES,
+            addressOf,
             dsn,
             integrations: [
                 httpIntegration({

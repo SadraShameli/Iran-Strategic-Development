@@ -1,6 +1,7 @@
 import { MEMBER_HEADER } from '~/lib/book/snapshot';
 import { isText, orNull, shape } from '~/lib/guards';
 import { reach, reachSoon, RequestError } from '~/lib/request/requestFailure';
+import { HUMAN_TOKEN_HEADER } from '~/lib/site/humanCheck';
 
 interface Session {
     readonly user: { readonly id: string };
@@ -34,8 +35,16 @@ export async function readMemberId(): Promise<null | string> {
     return session?.user.id ?? null;
 }
 
-export function signIn(email: string, password: string): Promise<Response> {
-    return post('sign-in/email', { email, password });
+export function signIn(
+    email: string,
+    password: string,
+    token: string,
+): Promise<Response> {
+    return post(
+        'sign-in/email',
+        { email, password },
+        token === '' ? {} : { [HUMAN_TOKEN_HEADER]: token },
+    );
 }
 
 function expectOk({ ok, status }: Response): void {

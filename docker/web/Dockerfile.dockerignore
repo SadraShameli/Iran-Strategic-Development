@@ -19,9 +19,8 @@
 **/.DS_Store
 content
 coverage
-docker-compose*.yml
-Dockerfile
 dist
+docker
 node_modules
 playwright-report
 playwright.config.ts

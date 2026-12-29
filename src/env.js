@@ -18,6 +18,16 @@ export const env = createEnv({
         NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
     },
 
+    createFinalSchema: (shape) =>
+        z
+            .object(shape)
+            .refine(
+                (settings) =>
+                    !settings.TURNSTILE_SITE_KEY ===
+                    !settings.TURNSTILE_SECRET_KEY,
+                'Set both TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY, or neither',
+            ),
+
     emptyStringAsUndefined: true,
 
     runtimeEnv: {
@@ -30,6 +40,8 @@ export const env = createEnv({
         NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
         NODE_ENV: process.env.NODE_ENV,
         SITE_DATABASE_PASSWORD: process.env.SITE_DATABASE_PASSWORD,
+        TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY,
+        TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY,
     },
     server: {
         BETTER_AUTH_SECRET:
@@ -54,6 +66,8 @@ export const env = createEnv({
                 'Use letters and digits only, 32 or more',
             )
             .optional(),
+        TURNSTILE_SECRET_KEY: z.string().optional(),
+        TURNSTILE_SITE_KEY: z.string().optional(),
     },
     skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 });

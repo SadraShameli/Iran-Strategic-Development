@@ -32,6 +32,8 @@ export const persianContactMessages: Translated<typeof contactMessages> = {
         sending: 'در حال ارسال…',
         tooMany:
             'شمار پیام‌ها از حد مجاز گذشته است. یک ساعت دیگر دوباره تلاش کنید یا به <address></address> بنویسید.',
+        unchecked:
+            'بررسی امنیتی تأیید نشد. صبر کنید تا تمام شود یا صفحه را تازه کنید و دوباره تلاش کنید. می‌توانید به <address></address> هم بنویسید.',
         unavailable:
             'ارسال پیام از این فرم فعلاً ممکن نیست. لطفاً به <address></address> بنویسید.',
         website: 'این خانه را خالی بگذارید',

@@ -2,11 +2,13 @@ import { z } from 'zod';
 
 import { isOwnSite } from '~/lib/book/localAccess';
 import { contactMessageSchema } from '~/lib/site/contactMessage';
+import { HUMAN_TOKEN_HEADER } from '~/lib/site/humanCheck';
 import { captureError, FaultPlace } from '~/server/captureError';
 import { addContactMessage } from '~/server/contact/addContactMessage';
 import { clientAddress } from '~/server/contact/clientAddress';
 import { readLimitedText } from '~/server/contact/readLimitedText';
 import { mailSettings } from '~/server/email/mail';
+import { humanCheck } from '~/server/humanCheck';
 
 const BODY_LIMIT_BYTES = 32 * 1024;
 const JSON_MEDIA_TYPE = 'application/json';
@@ -42,6 +44,16 @@ export async function POST(request: Request): Promise<Response> {
     if (website !== '') return received();
     if (mailSettings() === null) {
         return refusal(UNAVAILABLE, 'Sending messages is not set up.');
+    }
+    const verdict = await humanCheck(
+        headers.get(HUMAN_TOKEN_HEADER) ?? '',
+        'contact',
+    );
+    if (verdict === 'refused') {
+        return refusal(FORBIDDEN, 'The security check was not passed.');
+    }
+    if (verdict === 'unknown') {
+        return refusal(UNAVAILABLE, 'The security check cannot be done now.');
     }
     try {
         const isAdded = await addContactMessage(message, {

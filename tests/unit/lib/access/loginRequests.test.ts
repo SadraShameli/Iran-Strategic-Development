@@ -58,7 +58,7 @@ describe('the requests of the login', () => {
         const answer = Response.json({}, { status: 401 });
         send.mockResolvedValue(answer);
 
-        await expect(signIn('mina@example.org', ' secret ')).resolves.toBe(
+        await expect(signIn('mina@example.org', ' secret ', '')).resolves.toBe(
             answer,
         );
         expect(send).toHaveBeenCalledWith('/api/auth/sign-in/email', {

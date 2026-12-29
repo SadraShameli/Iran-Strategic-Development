@@ -48,7 +48,7 @@ test('the script policy of the server blocks nothing the site needs', async ({
     site,
 }) => {
     const compose = await readFile(
-        path.join(repositoryRoot, 'docker-compose.production.yml'),
+        path.join(repositoryRoot, 'docker/docker-compose.production.yml'),
         'utf8',
     );
     const policy = /contentSecurityPolicy=(?<policy>.+)/u.exec(compose)?.groups

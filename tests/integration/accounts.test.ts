@@ -34,11 +34,14 @@ describe.skipIf(!isDockerReady)(
             vi.stubEnv('BETTER_AUTH_SECRET', crypto.randomUUID());
             vi.stubEnv('BETTER_AUTH_URL', SITE);
             vi.stubEnv('DATABASE_URL', database.url);
-            const [{ auth }, db] = await Promise.all([
+            const [{ safeAuthHandler }, { auth }, db] = await Promise.all([
+                import('~/app/api/auth/safeAuthHandler'),
                 import('~/server/better-auth/config'),
                 import('~/server/db'),
             ]);
-            ({ handler } = auth);
+            handler = safeAuthHandler(auth.handler, () =>
+                Promise.resolve(null),
+            );
             ({ closeDatabase } = db);
             accounts = new AccountBook(await auth.$context);
         }, HOOK_TIMEOUT_MS);

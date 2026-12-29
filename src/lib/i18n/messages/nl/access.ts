@@ -41,5 +41,7 @@ export const dutchAccessMessages: Translated<typeof accessMessages> = {
     submitting: 'Bezig met inloggen…',
     title: 'Inloggen',
     tooMany: 'Te veel pogingen. Wacht 15 minuten en probeer het opnieuw.',
+    unchecked:
+        'De veiligheidscontrole is niet gelukt. Wacht tot die klaar is of laad de pagina opnieuw, en probeer het dan nog eens.',
     wrong: 'Het e-mailadres of wachtwoord klopt niet.',
 };

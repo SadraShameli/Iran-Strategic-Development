@@ -20,6 +20,7 @@ const NAMED_BY_A_VALUE = [
     'common.theme.system',
     'contact.form.failed',
     'contact.form.tooMany',
+    'contact.form.unchecked',
     'contact.form.unavailable',
 ];
 

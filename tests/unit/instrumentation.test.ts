@@ -52,13 +52,27 @@ it('builds the book and sends what waits when the site starts', async () => {
 it('ends by itself before Docker ends it by force', async () => {
     await startOn('nodejs');
 
-    const compose = await readFile('docker-compose.production.yml', 'utf8');
+    const compose = await readFile(
+        'docker/docker-compose.production.yml',
+        'utf8',
+    );
     const { services } = composeSchema.parse(parse(compose, { merge: true }));
     const [endsWithinMs = 0] = endWithoutWaiting.mock.calls[0] ?? [];
     expect(endsWithinMs).toBeGreaterThan(0);
     expect(endsWithinMs).toBeLessThan(
         Number.parseInt(services.web.stop_grace_period) * 1000,
     );
+});
+
+it('ends the site at once when a setting is wrong', async () => {
+    const exit = vi.spyOn(process, 'exit').mockReturnValue(undefined as never);
+    vi.stubEnv('TURNSTILE_SITE_KEY', 'alone');
+    vi.spyOn(console, 'error').mockReturnValue();
+
+    await startOn('nodejs');
+
+    expect(exit).toHaveBeenCalledExactlyOnceWith(1);
+    exit.mockRestore();
 });
 
 it('does nothing on another runtime', async () => {
@@ -89,7 +103,10 @@ it('starts the reports first and passes on what breaks', async () => {
     await startOn('nodejs');
     await breakOn('nodejs');
 
-    expect(reports.startServerReports).toHaveBeenCalledExactlyOnceWith(DSN);
+    expect(reports.startServerReports).toHaveBeenCalledExactlyOnceWith(
+        DSN,
+        expect.any(Function),
+    );
     expect(reports.startServerReports).toHaveBeenCalledBefore(
         buildInBackground,
     );

@@ -2,6 +2,7 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 
 import { env } from '~/env';
+import { loginCheck } from '~/server/better-auth/loginCheck';
 import { SessionLimit } from '~/server/better-auth/SessionLimit';
 import { sessionRateLimit } from '~/server/better-auth/sessionRateLimit';
 import { CLIENT_ADDRESS } from '~/server/clientAddressSource';
@@ -42,6 +43,7 @@ export const auth = betterAuth({
     },
     onAPIError: { throw: true },
     plugins: [
+        loginCheck,
         sessionRateLimit(
             new SessionLimit(SESSION_READS, MINUTE_SECONDS * 1000),
         ),

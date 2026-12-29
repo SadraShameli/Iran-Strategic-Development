@@ -42,6 +42,24 @@ describe('the login', () => {
         },
     );
 
+    it('tries no password when the security check is not passed', async () => {
+        vi.resetModules();
+        vi.doMock('~/server/humanCheck', () => ({
+            humanCheck: () => Promise.resolve('refused'),
+        }));
+        const { auth: checked } = await import('~/server/better-auth/config');
+        const trying = checked.handler(
+            new Request(`${SITE}/sign-in/email`, {
+                body: '{"email":"a@example.org","password":"wrong"}',
+                headers: { 'content-type': 'application/json' },
+                method: 'POST',
+            }),
+        );
+
+        await expect(trying.then(({ status }) => status)).resolves.toBe(403);
+        vi.doUnmock('~/server/humanCheck');
+    });
+
     describe('while the database cannot be reached', () => {
         const limit = { isEnabled: false };
 
