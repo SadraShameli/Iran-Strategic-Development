@@ -41,14 +41,6 @@ export function safeAuthHandler(handler: Handler, memberOf: MemberOf): Handler {
     };
 }
 
-function withVisitor(headers: Headers): Headers {
-    const passed = new Headers(headers);
-    const address = fullClientAddress(headers);
-    if (address === null) passed.delete(VISITOR_HEADER);
-    else passed.set(VISITOR_HEADER, address);
-    return passed;
-}
-
 async function isOwnLogin(
     { headers }: Request,
     memberOf: MemberOf,
@@ -72,4 +64,12 @@ function withoutKept(answer: Response): Response {
     const headers = new Headers(answer.headers);
     headers.set('Clear-Site-Data', '"cache"');
     return new Response(answer.body, { headers, status: answer.status });
+}
+
+function withVisitor(headers: Headers): Headers {
+    const passed = new Headers(headers);
+    const address = fullClientAddress(headers);
+    if (address === null) passed.delete(VISITOR_HEADER);
+    else passed.set(VISITOR_HEADER, address);
+    return passed;
 }

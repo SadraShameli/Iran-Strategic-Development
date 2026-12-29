@@ -18,7 +18,7 @@ const answerSchema = z.object({
     success: z.boolean(),
 });
 
-export type Verdict = 'human' | 'refused' | 'unknown';
+type Verdict = 'human' | 'refused' | 'unknown';
 
 export async function humanCheck(
     token: string,
@@ -60,7 +60,7 @@ async function ask(secret: string, token: string) {
         method: 'POST',
         signal: AbortSignal.timeout(LONGEST_WAIT_MS),
     });
-    if (!response.ok) {
+    if (response.status >= 500) {
         throw new Error(`Cloudflare answered ${String(response.status)}`);
     }
     return answerSchema.parse(await response.json());

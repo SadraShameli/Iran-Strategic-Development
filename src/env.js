@@ -18,6 +18,16 @@ export const env = createEnv({
         NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
     },
 
+    createFinalSchema: (shape) =>
+        z
+            .object(shape)
+            .refine(
+                (settings) =>
+                    !settings.TURNSTILE_SITE_KEY ===
+                    !settings.TURNSTILE_SECRET_KEY,
+                'Set both TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY, or neither',
+            ),
+
     emptyStringAsUndefined: true,
 
     runtimeEnv: {
@@ -59,14 +69,5 @@ export const env = createEnv({
         TURNSTILE_SECRET_KEY: z.string().optional(),
         TURNSTILE_SITE_KEY: z.string().optional(),
     },
-    createFinalSchema: (shape) =>
-        z
-            .object(shape)
-            .refine(
-                (settings) =>
-                    !settings.TURNSTILE_SITE_KEY ===
-                    !settings.TURNSTILE_SECRET_KEY,
-                'Set both TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY, or neither',
-            ),
     skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 });

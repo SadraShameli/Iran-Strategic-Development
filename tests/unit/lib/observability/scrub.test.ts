@@ -13,9 +13,9 @@ import {
     reportOptions,
     withAbsoluteFilename,
 } from '~/lib/observability/scrub';
+import { fullClientAddress } from '~/server/contact/clientAddress';
 
 type SpanReport = Parameters<NonNullable<BunOptions['beforeSendSpan']>>[0];
-import { fullClientAddress } from '~/server/contact/clientAddress';
 
 const PRIVATE = {
     address: 'Verzonnenstraat 12',

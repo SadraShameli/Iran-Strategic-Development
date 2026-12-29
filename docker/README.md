@@ -136,7 +136,7 @@ A log-in lasts 30 days. After 10 tries in 15 minutes an address has to wait.
 1. Let Traefik trust the forwarded headers of [Cloudflare's ranges](https://www.cloudflare.com/ips/) alone (`forwardedHeaders.trustedIPs` of its entry points). Without it, every visitor counts as one.
 2. Set the encryption mode to **Full (strict)**, and check that the certificate still renews.
 3. Turn off **Rocket Loader**, **Email Address Obfuscation** and **Web Analytics**, which change pages or add scripts that the policy of the site refuses.
-4. Add no rule that caches pages: only `/_next/static/` and `/fonts/` may be kept, which is what Cloudflare does by itself. Never cache or challenge `/api/`, `/monitoring`, the login or a page of a member.
+4. Add no rule that caches pages. By itself Cloudflare keeps files by the ending of their name, such as scripts, styles, fonts and pictures, and every such file of this site is public. Never cache or challenge `/api/`, `/monitoring`, the login or a page of a member.
 
 **Update:** every merge to `release` goes live by itself: the GitHub App tells Dokploy, when **Auto Deploy** is on. No SSH key and no webhook are needed. There are no versions, tags or releases. Texts change on the site and need no deploy. The site is briefly offline while its container is replaced. When the build or `migrate` fails, the old site keeps running, so a migration only adds: what is no longer used goes in a later release. There is no way back to an older version; a fault is repaired with the next one.
 

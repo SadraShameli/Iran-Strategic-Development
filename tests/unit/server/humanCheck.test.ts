@@ -59,6 +59,15 @@ describe('the security check', () => {
         await expect(verdictOf()).resolves.toBe('refused');
     });
 
+    it('refuses a token that Cloudflare calls wrong with an error status', async () => {
+        answer(
+            { 'error-codes': ['invalid-input-response'], success: false },
+            400,
+        );
+
+        await expect(verdictOf()).resolves.toBe('refused');
+    });
+
     it.each(['', 'x'.repeat(2049)])(
         'refuses a token of the wrong size without asking',
         async (token) => {
@@ -80,10 +89,13 @@ describe('the security check', () => {
         [
             'the secret is wrong',
             () =>
-                answer({
-                    'error-codes': ['invalid-input-secret'],
-                    success: false,
-                }),
+                answer(
+                    {
+                        'error-codes': ['invalid-input-secret'],
+                        success: false,
+                    },
+                    400,
+                ),
         ],
     ])('cannot tell when %s', async (_, happens) => {
         happens();
