@@ -26,7 +26,7 @@ bun run dev
 
 The author can give every chapter, part and note an English and a Dutch title on the site. To fill in many at once, write a YAML list such as `"خاک و آب": { en: Soil and water, nl: Grond en water }` and run `bun run cli content titles <file>`. It says which titles match by their exact Persian name and which do not, never replaces a translation that is there, and writes only with `--yes`. On the server it is `bun server/content.js titles <file>`, with the file copied into the container as in step 8 of the deployment.
 
-The dashboard at `http://localhost:3100/dashboard` needs no login under `bun run dev`, which only your own computer can reach. A second checkout takes other ports, and a database of its own, from its `.env`: `PORT`, `DATABASE_PORT`, `DATABASE_VOLUME` and `COMPOSE_PROJECT_NAME`.
+The dashboard at `http://localhost:3100/dashboard` needs no login under `bun run dev`. A phone on the same Wi-Fi opens the site at the address of this computer, such as `http://192.168.1.10:3100`. A second checkout takes other ports, and a database of its own, from its `.env`: `PORT`, `DATABASE_PORT`, `DATABASE_VOLUME` and `COMPOSE_PROJECT_NAME`.
 
 **Mail** never leaves your own computer: outside production the site sends only to an address on the computer itself. `bun run email:inbox` takes the mail of the contact form and shows it at `http://127.0.0.1:3102`; while it is not running, the mail waits and is sent later. `bun run email:preview` shows every mail with sample texts at `http://localhost:3101`, in light and dark, and changes along while you edit it.
 
