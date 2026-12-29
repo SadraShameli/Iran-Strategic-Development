@@ -40,29 +40,29 @@ The image holds the site as one program, which `bun run build` compiles to machi
 
 Everything on the server carries `<app>`, the application name Dokploy shows, so that no two projects can meet. A test in `tests/unit/image.test.ts` holds the compose files to these names:
 
-| What                                  | Name                                                                                        |
-| ------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Compose project                       | `<app>`, with `-p <app>`                                                                    |
-| Container                             | `<app>-<service>-1`, made by Compose; never `container_name`                                |
-| Service                               | `web`, `api`, `worker`, `migrate`, `database` (PostgreSQL), `redis`, `backup`               |
-| Network shared with Traefik           | `<app>`                                                                                     |
-| Other network, volume made by Compose | `<app>_<purpose>`; the compose file holds the short name                                    |
-| Volume with data found nowhere else   | `<app>_<what>`, external; for PostgreSQL `<app>_postgres19_data`, with its major version    |
-| Image built here                      | `localhost/<app>/<part>:current`                                                            |
-| Traefik router, service, middleware   | `<app>-<purpose>`                                                                           |
-| Alias on a network                    | `<app>-<service>`, or the name of the project in front                                      |
+| What                                  | Name                                                                                     |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Compose project                       | `<app>`, with `-p <app>`                                                                 |
+| Container                             | `<app>-<service>-1`, made by Compose; never `container_name`                             |
+| Service                               | `web`, `api`, `worker`, `migrate`, `database` (PostgreSQL), `redis`, `backup`            |
+| Network shared with Traefik           | `<app>`                                                                                  |
+| Other network, volume made by Compose | `<app>_<purpose>`; the compose file holds the short name                                 |
+| Volume with data found nowhere else   | `<app>_<what>`, external; for PostgreSQL `<app>_postgres19_data`, with its major version |
+| Image built here                      | `localhost/<app>/<part>:current`                                                         |
+| Traefik router, service, middleware   | `<app>-<purpose>`                                                                        |
+| Alias on a network                    | `<app>-<service>`, or the name of the project in front                                   |
 
 1. Point the DNS A record of the host name at the server. Add no AAAA record: Docker often hides the address of IPv6 visitors, and the limits on logins and contact messages then count them all as one visitor. Ports 80 and 443 must reach Dokploy's Traefik.
-2. In Dokploy, create a **Compose** service of type **Docker Compose** (not Stack), connect this repository and set **Compose Path** to `./docker-compose.dokploy.yml`, and turn on **Isolated Deployments** under **Advanced**. In the **Domains** tab add one domain, the public host name, and another one only together with `BOOK_HOST`:
+2. In Dokploy, create a **Compose** service of type **Docker Compose** (not Stack), connect this repository and set **Compose Path** to `./docker-compose.dokploy.yml`, and turn on **Isolated Deployments** under **Advanced**. In the **Domains** tab add one domain for the public host name. The site answers one host name only: to change it, change this domain and `BOOK_HOST` together, then deploy.
 
-    | Field        | Value                                                                                                                      |
-    | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
-    | Service      | `web`                                                                                                                      |
-    | Host         | The value of `BOOK_HOST`                                                                                                   |
-    | Path         | `/`                                                                                                                        |
-    | Port         | `3000`                                                                                                                     |
-    | HTTPS        | On, with the certificate **Let's Encrypt**                                                                                 |
-    | Middlewares  | `<app>-headers`, `<app>-pack` and `<app>-plain`, in this order; `<app>` is the application name Dokploy shows               |
+    | Field       | Value                                                                                                         |
+    | ----------- | ------------------------------------------------------------------------------------------------------------- |
+    | Service     | `web`                                                                                                         |
+    | Host        | The value of `BOOK_HOST`                                                                                      |
+    | Path        | `/`                                                                                                           |
+    | Port        | `3000`                                                                                                        |
+    | HTTPS       | On, with the certificate **Let's Encrypt**                                                                    |
+    | Middlewares | `<app>-headers`, `<app>-pack` and `<app>-plain`, in this order; `<app>` is the application name Dokploy shows |
 
     Dokploy writes the route of this domain, with the redirect from HTTP, into [docker-compose.dokploy.yml](docker-compose.dokploy.yml) at every deploy, so a change counts from the next one. That file alone starts nothing: [docker-compose.production.yml](docker-compose.production.yml) holds the services and the middlewares, and the command of step 4 reads both. Traefik also packs the pages, in Brotli with gzip for old browsers; the labels are meant for Traefik 3.8.3, so look at the version of an older server first.
 3. On the server, make the network that the site shares with Traefik alone, and the volume of the database. `<app>` is the application name Dokploy shows. Both are made by hand, so that nothing Dokploy does with the service can remove the book:
@@ -185,7 +185,7 @@ docker run --rm -v iran-strategic-development-postgres19:/from:ro -v <app>_postg
     [ -z "$(ls -A /to)" ] && cp -a /from/. /to/ && diff -r /from /to && [ "$(list /from)" = "$(list /to)" ] && echo "the copy is complete"'
 ```
 
-Only after "the copy is complete": merge, and check that the site shows the book. Then remove the old volume with `docker volume rm iran-strategic-development-postgres19`. Until then it stays as it was, and no container uses it, so let nothing clean up volumes. To go back, restore the old volume name in the compose file and the old command; what was written after the move is only in the new volume.
+Only after "the copy is complete": merge, and check that the site shows the book. Then remove the old volume with `docker volume rm iran-strategic-development-postgres19`. Until then it stays as it was, and no container uses it, so let nothing clean up volumes. To go back, stop and remove the containers as above, revert the change that renamed the volume, put back the old command and empty the **Domains** tab; what was written after the move is only in the new volume.
 
 **Restore a backup** only when the present book may go: this replaces all of it, with its history, the research and the accounts. Make a backup of the present state first.
 
