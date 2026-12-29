@@ -1,6 +1,7 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
 import createNextIntlPlugin from 'next-intl/plugin';
 
+import { developmentHosts } from './src/developmentHosts.js';
 import './src/env.js';
 
 const FILES = [
@@ -52,7 +53,10 @@ const config = {
     poweredByHeader: false,
     reactCompiler: true,
     rewrites: () => Promise.resolve({ afterFiles: FILES }),
-    ...(!isProduction && { logging: { browserToTerminal: true } }),
+    ...(!isProduction && {
+        allowedDevOrigins: developmentHosts(),
+        logging: { browserToTerminal: true },
+    }),
     ...(process.env.NEXT_STANDALONE === '1' && { output: 'standalone' }),
 };
 
