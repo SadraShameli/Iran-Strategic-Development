@@ -230,6 +230,23 @@ describe('the command of a deploy', () => {
         expect(later).toHaveLength(3);
         for (const step of later) expect(step).toMatch(/^docker compose /u);
     });
+
+    it('reads the same files in every step', () => {
+        const files = command
+            .replace(MARK, '')
+            .split(' && ')
+            .map((step) =>
+                step.match(/(?:-p|--env-file|--project-directory|-f) \S+/gu),
+            );
+
+        expect(files).toEqual(Array.from({ length: 4 }, () => files[0]));
+        expect(files[0]).toEqual([
+            '-p <app>',
+            '--env-file docker/.env',
+            '-f docker/docker-compose.production.yml',
+            '-f docker/docker-compose.dokploy.yml',
+        ]);
+    });
 });
 
 async function serviceIn(file: string, name: string) {

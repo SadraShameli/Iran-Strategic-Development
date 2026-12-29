@@ -2,6 +2,8 @@
 
 Every file for Docker lives in this folder. The build context is the root of the repository.
 
+## Files
+
 | File                          | What it is                                                                 |
 | ----------------------------- | -------------------------------------------------------------------------- |
 | `docker-compose.yml`          | The database of local development: `bun run db:up` and `bun run db:down`   |
@@ -10,8 +12,6 @@ Every file for Docker lives in this folder. The build context is the root of the
 | `docker-compose.database.yml` | What both databases share                                                  |
 | `web/Dockerfile`              | The image of the site; `Dockerfile.dockerignore` beside it says what stays out |
 | `deploy-command-*.env`        | Stops a deploy command that is out of date                                 |
-
-The command of a deploy is in step 4 of **Host on Dokploy**.
 
 ## Names
 
@@ -29,6 +29,21 @@ Everything on the server carries `<app>`, the application name Dokploy shows, so
 | Traefik router, service, middleware   | `<app>-<purpose>`                                                                        |
 | Alias on a network                    | `<app>-<service>`, or the name of the project in front                                   |
 
+## Command
+
+```
+compose -p <app> --env-file docker/deploy-command-dbfee66a55eb.env --env-file docker/.env -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml build && docker compose -p <app> --env-file docker/.env -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml up -d --wait --wait-timeout 300 --no-recreate database && docker compose -p <app> --env-file docker/.env -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml run --rm --no-deps -T migrate && docker compose -p <app> --env-file docker/.env -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml up -d --wait --wait-timeout 600 --remove-orphans
+```
+
+## Steps
+
+1. Build the image of the site.
+2. Start the database when it is not running, and leave a running one alone.
+3. Run `migrate`, which updates the tables.
+4. Start the site, and replace what has changed.
+
+The database is changed before the running site is touched, so a build or a `migrate` that fails leaves the old site as it is. When the image or the settings of the database changed, the last step replaces it together with the site, so make such a change on purpose, at a quiet hour. Dokploy keeps its own copy of the command, and nothing renews it. So the first step names a file whose name is a digest of all steps: when they change, an old copy stops there with "couldn't find env file", and the old site keeps running. Then paste the new command just before the merge.
+
 ## Host on Dokploy
 
 The front page is public. The dashboard, the book and the research archive need an account, and nobody can sign up. Every member can edit the book. The image holds no book, no research and no `.env` file: the texts live in the database, and the PDFs in the `book_output` volume, which the site can always rebuild.
@@ -36,7 +51,7 @@ The front page is public. The dashboard, the book and the research archive need 
 The image holds the site as one program, which `bun run build` compiles to machine code. This Bun compiler is still experimental and builds only for the kind of computer it runs on. Bun itself stays in the image for the migrations and the commands below.
 
 1. Point the DNS A record of the host name at the server. Add no AAAA record: Docker often hides the address of IPv6 visitors, and the limits on logins and contact messages then count them all as one visitor. Ports 80 and 443 must reach Dokploy's Traefik.
-2. In Dokploy, create a **Compose** service of type **Docker Compose** (not Stack), connect this repository and set **Compose Path** to `./docker/docker-compose.dokploy.yml`, and turn on **Isolated Deployments** under **Advanced**. In the **Domains** tab add one domain for the public host name. The site answers one host name only: to change it, change this domain and `BOOK_HOST` together, then deploy.
+2. In Dokploy, create a **Compose** service of type **Docker Compose** (not Stack), connect this repository through Dokploy's **GitHub** App with the branch `release`, set **Compose Path** to `./docker/docker-compose.dokploy.yml`, and turn on **Isolated Deployments** under **Advanced**. In the **Domains** tab add one domain for the public host name. The site answers one host name only: to change it, change this domain and `BOOK_HOST` together, then deploy.
 
     | Field       | Value                                                                                                         |
     | ----------- | ------------------------------------------------------------------------------------------------------------- |
@@ -58,11 +73,7 @@ The image holds the site as one program, which `bun run build` compiles to machi
 
     A service whose book is still in the volume `iran-strategic-development-postgres19` follows **Move the database** below instead: an empty volume would start the site without its book. Never run `docker volume prune --all`, or Dokploy's clean-up of volumes, while the database is stopped; that removes the volume.
 
-4. Set the command of the service under **Advanced**. It changes the database before it touches the running site, so a build or a `migrate` that fails leaves the old site as it is. The database is left alone until `migrate` has succeeded. When its image or settings changed, the last step replaces it together with the site, so make such a change on purpose, at a quiet hour. Dokploy keeps its own copy of the command, and nothing renews it. So the first step names a file whose name is a digest of all steps: when they change, an old copy stops there with "couldn't find env file", and the old site keeps running. Then paste the new command just before the merge:
-
-    ```
-    compose -p <app> --env-file docker/deploy-command-47a761091963.env --env-file docker/.env -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml build && docker compose -p <app> -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml up -d --wait --wait-timeout 300 --no-recreate database && docker compose -p <app> -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml run --rm --no-deps -T migrate && docker compose -p <app> -f docker/docker-compose.production.yml -f docker/docker-compose.dokploy.yml up -d --wait --wait-timeout 600 --remove-orphans
-    ```
+4. Under **Advanced**, set **Command** to [the command](#command). Leave **Randomize** off and the suffix empty. Dokploy writes the **Environment** tab to `docker/.env`.
 
 5. Fill in the **Environment** tab. A deploy stops with a message when a value is missing.
 
@@ -120,7 +131,14 @@ The image holds the site as one program, which `bun run build` compiles to machi
 
 A log-in lasts 30 days. After 10 tries in 15 minutes an address has to wait.
 
-**Update:** every merge to `release` goes live by itself. GitHub calls the webhook of the service, so turn on **Auto Deploy** in Dokploy and add the address it shows to the repository, for push events with content type `application/json`. There are no versions, tags or releases. Texts change on the site and need no deploy. The site is briefly offline while its container is replaced. When the build or `migrate` fails, the old site keeps running, so a migration only adds: what is no longer used goes in a later release. There is no way back to an older version; a fault is repaired with the next one.
+**Behind Cloudflare:** the site reads the address of a visitor from `X-Forwarded-For` and steps back over one address of Cloudflare, whose ranges are in `src/server/clientAddressSource.ts`. Before the DNS record is proxied:
+
+1. Let Traefik trust the forwarded headers of [Cloudflare's ranges](https://www.cloudflare.com/ips/) alone (`forwardedHeaders.trustedIPs` of its entry points). Without it, every visitor counts as one.
+2. Set the encryption mode to **Full (strict)**, and check that the certificate still renews.
+3. Turn off **Rocket Loader**, **Email Address Obfuscation** and **Web Analytics**, which change pages or add scripts that the policy of the site refuses.
+4. Add no rule that caches pages: only `/_next/static/` and `/fonts/` may be kept, which is what Cloudflare does by itself. Never cache or challenge `/api/`, `/monitoring`, the login or a page of a member.
+
+**Update:** every merge to `release` goes live by itself: the GitHub App tells Dokploy, when **Auto Deploy** is on. No SSH key and no webhook are needed. There are no versions, tags or releases. Texts change on the site and need no deploy. The site is briefly offline while its container is replaced. When the build or `migrate` fails, the old site keeps running, so a migration only adds: what is no longer used goes in a later release. There is no way back to an older version; a fault is repaired with the next one.
 
 **Mail:** once by hand at Lettermint, before the two values above are set:
 
