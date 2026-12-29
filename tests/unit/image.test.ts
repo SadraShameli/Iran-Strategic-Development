@@ -127,6 +127,17 @@ describe('the service on the server', () => {
         );
     });
 
+    it('lets the browser load scripts from the site and Cloudflare alone', () => {
+        const scripts = /contentSecurityPolicy=script-src (?<sources>[^;]+)/u
+            .exec(service)
+            ?.groups?.sources?.split(' ');
+
+        expect(scripts?.filter((source) => !source.startsWith("'"))).toEqual([
+            'https://challenges.cloudflare.com',
+            'https://static.cloudflareinsights.com',
+        ]);
+    });
+
     it('keeps the book in a volume that no deploy can remove', () => {
         expect(service).toMatch(
             /^ {4}database:\n {8}external: true\n {8}name: \$\{APP_NAME\}_postgres19_data$/mu,

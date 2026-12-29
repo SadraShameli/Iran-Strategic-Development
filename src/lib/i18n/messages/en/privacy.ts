@@ -5,7 +5,7 @@ export const privacyMessages = {
     },
     cloudflare: {
         heading: 'Cloudflare',
-        text: 'All traffic between you and this website passes through Cloudflare, a company in the United States that protects the website and makes it faster. So Cloudflare handles your internet address, what you ask the website for and what you send in a form. On the contact and login pages, its check called Turnstile looks at details of your connection and your browser to tell people from programs. Cloudflare may process all of this outside the EU. For transfers to the United States it relies on the EU-U.S. Data Privacy Framework, with the standard contractual clauses of the European Commission for other transfers.',
+        text: 'All traffic between you and this website passes through Cloudflare, a company in the United States that protects the website and makes it faster. So Cloudflare handles your internet address, what you ask the website for and what you send in a form. On the contact and login pages, its check called Turnstile looks at details of your connection and your browser to tell people from programs. Cloudflare also measures visits and how fast pages load, without cookies and without following anybody. Cloudflare may process all of this outside the EU. For transfers to the United States it relies on the EU-U.S. Data Privacy Framework, with the standard contractual clauses of the European Commission for other transfers.',
     },
     contact: {
         heading: 'The contact form',
@@ -15,7 +15,7 @@ export const privacyMessages = {
         'What Iran Strategic Development keeps about visitors and members, where that is and for how long.',
     faults: {
         heading: 'Faults and speed',
-        text: 'When something breaks, a report goes to Sentry in the EU with the fault, the page, your kind of browser and your internet address. For a member it also names the number of the account. Of one visit in ten, Sentry also gets how fast the pages opened. What you typed is not sent, and your visit is not recorded. Sentry deletes all of this after 30 days.',
+        text: 'When something breaks, a report goes to Sentry in the EU with the fault, the page, your kind of browser and your internet address. For a member it also names the number of the account. Of one visit in ten, Sentry also gets how fast the pages opened. What you typed is not sent, and Sentry does not record your visit. Sentry deletes all of this after 30 days.',
     },
     heading: 'What we <mark>keep about you</mark>',
     lead: 'We keep as little as we can. This page says what that is, where it is and for how long.',

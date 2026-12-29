@@ -8,7 +8,7 @@ export const dutchPrivacyMessages: Translated<typeof privacyMessages> = {
     },
     cloudflare: {
         heading: 'Cloudflare',
-        text: 'Al het verkeer tussen u en deze website loopt via Cloudflare, een bedrijf in de Verenigde Staten dat de website beschermt en sneller maakt. Cloudflare verwerkt dus uw internetadres, wat u aan de website vraagt en wat u in een formulier verstuurt. Op de contactpagina en de inlogpagina kijkt zijn controle Turnstile naar kenmerken van uw verbinding en uw browser, om mensen van programma’s te onderscheiden. Cloudflare kan dit alles buiten de EU verwerken. Voor doorgifte naar de Verenigde Staten beroept het zich op het EU-US Data Privacy Framework, en voor andere doorgiften op de modelcontractbepalingen van de Europese Commissie.',
+        text: 'Al het verkeer tussen u en deze website loopt via Cloudflare, een bedrijf in de Verenigde Staten dat de website beschermt en sneller maakt. Cloudflare verwerkt dus uw internetadres, wat u aan de website vraagt en wat u in een formulier verstuurt. Op de contactpagina en de inlogpagina kijkt zijn controle Turnstile naar kenmerken van uw verbinding en uw browser, om mensen van programma’s te onderscheiden. Cloudflare meet ook de bezoeken en hoe snel pagina’s laden, zonder cookies en zonder iemand te volgen. Cloudflare kan dit alles buiten de EU verwerken. Voor doorgifte naar de Verenigde Staten beroept het zich op het EU-US Data Privacy Framework, en voor andere doorgiften op de modelcontractbepalingen van de Europese Commissie.',
     },
     contact: {
         heading: 'Het contactformulier',
@@ -18,7 +18,7 @@ export const dutchPrivacyMessages: Translated<typeof privacyMessages> = {
         'Wat Iran Strategic Development over bezoekers en leden bewaart, waar dat staat en hoe lang.',
     faults: {
         heading: 'Fouten en snelheid',
-        text: 'Gaat er iets stuk, dan gaat er een melding naar Sentry in de EU met de fout, de pagina, uw soort browser en uw internetadres. Bij een lid staat ook het nummer van het account erin. Van één op de tien bezoeken krijgt Sentry ook hoe snel de pagina’s opengingen. Wat u typte wordt niet meegestuurd, en uw bezoek wordt niet opgenomen. Sentry verwijdert dit alles na 30 dagen.',
+        text: 'Gaat er iets stuk, dan gaat er een melding naar Sentry in de EU met de fout, de pagina, uw soort browser en uw internetadres. Bij een lid staat ook het nummer van het account erin. Van één op de tien bezoeken krijgt Sentry ook hoe snel de pagina’s opengingen. Wat u typte wordt niet meegestuurd, en Sentry neemt uw bezoek niet op. Sentry verwijdert dit alles na 30 dagen.',
     },
     heading: 'Wat we <mark>over u bewaren</mark>',
     lead: 'We bewaren zo weinig mogelijk. Op deze pagina staat wat dat is, waar het staat en hoe lang.',
