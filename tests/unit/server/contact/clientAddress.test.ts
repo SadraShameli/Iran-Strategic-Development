@@ -60,13 +60,19 @@ describe('clientAddress', () => {
             'with a forged address in front',
             '198.51.100.7, 203.0.113.5, 104.16.0.9',
         ],
-        ['and an own proxy', '203.0.113.5, 172.64.0.1, 10.0.1.4'],
+        ['behind an own proxy', '203.0.113.5, 172.64.0.1, 10.0.1.4'],
     ])(
         'finds the visitor who came through Cloudflare %s',
         (_, forwardedFor) => {
             expect(addressFrom(forwardedFor)).toBe('203.0.113.5');
         },
     );
+
+    it('steps back over one Cloudflare address and never further, because a Worker can write the rest', () => {
+        expect(addressFrom('198.51.100.7, 173.245.48.1, 104.16.0.9')).toBe(
+            '173.245.48.1',
+        );
+    });
 
     it('does not believe a visitor who came directly and forged the header', () => {
         expect(addressFrom('198.51.100.7, 173.245.48.1, 203.0.113.5')).toBe(

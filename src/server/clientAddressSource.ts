@@ -1,4 +1,4 @@
-const PRIVATE_NETWORKS = [
+export const OWN_NETWORKS = [
     '127.0.0.0/8',
     '10.0.0.0/8',
     '172.16.0.0/12',
@@ -7,7 +7,7 @@ const PRIVATE_NETWORKS = [
     'fc00::/7',
 ];
 
-const CLOUDFLARE_NETWORKS = [
+export const CLOUDFLARE_NETWORKS = [
     '103.21.244.0/22',
     '103.22.200.0/22',
     '103.31.4.0/22',
@@ -32,7 +32,8 @@ const CLOUDFLARE_NETWORKS = [
     '2c0f:f248::/32',
 ];
 
+export const VISITOR_HEADER = 'x-visitor-address';
+
 export const CLIENT_ADDRESS = {
-    ipAddressHeaders: ['x-forwarded-for'],
-    trustedProxies: [...PRIVATE_NETWORKS, ...CLOUDFLARE_NETWORKS],
+    ipAddressHeaders: [VISITOR_HEADER],
 };
