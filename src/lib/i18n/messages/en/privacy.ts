@@ -3,6 +3,10 @@ export const privacyMessages = {
         heading: 'In your own browser',
         text: 'Your browser remembers your colors, the layout of the pages and where you were in the book. For a member it also keeps the login and what is not saved yet. There are no cookies for advertising, and visitors are not followed.',
     },
+    cloudflare: {
+        heading: 'Cloudflare',
+        text: 'All traffic between you and this website passes through Cloudflare, a company in the United States that protects the website and makes it faster. So Cloudflare handles your internet address, what you ask the website for and what you send in a form. On the contact and login pages, its check called Turnstile looks at details of your connection and your browser to tell people from programs. Cloudflare may process all of this outside the EU. For transfers to the United States it relies on the EU-U.S. Data Privacy Framework, with the standard contractual clauses of the European Commission for other transfers.',
+    },
     contact: {
         heading: 'The contact form',
         text: 'Your name, email address and message come to us by email, in our mailbox at Google. Lettermint sends that email from the EU and keeps it for 28 days. The website itself keeps your message only until the email has been sent, usually for a few seconds. If sending fails, it deletes the message after 28 days; in a busy month a message can wait for up to 59 days. To stop abuse, we count the messages from one internet address for an hour.',
@@ -21,7 +25,7 @@ export const privacyMessages = {
     },
     place: {
         heading: 'Where it is kept',
-        text: 'The website runs on a computer in the EU that we rent and look after ourselves. Each day an encrypted copy goes to Backblaze in the EU. A copy is deleted after 45 days at most. We sell nothing, and nobody else gets your data.',
+        text: 'The website runs on a computer in the EU that we rent and look after ourselves. Each day an encrypted copy goes to Backblaze in the EU. A copy is deleted after 45 days at most. We sell nothing, and only the companies named on this page get any of your data.',
     },
     rights: {
         heading: 'Your rights',

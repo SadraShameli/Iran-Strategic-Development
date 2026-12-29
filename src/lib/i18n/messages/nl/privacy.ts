@@ -6,6 +6,10 @@ export const dutchPrivacyMessages: Translated<typeof privacyMessages> = {
         heading: 'In uw eigen browser',
         text: 'Uw browser onthoudt uw kleuren, de indeling van de pagina’s en waar u was in het boek. Bij een lid onthoudt hij ook dat het is ingelogd en wat nog niet is opgeslagen. Er zijn geen cookies voor reclame, en bezoekers worden niet gevolgd.',
     },
+    cloudflare: {
+        heading: 'Cloudflare',
+        text: 'Al het verkeer tussen u en deze website loopt via Cloudflare, een bedrijf in de Verenigde Staten dat de website beschermt en sneller maakt. Cloudflare verwerkt dus uw internetadres, wat u aan de website vraagt en wat u in een formulier verstuurt. Op de contactpagina en de inlogpagina kijkt zijn controle Turnstile naar kenmerken van uw verbinding en uw browser, om mensen van programma’s te onderscheiden. Cloudflare kan dit alles buiten de EU verwerken. Voor doorgifte naar de Verenigde Staten beroept het zich op het EU-US Data Privacy Framework, en voor andere doorgiften op de modelcontractbepalingen van de Europese Commissie.',
+    },
     contact: {
         heading: 'Het contactformulier',
         text: 'Uw naam, e-mailadres en bericht komen per e-mail bij ons aan, in onze postbus bij Google. Lettermint verstuurt die e-mail vanuit de EU en bewaart hem 28 dagen. De website zelf bewaart uw bericht alleen tot de e-mail is verstuurd, meestal een paar seconden. Lukt het versturen niet, dan verwijdert zij het bericht na 28 dagen; in een drukke maand kan een bericht tot 59 dagen wachten. Tegen misbruik tellen we een uur lang de berichten van één internetadres.',
@@ -24,7 +28,7 @@ export const dutchPrivacyMessages: Translated<typeof privacyMessages> = {
     },
     place: {
         heading: 'Waar het staat',
-        text: 'De website draait op een computer in de EU die we huren en zelf beheren. Elke dag gaat er een versleutelde kopie naar Backblaze in de EU. Een kopie wordt na hoogstens 45 dagen verwijderd. We verkopen niets, en niemand anders krijgt uw gegevens.',
+        text: 'De website draait op een computer in de EU die we huren en zelf beheren. Elke dag gaat er een versleutelde kopie naar Backblaze in de EU. Een kopie wordt na hoogstens 45 dagen verwijderd. We verkopen niets, en alleen de bedrijven die op deze pagina staan krijgen gegevens van u.',
     },
     rights: {
         heading: 'Uw rechten',

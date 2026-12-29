@@ -15,6 +15,7 @@ const PARTS = [
     'contact',
     ...(process.env.NEXT_PUBLIC_SENTRY_DSN ? (['faults'] as const) : []),
     'browser',
+    'cloudflare',
     'members',
     'place',
     'rights',
