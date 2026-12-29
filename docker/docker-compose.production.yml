@@ -29,7 +29,8 @@ services:
     migrate:
         <<: *app
         build:
-            context: .
+            context: ..
+            dockerfile: docker/web/Dockerfile
             args:
                 NEXT_PUBLIC_SENTRY_DSN: ${SENTRY_DSN:-}
                 SENTRY_ORG: ${SENTRY_ORG:-}
