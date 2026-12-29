@@ -19,6 +19,73 @@ const composeSchema = z.object({
     ),
 });
 
+const SERVICES = new Set([
+    'api',
+    'backup',
+    'database',
+    'migrate',
+    'redis',
+    'web',
+    'worker',
+]);
+const SHORT = /^[a-z0-9]+(?:_[a-z0-9]+)*$/u;
+const FULL = /^\$\{APP_NAME\}_[a-z0-9]+(?:_[a-z0-9]+)*$/u;
+const BUILT = /^localhost\/\$\{APP_NAME\}\/[a-z0-9-]+:current$/u;
+const ALIAS = /^(?:\$\{APP_NAME\}|iran-strategic-development)-/u;
+const TRAEFIK = /^traefik\.http\.(?:routers|services|middlewares)\./u;
+
+const resourcesSchema = z
+    .record(
+        z.string(),
+        z
+            .object({
+                external: z.boolean().optional(),
+                name: z.string().optional(),
+            })
+            .nullable(),
+    )
+    .default({});
+
+const namesSchema = z.object({
+    name: z.string().optional(),
+    networks: resourcesSchema,
+    services: z.record(
+        z.string(),
+        z.object({
+            build: z.unknown().optional(),
+            container_name: z.string().optional(),
+            image: z.string().optional(),
+            labels: z.array(z.string()).default([]),
+            networks: z
+                .union([
+                    z.array(z.string()),
+                    z.record(
+                        z.string(),
+                        z
+                            .object({ aliases: z.array(z.string()).optional() })
+                            .nullable(),
+                    ),
+                ])
+                .default([]),
+            volumes: z.array(z.string()).default([]),
+        }),
+    ),
+    volumes: resourcesSchema,
+});
+
+describe.each([
+    'docker-compose.database.yml',
+    'docker-compose.dokploy.yml',
+    'docker-compose.production.yml',
+])('the names in %s', (file) => {
+    it('cannot meet those of another project on the server', async () => {
+        const text = await readFile(path.join(process.cwd(), file), 'utf8');
+        const compose = namesSchema.parse(parse(text, { merge: true }));
+
+        expect(brokenNames(compose)).toEqual([]);
+    });
+});
+
 describe('the image of the site', () => {
     let image = '';
 
@@ -59,7 +126,7 @@ describe('the service on the server', () => {
 
     it('keeps the book in a volume that no deploy can remove', () => {
         expect(service).toMatch(
-            /^ {4}database:\n {8}external: true\n {8}name: iran-strategic-development-postgres19$/mu,
+            /^ {4}database:\n {8}external: true\n {8}name: \$\{APP_NAME\}_postgres19_data$/mu,
         );
     });
 
@@ -88,6 +155,17 @@ describe('the service on the server', () => {
     it('lets only the migration in as the owner of the database', () => {
         expect(service.match(/postgresql:\/\/postgres:/gu)).toHaveLength(1);
         expect(service).toContain('postgresql://site:');
+    });
+});
+
+describe('the file Dokploy writes the domains into', () => {
+    it('starts nothing when the command of the deploy is missing', async () => {
+        const file = await readFile(
+            path.join(process.cwd(), 'docker-compose.dokploy.yml'),
+            'utf8',
+        );
+
+        expect(parse(file)).toEqual({ services: { web: { labels: [] } } });
     });
 });
 
@@ -152,4 +230,84 @@ async function serviceIn(file: string, name: string) {
     const text = await readFile(path.join(process.cwd(), file), 'utf8');
     const { services } = composeSchema.parse(parse(text, { merge: true }));
     return services[name] ?? {};
+}
+
+function brokenNames({
+    name,
+    networks,
+    services,
+    volumes,
+}: z.infer<typeof namesSchema>): string[] {
+    const broken: string[] = [];
+    const check = (holds: boolean, what: string) => {
+        if (!holds) broken.push(what);
+    };
+
+    check(name === undefined || name === '${APP_NAME}', `project ${name}`);
+
+    for (const [key, network] of Object.entries(networks)) {
+        check(
+            network?.external
+                ? network.name === '${APP_NAME}'
+                : network?.name === undefined && SHORT.test(key),
+            `network ${key}`,
+        );
+    }
+
+    for (const [key, volume] of Object.entries(volumes)) {
+        check(
+            volume?.external
+                ? FULL.test(volume.name ?? '')
+                : volume?.name === undefined && SHORT.test(key),
+            `volume ${key}`,
+        );
+    }
+
+    for (const [key, service] of Object.entries(services)) {
+        const image = service.image ?? '';
+        const major = /^postgres:(?<major>\d+)/u.exec(image)?.groups?.major;
+
+        check(SERVICES.has(key), `service ${key}`);
+        check(service.container_name === undefined, `container of ${key}`);
+        check(
+            (!service.build && !image.startsWith('localhost/')) ||
+                BUILT.test(image),
+            `image ${image}`,
+        );
+        check(!image.startsWith('redis:') || key === 'redis', `redis ${key}`);
+
+        if (major !== undefined) {
+            const data = service.volumes[0]?.split(':')[0] ?? '';
+
+            check(key === 'database', `PostgreSQL ${key}`);
+            check(
+                volumes[data]?.name === `\${APP_NAME}_postgres${major}_data`,
+                `data of ${key}`,
+            );
+        }
+
+        for (const mount of service.volumes) {
+            check(
+                Object.hasOwn(volumes, mount.split(':')[0] ?? ''),
+                `mount ${mount}`,
+            );
+        }
+
+        if (!Array.isArray(service.networks)) {
+            for (const network of Object.values(service.networks)) {
+                for (const alias of network?.aliases ?? []) {
+                    check(ALIAS.test(alias), `alias ${alias}`);
+                }
+            }
+        }
+
+        for (const label of service.labels.filter((one) => TRAEFIK.test(one))) {
+            check(
+                label.split('.')[3]?.startsWith('${APP_NAME}-') === true,
+                `Traefik ${label}`,
+            );
+        }
+    }
+
+    return broken;
 }
