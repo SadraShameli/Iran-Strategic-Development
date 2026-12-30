@@ -173,6 +173,7 @@ describe('the service on the server', () => {
 
 describe('the route on the server', () => {
     const labels = new Map<string, string>();
+    let networks: unknown;
 
     beforeAll(async () => {
         const text = await readFile(
@@ -181,6 +182,7 @@ describe('the route on the server', () => {
         );
         const { services } = namesSchema.parse(parse(text, { merge: true }));
 
+        networks = services.web?.networks;
         for (const label of services.web?.labels ?? []) {
             const at = label.indexOf('=');
             labels.set(label.slice(0, at), label.slice(at + 1));
@@ -205,6 +207,18 @@ describe('the route on the server', () => {
                 'traefik.http.middlewares.${APP_NAME}-cloudflare.ipallowlist.sourcerange',
             ),
         ).toMatch(/^\$\{CLOUDFLARE_ADDRESSES:\?[^}]+\}$/u);
+    });
+
+    it('is on the network that Traefik shares, at the port of the site', () => {
+        expect(networks).toEqual(['backend', 'edge']);
+        expect(labels.get('traefik.docker.network')).toMatch(
+            /^\$\{APP_NAME:\?/u,
+        );
+        expect(
+            labels.get(
+                'traefik.http.services.${APP_NAME}-web.loadbalancer.server.port',
+            ),
+        ).toBe('3000');
     });
 
     it('sends a visitor of HTTP to HTTPS and a visitor of HTTPS to the site', () => {
