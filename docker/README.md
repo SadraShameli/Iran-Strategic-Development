@@ -7,8 +7,8 @@ Every file for Docker lives in this folder. The build context is the root of the
 | File                          | What it is                                                                 |
 | ----------------------------- | -------------------------------------------------------------------------- |
 | `docker-compose.yml`          | The database of local development: `bun run db:up` and `bun run db:down`   |
-| `docker-compose.production.yml` | The services on the server                                               |
-| `docker-compose.dokploy.yml`  | The **Compose Path** of Dokploy, which writes its domain into this file    |
+| `docker-compose.production.yml` | The services on the server and the route to the site                     |
+| `docker-compose.dokploy.yml`  | The **Compose Path** of Dokploy; alone it starts nothing                   |
 | `docker-compose.database.yml` | What both databases share                                                  |
 | `web/Dockerfile`              | The image of the site; `Dockerfile.dockerignore` beside it says what stays out |
 
@@ -50,18 +50,9 @@ The front page is public. The dashboard, the book and the research archive need 
 The image holds the site as one program, which `bun run build` compiles to machine code. This Bun compiler is still experimental and builds only for the kind of computer it runs on. Bun itself stays in the image for the migrations and the commands below.
 
 1. Point the DNS A record of the host name at the server. Add no AAAA record: Docker often hides the address of IPv6 visitors, and the limits on logins and contact messages then count them all as one visitor. Ports 80 and 443 must reach Dokploy's Traefik.
-2. In Dokploy, create a **Compose** service of type **Docker Compose** (not Stack), connect this repository through Dokploy's **GitHub** App with the branch `release`, set **Compose Path** to `./docker/docker-compose.dokploy.yml`, and turn on **Isolated Deployments** under **Advanced**. In the **Domains** tab add one domain for the public host name. The site answers one host name only: to change it, change this domain and `BOOK_HOST` together, then deploy.
+2. In Dokploy, create a **Compose** service of type **Docker Compose** (not Stack), connect this repository through Dokploy's **GitHub** App with the branch `release`, set **Compose Path** to `./docker/docker-compose.dokploy.yml`, and turn on **Isolated Deployments** under **Advanced**. Leave the **Domains** tab empty, because a row there would be a second route to the site, open to visitors who go around Cloudflare. The route, its certificate, the redirect from HTTP and who may come in are labels in [docker-compose.production.yml](docker-compose.production.yml), filled in from step 5.
 
-    | Field       | Value                                                                                                         |
-    | ----------- | ------------------------------------------------------------------------------------------------------------- |
-    | Service     | `web`                                                                                                         |
-    | Host        | The value of `BOOK_HOST`                                                                                      |
-    | Path        | `/`                                                                                                           |
-    | Port        | `3000`                                                                                                        |
-    | HTTPS       | On, with the certificate **Let's Encrypt**                                                                    |
-    | Middlewares | `<app>-headers`, `<app>-pack` and `<app>-plain`, in this order; `<app>` is the application name Dokploy shows |
-
-    Dokploy writes the route of this domain, with the redirect from HTTP, into [docker-compose.dokploy.yml](docker-compose.dokploy.yml) at every deploy, so a change counts from the next one. That file alone starts nothing: [docker-compose.production.yml](docker-compose.production.yml) holds the services and the middlewares, and the command of step 4 reads both. Traefik also packs the pages, in Brotli with gzip for old browsers; the labels are meant for Traefik 3.8.3, so look at the version of an older server first.
+    [docker-compose.dokploy.yml](docker-compose.dokploy.yml) alone starts nothing: the command of step 4 reads both files. Traefik also packs the pages, in Brotli with gzip for old browsers; the labels are meant for Traefik 3.8.3, so look at the version of an older server first.
 3. On the server, make the network that the site shares with Traefik alone, and the volume of the database. `<app>` is the application name Dokploy shows. Both are made by hand, so that nothing Dokploy does with the service can remove the book:
 
     ```sh
@@ -78,10 +69,13 @@ The image holds the site as one program, which `bun run build` compiles to machi
 
     | Variable                 | Value                                                                                                            |
     | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-    | `BOOK_HOST`              | The public host name without `https://`, such as `book.example.org`                                              |
+    | `BOOK_HOST`              | The public host name without `https://`, such as `book.example.org`; the site answers this one only              |
+    | `CLOUDFLARE_ADDRESSES`   | [Cloudflare's ranges](https://www.cloudflare.com/ips/), IPv4 and IPv6, with commas and no spaces                 |
     | `BETTER_AUTH_SECRET`     | The output of `openssl rand -base64 48`; a new value logs everyone out                                           |
     | `POSTGRES_PASSWORD`      | The output of `openssl rand -hex 24`, for the owner of the database; the database keeps the first one            |
     | `SITE_DATABASE_PASSWORD` | The output of `openssl rand -hex 32`, for the site, which may only read and write rows; `migrate` sets it anew   |
+
+    Whoever comes from an address outside `CLOUDFLARE_ADDRESSES` gets a 403, so the DNS record has to be proxied by Cloudflare. When Cloudflare adds a range, add it here and deploy.
 
     The contact form needs two more values, both optional: `EMAIL_FROM`, the sender on a domain that is verified at [Lettermint](https://app.lettermint.co), such as `Website <contact@example.org>`, and `LETTERMINT_PROJECT_TOKEN`, the key of the project there. See **Mail** below. Messages go to the address in `src/lib/site/contact.ts`, and a reply goes to the visitor. Without these values the page still works and asks visitors to write to that address themselves.
 
@@ -183,7 +177,7 @@ docker exec "$database" pg_dump --username=postgres --format=custom iran_strateg
 
 Only a file that is called complete is a backup. Every run writes a new file, so a run that fails never touches an earlier one.
 
-**Move the database** once, on a server where the book is still in the volume `iran-strategic-development-postgres19`. Merging deploys, so do this first, with the domain of step 2 added and the command of step 4 pasted. The site is offline from here until the deploy has ended. Make a backup, then stop and remove the containers of the service: a stopped database container would be started again with the old volume. Removing a container keeps its volumes.
+**Move the database** once, on a server where the book is still in the volume `iran-strategic-development-postgres19`. Merging deploys, so do this first, with the values of step 5 filled in and the command of step 4 pasted. The site is offline from here until the deploy has ended. Make a backup, then stop and remove the containers of the service: a stopped database container would be started again with the old volume. Removing a container keeps its volumes.
 
 ```sh
 containers="$(docker ps -aq --filter label=com.docker.compose.project=<app>)"
@@ -194,7 +188,7 @@ docker run --rm -v iran-strategic-development-postgres19:/from:ro -v <app>_postg
     [ -z "$(ls -A /to)" ] && cp -a /from/. /to/ && diff -r /from /to && [ "$(list /from)" = "$(list /to)" ] && echo "the copy is complete"'
 ```
 
-Only after "the copy is complete": merge, and check that the site shows the book. Then remove the old volume with `docker volume rm iran-strategic-development-postgres19`. Until then it stays as it was, and no container uses it, so let nothing clean up volumes. To go back, stop and remove the containers as above, revert the change that renamed the volume, put back the old command and empty the **Domains** tab; what was written after the move is only in the new volume.
+Only after "the copy is complete": merge, and check that the site shows the book. Then remove the old volume with `docker volume rm iran-strategic-development-postgres19`. Until then it stays as it was, and no container uses it, so let nothing clean up volumes. To go back, stop and remove the containers as above, revert the change that renamed the volume and put back the old command; what was written after the move is only in the new volume.
 
 **Restore a backup** only when the present book may go: this replaces all of it, with its history, the research and the accounts. Make a backup of the present state first.
 

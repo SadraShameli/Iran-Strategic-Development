@@ -171,7 +171,57 @@ describe('the service on the server', () => {
     });
 });
 
-describe('the file Dokploy writes the domains into', () => {
+describe('the route on the server', () => {
+    const labels = new Map<string, string>();
+
+    beforeAll(async () => {
+        const text = await readFile(
+            path.join(process.cwd(), 'docker/docker-compose.production.yml'),
+            'utf8',
+        );
+        const { services } = namesSchema.parse(parse(text, { merge: true }));
+
+        for (const label of services.web?.labels ?? []) {
+            const at = label.indexOf('=');
+            labels.set(label.slice(0, at), label.slice(at + 1));
+        }
+    });
+
+    it.each(['web', 'http'])(
+        'takes the host of %s from the environment and lets nobody in around Cloudflare',
+        (router) => {
+            const route = `traefik.http.routers.\${APP_NAME}-${router}`;
+
+            expect(labels.get(`${route}.rule`)).toBe('Host(`${BOOK_HOST}`)');
+            expect(labels.get(`${route}.middlewares`)).toMatch(
+                /^\$\{APP_NAME\}-cloudflare,/u,
+            );
+        },
+    );
+
+    it('stops a deploy that does not say who Cloudflare is', () => {
+        expect(
+            labels.get(
+                'traefik.http.middlewares.${APP_NAME}-cloudflare.ipallowlist.sourcerange',
+            ),
+        ).toMatch(/^\$\{CLOUDFLARE_ADDRESSES:\?[^}]+\}$/u);
+    });
+
+    it('sends a visitor of HTTP to HTTPS and a visitor of HTTPS to the site', () => {
+        const route = 'traefik.http.routers.${APP_NAME}';
+
+        expect(labels.get(`${route}-http.entrypoints`)).toBe('web');
+        expect(labels.get(`${route}-http.service`)).toBe('noop@internal');
+        expect(labels.get(`${route}-web.entrypoints`)).toBe('websecure');
+        expect(labels.get(`${route}-web.middlewares`)).toBe(
+            ['cloudflare', 'headers', 'pack', 'plain']
+                .map((one) => `\${APP_NAME}-${one}`)
+                .join(','),
+        );
+    });
+});
+
+describe('the file Dokploy reads', () => {
     it('starts nothing when the command of the deploy is missing', async () => {
         const file = await readFile(
             path.join(process.cwd(), 'docker/docker-compose.dokploy.yml'),

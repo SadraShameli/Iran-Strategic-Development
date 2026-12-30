@@ -83,6 +83,19 @@ services:
         labels:
             - traefik.enable=true
             - traefik.docker.network=${APP_NAME:?Dokploy sets the name of the service}
+            - traefik.http.services.${APP_NAME}-web.loadbalancer.server.port=3000
+            - traefik.http.routers.${APP_NAME}-web.rule=Host(`${BOOK_HOST}`)
+            - traefik.http.routers.${APP_NAME}-web.entrypoints=websecure
+            - traefik.http.routers.${APP_NAME}-web.tls.certresolver=letsencrypt
+            - traefik.http.routers.${APP_NAME}-web.middlewares=${APP_NAME}-cloudflare,${APP_NAME}-headers,${APP_NAME}-pack,${APP_NAME}-plain
+            - traefik.http.routers.${APP_NAME}-web.service=${APP_NAME}-web
+            - traefik.http.routers.${APP_NAME}-http.rule=Host(`${BOOK_HOST}`)
+            - traefik.http.routers.${APP_NAME}-http.entrypoints=web
+            - traefik.http.routers.${APP_NAME}-http.middlewares=${APP_NAME}-cloudflare,${APP_NAME}-https
+            - traefik.http.routers.${APP_NAME}-http.service=noop@internal
+            - traefik.http.middlewares.${APP_NAME}-https.redirectscheme.scheme=https
+            - traefik.http.middlewares.${APP_NAME}-https.redirectscheme.permanent=true
+            - traefik.http.middlewares.${APP_NAME}-cloudflare.ipallowlist.sourcerange=${CLOUDFLARE_ADDRESSES:?set the address ranges of Cloudflare, with commas}
             - traefik.http.middlewares.${APP_NAME}-pack.compress.encodings=br,gzip
             - traefik.http.middlewares.${APP_NAME}-pack.compress.includedcontenttypes=text/html,text/css,text/javascript,application/javascript,text/x-component,application/json,application/manifest+json,application/xml,application/rss+xml,text/plain,image/svg+xml
             - traefik.http.middlewares.${APP_NAME}-pack.compress.minresponsebodybytes=1
